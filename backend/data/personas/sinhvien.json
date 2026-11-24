@@ -1,0 +1,2921 @@
+{
+ "id": "sinhvien",
+ "name": "Bình — sinh viên năm 3",
+ "bio": "Thu nhập biến động (gia đình + gia sư + freelance), ở trọ, nhiều gói đăng ký.",
+ "transactions": [
+  {
+   "id": "sinhvien-0013",
+   "date": "2026-08-01",
+   "amount": 60000,
+   "direction": "out",
+   "merchant": "Bách Hóa Xanh",
+   "raw_desc": "Thanh toán Bách Hóa Xanh",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0014",
+   "date": "2026-08-01",
+   "amount": 53000,
+   "direction": "out",
+   "merchant": "Phở Hòa",
+   "raw_desc": "Thanh toán Phở Hòa",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0015",
+   "date": "2026-08-01",
+   "amount": 23000,
+   "direction": "out",
+   "merchant": "Xanh SM",
+   "raw_desc": "Chuyến xe Xanh SM",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0001",
+   "date": "2026-08-02",
+   "amount": 4500000,
+   "direction": "in",
+   "merchant": "Mẹ",
+   "raw_desc": "Mẹ chuyển tiền sinh hoạt",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0016",
+   "date": "2026-08-02",
+   "amount": 56000,
+   "direction": "out",
+   "merchant": "GrabFood",
+   "raw_desc": "Thanh toán GrabFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0017",
+   "date": "2026-08-02",
+   "amount": 38000,
+   "direction": "out",
+   "merchant": "Cơm tấm Cô Ba",
+   "raw_desc": "Thanh toán Cơm tấm Cô Ba",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0018",
+   "date": "2026-08-03",
+   "amount": 57000,
+   "direction": "out",
+   "merchant": "Bánh mì Huỳnh Hoa",
+   "raw_desc": "Thanh toán Bánh mì Huỳnh Hoa",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0019",
+   "date": "2026-08-03",
+   "amount": 46000,
+   "direction": "out",
+   "merchant": "ShopeeFood",
+   "raw_desc": "Thanh toán ShopeeFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0020",
+   "date": "2026-08-03",
+   "amount": 36000,
+   "direction": "out",
+   "merchant": "Xanh SM",
+   "raw_desc": "Chuyến xe Xanh SM",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0021",
+   "date": "2026-08-04",
+   "amount": 44000,
+   "direction": "out",
+   "merchant": "Bách Hóa Xanh",
+   "raw_desc": "Thanh toán Bách Hóa Xanh",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0022",
+   "date": "2026-08-04",
+   "amount": 41000,
+   "direction": "out",
+   "merchant": "Xanh SM",
+   "raw_desc": "Chuyến xe Xanh SM",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0008",
+   "date": "2026-08-05",
+   "amount": 2800000,
+   "direction": "out",
+   "merchant": "Chủ trọ cô Lan",
+   "raw_desc": "Tiền trọ",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0023",
+   "date": "2026-08-05",
+   "amount": 50000,
+   "direction": "out",
+   "merchant": "ShopeeFood",
+   "raw_desc": "Thanh toán ShopeeFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0024",
+   "date": "2026-08-05",
+   "amount": 60000,
+   "direction": "out",
+   "merchant": "Bách Hóa Xanh",
+   "raw_desc": "Thanh toán Bách Hóa Xanh",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0007",
+   "date": "2026-08-06",
+   "amount": 250000,
+   "direction": "in",
+   "merchant": "Phụ huynh bé Na",
+   "raw_desc": "Học phí gia sư",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0025",
+   "date": "2026-08-06",
+   "amount": 58000,
+   "direction": "out",
+   "merchant": "Bánh mì Huỳnh Hoa",
+   "raw_desc": "Thanh toán Bánh mì Huỳnh Hoa",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0026",
+   "date": "2026-08-06",
+   "amount": 51000,
+   "direction": "out",
+   "merchant": "Circle K",
+   "raw_desc": "Thanh toán Circle K",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0027",
+   "date": "2026-08-07",
+   "amount": 39000,
+   "direction": "out",
+   "merchant": "Bách Hóa Xanh",
+   "raw_desc": "Thanh toán Bách Hóa Xanh",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0028",
+   "date": "2026-08-08",
+   "amount": 52000,
+   "direction": "out",
+   "merchant": "Bách Hóa Xanh",
+   "raw_desc": "Thanh toán Bách Hóa Xanh",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0029",
+   "date": "2026-08-09",
+   "amount": 55000,
+   "direction": "out",
+   "merchant": "Phở Hòa",
+   "raw_desc": "Thanh toán Phở Hòa",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0009",
+   "date": "2026-08-10",
+   "amount": 433000,
+   "direction": "out",
+   "merchant": "EVN HCMC",
+   "raw_desc": "Tiền điện",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0030",
+   "date": "2026-08-10",
+   "amount": 50000,
+   "direction": "out",
+   "merchant": "Katinat",
+   "raw_desc": "Thanh toán Katinat",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0031",
+   "date": "2026-08-10",
+   "amount": 60000,
+   "direction": "out",
+   "merchant": "Circle K",
+   "raw_desc": "Thanh toán Circle K",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0032",
+   "date": "2026-08-11",
+   "amount": 52000,
+   "direction": "out",
+   "merchant": "Bánh mì Huỳnh Hoa",
+   "raw_desc": "Thanh toán Bánh mì Huỳnh Hoa",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0033",
+   "date": "2026-08-11",
+   "amount": 43000,
+   "direction": "out",
+   "merchant": "Phúc Long",
+   "raw_desc": "Thanh toán Phúc Long",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0034",
+   "date": "2026-08-11",
+   "amount": 558000,
+   "direction": "out",
+   "merchant": "Lazada",
+   "raw_desc": "Đơn hàng Lazada",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0035",
+   "date": "2026-08-12",
+   "amount": 37000,
+   "direction": "out",
+   "merchant": "Cơm tấm Cô Ba",
+   "raw_desc": "Thanh toán Cơm tấm Cô Ba",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0036",
+   "date": "2026-08-12",
+   "amount": 56000,
+   "direction": "out",
+   "merchant": "Circle K",
+   "raw_desc": "Thanh toán Circle K",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0002",
+   "date": "2026-08-13",
+   "amount": 250000,
+   "direction": "in",
+   "merchant": "Phụ huynh bé Na",
+   "raw_desc": "Học phí gia sư",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0037",
+   "date": "2026-08-13",
+   "amount": 60000,
+   "direction": "out",
+   "merchant": "Bánh mì Huỳnh Hoa",
+   "raw_desc": "Thanh toán Bánh mì Huỳnh Hoa",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0038",
+   "date": "2026-08-13",
+   "amount": 43000,
+   "direction": "out",
+   "merchant": "GrabFood",
+   "raw_desc": "Thanh toán GrabFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0039",
+   "date": "2026-08-14",
+   "amount": 57000,
+   "direction": "out",
+   "merchant": "Phở Hòa",
+   "raw_desc": "Thanh toán Phở Hòa",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0040",
+   "date": "2026-08-14",
+   "amount": 45000,
+   "direction": "out",
+   "merchant": "Grab",
+   "raw_desc": "Chuyến xe Grab",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0010",
+   "date": "2026-08-15",
+   "amount": 108000,
+   "direction": "out",
+   "merchant": "Netflix",
+   "raw_desc": "Netflix gói cơ bản",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0041",
+   "date": "2026-08-15",
+   "amount": 42000,
+   "direction": "out",
+   "merchant": "ShopeeFood",
+   "raw_desc": "Thanh toán ShopeeFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0042",
+   "date": "2026-08-15",
+   "amount": 48000,
+   "direction": "out",
+   "merchant": "Phở Hòa",
+   "raw_desc": "Thanh toán Phở Hòa",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0043",
+   "date": "2026-08-15",
+   "amount": 72000,
+   "direction": "out",
+   "merchant": "Xanh SM",
+   "raw_desc": "Chuyến xe Xanh SM",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0044",
+   "date": "2026-08-16",
+   "amount": 25000,
+   "direction": "out",
+   "merchant": "ShopeeFood",
+   "raw_desc": "Thanh toán ShopeeFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0045",
+   "date": "2026-08-17",
+   "amount": 32000,
+   "direction": "out",
+   "merchant": "Phúc Long",
+   "raw_desc": "Thanh toán Phúc Long",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0046",
+   "date": "2026-08-18",
+   "amount": 34000,
+   "direction": "out",
+   "merchant": "Cơm tấm Cô Ba",
+   "raw_desc": "Thanh toán Cơm tấm Cô Ba",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0047",
+   "date": "2026-08-18",
+   "amount": 45000,
+   "direction": "out",
+   "merchant": "GrabFood",
+   "raw_desc": "Thanh toán GrabFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0003",
+   "date": "2026-08-19",
+   "amount": 250000,
+   "direction": "in",
+   "merchant": "Phụ huynh bé Na",
+   "raw_desc": "Học phí gia sư",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0004",
+   "date": "2026-08-19",
+   "amount": 250000,
+   "direction": "in",
+   "merchant": "Phụ huynh bé Na",
+   "raw_desc": "Học phí gia sư",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0048",
+   "date": "2026-08-19",
+   "amount": 59000,
+   "direction": "out",
+   "merchant": "Highlands Coffee",
+   "raw_desc": "Thanh toán Highlands Coffee",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0049",
+   "date": "2026-08-19",
+   "amount": 55000,
+   "direction": "out",
+   "merchant": "Phúc Long",
+   "raw_desc": "Thanh toán Phúc Long",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0011",
+   "date": "2026-08-20",
+   "amount": 19000,
+   "direction": "out",
+   "merchant": "Apple iCloud",
+   "raw_desc": "iCloud 50GB",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0050",
+   "date": "2026-08-20",
+   "amount": 51000,
+   "direction": "out",
+   "merchant": "ShopeeFood",
+   "raw_desc": "Thanh toán ShopeeFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0051",
+   "date": "2026-08-20",
+   "amount": 33000,
+   "direction": "out",
+   "merchant": "Highlands Coffee",
+   "raw_desc": "Thanh toán Highlands Coffee",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0052",
+   "date": "2026-08-21",
+   "amount": 51000,
+   "direction": "out",
+   "merchant": "Katinat",
+   "raw_desc": "Thanh toán Katinat",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0053",
+   "date": "2026-08-21",
+   "amount": 34000,
+   "direction": "out",
+   "merchant": "Bánh mì Huỳnh Hoa",
+   "raw_desc": "Thanh toán Bánh mì Huỳnh Hoa",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0012",
+   "date": "2026-08-22",
+   "amount": 59000,
+   "direction": "out",
+   "merchant": "Spotify",
+   "raw_desc": "Spotify Premium",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0054",
+   "date": "2026-08-22",
+   "amount": 49000,
+   "direction": "out",
+   "merchant": "ShopeeFood",
+   "raw_desc": "Thanh toán ShopeeFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0005",
+   "date": "2026-08-23",
+   "amount": 250000,
+   "direction": "in",
+   "merchant": "Phụ huynh bé Na",
+   "raw_desc": "Học phí gia sư",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0055",
+   "date": "2026-08-23",
+   "amount": 26000,
+   "direction": "out",
+   "merchant": "GrabFood",
+   "raw_desc": "Thanh toán GrabFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0056",
+   "date": "2026-08-23",
+   "amount": 55000,
+   "direction": "out",
+   "merchant": "Katinat",
+   "raw_desc": "Thanh toán Katinat",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0057",
+   "date": "2026-08-24",
+   "amount": 54000,
+   "direction": "out",
+   "merchant": "Phở Hòa",
+   "raw_desc": "Thanh toán Phở Hòa",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0058",
+   "date": "2026-08-25",
+   "amount": 58000,
+   "direction": "out",
+   "merchant": "Bách Hóa Xanh",
+   "raw_desc": "Thanh toán Bách Hóa Xanh",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0059",
+   "date": "2026-08-25",
+   "amount": 39000,
+   "direction": "out",
+   "merchant": "Xanh SM",
+   "raw_desc": "Chuyến xe Xanh SM",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0060",
+   "date": "2026-08-26",
+   "amount": 60000,
+   "direction": "out",
+   "merchant": "ShopeeFood",
+   "raw_desc": "Thanh toán ShopeeFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0061",
+   "date": "2026-08-27",
+   "amount": 59000,
+   "direction": "out",
+   "merchant": "GrabFood",
+   "raw_desc": "Thanh toán GrabFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0062",
+   "date": "2026-08-28",
+   "amount": 26000,
+   "direction": "out",
+   "merchant": "Phở Hòa",
+   "raw_desc": "Thanh toán Phở Hòa",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0063",
+   "date": "2026-08-28",
+   "amount": 31000,
+   "direction": "out",
+   "merchant": "Xanh SM",
+   "raw_desc": "Chuyến xe Xanh SM",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0064",
+   "date": "2026-08-29",
+   "amount": 36000,
+   "direction": "out",
+   "merchant": "Highlands Coffee",
+   "raw_desc": "Thanh toán Highlands Coffee",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0006",
+   "date": "2026-08-30",
+   "amount": 250000,
+   "direction": "in",
+   "merchant": "Phụ huynh bé Na",
+   "raw_desc": "Học phí gia sư",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0065",
+   "date": "2026-08-30",
+   "amount": 44000,
+   "direction": "out",
+   "merchant": "Bánh mì Huỳnh Hoa",
+   "raw_desc": "Thanh toán Bánh mì Huỳnh Hoa",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0066",
+   "date": "2026-08-30",
+   "amount": 34000,
+   "direction": "out",
+   "merchant": "Grab",
+   "raw_desc": "Chuyến xe Grab",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0067",
+   "date": "2026-08-31",
+   "amount": 54000,
+   "direction": "out",
+   "merchant": "Circle K",
+   "raw_desc": "Thanh toán Circle K",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0068",
+   "date": "2026-08-31",
+   "amount": 45000,
+   "direction": "out",
+   "merchant": "Highlands Coffee",
+   "raw_desc": "Thanh toán Highlands Coffee",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0084",
+   "date": "2026-09-01",
+   "amount": 47000,
+   "direction": "out",
+   "merchant": "GrabFood",
+   "raw_desc": "Thanh toán GrabFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0069",
+   "date": "2026-09-02",
+   "amount": 4500000,
+   "direction": "in",
+   "merchant": "Mẹ",
+   "raw_desc": "Mẹ chuyển tiền sinh hoạt",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0085",
+   "date": "2026-09-02",
+   "amount": 42000,
+   "direction": "out",
+   "merchant": "ShopeeFood",
+   "raw_desc": "Thanh toán ShopeeFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0075",
+   "date": "2026-09-03",
+   "amount": 250000,
+   "direction": "in",
+   "merchant": "Phụ huynh bé Na",
+   "raw_desc": "Học phí gia sư",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0086",
+   "date": "2026-09-03",
+   "amount": 43000,
+   "direction": "out",
+   "merchant": "Bách Hóa Xanh",
+   "raw_desc": "Thanh toán Bách Hóa Xanh",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0087",
+   "date": "2026-09-04",
+   "amount": 41000,
+   "direction": "out",
+   "merchant": "ShopeeFood",
+   "raw_desc": "Thanh toán ShopeeFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0088",
+   "date": "2026-09-04",
+   "amount": 28000,
+   "direction": "out",
+   "merchant": "Be",
+   "raw_desc": "Chuyến xe Be",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0076",
+   "date": "2026-09-05",
+   "amount": 250000,
+   "direction": "in",
+   "merchant": "Phụ huynh bé Na",
+   "raw_desc": "Học phí gia sư",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0079",
+   "date": "2026-09-05",
+   "amount": 2800000,
+   "direction": "out",
+   "merchant": "Chủ trọ cô Lan",
+   "raw_desc": "Tiền trọ",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0089",
+   "date": "2026-09-05",
+   "amount": 36000,
+   "direction": "out",
+   "merchant": "Cơm tấm Cô Ba",
+   "raw_desc": "Thanh toán Cơm tấm Cô Ba",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0071",
+   "date": "2026-09-06",
+   "amount": 250000,
+   "direction": "in",
+   "merchant": "Phụ huynh bé Na",
+   "raw_desc": "Học phí gia sư",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0090",
+   "date": "2026-09-06",
+   "amount": 45000,
+   "direction": "out",
+   "merchant": "Circle K",
+   "raw_desc": "Thanh toán Circle K",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0091",
+   "date": "2026-09-06",
+   "amount": 22000,
+   "direction": "out",
+   "merchant": "Be",
+   "raw_desc": "Chuyến xe Be",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0092",
+   "date": "2026-09-06",
+   "amount": 513000,
+   "direction": "out",
+   "merchant": "Tiki",
+   "raw_desc": "Đơn hàng Tiki",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0093",
+   "date": "2026-09-07",
+   "amount": 40000,
+   "direction": "out",
+   "merchant": "ShopeeFood",
+   "raw_desc": "Thanh toán ShopeeFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0094",
+   "date": "2026-09-07",
+   "amount": 24000,
+   "direction": "out",
+   "merchant": "Grab",
+   "raw_desc": "Chuyến xe Grab",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0095",
+   "date": "2026-09-08",
+   "amount": 54000,
+   "direction": "out",
+   "merchant": "Cơm tấm Cô Ba",
+   "raw_desc": "Thanh toán Cơm tấm Cô Ba",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0096",
+   "date": "2026-09-08",
+   "amount": 27000,
+   "direction": "out",
+   "merchant": "Bách Hóa Xanh",
+   "raw_desc": "Thanh toán Bách Hóa Xanh",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0073",
+   "date": "2026-09-09",
+   "amount": 250000,
+   "direction": "in",
+   "merchant": "Phụ huynh bé Na",
+   "raw_desc": "Học phí gia sư",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0097",
+   "date": "2026-09-09",
+   "amount": 54000,
+   "direction": "out",
+   "merchant": "Bách Hóa Xanh",
+   "raw_desc": "Thanh toán Bách Hóa Xanh",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0074",
+   "date": "2026-09-10",
+   "amount": 250000,
+   "direction": "in",
+   "merchant": "Phụ huynh bé Na",
+   "raw_desc": "Học phí gia sư",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0080",
+   "date": "2026-09-10",
+   "amount": 451000,
+   "direction": "out",
+   "merchant": "EVN HCMC",
+   "raw_desc": "Tiền điện",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0098",
+   "date": "2026-09-10",
+   "amount": 57000,
+   "direction": "out",
+   "merchant": "Cơm tấm Cô Ba",
+   "raw_desc": "Thanh toán Cơm tấm Cô Ba",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0099",
+   "date": "2026-09-11",
+   "amount": 47000,
+   "direction": "out",
+   "merchant": "Circle K",
+   "raw_desc": "Thanh toán Circle K",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0100",
+   "date": "2026-09-11",
+   "amount": 52000,
+   "direction": "out",
+   "merchant": "GrabFood",
+   "raw_desc": "Thanh toán GrabFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0101",
+   "date": "2026-09-12",
+   "amount": 32000,
+   "direction": "out",
+   "merchant": "Circle K",
+   "raw_desc": "Thanh toán Circle K",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0102",
+   "date": "2026-09-12",
+   "amount": 51000,
+   "direction": "out",
+   "merchant": "Circle K",
+   "raw_desc": "Thanh toán Circle K",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0103",
+   "date": "2026-09-13",
+   "amount": 60000,
+   "direction": "out",
+   "merchant": "Phúc Long",
+   "raw_desc": "Thanh toán Phúc Long",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0104",
+   "date": "2026-09-13",
+   "amount": 32000,
+   "direction": "out",
+   "merchant": "GrabFood",
+   "raw_desc": "Thanh toán GrabFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0105",
+   "date": "2026-09-13",
+   "amount": 25000,
+   "direction": "out",
+   "merchant": "Grab",
+   "raw_desc": "Chuyến xe Grab",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0106",
+   "date": "2026-09-14",
+   "amount": 52000,
+   "direction": "out",
+   "merchant": "GrabFood",
+   "raw_desc": "Thanh toán GrabFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0107",
+   "date": "2026-09-14",
+   "amount": 33000,
+   "direction": "out",
+   "merchant": "Bách Hóa Xanh",
+   "raw_desc": "Thanh toán Bách Hóa Xanh",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0081",
+   "date": "2026-09-15",
+   "amount": 108000,
+   "direction": "out",
+   "merchant": "Netflix",
+   "raw_desc": "Netflix gói cơ bản",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0108",
+   "date": "2026-09-15",
+   "amount": 39000,
+   "direction": "out",
+   "merchant": "Bánh mì Huỳnh Hoa",
+   "raw_desc": "Thanh toán Bánh mì Huỳnh Hoa",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0109",
+   "date": "2026-09-16",
+   "amount": 60000,
+   "direction": "out",
+   "merchant": "Katinat",
+   "raw_desc": "Thanh toán Katinat",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0077",
+   "date": "2026-09-17",
+   "amount": 250000,
+   "direction": "in",
+   "merchant": "Phụ huynh bé Na",
+   "raw_desc": "Học phí gia sư",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0110",
+   "date": "2026-09-17",
+   "amount": 26000,
+   "direction": "out",
+   "merchant": "Phúc Long",
+   "raw_desc": "Thanh toán Phúc Long",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0111",
+   "date": "2026-09-17",
+   "amount": 48000,
+   "direction": "out",
+   "merchant": "Xanh SM",
+   "raw_desc": "Chuyến xe Xanh SM",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0112",
+   "date": "2026-09-18",
+   "amount": 30000,
+   "direction": "out",
+   "merchant": "Highlands Coffee",
+   "raw_desc": "Thanh toán Highlands Coffee",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0113",
+   "date": "2026-09-18",
+   "amount": 60000,
+   "direction": "out",
+   "merchant": "Highlands Coffee",
+   "raw_desc": "Thanh toán Highlands Coffee",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0114",
+   "date": "2026-09-18",
+   "amount": 70000,
+   "direction": "out",
+   "merchant": "Xanh SM",
+   "raw_desc": "Chuyến xe Xanh SM",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0115",
+   "date": "2026-09-19",
+   "amount": 25000,
+   "direction": "out",
+   "merchant": "GrabFood",
+   "raw_desc": "Thanh toán GrabFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0116",
+   "date": "2026-09-19",
+   "amount": 55000,
+   "direction": "out",
+   "merchant": "Phúc Long",
+   "raw_desc": "Thanh toán Phúc Long",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0117",
+   "date": "2026-09-19",
+   "amount": 61000,
+   "direction": "out",
+   "merchant": "Grab",
+   "raw_desc": "Chuyến xe Grab",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0118",
+   "date": "2026-09-19",
+   "amount": 274000,
+   "direction": "out",
+   "merchant": "Karaoke Nice",
+   "raw_desc": "Thanh toán Karaoke Nice",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0082",
+   "date": "2026-09-20",
+   "amount": 19000,
+   "direction": "out",
+   "merchant": "Apple iCloud",
+   "raw_desc": "iCloud 50GB",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0119",
+   "date": "2026-09-20",
+   "amount": 42000,
+   "direction": "out",
+   "merchant": "Katinat",
+   "raw_desc": "Thanh toán Katinat",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0120",
+   "date": "2026-09-21",
+   "amount": 55000,
+   "direction": "out",
+   "merchant": "Katinat",
+   "raw_desc": "Thanh toán Katinat",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0121",
+   "date": "2026-09-21",
+   "amount": 44000,
+   "direction": "out",
+   "merchant": "Bách Hóa Xanh",
+   "raw_desc": "Thanh toán Bách Hóa Xanh",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0122",
+   "date": "2026-09-21",
+   "amount": 44000,
+   "direction": "out",
+   "merchant": "Xanh SM",
+   "raw_desc": "Chuyến xe Xanh SM",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0083",
+   "date": "2026-09-22",
+   "amount": 59000,
+   "direction": "out",
+   "merchant": "Spotify",
+   "raw_desc": "Spotify Premium",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0123",
+   "date": "2026-09-22",
+   "amount": 58000,
+   "direction": "out",
+   "merchant": "Cơm tấm Cô Ba",
+   "raw_desc": "Thanh toán Cơm tấm Cô Ba",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0078",
+   "date": "2026-09-23",
+   "amount": 2500000,
+   "direction": "in",
+   "merchant": "Cty Sáng Tạo Xanh",
+   "raw_desc": "Thanh toán thiết kế poster",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0124",
+   "date": "2026-09-23",
+   "amount": 44000,
+   "direction": "out",
+   "merchant": "ShopeeFood",
+   "raw_desc": "Thanh toán ShopeeFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0125",
+   "date": "2026-09-24",
+   "amount": 26000,
+   "direction": "out",
+   "merchant": "ShopeeFood",
+   "raw_desc": "Thanh toán ShopeeFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0126",
+   "date": "2026-09-25",
+   "amount": 27000,
+   "direction": "out",
+   "merchant": "Bách Hóa Xanh",
+   "raw_desc": "Thanh toán Bách Hóa Xanh",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0127",
+   "date": "2026-09-25",
+   "amount": 49000,
+   "direction": "out",
+   "merchant": "Bánh mì Huỳnh Hoa",
+   "raw_desc": "Thanh toán Bánh mì Huỳnh Hoa",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0128",
+   "date": "2026-09-26",
+   "amount": 31000,
+   "direction": "out",
+   "merchant": "Katinat",
+   "raw_desc": "Thanh toán Katinat",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0129",
+   "date": "2026-09-26",
+   "amount": 42000,
+   "direction": "out",
+   "merchant": "Xanh SM",
+   "raw_desc": "Chuyến xe Xanh SM",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0130",
+   "date": "2026-09-27",
+   "amount": 37000,
+   "direction": "out",
+   "merchant": "Bách Hóa Xanh",
+   "raw_desc": "Thanh toán Bách Hóa Xanh",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0131",
+   "date": "2026-09-27",
+   "amount": 36000,
+   "direction": "out",
+   "merchant": "Be",
+   "raw_desc": "Chuyến xe Be",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0132",
+   "date": "2026-09-28",
+   "amount": 25000,
+   "direction": "out",
+   "merchant": "Phúc Long",
+   "raw_desc": "Thanh toán Phúc Long",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0133",
+   "date": "2026-09-28",
+   "amount": 55000,
+   "direction": "out",
+   "merchant": "Bách Hóa Xanh",
+   "raw_desc": "Thanh toán Bách Hóa Xanh",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0070",
+   "date": "2026-09-29",
+   "amount": 250000,
+   "direction": "in",
+   "merchant": "Phụ huynh bé Na",
+   "raw_desc": "Học phí gia sư",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0134",
+   "date": "2026-09-29",
+   "amount": 26000,
+   "direction": "out",
+   "merchant": "Katinat",
+   "raw_desc": "Thanh toán Katinat",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0135",
+   "date": "2026-09-29",
+   "amount": 27000,
+   "direction": "out",
+   "merchant": "Xanh SM",
+   "raw_desc": "Chuyến xe Xanh SM",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0072",
+   "date": "2026-09-30",
+   "amount": 250000,
+   "direction": "in",
+   "merchant": "Phụ huynh bé Na",
+   "raw_desc": "Học phí gia sư",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0136",
+   "date": "2026-09-30",
+   "amount": 25000,
+   "direction": "out",
+   "merchant": "Katinat",
+   "raw_desc": "Thanh toán Katinat",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0151",
+   "date": "2026-10-01",
+   "amount": 49000,
+   "direction": "out",
+   "merchant": "ShopeeFood",
+   "raw_desc": "Thanh toán ShopeeFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0152",
+   "date": "2026-10-01",
+   "amount": 59000,
+   "direction": "out",
+   "merchant": "Be",
+   "raw_desc": "Chuyến xe Be",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0137",
+   "date": "2026-10-02",
+   "amount": 4500000,
+   "direction": "in",
+   "merchant": "Mẹ",
+   "raw_desc": "Mẹ chuyển tiền sinh hoạt",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0153",
+   "date": "2026-10-02",
+   "amount": 32000,
+   "direction": "out",
+   "merchant": "Phở Hòa",
+   "raw_desc": "Thanh toán Phở Hòa",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0154",
+   "date": "2026-10-02",
+   "amount": 58000,
+   "direction": "out",
+   "merchant": "Katinat",
+   "raw_desc": "Thanh toán Katinat",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0155",
+   "date": "2026-10-02",
+   "amount": 61000,
+   "direction": "out",
+   "merchant": "Be",
+   "raw_desc": "Chuyến xe Be",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0156",
+   "date": "2026-10-03",
+   "amount": 29000,
+   "direction": "out",
+   "merchant": "ShopeeFood",
+   "raw_desc": "Thanh toán ShopeeFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0157",
+   "date": "2026-10-03",
+   "amount": 56000,
+   "direction": "out",
+   "merchant": "ShopeeFood",
+   "raw_desc": "Thanh toán ShopeeFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0158",
+   "date": "2026-10-04",
+   "amount": 52000,
+   "direction": "out",
+   "merchant": "Cơm tấm Cô Ba",
+   "raw_desc": "Thanh toán Cơm tấm Cô Ba",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0146",
+   "date": "2026-10-05",
+   "amount": 2800000,
+   "direction": "out",
+   "merchant": "Chủ trọ cô Lan",
+   "raw_desc": "Tiền trọ",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0159",
+   "date": "2026-10-05",
+   "amount": 45000,
+   "direction": "out",
+   "merchant": "Bánh mì Huỳnh Hoa",
+   "raw_desc": "Thanh toán Bánh mì Huỳnh Hoa",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0160",
+   "date": "2026-10-05",
+   "amount": 37000,
+   "direction": "out",
+   "merchant": "Highlands Coffee",
+   "raw_desc": "Thanh toán Highlands Coffee",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0145",
+   "date": "2026-10-06",
+   "amount": 250000,
+   "direction": "in",
+   "merchant": "Phụ huynh bé Na",
+   "raw_desc": "Học phí gia sư",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0161",
+   "date": "2026-10-06",
+   "amount": 51000,
+   "direction": "out",
+   "merchant": "Cơm tấm Cô Ba",
+   "raw_desc": "Thanh toán Cơm tấm Cô Ba",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0162",
+   "date": "2026-10-06",
+   "amount": 49000,
+   "direction": "out",
+   "merchant": "Bách Hóa Xanh",
+   "raw_desc": "Thanh toán Bách Hóa Xanh",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0163",
+   "date": "2026-10-06",
+   "amount": 65000,
+   "direction": "out",
+   "merchant": "Be",
+   "raw_desc": "Chuyến xe Be",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0140",
+   "date": "2026-10-07",
+   "amount": 250000,
+   "direction": "in",
+   "merchant": "Phụ huynh bé Na",
+   "raw_desc": "Học phí gia sư",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0144",
+   "date": "2026-10-07",
+   "amount": 250000,
+   "direction": "in",
+   "merchant": "Phụ huynh bé Na",
+   "raw_desc": "Học phí gia sư",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0164",
+   "date": "2026-10-07",
+   "amount": 42000,
+   "direction": "out",
+   "merchant": "Bánh mì Huỳnh Hoa",
+   "raw_desc": "Thanh toán Bánh mì Huỳnh Hoa",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0165",
+   "date": "2026-10-08",
+   "amount": 41000,
+   "direction": "out",
+   "merchant": "Phở Hòa",
+   "raw_desc": "Thanh toán Phở Hòa",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0166",
+   "date": "2026-10-08",
+   "amount": 59000,
+   "direction": "out",
+   "merchant": "Highlands Coffee",
+   "raw_desc": "Thanh toán Highlands Coffee",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0138",
+   "date": "2026-10-09",
+   "amount": 250000,
+   "direction": "in",
+   "merchant": "Phụ huynh bé Na",
+   "raw_desc": "Học phí gia sư",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0167",
+   "date": "2026-10-09",
+   "amount": 32000,
+   "direction": "out",
+   "merchant": "Katinat",
+   "raw_desc": "Thanh toán Katinat",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0168",
+   "date": "2026-10-09",
+   "amount": 47000,
+   "direction": "out",
+   "merchant": "Xanh SM",
+   "raw_desc": "Chuyến xe Xanh SM",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0143",
+   "date": "2026-10-10",
+   "amount": 250000,
+   "direction": "in",
+   "merchant": "Phụ huynh bé Na",
+   "raw_desc": "Học phí gia sư",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0147",
+   "date": "2026-10-10",
+   "amount": 404000,
+   "direction": "out",
+   "merchant": "EVN HCMC",
+   "raw_desc": "Tiền điện",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0169",
+   "date": "2026-10-10",
+   "amount": 60000,
+   "direction": "out",
+   "merchant": "GrabFood",
+   "raw_desc": "Thanh toán GrabFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0170",
+   "date": "2026-10-10",
+   "amount": 51000,
+   "direction": "out",
+   "merchant": "Cơm tấm Cô Ba",
+   "raw_desc": "Thanh toán Cơm tấm Cô Ba",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0171",
+   "date": "2026-10-11",
+   "amount": 47000,
+   "direction": "out",
+   "merchant": "Bánh mì Huỳnh Hoa",
+   "raw_desc": "Thanh toán Bánh mì Huỳnh Hoa",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0172",
+   "date": "2026-10-12",
+   "amount": 42000,
+   "direction": "out",
+   "merchant": "GrabFood",
+   "raw_desc": "Thanh toán GrabFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0173",
+   "date": "2026-10-13",
+   "amount": 51000,
+   "direction": "out",
+   "merchant": "Bách Hóa Xanh",
+   "raw_desc": "Thanh toán Bách Hóa Xanh",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0174",
+   "date": "2026-10-13",
+   "amount": 55000,
+   "direction": "out",
+   "merchant": "Phở Hòa",
+   "raw_desc": "Thanh toán Phở Hòa",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0175",
+   "date": "2026-10-14",
+   "amount": 42000,
+   "direction": "out",
+   "merchant": "ShopeeFood",
+   "raw_desc": "Thanh toán ShopeeFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0148",
+   "date": "2026-10-15",
+   "amount": 108000,
+   "direction": "out",
+   "merchant": "Netflix",
+   "raw_desc": "Netflix gói cơ bản",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0176",
+   "date": "2026-10-15",
+   "amount": 42000,
+   "direction": "out",
+   "merchant": "Katinat",
+   "raw_desc": "Thanh toán Katinat",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0177",
+   "date": "2026-10-15",
+   "amount": 48000,
+   "direction": "out",
+   "merchant": "Bách Hóa Xanh",
+   "raw_desc": "Thanh toán Bách Hóa Xanh",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0178",
+   "date": "2026-10-15",
+   "amount": 30000,
+   "direction": "out",
+   "merchant": "Xanh SM",
+   "raw_desc": "Chuyến xe Xanh SM",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0179",
+   "date": "2026-10-16",
+   "amount": 34000,
+   "direction": "out",
+   "merchant": "ShopeeFood",
+   "raw_desc": "Thanh toán ShopeeFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0180",
+   "date": "2026-10-17",
+   "amount": 35000,
+   "direction": "out",
+   "merchant": "Phúc Long",
+   "raw_desc": "Thanh toán Phúc Long",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0181",
+   "date": "2026-10-17",
+   "amount": 30000,
+   "direction": "out",
+   "merchant": "Circle K",
+   "raw_desc": "Thanh toán Circle K",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0182",
+   "date": "2026-10-18",
+   "amount": 26000,
+   "direction": "out",
+   "merchant": "ShopeeFood",
+   "raw_desc": "Thanh toán ShopeeFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0183",
+   "date": "2026-10-18",
+   "amount": 20000,
+   "direction": "out",
+   "merchant": "Be",
+   "raw_desc": "Chuyến xe Be",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0184",
+   "date": "2026-10-19",
+   "amount": 46000,
+   "direction": "out",
+   "merchant": "Phở Hòa",
+   "raw_desc": "Thanh toán Phở Hòa",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0139",
+   "date": "2026-10-20",
+   "amount": 250000,
+   "direction": "in",
+   "merchant": "Phụ huynh bé Na",
+   "raw_desc": "Học phí gia sư",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0149",
+   "date": "2026-10-20",
+   "amount": 19000,
+   "direction": "out",
+   "merchant": "Apple iCloud",
+   "raw_desc": "iCloud 50GB",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0185",
+   "date": "2026-10-20",
+   "amount": 56000,
+   "direction": "out",
+   "merchant": "Circle K",
+   "raw_desc": "Thanh toán Circle K",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0186",
+   "date": "2026-10-20",
+   "amount": 41000,
+   "direction": "out",
+   "merchant": "Cơm tấm Cô Ba",
+   "raw_desc": "Thanh toán Cơm tấm Cô Ba",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0187",
+   "date": "2026-10-20",
+   "amount": 26000,
+   "direction": "out",
+   "merchant": "Be",
+   "raw_desc": "Chuyến xe Be",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0188",
+   "date": "2026-10-20",
+   "amount": 348000,
+   "direction": "out",
+   "merchant": "Tiki",
+   "raw_desc": "Đơn hàng Tiki",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0189",
+   "date": "2026-10-21",
+   "amount": 48000,
+   "direction": "out",
+   "merchant": "Phúc Long",
+   "raw_desc": "Thanh toán Phúc Long",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0190",
+   "date": "2026-10-21",
+   "amount": 57000,
+   "direction": "out",
+   "merchant": "Circle K",
+   "raw_desc": "Thanh toán Circle K",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0141",
+   "date": "2026-10-22",
+   "amount": 250000,
+   "direction": "in",
+   "merchant": "Phụ huynh bé Na",
+   "raw_desc": "Học phí gia sư",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0142",
+   "date": "2026-10-22",
+   "amount": 250000,
+   "direction": "in",
+   "merchant": "Phụ huynh bé Na",
+   "raw_desc": "Học phí gia sư",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0150",
+   "date": "2026-10-22",
+   "amount": 59000,
+   "direction": "out",
+   "merchant": "Spotify",
+   "raw_desc": "Spotify Premium",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0191",
+   "date": "2026-10-22",
+   "amount": 28000,
+   "direction": "out",
+   "merchant": "Bách Hóa Xanh",
+   "raw_desc": "Thanh toán Bách Hóa Xanh",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0192",
+   "date": "2026-10-23",
+   "amount": 30000,
+   "direction": "out",
+   "merchant": "Phở Hòa",
+   "raw_desc": "Thanh toán Phở Hòa",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0193",
+   "date": "2026-10-23",
+   "amount": 58000,
+   "direction": "out",
+   "merchant": "Katinat",
+   "raw_desc": "Thanh toán Katinat",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0194",
+   "date": "2026-10-24",
+   "amount": 36000,
+   "direction": "out",
+   "merchant": "Cơm tấm Cô Ba",
+   "raw_desc": "Thanh toán Cơm tấm Cô Ba",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0195",
+   "date": "2026-10-24",
+   "amount": 60000,
+   "direction": "out",
+   "merchant": "ShopeeFood",
+   "raw_desc": "Thanh toán ShopeeFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0196",
+   "date": "2026-10-25",
+   "amount": 38000,
+   "direction": "out",
+   "merchant": "ShopeeFood",
+   "raw_desc": "Thanh toán ShopeeFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0197",
+   "date": "2026-10-25",
+   "amount": 54000,
+   "direction": "out",
+   "merchant": "GrabFood",
+   "raw_desc": "Thanh toán GrabFood",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0198",
+   "date": "2026-10-25",
+   "amount": 50000,
+   "direction": "out",
+   "merchant": "Be",
+   "raw_desc": "Chuyến xe Be",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0199",
+   "date": "2026-10-25",
+   "amount": 228000,
+   "direction": "out",
+   "merchant": "Galaxy Cinema",
+   "raw_desc": "Thanh toán Galaxy Cinema",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0200",
+   "date": "2026-10-26",
+   "amount": 60000,
+   "direction": "out",
+   "merchant": "Highlands Coffee",
+   "raw_desc": "Thanh toán Highlands Coffee",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0201",
+   "date": "2026-10-26",
+   "amount": 48000,
+   "direction": "out",
+   "merchant": "Cơm tấm Cô Ba",
+   "raw_desc": "Thanh toán Cơm tấm Cô Ba",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0202",
+   "date": "2026-10-27",
+   "amount": 60000,
+   "direction": "out",
+   "merchant": "Highlands Coffee",
+   "raw_desc": "Thanh toán Highlands Coffee",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0203",
+   "date": "2026-10-28",
+   "amount": 28000,
+   "direction": "out",
+   "merchant": "Highlands Coffee",
+   "raw_desc": "Thanh toán Highlands Coffee",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0204",
+   "date": "2026-10-29",
+   "amount": 36000,
+   "direction": "out",
+   "merchant": "Circle K",
+   "raw_desc": "Thanh toán Circle K",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0205",
+   "date": "2026-10-29",
+   "amount": 42000,
+   "direction": "out",
+   "merchant": "Highlands Coffee",
+   "raw_desc": "Thanh toán Highlands Coffee",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0206",
+   "date": "2026-10-30",
+   "amount": 35000,
+   "direction": "out",
+   "merchant": "Phở Hòa",
+   "raw_desc": "Thanh toán Phở Hòa",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0207",
+   "date": "2026-10-30",
+   "amount": 66000,
+   "direction": "out",
+   "merchant": "Grab",
+   "raw_desc": "Chuyến xe Grab",
+   "category": null,
+   "is_recurring": false
+  },
+  {
+   "id": "sinhvien-0208",
+   "date": "2026-10-31",
+   "amount": 56000,
+   "direction": "out",
+   "merchant": "Bánh mì Huỳnh Hoa",
+   "raw_desc": "Thanh toán Bánh mì Huỳnh Hoa",
+   "category": null,
+   "is_recurring": false
+  }
+ ],
+ "labels": {
+  "sinhvien-0001": {
+   "category": "thu_nhap",
+   "is_recurring": true
+  },
+  "sinhvien-0002": {
+   "category": "thu_nhap",
+   "is_recurring": false
+  },
+  "sinhvien-0003": {
+   "category": "thu_nhap",
+   "is_recurring": false
+  },
+  "sinhvien-0004": {
+   "category": "thu_nhap",
+   "is_recurring": false
+  },
+  "sinhvien-0005": {
+   "category": "thu_nhap",
+   "is_recurring": false
+  },
+  "sinhvien-0006": {
+   "category": "thu_nhap",
+   "is_recurring": false
+  },
+  "sinhvien-0007": {
+   "category": "thu_nhap",
+   "is_recurring": false
+  },
+  "sinhvien-0008": {
+   "category": "nha_o",
+   "is_recurring": true
+  },
+  "sinhvien-0009": {
+   "category": "nha_o",
+   "is_recurring": true
+  },
+  "sinhvien-0010": {
+   "category": "dang_ky",
+   "is_recurring": true
+  },
+  "sinhvien-0011": {
+   "category": "dang_ky",
+   "is_recurring": true
+  },
+  "sinhvien-0012": {
+   "category": "dang_ky",
+   "is_recurring": true
+  },
+  "sinhvien-0013": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0014": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0015": {
+   "category": "di_chuyen",
+   "is_recurring": false
+  },
+  "sinhvien-0016": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0017": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0018": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0019": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0020": {
+   "category": "di_chuyen",
+   "is_recurring": false
+  },
+  "sinhvien-0021": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0022": {
+   "category": "di_chuyen",
+   "is_recurring": false
+  },
+  "sinhvien-0023": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0024": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0025": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0026": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0027": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0028": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0029": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0030": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0031": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0032": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0033": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0034": {
+   "category": "mua_sam",
+   "is_recurring": false
+  },
+  "sinhvien-0035": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0036": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0037": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0038": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0039": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0040": {
+   "category": "di_chuyen",
+   "is_recurring": false
+  },
+  "sinhvien-0041": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0042": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0043": {
+   "category": "di_chuyen",
+   "is_recurring": false
+  },
+  "sinhvien-0044": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0045": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0046": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0047": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0048": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0049": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0050": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0051": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0052": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0053": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0054": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0055": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0056": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0057": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0058": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0059": {
+   "category": "di_chuyen",
+   "is_recurring": false
+  },
+  "sinhvien-0060": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0061": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0062": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0063": {
+   "category": "di_chuyen",
+   "is_recurring": false
+  },
+  "sinhvien-0064": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0065": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0066": {
+   "category": "di_chuyen",
+   "is_recurring": false
+  },
+  "sinhvien-0067": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0068": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0069": {
+   "category": "thu_nhap",
+   "is_recurring": true
+  },
+  "sinhvien-0070": {
+   "category": "thu_nhap",
+   "is_recurring": false
+  },
+  "sinhvien-0071": {
+   "category": "thu_nhap",
+   "is_recurring": false
+  },
+  "sinhvien-0072": {
+   "category": "thu_nhap",
+   "is_recurring": false
+  },
+  "sinhvien-0073": {
+   "category": "thu_nhap",
+   "is_recurring": false
+  },
+  "sinhvien-0074": {
+   "category": "thu_nhap",
+   "is_recurring": false
+  },
+  "sinhvien-0075": {
+   "category": "thu_nhap",
+   "is_recurring": false
+  },
+  "sinhvien-0076": {
+   "category": "thu_nhap",
+   "is_recurring": false
+  },
+  "sinhvien-0077": {
+   "category": "thu_nhap",
+   "is_recurring": false
+  },
+  "sinhvien-0078": {
+   "category": "thu_nhap",
+   "is_recurring": false
+  },
+  "sinhvien-0079": {
+   "category": "nha_o",
+   "is_recurring": true
+  },
+  "sinhvien-0080": {
+   "category": "nha_o",
+   "is_recurring": true
+  },
+  "sinhvien-0081": {
+   "category": "dang_ky",
+   "is_recurring": true
+  },
+  "sinhvien-0082": {
+   "category": "dang_ky",
+   "is_recurring": true
+  },
+  "sinhvien-0083": {
+   "category": "dang_ky",
+   "is_recurring": true
+  },
+  "sinhvien-0084": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0085": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0086": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0087": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0088": {
+   "category": "di_chuyen",
+   "is_recurring": false
+  },
+  "sinhvien-0089": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0090": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0091": {
+   "category": "di_chuyen",
+   "is_recurring": false
+  },
+  "sinhvien-0092": {
+   "category": "mua_sam",
+   "is_recurring": false
+  },
+  "sinhvien-0093": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0094": {
+   "category": "di_chuyen",
+   "is_recurring": false
+  },
+  "sinhvien-0095": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0096": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0097": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0098": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0099": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0100": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0101": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0102": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0103": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0104": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0105": {
+   "category": "di_chuyen",
+   "is_recurring": false
+  },
+  "sinhvien-0106": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0107": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0108": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0109": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0110": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0111": {
+   "category": "di_chuyen",
+   "is_recurring": false
+  },
+  "sinhvien-0112": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0113": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0114": {
+   "category": "di_chuyen",
+   "is_recurring": false
+  },
+  "sinhvien-0115": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0116": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0117": {
+   "category": "di_chuyen",
+   "is_recurring": false
+  },
+  "sinhvien-0118": {
+   "category": "giai_tri",
+   "is_recurring": false
+  },
+  "sinhvien-0119": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0120": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0121": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0122": {
+   "category": "di_chuyen",
+   "is_recurring": false
+  },
+  "sinhvien-0123": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0124": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0125": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0126": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0127": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0128": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0129": {
+   "category": "di_chuyen",
+   "is_recurring": false
+  },
+  "sinhvien-0130": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0131": {
+   "category": "di_chuyen",
+   "is_recurring": false
+  },
+  "sinhvien-0132": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0133": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0134": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0135": {
+   "category": "di_chuyen",
+   "is_recurring": false
+  },
+  "sinhvien-0136": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0137": {
+   "category": "thu_nhap",
+   "is_recurring": true
+  },
+  "sinhvien-0138": {
+   "category": "thu_nhap",
+   "is_recurring": false
+  },
+  "sinhvien-0139": {
+   "category": "thu_nhap",
+   "is_recurring": false
+  },
+  "sinhvien-0140": {
+   "category": "thu_nhap",
+   "is_recurring": false
+  },
+  "sinhvien-0141": {
+   "category": "thu_nhap",
+   "is_recurring": false
+  },
+  "sinhvien-0142": {
+   "category": "thu_nhap",
+   "is_recurring": false
+  },
+  "sinhvien-0143": {
+   "category": "thu_nhap",
+   "is_recurring": false
+  },
+  "sinhvien-0144": {
+   "category": "thu_nhap",
+   "is_recurring": false
+  },
+  "sinhvien-0145": {
+   "category": "thu_nhap",
+   "is_recurring": false
+  },
+  "sinhvien-0146": {
+   "category": "nha_o",
+   "is_recurring": true
+  },
+  "sinhvien-0147": {
+   "category": "nha_o",
+   "is_recurring": true
+  },
+  "sinhvien-0148": {
+   "category": "dang_ky",
+   "is_recurring": true
+  },
+  "sinhvien-0149": {
+   "category": "dang_ky",
+   "is_recurring": true
+  },
+  "sinhvien-0150": {
+   "category": "dang_ky",
+   "is_recurring": true
+  },
+  "sinhvien-0151": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0152": {
+   "category": "di_chuyen",
+   "is_recurring": false
+  },
+  "sinhvien-0153": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0154": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0155": {
+   "category": "di_chuyen",
+   "is_recurring": false
+  },
+  "sinhvien-0156": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0157": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0158": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0159": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0160": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0161": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0162": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0163": {
+   "category": "di_chuyen",
+   "is_recurring": false
+  },
+  "sinhvien-0164": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0165": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0166": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0167": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0168": {
+   "category": "di_chuyen",
+   "is_recurring": false
+  },
+  "sinhvien-0169": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0170": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0171": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0172": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0173": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0174": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0175": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0176": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0177": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0178": {
+   "category": "di_chuyen",
+   "is_recurring": false
+  },
+  "sinhvien-0179": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0180": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0181": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0182": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0183": {
+   "category": "di_chuyen",
+   "is_recurring": false
+  },
+  "sinhvien-0184": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0185": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0186": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0187": {
+   "category": "di_chuyen",
+   "is_recurring": false
+  },
+  "sinhvien-0188": {
+   "category": "mua_sam",
+   "is_recurring": false
+  },
+  "sinhvien-0189": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0190": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0191": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0192": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0193": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0194": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0195": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0196": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0197": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0198": {
+   "category": "di_chuyen",
+   "is_recurring": false
+  },
+  "sinhvien-0199": {
+   "category": "giai_tri",
+   "is_recurring": false
+  },
+  "sinhvien-0200": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0201": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0202": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0203": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0204": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0205": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0206": {
+   "category": "an_uong",
+   "is_recurring": false
+  },
+  "sinhvien-0207": {
+   "category": "di_chuyen",
+   "is_recurring": false
+  },
+  "sinhvien-0208": {
+   "category": "an_uong",
+   "is_recurring": false
+  }
+ }
+}

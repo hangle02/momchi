@@ -1,0 +1,25 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+backend/requirements.txt
+
+# Node
+node_modules/
+frontend/dist/
+
+# AWS SAM
+.aws-sam/
+infra/samconfig.toml
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+.idea/
+*.tsbuildinfo

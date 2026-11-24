@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+@theme {
+  /* Tông hồng gần với Quỹ/MoMo, chỉnh lại theo Figma của đội. */
+  --color-brand: #d82d8b;
+  --color-brand-soft: #fce7f3;
+  --color-ink: #1f2937;
+  --color-muted: #6b7280;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body {
+  @apply bg-gray-100 text-ink antialiased;
+}
