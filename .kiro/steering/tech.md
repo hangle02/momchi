@@ -2,11 +2,13 @@
 inclusion: always
 ---
 
-# Tech stack & quy ước
+# Tech stack & quy ước (Momchi)
 
 ## Stack
 - **Backend**: Python 3.12, FastAPI, Pydantic v2, Mangum (chạy trên AWS Lambda). Quản lý gói: `uv`.
-- **Frontend**: React 18 + TypeScript + Vite 5, Tailwind CSS v4, React Router 6, Recharts.
+- **Frontend**: React 18 + TypeScript + Vite 5, Tailwind CSS v4, React Router 6, Recharts. Font Be Vietnam Pro.
+  Màu dùng token trong `src/index.css` (theo design.md §3): chữ dùng `*-text` (`mint-text`, `amber-text`,
+  `coral-text`), không dùng `mint`/`amber`/`coral` cho chữ nhỏ; trạng thái luôn có nhãn + icon, không chỉ màu.
 - **AI**: Amazon Bedrock qua **Converse API** (`boto3` `bedrock-runtime`). Model mặc định
   Claude Haiku 4.5 (inference profile), fallback Amazon Nova — đổi bằng env `BEDROCK_MODEL_ID`.
 - **Hạ tầng**: AWS SAM (`infra/template.yaml`): Lambda arm64 + HTTP API + DynamoDB on-demand +
@@ -20,7 +22,8 @@ inclusion: always
 - Mọi output của LLM có cấu trúc phải parse bằng Pydantic và qua `planner/validator.py`;
   fail → gửi lỗi lại cho LLM (tối đa 2 lần) → fallback template.
 - Chỉ gọi LLM qua `app.llm.client.get_llm()`. Test dùng `MockLLM` (không gọi mạng).
-- Text hiển thị cho user: tiếng Việt, xưng "bạn". Tên biến/hàm: tiếng Anh.
+- Text hiển thị cho user: tiếng Việt, giọng Momchi theo design.md §8 (xưng "Momchi", gọi "bạn"). Dùng chữ "Quỹ",
+  không dùng "Hũ". Tên biến/hàm: tiếng Anh.
 - Python: ruff (line 100). TS: strict mode.
 
 ## Quy tắc chi phí LLM (giữ 20$)

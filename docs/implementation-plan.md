@@ -1,194 +1,195 @@
-# Implementation Plan — "Quỹ Autopilot": Trợ lý AI chia tiền & vận hành Quỹ MoMo cá nhân
+# Implementation Plan: Momchi, "Chi tiêu thông minh như mẹ"
 
-## Context
+> Trợ lý AI chạy trên Quỹ MoMo có sẵn: lập kế hoạch Quỹ, trừ đúng Quỹ khi thanh toán,
+> ứng cứu khi cần tiền gấp. Người dùng luôn là chủ.
+>
+> Tài liệu liên quan:
+> - UI/UX: [../design.md](../design.md)
+> - Cách làm việc + prompt spec cho Kiro: [huong-dan-doi.md](huong-dan-doi.md)
+> - Steering: [../.kiro/steering/](../.kiro/steering/)
 
-**Cuộc thi (MoMo Tech Day):** sản phẩm AI thuộc ≥1 chủ đề (Trợ lý AI / An ninh mạng / Chống lừa đảo); phải **dùng được online** (giám khảo tự truy cập, không phụ thuộc máy local), **AI là thành phần cốt lõi**. Bài nộp: (1) PDF hướng dẫn ≤1 trang A4 có link + tài khoản thử, (2) .zip mã nguồn + README (cách chạy, công nghệ, tài sản có sẵn, thư viện OSS, công cụ AI đã dùng), (3) slide ≤10 trang PDF, không sửa được sau khi nộp.
+## 1. Bối cảnh
 
-**Case Quỹ MoMo (PDF Fulbright):** Quỹ vốn được xây cho tiền nhóm, nhưng người dùng ngày càng dùng **nhiều Quỹ cho riêng mình**. Tỷ lệ chủ Quỹ dùng một mình mà có ≥2 Quỹ/tháng tăng từ 1/5 lên khoảng 1/4. Cặp thường gặp là "Quỹ chi tiêu + Quỹ mục tiêu". Persona **B** (sinh viên, 6 Quỹ, thu nhập biến động) làm thủ công mỗi ngày: rút 280k/ngày từ Quỹ tiêu dùng, cuối ngày chuyển phần dư sang Quỹ sinh lời, theo dõi bằng Apple Notes, tự trả Netflix/iCloud. Insight chính trong case: **"mỗi ngăn đi cùng một quy tắc: lúc nào được chi, được chi bao nhiêu, phần dư chuyển đi đâu"**.
+**Cuộc thi MoMo Tech Day**
+- Sản phẩm AI thuộc chủ đề **Trợ lý AI** (trợ lý tài chính).
+- Phải dùng được online: giám khảo tự truy cập, không cần máy local.
+- AI là thành phần cốt lõi.
+- Bài nộp: PDF hướng dẫn ≤1 trang A4 (link + tài khoản), zip mã nguồn + README, slide ≤10 trang.
 
-**Đánh giá ý tưởng ban đầu ("AI đọc lịch sử thanh toán → gợi ý chia tiền vào các Quỹ"):** hướng đúng nhưng **chưa đủ khác biệt**:
-- MoMo đã có trợ thủ AI **Moni** để phân loại giao dịch, cảnh báo chi bất thường và gợi ý tiết kiệm. Một AI "chỉ gợi ý" dễ bị xem là trùng với Moni.
-- Monzo (Salary Sorter) và Revolut đã có tính năng chia lương vào các Pots theo %, nên chia tĩnh không còn mới.
-- Đề bài định nghĩa Trợ lý AI là sản phẩm **"hiểu nhu cầu và hành động thay người dùng"**. Chỉ đưa ra một lời gợi ý thì không đáp ứng phần "hành động".
+**Case Quỹ MoMo (9/2026)**
+- Quỹ được xây cho tiền nhóm, nhưng ~1/4 chủ Quỹ dùng một mình có ≥2 Quỹ/tháng.
+- Persona B (sinh viên, 6 Quỹ) làm tay mỗi ngày:
+  - rút 280k về ví mỗi sáng;
+  - cuối ngày quét phần dư sang Quỹ sinh lời;
+  - ghi khoản phải thu bằng Apple Notes;
+  - cố ý tự trả Netflix và giữ học phí ở ngân hàng để giữ quyền kiểm soát.
+- Insight: **mỗi ngăn tiền đi cùng một quy tắc**.
 
-**Đề xuất mở rộng, chọn hướng này:** đi từ *gợi ý chia tiền* sang **AI thiết kế và vận hành hệ thống phong bì có quy tắc** (Quỹ + Rule), tự động hóa đúng việc B đang làm tay:
-1. **Hiểu:** phân tích lịch sử để tìm thu nhập (đều hay biến động), các khoản cố định và định kỳ, chi biến đổi theo danh mục.
-2. **Đề xuất:** AI tạo một bộ 3–6 Quỹ, mỗi Quỹ kèm **quy tắc** (chia khi có tiền về, hạn mức theo ngày, quét phần dư sang Quỹ sinh lời, giữ trước tiền hóa đơn, mục tiêu có hạn). Mỗi đề xuất được giải thích bằng chính số liệu của người dùng.
-3. **Chứng minh:** mô phỏng "nếu áp dụng từ tháng trước" để người dùng thấy họ đã có thể dư hoặc tiết kiệm được bao nhiêu.
-4. **Hành động có kiểm soát:** chat bằng ngôn ngữ tự nhiên để chỉnh kế hoạch (ví dụ "tháng sau đi Đà Lạt 3 triệu"). AI dùng tool để sửa Quỹ/quy tắc, **người dùng duyệt trong Action Center** trước khi áp dụng (Human-centered).
-5. *(Stretch, để chạm thêm chủ đề Chống lừa đảo)* **Khóa Quỹ mục tiêu:** khi chi từ Quỹ mục tiêu tới người nhận lạ, AI cảnh báo và áp thời gian chờ.
+**Vì sao không chỉ "AI gợi ý chia tiền"**
+- MoMo đã có trợ thủ Moni (phân loại, cảnh báo, gợi ý tiết kiệm).
+- Monzo, Revolut đã chia lương theo %.
+- Chia tĩnh thì gặp chuyện đột xuất là vỡ kế hoạch.
+- Momchi khác ở chỗ: hiểu **thời điểm** của từng khoản tiền, **hành động** trên Quỹ (có người dùng duyệt), và **đỡ người dùng khi cần tiền gấp**.
 
-Định vị: *"Moni cho bạn biết tiền đã đi đâu; Quỹ Autopilot quyết định trước tiền sẽ đi đâu, rồi tự làm."* Hướng này bám đúng JTBD trong case, mở rộng từ các capability Quỹ có sẵn (sinh lời, nguồn thanh toán, lời nhắc định kỳ, Action Center) và có thể tái dùng cho Fulbright final project.
+**Ràng buộc**: 3–4 tuần, 3–4 người, React + Python (FastAPI), 20$ AWS, mỗi người một tài khoản Kiro (40$).
+Không dùng token Kiro cho backend.
 
-**Ràng buộc:** 3–4 tuần, 3–4 người, stack React + Python (FastAPI), 20$ AWS, mỗi thành viên một tài khoản Kiro.
+## 2. Concept & tính năng
 
----
+Định vị: *Moni cho bạn biết tiền đã đi đâu; Momchi lo trước tiền sẽ đi đâu. Bạn đặt luật chơi, Momchi giữ luật giúp bạn.*
 
-## Kiến trúc (tối ưu cho 20$)
+| # | Tính năng | Giá trị | Ưu tiên |
+|---|---|---|---|
+| 1 | **Momchi hiểu bạn**: thu nhập đều/biến động + dự báo khoản thu, khoản định kỳ, chi theo danh mục, **chi bất thường**, khoản phải thu | Hiểu tình hình bằng số liệu thật | P0 |
+| 2 | **Kế hoạch Quỹ**: 3–6 Quỹ (luôn có Dự phòng) + quy tắc + "vì sao" | Khoảnh khắc ấn tượng đầu tiên, AI cốt lõi | P0 |
+| 3 | **Mô phỏng** "nếu áp dụng từ tháng trước" | Bằng chứng để tin kế hoạch | P0 |
+| 4 | **Trừ đúng Quỹ**: kênh có màn xác nhận thì trả thẳng từ Quỹ; ví liên kết (Grab, Shopee) dùng **ví đệm** nhỏ, sau mỗi lần trừ thì nạp lại từ đúng Quỹ; đơn lớn hơn ví đệm thì *nạp tức thì trước khi trừ* (đề xuất MoMo bổ sung); mơ hồ thì hỏi 1 lần, nhớ mãi | Quỹ tự động "sống" theo từng giao dịch, không cần đối tác tích hợp | P0 |
+| 4b | **Nhịp chi + mua theo chu kỳ**: không chia đều theo ngày (người nấu ăn đi chợ tuần); học chu kỳ mua đồ dùng cá nhân, để dành dần, nhắc trước kèm ngày sale | Khoản lớn có kế hoạch, không báo động sai | P0 (phát hiện + nhắc), P1 (từng món qua chat/hóa đơn) |
+| 5 | **Cần tiền gấp, ứng cứu 2 lớp**: ứng nội bộ (kể cả Quỹ Nhà nếu tiền chắc chắn về trước hạn) + tự hoàn trả; D-3 chưa đủ thì gom bên ngoài (Quỹ nhóm nhờ gia đình, nhắc nợ, tằn tiện) | **Điểm nhấn demo**, khác biệt rõ nhất | P0 |
+| 6 | **Hỏi Momchi** (chat + tool use): mọi thay đổi thành Lời dặn chờ duyệt | Chỉnh kế hoạch bằng tiếng Việt | P0 |
+| 7 | **Quyền của Momchi**: 3 mức tự động theo từng loại việc, Quỹ khóa, hạn mức, Tạm dừng, nhật ký + hoàn tác | Trả lời nỗi lo "AI quá nhiều quyền" | P0 (bản gọn), P1 (đầy đủ) |
+| 8 | Tổng kết tuần, gợi ý nâng mức tự động, nhập ảnh chụp lịch sử giao dịch (vision) | Tăng trải nghiệm | P1 |
+
+**Ngoài phạm vi**: tích hợp MoMo thật, tiền thật, gửi tin nhắn thật, app native.
+
+## 3. Kiến trúc (tối ưu cho 20$)
 
 ```
-React (Vite + TS + Tailwind, mobile-first)  ──►  S3 + CloudFront (static, ~0$)
+React (Vite + TS + Tailwind v4)  ──►  S3 + CloudFront
         │ HTTPS
         ▼
-API Gateway HTTP API ─► AWS Lambda (FastAPI + Mangum, Python 3.12)   (~free tier)
-        │                     ├─ analyzer/   (pandas, deterministic)
-        │                     ├─ planner/    (LLM → JSON plan → validator)
-        │                     ├─ rules/      (rule engine + simulator)
-        │                     └─ agent/      (chat + tool use)
+API Gateway HTTP API ─► Lambda arm64 (FastAPI + Mangum, Python 3.12)
+                          ├─ analyzer/         (deterministic; patterns.py ✅)
+                          ├─ planner/          (LLM → Plan → validator → retry/fallback)
+                          ├─ rules/routing.py  (trừ đúng Quỹ) ✅
+                          ├─ rules/engine.py + simulator.py
+                          ├─ rules/rescue.py   (ứng cứu 2 lớp)
+                          └─ agent/            (chat + tool use → Proposal)
         ▼
-DynamoDB on-demand (users, funds, rules, proposals, chat)   (~free tier)
-Amazon Bedrock: Claude Haiku 4.5 (chính) | fallback Amazon Nova Lite/Pro
+DynamoDB on-demand   ·   Amazon Bedrock (Converse API): Claude Haiku 4.5 | fallback Amazon Nova
 ```
 
-- **Deploy:** AWS SAM (`infra/template.yaml`) gồm một Lambda, HTTP API, bảng DynamoDB, bucket S3 và CloudFront. Không dùng EC2 hay App Runner vì chạy 24/7 sẽ ăn hết ngân sách.
-- **Chi phí LLM ước tính:** Haiku 4.5 khoảng 1$/M input, 5$/M output. Một phiên demo (tạo kế hoạch + khoảng 4 lượt chat) tốn khoảng 0,03–0,05$, tức 20$ đủ cho khoảng 300–500 phiên. Cách giữ chi phí:
-  - Dùng prompt caching cho system prompt và dữ liệu đã phân tích.
-  - Cache kế hoạch đã sinh cho các persona mẫu, giám khảo bấm lại không tốn tiền.
-  - Rate-limit khoảng 30 lượt gọi LLM/user/ngày.
-  - Đặt **AWS Budgets alarm ở 5$/10$/15$**.
-  - Lúc dev, code bằng Kiro, không gọi Bedrock trong vòng lặp test (mock LLM).
-- ⚠️ **Rủi ro cần kiểm tra ngày 1:** model Anthropic trên Bedrock được tính phí qua AWS Marketplace, và **credit khuyến mãi AWS có thể không áp dụng**. Nếu vậy, chuyển sang **Amazon Nova Pro/Lite** (model first-party, dùng được credit). Lớp `llm/client.py` cần trừu tượng hóa để đổi model chỉ bằng biến môi trường. Đồng thời kiểm tra region (ưu tiên `ap-southeast-1` qua inference profile, hoặc `us-east-1`).
+- **Chi phí LLM**: khoảng 0,03–0,05$ một phiên demo, tức 20$ đủ cho khoảng 300–500 phiên. Cách giữ chi phí:
+  - prompt caching;
+  - cache kế hoạch của các persona demo;
+  - rate-limit 30 lượt gọi/user/ngày;
+  - AWS Budgets 25/50/75%;
+  - dev luôn dùng `MockLLM`.
+- ⚠️ **Ngày 1**: kiểm tra credit AWS có áp dụng cho Claude trên Bedrock không (tính qua Marketplace).
+  Không áp dụng thì đổi env sang Nova.
 
-## Nguyên tắc thiết kế AI (quan trọng cho tiêu chí "AI cốt lõi" + độ tin cậy)
+## 4. Nguyên tắc AI & quyền
 
-- **Hybrid:** việc tính toán (tổng thu, tìm khoản định kỳ, trung vị chi theo ngày) do Python làm, có test, xác định. LLM lo 3 việc: (a) phân loại giao dịch có mô tả mơ hồ, (b) **suy luận ra cấu trúc Quỹ + quy tắc phù hợp với hoàn cảnh** (thu nhập biến động, mục tiêu, thói quen), (c) giải thích bằng tiếng Việt và hội thoại.
-- **LLM đề xuất, code kiểm tra:** output của planner là JSON theo schema (Pydantic). `validator.py` kiểm tra:
-  - tổng phân bổ ≤ thu nhập dự kiến;
-  - các khoản cố định được giữ đủ;
-  - không có số âm;
-  - các rule không xung đột.
-  
-  Nếu fail, gửi lỗi lại cho LLM để sửa (tối đa 2 lần). Nếu vẫn fail, dùng kế hoạch theo template 50/30/20 đã điều chỉnh.
-- **Không tự động chuyển tiền thật:** mọi thay đổi đều thành *proposal* trong Action Center và chỉ áp dụng khi người dùng bấm duyệt. Ghi rõ trên UI là "mô phỏng, không phải sản phẩm chính thức của MoMo".
+- **Code tính, AI diễn giải.**
+  - Code: số liệu, dự báo, routing, rule engine, simulator, chọn nguồn ứng cứu, validator.
+  - AI: thiết kế cấu trúc Quỹ, phân loại giao dịch lạ, hỏi lại ngữ cảnh, giải thích, soạn tin cho người dùng tự gửi, hội thoại.
+- **LLM đề xuất, code kiểm tra**: schema Pydantic + validator, retry 2 lần, có fallback.
+- **Mức tự động**: chỉ gợi ý / **hỏi trước (mặc định)** / tự làm + báo sau.
+  - Trừ đúng Quỹ được người dùng bật riêng ở onboarding, vì là chuyển nội bộ và hoàn tác được.
+  - **Momchi không bao giờ tự làm**: chi ra ngoài các Quỹ, ứng từ Quỹ Nhà, tạo/đóng Quỹ, gửi tin cho người khác, vay.
+- Giọng "mẹ tâm lý". Mỗi đề xuất có 3 phần: làm gì · vì sao · nếu không làm thì sao.
 
-## Mô hình dữ liệu & loại quy tắc
+## 5. Mô hình dữ liệu (đã có trong `backend/app/models.py`)
 
-- `Transaction {date, amount, direction(in/out), merchant, raw_desc, category, is_recurring}`
-- `Fund {id, name, emoji, type(spending|bills|goal|saving|buffer), balance, target?, deadline?, interest_on}`
-- `Rule` (5 loại, đủ để tái hiện persona B):
-  1. `on_income_split`: khi có tiền về, chia theo % hoặc số cố định vào các Quỹ (xử lý được thu nhập biến động).
-  2. `daily_allowance`: mỗi sáng rút X từ Quỹ chi tiêu về ví.
-  3. `sweep_leftover`: cuối ngày/tuần chuyển phần dư sang Quỹ sinh lời.
-  4. `bill_reserve`: giữ đủ tiền cho hóa đơn/subscription trước hạn N ngày, kèm nhắc "dùng thử sắp hết".
-  5. `goal_contribution`: góp định kỳ cho mục tiêu, tự tính mức góp theo hạn.
-- `Proposal {id, kind(create_fund|update_rule|...), payload, reason, status}`: chính là Action Center.
-
-## Phạm vi MVP
-
-**P0 (bắt buộc cho demo):**
-1. **Đăng nhập demo + 3 persona có sẵn**, mỗi persona có 3 tháng giao dịch synthetic (`scripts/gen_synthetic.py`):
-   - Sinh viên B: thu nhập biến động, có Netflix và iCloud.
-   - Nhân viên văn phòng: lương cố định, trả tiền trọ.
-   - Freelancer: thu nhập dồn cục.
-   
-   Ngoài ra cho phép **upload CSV** để người dùng thử bằng dữ liệu của mình.
-2. **Màn "AI hiểu bạn":** dashboard kết quả phân tích (thu nhập, khoản cố định, khoản định kỳ, top danh mục, chi trung bình/ngày) kèm 3–5 insight bằng lời.
-3. **Màn "Kế hoạch Quỹ":** AI đề xuất bộ Quỹ + quy tắc, giải thích "vì sao" cho từng Quỹ; người dùng sửa, xóa hoặc chấp nhận.
-4. **Mô phỏng 30 ngày:** chạy rule engine trên lịch sử tháng trước, vẽ biểu đồ số dư từng Quỹ theo ngày và so sánh với cách chi hiện tại ("bạn đã có thể dư thêm X đ").
-5. **Chat agent** (tool use: `get_funds`, `get_spending_summary`, `propose_fund`, `propose_rule_change`, `simulate`). Mọi thay đổi đều sinh proposal vào Action Center.
-6. **Giao diện Quỹ giống app** (mobile-first): danh sách Quỹ, số dư, quy tắc đang bật, Action Center.
-
-**P1 (nếu kịp ở tuần 4):**
-- Check-in hàng tuần: chạy giả lập đến "ngày X". Khi một Quỹ sắp cạn, AI đề xuất cân bằng lại từ Quỹ đang dư.
-- Import **ảnh chụp lịch sử giao dịch** bằng vision của Claude, trích ra giao dịch.
-- **Khóa Quỹ mục tiêu / cảnh báo lừa đảo** khi chi từ Quỹ mục tiêu tới người nhận lạ (chạm thêm chủ đề Chống lừa đảo).
-
-**Ngoài phạm vi:** tích hợp MoMo thật, chuyển tiền thật, app native.
-
-## Cấu trúc repo
-
-```
-quy-autopilot/
-├─ .kiro/
-│  ├─ steering/  product.md · tech.md · structure.md   (context chung cho cả đội)
-│  ├─ specs/     analyzer/ · planner/ · rule-engine/ · chat-agent/ · frontend-core/
-│  │             (mỗi spec: requirements.md · design.md · tasks.md)
-│  └─ hooks/     chạy pytest/ruff khi save file backend; vitest khi save FE
-├─ backend/
-│  ├─ app/main.py              FastAPI + Mangum handler
-│  ├─ app/api/                 routes: auth, transactions, analysis, plan, simulate, chat, proposals
-│  ├─ app/analyzer/            categorize.py · recurring.py · income.py · summary.py
-│  ├─ app/planner/             prompt.py · schema.py (Pydantic) · validator.py · fallback.py
-│  ├─ app/rules/               models.py · engine.py · simulator.py
-│  ├─ app/agent/               tools.py · loop.py
-│  ├─ app/llm/client.py        Bedrock Converse API, đổi model qua env, mock khi test
-│  ├─ app/store/dynamo.py
-│  └─ tests/                   unit test analyzer/rules/validator + golden test planner
-├─ frontend/                   Vite React TS, Tailwind, Recharts, React Router
-│  └─ src/pages/  Login · Insights · Plan · Simulate · Funds · Chat · ActionCenter
-├─ backend/data/personas/*.json  ·  scripts/gen_synthetic.py
-├─ infra/template.yaml          AWS SAM
-├─ docs/  user-guide.pdf (1 trang) · slides.pdf · validation/
-└─ README.md                   cách chạy, tech stack, tài sản có sẵn, OSS, công cụ AI (Kiro, Claude/Bedrock)
-```
-
-Backend dùng **Bedrock Converse API** (`boto3`) để cùng một code chạy được cho cả Claude và Nova, kể cả phần tool use.
-
-## Phân vai (4 người; nếu 3 người thì gộp vai 1 và 4)
-
-| Vai | Phụ trách |
+| Model | Trường / nội dung chính |
 |---|---|
-| 1. PM / UX / Research | Nghiên cứu người dùng, phỏng vấn, Figma flow, persona data, slide, user guide, test với người dùng |
-| 2. Frontend | React app, giao diện kiểu Quỹ, biểu đồ mô phỏng, chat UI |
-| 3. Backend + Infra | FastAPI, DynamoDB, rule engine + simulator, SAM deploy, budget alarm |
-| 4. AI / Data | Analyzer, prompt planner + validator, agent tools, eval set, kiểm soát chi phí Bedrock |
+| `Transaction` | `channel` (confirm/linked/transfer), `is_unexpected`, `fund_id` |
+| `Fund` | `categories` (cho routing), `needed_by` (cho rescue), `ai_locked` |
+| `Rule` (8 loại) | `on_income_split`, `daily_allowance`, `sweep_leftover`, `bill_reserve`, `goal_contribution`, `restock_reserve`, `wallet_float`, `repay_first` (+ `expires_on` cho quy tắc tạm thời) |
+| `RoutingDecision`, `RoutingOverride` | Kết quả trừ đúng Quỹ, quy tắc người dùng dạy |
+| `InternalAdvance`, `RescueSource`, `RescuePlan` | Ứng cứu 2 lớp |
+| `AutonomySettings`, `NEVER_AUTO`, `ActionLog` | Quyền và nhật ký |
+| `Plan`, `Proposal` | Kế hoạch, Lời dặn (`if_not`) |
 
-**Dùng Kiro:** mỗi người sở hữu 1–2 spec trong `.kiro/specs/`, theo quy trình requirements → design → tasks, review chéo trước khi cho Kiro implement. Steering files giữ quy ước chung (tiếng Việt cho UI, format tiền VND, Pydantic schema). Tiết kiệm credit Kiro: dùng spec mode cho phần lõi; việc nhỏ thì làm bằng vibe/chat hoặc tự code.
+**Dữ liệu demo** (`scripts/gen_synthetic.py`, 6 tháng × 3 persona, có nhãn đúng, kể cả đáp án nhịp chi và chu kỳ mua):
 
-## Timeline 4 tuần
+| Persona | Đặc điểm | Sự cố trong lịch sử | Tình huống "Cần tiền gấp" |
+|---|---|---|---|
+| Bình (sinh viên) | Chi sát thu; có khoản phải thu; đi Bách Hóa Xanh thứ 7; Hasaki ~42 ngày/lần | Sửa xe | Vỡ màn hình 1,5tr ngày 28/10; mẹ chuyển 2/11; trọ hạn 5/11 |
+| An (văn phòng) | Gần hết lương; **tự nấu ăn**, siêu thị mỗi chủ nhật ~600k; Watsons ~31 ngày/lần (~7/11, gần sale 11.11) | Khám răng | "Muốn" đi Đà Lạt 4tr |
+| Chi (freelancer) | Thu nhập dồn cục; ăn ngoài (nhịp chi theo ngày); Hasaki ~53 ngày/lần | Sửa laptop | Hỏng laptop 3,5tr |
+
+Merchant "Grab" dùng chung cho đồ ăn, xe và tạp hóa, để kiểm tra routing.
+
+## 6. Hiện trạng repo
+
+| Đã xong | Còn là placeholder hoặc TODO |
+|---|---|
+| Khung FastAPI + Mangum; API health/personas/transactions | analyzer, planner, rule engine, simulator, rescue, agent |
+| `models.py` đầy đủ | `store/dynamo.py` |
+| `llm/client.py` (Bedrock Converse + Mock) | Các màn FE còn lại |
+| **`rules/routing.py` + test** (độ chính xác từ khóa ≥ 90% trên dữ liệu demo, có ví đệm) | |
+| **`analyzer/patterns.py` + test** (nhịp chi, chu kỳ mua, nhắc mua + lịch sale) | |
+| Dữ liệu 3 persona | |
+| FE: khung điện thoại, FAB "Cần tiền gấp", token màu design.md, màn chọn hồ sơ, route cho mọi màn | |
+| SAM template + deploy script | |
+| 30 test BE + 3 test FE | |
+
+## 7. Phân vai (4 người; nếu 3 người thì gộp vai 1 và 4)
+
+| Vai | Phụ trách | Spec |
+|---|---|---|
+| 1. PM / UX / Research | Phỏng vấn (kiểm tra tên "như mẹ", mức tự động), Figma theo design.md, test người dùng, slide, user guide | — |
+| 2. Frontend | Mọi màn theo design.md | frontend-core, phần FE của rescue/autonomy/routing |
+| 3. Backend + Infra | API, DynamoDB, deploy, budget | payment-routing, rule-engine, autonomy, rescue (lớp 1) |
+| 4. AI / Data | Prompt, validator, eval | analyzer, planner, rescue (lớp 2 + câu chữ), chat-agent |
+
+## 8. Timeline 4 tuần
 
 **Tuần 1: Nền tảng + research**
-- D1–2:
-  - Chốt concept và viết steering files.
-  - Kiểm tra Bedrock access và credit (Claude hay Nova).
-  - Dựng skeleton FE/BE, **deploy "hello world" lên AWS ngay ngày 2–3**.
-  - Bật Budgets alarm.
-- D3–5:
-  - Viết `gen_synthetic.py` và 3 persona.
-  - Spec + implement analyzer.
-  - Phỏng vấn 5–8 người dùng nhiều Quỹ hoặc sinh viên (kiểm chứng JTBD, lấy quotes cho slide).
-  - Wireframe các màn chính.
+- Kiểm tra Bedrock/credit, deploy khung lên AWS (ngày 2–3), bật Budgets.
+- Spec `analyzer` và `payment-routing` (API + override).
+- Phỏng vấn 5–8 người: JTBD, phản ứng với "như mẹ", mức tự động mong muốn, cách xoay khi kẹt tiền.
+- Wireframe/Figma theo design.md.
 
 **Tuần 2: AI lõi**
-- Planner: prompt, schema, validator, fallback, cùng golden test cho 3 persona.
-- Rule engine (5 loại rule) + simulator.
-- FE: Login, Insights, Plan, Funds.
-- Cuối tuần: có luồng end-to-end Persona → Phân tích → Kế hoạch → Áp dụng.
+- `planner` (prompt, validator, fallback), `rule-engine` + `simulator` (dùng routing).
+- FE: onboarding (insights, plan, simulate), home, funds.
+- Cuối tuần có luồng xuyên suốt: chọn persona → phân tích → kế hoạch → mô phỏng → duyệt → giao dịch được trừ đúng Quỹ.
 
-**Tuần 3: Agent + thử nghiệm**
-- Chat agent với tool use, Action Center, màn Simulate.
-- **Usability test vòng 1** (8–12 người). Đo: % chấp nhận kế hoạch không cần sửa, thời gian setup so với tự tạo Quỹ thủ công, SUS, mức độ tin vào giải thích của AI.
-- Sửa lỗi theo phản hồi.
+**Tuần 3: Điểm nhấn + thử nghiệm**
+- `rescue` (2 lớp + FE /rescue), `chat-agent` + Lời dặn, `autonomy` bản gọn (mức, Tạm dừng, nhật ký + hoàn tác).
+- **Usability test** với 8–12 người. Đo:
+  - % chấp nhận kế hoạch không sửa;
+  - thời gian setup so với tự tạo Quỹ;
+  - % người hiểu và tin việc ứng từ Quỹ Nhà;
+  - tỉ lệ bấm "Đổi Quỹ" (routing đoán sai);
+  - mức tự động được chọn;
+  - câu "Tôi kiểm soát tiền của mình" (thang 1–5) trước và sau;
+  - SUS.
 
 **Tuần 4: Hoàn thiện + nộp bài**
-- P1 nếu kịp (ưu tiên: check-in hàng tuần, sau đó khóa Quỹ mục tiêu).
-- Hardening: rate limit, xử lý lỗi LLM, loading states, test trên mobile.
-- Đóng băng code D3–4.
-- Làm bài nộp:
-  - user guide 1 trang (link + tài khoản `demo1/demo2/demo3`);
-  - README đầy đủ;
-  - slide 10 trang (Vấn đề → Insight/JTBD → Giải pháp → Demo flow → AI hoạt động thế nào → Kết quả test → Giá trị cho MoMo → Roadmap);
-  - file zip.
-- Test lại từ trình duyệt ẩn danh và mạng 4G.
+- Sửa theo phản hồi; làm P1 nếu kịp.
+- Hardening: rate limit, lỗi LLM, mobile, dark mode.
+- Đóng băng code ngày 3–4. Hoàn thành user guide, README, slide 10 trang, file zip.
+- Slide theo thứ tự: Vấn đề → Insight → Momchi → Demo (kế hoạch, trừ đúng Quỹ, cần tiền gấp) → AI hoạt động thế nào → Quyền chủ động → Kết quả test → Giá trị cho MoMo → Roadmap.
 
-## Rủi ro & cách giảm
+## 9. Rủi ro
 
 | Rủi ro | Cách giảm |
 |---|---|
-| Credit AWS không áp dụng cho Claude trên Bedrock | Kiểm tra ngày 1; fallback sang Nova qua env var |
-| LLM sinh kế hoạch sai số học | Validator + retry + fallback template; tính toán đều làm trong Python |
-| Hết 20$ khi giám khảo dùng | Cache persona, rate limit, budget alarm, Haiku/Nova Lite, prompt caching |
-| Lambda cold start làm demo chậm | Bundle nhẹ (không dùng pandas nặng nếu không cần, hoặc dùng layer); ping warm-up trước buổi chấm |
-| Bị xem là "trùng Moni" | Slide nhấn mạnh: Moni nhìn lại quá khứ, Autopilot đặt quy tắc cho tương lai và tự vận hành trên Quỹ |
+| Credit AWS không áp dụng cho Claude | Kiểm tra ngày 1; chuyển Nova qua env |
+| LLM sai số học | Mọi số do code tính; validator + fallback |
+| Hết 20$ lúc chấm | Cache persona, rate limit, Budgets, Haiku/Nova Lite |
+| Ứng từ Quỹ Nhà làm trễ tiền trọ | Chỉ tính tiền chắc chắn về, 2 ngày an toàn, checkpoint D-3 mở lớp 2 |
+| Routing đoán sai Quỹ | Ngưỡng tin cậy thì hỏi 1 lần; override; nút Đổi Quỹ; hoàn tác |
+| Báo động sai với người chi theo đợt (đi chợ tuần) | Độ phủ tính theo nhịp chi thật, không chia đều theo ngày |
+| Nhắc sale bị xem là dụ mua sắm | Chỉ nhắc đúng chu kỳ, trong khoản đã để dành; không gửi thông báo sale ngoài chu kỳ |
+| Ví 0đ vì tiền đã chia hết vào Quỹ, Grab trừ thất bại | Ví đệm ~1–2 ngày chi; nạp lại sau mỗi giao dịch; đơn lớn thì nạp tức thì (đề xuất MoMo); báo trước khi thiếu |
+| "Như mẹ" bị hiểu thành bị quản lý | Giọng "mẹ tâm lý", mức mặc định hỏi trước, kiểm tra ở phỏng vấn tuần 1 |
+| Bị xem là trùng Moni | Nhấn vào kế hoạch + quy tắc + thời điểm + hành động trên Quỹ |
+| Lambda cold start | Bundle nhẹ, warm-up trước buổi chấm |
 
-## Verification (kiểm chứng end-to-end)
+## 10. Kiểm chứng
 
-1. `pytest backend/tests`:
-   - analyzer tìm đúng khoản định kỳ và thu nhập trên data synthetic có nhãn;
-   - rule engine và simulator cho số dư khớp tính tay;
+1. `cd backend && uv run pytest -q && uv run ruff check .`:
+   - analyzer khớp `labels`;
+   - routing ≥ 90%;
+   - nhịp chi và chu kỳ mua khớp đáp án `patterns` (chu kỳ ±4 ngày, ngày mua tới ±5 ngày);
+   - rule engine/simulator khớp số tính tay;
+   - rescue cho 3 `rescue_scenario` không âm ngày nào, và Quỹ Nhà đủ trước hạn;
    - validator bắt được kế hoạch sai.
-2. Golden eval planner: chạy 3 persona × 5 lần. 100% output qua validator (sau retry), và giải thích có trích số liệu đúng.
-3. `sam build && sam deploy`. Mở URL CloudFront trên điện thoại ở chế độ ẩn danh, đăng nhập `demo1`, đi hết luồng Insights → Plan → Simulate → Chat ("thêm quỹ đi Đà Lạt 3tr trong 2 tháng") → duyệt trong Action Center → Funds cập nhật.
-4. Upload một CSV lạ và kiểm tra hệ thống xử lý được hoặc báo lỗi rõ ràng.
-5. Kiểm tra AWS Cost Explorer sau usability test và ước lượng chi phí còn lại cho đợt chấm.
-6. Checklist bài nộp: PDF hướng dẫn ≤1 trang có link + tài khoản; zip có README đủ mục; slide ≤10 trang PDF.
+2. Golden eval planner: 3 persona × 5 lần, 100% qua validator sau retry.
+3. `cd frontend && npm test && npm run build`. Xem màn 375px, sáng và tối.
+4. `./scripts/deploy.sh`, rồi chạy kịch bản demo ở [huong-dan-doi.md §7](huong-dan-doi.md) trên điện thoại, chế độ ẩn danh, mạng 4G.
+5. Kiểm tra Cost Explorer sau usability test. Rà checklist nộp bài.

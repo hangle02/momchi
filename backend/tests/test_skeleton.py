@@ -52,3 +52,19 @@ def test_mock_llm_queue():
     llm = MockLLM([LLMResponse(text="xin chào")])
     assert llm.converse("sys", [{"role": "user", "content": [{"text": "hi"}]}]).text == "xin chào"
     assert len(llm.calls) == 1
+
+
+def test_personas_have_rescue_scenario():
+    for p in client.get("/api/personas").json():
+        assert p["rescue_scenario"]["amount"] > 0
+
+
+def test_autonomy_defaults_and_pause():
+    from app.models import NEVER_AUTO, AutonomyLevel, AutonomySettings
+
+    s = AutonomySettings()
+    assert s.level_for("sweep_leftover") == AutonomyLevel.ASK_FIRST  # mặc định: hỏi trước
+    assert s.level_for("payment_routing") == AutonomyLevel.AUTO_NOTIFY
+    s.paused = True
+    assert s.level_for("payment_routing") == AutonomyLevel.SUGGEST_ONLY
+    assert {"external_payment", "advance_from_bills", "credit"} <= NEVER_AUTO

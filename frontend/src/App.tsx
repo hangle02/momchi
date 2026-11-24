@@ -9,43 +9,71 @@ function RequireUser({ children }: { children: ReactNode }) {
   return getCurrentUser() ? <>{children}</> : <Navigate to="/" replace />;
 }
 
-// Mỗi màn hình dưới đây là một Placeholder; thay bằng component thật trong src/pages/ khi làm spec.
+// Màn hình theo design.md §10. Thay Placeholder bằng component thật trong src/pages/ khi làm spec.
 const SCREENS: { path: string; title: string; spec: string; todo: string[] }[] = [
+  // Onboarding
   {
     path: "/insights",
-    title: "AI hiểu bạn",
+    title: "Momchi hiểu bạn",
     spec: "analyzer",
-    todo: ["Thu nhập (đều/biến động)", "Khoản cố định & định kỳ", "Top danh mục", "3–5 insight bằng lời"],
+    todo: [
+      "Thu nhập đều/biến động, khoản cố định & định kỳ",
+      "Chi theo danh mục, khoản chi bất thường",
+      "3–5 lời nhận xét kèm số liệu → nút 'Xem kế hoạch'",
+    ],
   },
   {
     path: "/plan",
     title: "Kế hoạch Quỹ",
     spec: "planner",
-    todo: ["Bộ 3–6 Quỹ + quy tắc", "Giải thích 'vì sao' từng Quỹ", "Sửa / chấp nhận kế hoạch"],
+    todo: ["3–6 thẻ Quỹ + quy tắc dạng câu", "'Vì sao?' từng Quỹ", "Sửa / xóa / giữ → Mô phỏng"],
   },
   {
     path: "/simulate",
     title: "Mô phỏng 30 ngày",
     spec: "rule-engine",
-    todo: ["Biểu đồ số dư từng Quỹ theo ngày", "So sánh với cách chi hiện tại"],
+    todo: ["Biểu đồ số dư từng Quỹ theo ngày", "So với cách chi hiện tại", "Chọn mức tự động → Duyệt"],
+  },
+  // Tabs
+  {
+    path: "/home",
+    title: "Tổng quan",
+    spec: "frontend-core",
+    todo: ["Tổng tiền + 'an tâm đến ngày …'", "Lời dặn của Momchi", "Lưới Quỹ", "Nhật ký vun vén"],
   },
   {
     path: "/funds",
-    title: "Quỹ của tôi",
+    title: "Quỹ của bạn",
     spec: "frontend-core",
-    todo: ["Danh sách Quỹ + số dư", "Quy tắc đang bật trên từng Quỹ"],
+    todo: ["Danh sách Quỹ MoMo + trạng thái màu", "Chi tiết: quy tắc, lịch sử, khoản ứng đang mở"],
+  },
+  {
+    path: "/rescue",
+    title: "Cần tiền gấp",
+    spec: "rescue",
+    todo: [
+      "Nhập số tiền + lý do, cần hay muốn",
+      "Lớp 1: ứng nội bộ + lịch hoàn trả",
+      "Lớp 2 (D-3): Quỹ nhóm tạm, nhắc nợ, tằn tiện",
+    ],
   },
   {
     path: "/chat",
-    title: "Trợ lý Quỹ",
+    title: "Hỏi Momchi",
     spec: "chat-agent",
-    todo: ["Chat tiếng Việt", "Tool use sinh đề xuất", "Ví dụ: 'tháng sau đi Đà Lạt 3tr'"],
+    todo: ["Chat tiếng Việt + thẻ đề xuất ngay trong chat", "Hỏi xác nhận routing (VD GrabMart)"],
   },
   {
     path: "/actions",
-    title: "Action Center",
+    title: "Lời dặn của Momchi",
     spec: "chat-agent",
-    todo: ["Danh sách đề xuất của AI", "Duyệt / từ chối — chỉ áp dụng khi user duyệt"],
+    todo: ["Đề xuất chờ duyệt: làm gì · vì sao · nếu không làm thì sao", "Duyệt / Sửa / Bỏ qua"],
+  },
+  {
+    path: "/permissions",
+    title: "Quyền của Momchi",
+    spec: "autonomy",
+    todo: ["Mức tự động theo từng loại việc", "Quỹ khóa, hạn mức, Tạm dừng", "Nhật ký + hoàn tác"],
   },
 ];
 

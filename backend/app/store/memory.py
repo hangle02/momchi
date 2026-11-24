@@ -22,7 +22,10 @@ class MemoryStore:
         out = []
         for path in sorted(PERSONA_DIR.glob("*.json")):
             data = json.loads(path.read_text(encoding="utf-8"))
-            out.append({"id": data["id"], "name": data["name"], "bio": data["bio"]})
+            out.append({
+                "id": data["id"], "name": data["name"], "bio": data["bio"],
+                "rescue_scenario": data.get("rescue_scenario"),
+            })
         return out
 
     def load_persona(self, persona_id: str) -> list[Transaction]:

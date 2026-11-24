@@ -1,4 +1,7 @@
-"""Rule engine + simulator: chạy các Rule trên lịch sử để mô phỏng số dư từng Quỹ theo ngày.
+"""Rules: Momchi giữ luật giúp người dùng.
 
-Spec: .kiro/specs/rule-engine/. Dự kiến: engine.py, simulator.py.
+- routing.py   ✅ trừ đúng Quỹ khi thanh toán (spec: payment-routing)
+- engine.py    rule engine, kiểm tra AutonomySettings (spec: rule-engine)
+- simulator.py mô phỏng số dư theo ngày (spec: rule-engine)
+- rescue.py    Cần tiền gấp, ứng cứu 2 lớp (spec: rescue)
 """

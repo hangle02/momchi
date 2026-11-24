@@ -1,12 +1,19 @@
-# Quỹ Autopilot
+# Momchi: Chi tiêu thông minh như mẹ
 
-Trợ lý AI cho **Quỹ MoMo**. Ứng dụng đọc lịch sử thanh toán của người dùng, đề xuất cách chia tiền vào nhiều Quỹ, gắn **quy tắc** cho từng Quỹ (hạn mức ngày, quét phần dư sang Quỹ sinh lời, giữ tiền hóa đơn, góp mục tiêu), **mô phỏng** kết quả, rồi vận hành các quy tắc đó. Mọi thay đổi đều do người dùng duyệt.
+**Momchi** là trợ lý AI chạy trên **Quỹ MoMo** có sẵn:
+- đọc lịch sử thanh toán của người dùng;
+- đề xuất cách chia tiền vào các Quỹ, gắn cho mỗi Quỹ một **quy tắc** dễ hiểu, **mô phỏng** kết quả;
+- **trừ đúng Quỹ** khi thanh toán (GrabFood → Quỹ Ăn uống, GrabBike → Quỹ Di chuyển);
+- hiểu **nhịp chi thật** (đi chợ mỗi tuần, đồ dùng cá nhân 1–2 tháng mua một đợt), để dành dần và nhắc trước khi đồ sắp hết, kèm ngày sale gần nhất;
+- đỡ người dùng khi **cần tiền gấp**: ứng tạm từ chính các Quỹ của họ, tự hoàn trả; nếu vẫn thiếu thì cùng gom từ gia đình, bạn bè qua Quỹ nhóm.
+
+Người dùng luôn là chủ: chọn mức tự động, khóa Quỹ, tạm dừng và hoàn tác. *Bạn đặt luật chơi, Momchi giữ luật giúp bạn.*
 
 > Chủ đề MoMo Tech Day: **Trợ lý AI** (trợ lý tài chính).
 > Đây là bản mô phỏng, không phải sản phẩm chính thức của MoMo. Không có tiền thật; dữ liệu giao dịch là dữ liệu giả lập (synthetic).
 
 - **Link dùng thử:** _(điền URL CloudFront sau khi deploy)_
-- **Tài khoản thử:** không cần đăng ký. Màn đầu tiên cho chọn 1 trong 3 hồ sơ demo: `sinhvien`, `vanphong`, `freelancer`.
+- **Tài khoản thử:** không cần đăng ký. Màn đầu tiên cho chọn 1 trong 3 hồ sơ demo: Bình (sinh viên), An (văn phòng), Chi (freelancer).
 
 ## Chạy local
 
@@ -34,7 +41,7 @@ Sinh lại dữ liệu demo: `python3 scripts/gen_synthetic.py`
 ## Deploy lên AWS
 
 Yêu cầu thêm AWS CLI và SAM CLI.
-1. Lần đầu: `cd infra && sam build && sam deploy --guided`. Stack name: `quy-autopilot`. Nhập email nhận cảnh báo ngân sách.
+1. Lần đầu: `cd infra && sam build && sam deploy --guided`. Stack name: `momchi`. Nhập email nhận cảnh báo ngân sách.
 2. Các lần sau: `./scripts/deploy.sh`. Script lần lượt build/deploy backend, build frontend với URL API, upload lên S3 và invalidate CloudFront.
 
 Kiến trúc: React (S3 + CloudFront) → API Gateway HTTP API → Lambda (FastAPI + Mangum) → DynamoDB. AI gọi Amazon Bedrock qua Converse API. Ngân sách được giám sát bằng AWS Budgets.
@@ -43,7 +50,7 @@ Kiến trúc: React (S3 + CloudFront) → API Gateway HTTP API → Lambda (FastA
 
 | Lớp | Công nghệ |
 |---|---|
-| Frontend | React 18, TypeScript, Vite 5, Tailwind CSS 4, React Router 6, Recharts |
+| Frontend | React 18, TypeScript, Vite 5, Tailwind CSS 4, React Router 6, Recharts, font Be Vietnam Pro (Google Fonts) |
 | Backend | Python 3.12, FastAPI, Pydantic 2, pydantic-settings, Mangum, boto3 |
 | AI | Amazon Bedrock: Claude Haiku 4.5 (Anthropic), dự phòng Amazon Nova |
 | Hạ tầng | AWS Lambda, API Gateway, DynamoDB, S3, CloudFront, AWS Budgets, AWS SAM |
@@ -65,7 +72,7 @@ Kiến trúc: React (S3 + CloudFront) → API Gateway HTTP API → Lambda (FastA
 
 ## Cấu trúc thư mục
 
-Xem [.kiro/steering/structure.md](.kiro/steering/structure.md). Tài liệu cho nhóm nằm trong [docs/](docs/):
+Xem [.kiro/steering/structure.md](.kiro/steering/structure.md). Thiết kế UI/UX: [design.md](design.md). Tài liệu cho nhóm nằm trong [docs/](docs/):
 - [docs/implementation-plan.md](docs/implementation-plan.md): kế hoạch tổng
 - [docs/huong-dan-doi.md](docs/huong-dan-doi.md): cách làm việc, prompt spec cho Kiro, checklist nộp bài
 
@@ -73,6 +80,6 @@ Xem [.kiro/steering/structure.md](.kiro/steering/structure.md). Tài liệu cho 
 
 | Thật | Mô phỏng |
 |---|---|
-| Phân tích giao dịch, AI đề xuất Quỹ + quy tắc, rule engine & mô phỏng, chat agent | Quỹ, số dư, chuyển tiền (không kết nối MoMo); dữ liệu giao dịch synthetic |
+| Phân tích giao dịch, AI đề xuất Quỹ + quy tắc, trừ đúng Quỹ, rule engine & mô phỏng, ứng cứu, chat agent, quyền & nhật ký | Quỹ, số dư, thanh toán, chuyển tiền, Quỹ nhóm, gửi tin nhắn (không kết nối MoMo); dữ liệu giao dịch synthetic |
 
 _(Cập nhật bảng này khi hoàn thiện MVP.)_

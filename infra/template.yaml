@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
-Description: Quỹ Autopilot — Lambda (FastAPI) + HTTP API + DynamoDB + S3/CloudFront + budget alarm
+Description: Momchi — Lambda (FastAPI) + HTTP API + DynamoDB + S3/CloudFront + budget alarm
 
 Parameters:
   BedrockModelId:

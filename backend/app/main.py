@@ -10,7 +10,7 @@ from mangum import Mangum
 from app.api import routes
 from app.config import get_settings
 
-app = FastAPI(title="Quỹ Autopilot API", version="0.1.0")
+app = FastAPI(title="Momchi API", version="0.1.0")
 
 app.add_middleware(
     CORSMiddleware,

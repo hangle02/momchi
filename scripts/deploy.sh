@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Deploy toàn bộ: backend (SAM) rồi frontend (S3 + CloudFront).
 # Yêu cầu: aws CLI đã `aws configure`, sam CLI, uv, node. Lần đầu: chạy `sam deploy --guided`
-# trong infra/ để tạo samconfig.toml (stack name gợi ý: quy-autopilot).
+# trong infra/ để tạo samconfig.toml (stack name gợi ý: momchi).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-STACK="${STACK:-quy-autopilot}"
+STACK="${STACK:-momchi}"
 
 echo "==> Xuất requirements.txt cho Lambda"
 (cd "$ROOT/backend" && uv export --no-dev --no-hashes --format requirements-txt -o requirements.txt >/dev/null)

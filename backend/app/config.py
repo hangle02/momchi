@@ -19,7 +19,7 @@ class Settings(BaseSettings):
 
     # "memory" khi dev local, "dynamodb" khi deploy.
     store_backend: Literal["memory", "dynamodb"] = "memory"
-    dynamodb_table: str = "quy-autopilot"
+    dynamodb_table: str = "momchi"
 
     # Giới hạn số lần gọi LLM mỗi user mỗi ngày để giữ ngân sách 20$.
     llm_daily_limit_per_user: int = 30

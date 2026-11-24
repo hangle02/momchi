@@ -1,0 +1,16 @@
+{
+  "note": "Lịch sale THAM KHẢO theo thói quen các sàn TMĐT Việt Nam (ngày đôi, sale giữa tháng, sale lương). Không phải dữ liệu giá thật; Momchi chỉ dùng để gợi ý thời điểm mua đồ sắp hết.",
+  "sales": [
+    {"date": "2026-11-11", "name": "Sale 11.11"},
+    {"date": "2026-11-15", "name": "Sale giữa tháng"},
+    {"date": "2026-11-25", "name": "Sale lương"},
+    {"date": "2026-11-27", "name": "Black Friday"},
+    {"date": "2026-12-12", "name": "Sale 12.12"},
+    {"date": "2026-12-15", "name": "Sale giữa tháng"},
+    {"date": "2026-12-25", "name": "Sale lương / Giáng sinh"},
+    {"date": "2027-01-01", "name": "Sale 1.1"},
+    {"date": "2027-01-15", "name": "Sale giữa tháng"},
+    {"date": "2027-01-25", "name": "Sale lương"},
+    {"date": "2027-02-02", "name": "Sale 2.2"}
+  ]
+}

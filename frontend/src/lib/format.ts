@@ -16,7 +16,7 @@ export function formatShortVND(amount: number): string {
   return `${sign}${abs}`;
 }
 
-const USER_KEY = "quy-autopilot:user";
+const USER_KEY = "momchi:user";
 
 export function getCurrentUser(): string | null {
   try {

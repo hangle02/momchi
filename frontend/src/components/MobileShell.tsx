@@ -1,35 +1,66 @@
 import type { ReactNode } from "react";
 import { NavLink } from "react-router-dom";
 
-const TABS = [
-  { to: "/insights", label: "Hiểu bạn", icon: "📊" },
-  { to: "/plan", label: "Kế hoạch", icon: "🧭" },
+const LEFT = [
+  { to: "/home", label: "Tổng quan", icon: "🏡" },
   { to: "/funds", label: "Quỹ", icon: "👛" },
-  { to: "/chat", label: "Trợ lý", icon: "💬" },
-  { to: "/actions", label: "Duyệt", icon: "✅" },
+];
+const RIGHT = [
+  { to: "/chat", label: "Hỏi Momchi", icon: "💬" },
+  { to: "/permissions", label: "Quyền", icon: "🛡️" },
 ];
 
-/** Khung giống màn hình điện thoại; trên desktop căn giữa, rộng tối đa 430px. */
+function Tab({ to, label, icon }: { to: string; label: string; icon: string }) {
+  return (
+    <NavLink
+      to={to}
+      className={({ isActive }) =>
+        `flex min-h-11 flex-col items-center justify-center gap-0.5 py-2 ${
+          isActive ? "font-semibold text-brand" : "text-muted"
+        }`
+      }
+    >
+      <span className="text-lg" aria-hidden>
+        {icon}
+      </span>
+      {label}
+    </NavLink>
+  );
+}
+
+/** Khung điện thoại (design.md §4): header + nội dung + bottom nav có FAB "Cần tiền gấp". */
 export default function MobileShell({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[430px] flex-col bg-white shadow-sm">
-      <header className="sticky top-0 z-10 bg-brand px-4 py-3 text-white">
-        <h1 className="text-lg font-semibold">{title}</h1>
-        <p className="text-xs opacity-80">Bản mô phỏng — không phải sản phẩm chính thức của MoMo</p>
+    <div className="mx-auto flex min-h-dvh max-w-[430px] flex-col bg-white shadow-sm dark:bg-blush-100">
+      <header className="sticky top-0 z-10 bg-blush-100 px-4 py-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-xs font-semibold text-brand">Momchi · Chi tiêu thông minh như mẹ</p>
+            <h1 className="text-lg font-semibold">{title}</h1>
+          </div>
+          {/* TODO(spec: autonomy): nút Tạm dừng Momchi */}
+        </div>
       </header>
       <main className="flex-1 px-4 py-4">{children}</main>
-      <nav className="sticky bottom-0 grid grid-cols-5 border-t bg-white text-xs">
-        {TABS.map((t) => (
-          <NavLink
-            key={t.to}
-            to={t.to}
-            className={({ isActive }) =>
-              `flex flex-col items-center gap-0.5 py-2 ${isActive ? "text-brand font-semibold" : "text-muted"}`
-            }
-          >
-            <span className="text-lg">{t.icon}</span>
-            {t.label}
-          </NavLink>
+      <p className="px-4 pb-2 text-center text-[11px] text-muted">
+        Bản mô phỏng — không phải sản phẩm chính thức của MoMo
+      </p>
+      <nav className="sticky bottom-0 grid grid-cols-5 items-end border-t border-blush-100 bg-white text-xs dark:bg-blush-100">
+        {LEFT.map((t) => (
+          <Tab key={t.to} {...t} />
+        ))}
+        <NavLink
+          to="/rescue"
+          aria-label="Cần tiền gấp"
+          className="-mt-5 flex flex-col items-center gap-1 pb-2"
+        >
+          <span className="flex size-14 items-center justify-center rounded-full bg-brand text-2xl text-white shadow-lg">
+            🆘
+          </span>
+          <span className="font-semibold text-brand">Cần tiền gấp</span>
+        </NavLink>
+        {RIGHT.map((t) => (
+          <Tab key={t.to} {...t} />
         ))}
       </nav>
     </div>

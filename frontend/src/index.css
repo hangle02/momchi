@@ -1,14 +1,40 @@
 @import "tailwindcss";
 
+/* Token màu theo design.md §3. Màu ngữ nghĩa có 2 sắc: fill (thanh/icon) và -text (chữ, đạt AA). */
 @theme {
-  /* Tông hồng gần với Quỹ/MoMo, chỉnh lại theo Figma của đội. */
+  --color-blush-50: #fff5f8;
+  --color-blush-100: #fce7f0;
   --color-brand: #d82d8b;
-  --color-brand-soft: #fce7f3;
-  --color-ink: #1f2937;
-  --color-muted: #6b7280;
-  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-mint: #1e9e6a;
+  --color-mint-text: #177a55;
+  --color-mint-soft: #e8f7f0;
+  --color-amber: #e69b3a;
+  --color-amber-text: #a8650f;
+  --color-coral: #e04f7a;
+  --color-coral-text: #c93d66;
+  --color-ink: #2b2126;
+  --color-muted: #7a6b72;
+  --font-sans: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* Warm Dark Mode */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-blush-50: #171215;
+    --color-blush-100: #231c20;
+    --color-mint-text: #4ade9e;
+    --color-mint-soft: #1d2a24;
+    --color-ink: #f6eef2;
+    --color-muted: #c4b5bc;
+    --color-coral-text: #f48fb1;
+    --color-amber-text: #f2b766;
+  }
 }
 
 body {
-  @apply bg-gray-100 text-ink antialiased;
+  @apply bg-blush-50 text-ink antialiased;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
 }

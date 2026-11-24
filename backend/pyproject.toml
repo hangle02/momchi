@@ -1,7 +1,7 @@
 [project]
-name = "quy-autopilot-backend"
+name = "momchi-backend"
 version = "0.1.0"
-description = "Quỹ Autopilot — AI chia tiền & vận hành Quỹ MoMo cá nhân (backend)"
+description = "Momchi — trợ lý AI vun vén tiền bạc trên Quỹ MoMo (backend)"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi>=0.115,<1",
