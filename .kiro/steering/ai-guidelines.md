@@ -42,7 +42,8 @@ Validator (code) kiểm tra tối thiểu:
 Fail thì retry tối đa 2 lần kèm danh sách lỗi; vẫn fail thì `planner/fallback.py`.
 
 ## Routing (`rules/routing.py`)
-- Thứ tự: `RoutingOverride` → từ khóa → (TODO) LLM phân loại lô giao dịch có `confidence` = 0.
+- Thứ tự: `RoutingOverride` → từ khóa → LLM phân loại lô giao dịch có `confidence` = 0 (`routing_llm.py`, cache theo merchant).
+- Áp dụng theo quyền ở `rules/payment.py` (`process_payment`, thuần); route chỉ lo LLM + lưu store.
 - `confidence < 0.7` thì `needs_confirmation`: tạo Proposal `routing_confirm`. User chọn thì lưu `RoutingOverride`.
 - **Ví đệm** (`WalletFloat`): tiền đã chia hết vào Quỹ nên ví gần như 0đ. Giữ sẵn `target` trong ví cho ví liên kết.
   - `timing` theo kênh: CONFIRM → `pay_from_fund`; LINKED + ví đủ → `refill_after` (nạp lại từ đúng Quỹ);

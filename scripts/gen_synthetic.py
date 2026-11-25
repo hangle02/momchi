@@ -10,6 +10,7 @@ Mỗi file gồm:
 - `labels`: nhãn đúng {tx_id: {category, is_recurring, is_unexpected}} — để test/eval.
 - `receivables`: khoản bạn bè còn nợ (đáp án đúng cho tính năng nhắc nợ).
 - `rescue_scenario`: sự cố mẫu cho nút "Cần tiền gấp" khi demo.
+- `starting_balance`: tổng tiền lúc bắt đầu demo (nằm hết ở ví, chưa chia Quỹ) — spec core-state.
 - `patterns`: đáp án đúng cho nhịp chi — `rhythms` (VD đi chợ mỗi chủ nhật) và `restock_cycles`
   (VD Hasaki ~40 ngày/lần) — để test analyzer. 6 tháng để chu kỳ ~6 tuần có ≥ 4 lần mua.
 
@@ -30,6 +31,8 @@ from pathlib import Path
 OUT_DIR = Path(__file__).resolve().parents[1] / "backend" / "data" / "personas"
 MONTHS = [(2026, 5), (2026, 6), (2026, 7), (2026, 8), (2026, 9), (2026, 10)]
 START, END = date(2026, 5, 1), date(2026, 10, 31)
+# Tổng tiền lúc bắt đầu demo ("hôm nay" 2/11/2026), nằm ở ví; plan/approve chia vào các Quỹ.
+STARTING_BALANCE = {"sinhvien": 1_200_000, "vanphong": 3_500_000, "freelancer": 9_000_000}
 
 # (merchant, raw_desc, channel)
 FOOD = [
@@ -153,7 +156,8 @@ class Builder:
     def dump(self, name: str, bio: str, receivables: list[dict],
              rescue_scenario: dict) -> dict:
         self.txs.sort(key=lambda t: (t["date"], t["id"]))
-        return {"id": self.pid, "name": name, "bio": bio, "transactions": self.txs,
+        return {"id": self.pid, "name": name, "bio": bio,
+                "starting_balance": STARTING_BALANCE[self.pid], "transactions": self.txs,
                 "labels": self.labels, "receivables": receivables,
                 "rescue_scenario": rescue_scenario, "patterns": self.patterns}
 
@@ -208,7 +212,8 @@ def persona_sinh_vien(seed: int) -> dict:
     b.add(date(2026, 10, 19), 225_000, "in", "Phạm An", "tra tien lau nha", "chuyen_tien",
           "transfer")
     receivables = [
-        {"who": "Minh", "amount": 225_000, "since": "2026-10-18", "note": "Tiền lẩu Manwah"},
+        {"who": "1 bạn trong nhóm", "amount": 225_000, "since": "2026-10-18",
+         "note": "Tiền lẩu Manwah (4 người, mới 2 bạn trả lại)"},
         {"who": "Linh", "amount": 95_000, "since": "2026-09-26", "note": "Vé xem phim CGV"},
     ]
     rescue = {
@@ -217,7 +222,8 @@ def persona_sinh_vien(seed: int) -> dict:
         "story": "Cuối tháng, các Quỹ gần cạn; mẹ chuyển tiền ngày 2/11, tiền trọ hạn 5/11.",
     }
     return b.dump("Bình — sinh viên năm 3",
-                  "Thu nhập biến động (gia đình + gia sư + freelance), ở trọ, không có tiền để dành.",
+                  "Thu nhập biến động (gia đình + gia sư + freelance), ở trọ, "
+                  "không có tiền để dành.",
                   receivables, rescue)
 
 
@@ -257,7 +263,8 @@ def persona_van_phong(seed: int) -> dict:
         "story": "Khoản 'muốn', không phải 'cần': không dùng Quỹ Dự phòng; lương về ngày 5/11.",
     }
     return b.dump("An — nhân viên văn phòng",
-                  "Lương cố định 15tr ngày 5, tự nấu ăn (đi siêu thị mỗi chủ nhật), tháng nào cũng gần hết lương.",
+                  "Lương cố định 15tr ngày 5, tự nấu ăn (đi siêu thị mỗi chủ nhật), "
+                  "tháng nào cũng gần hết lương.",
                   [], rescue)
 
 
@@ -288,7 +295,8 @@ def persona_freelancer(seed: int) -> dict:
     b.add(date(2026, 8, 17), 2_800_000, "out", "Laptop Care", "Sửa laptop, thay bàn phím",
           "sua_chua", "confirm", unexpected=True)
     rescue = {
-        "date": "2026-10-25", "amount": 3_500_000, "reason": "Laptop hỏng màn hình, cần để làm việc",
+        "date": "2026-10-25", "amount": 3_500_000,
+        "reason": "Laptop hỏng màn hình, cần để làm việc",
         "is_need": True,
         "story": "Thu nhập dồn cục, chưa chắc ngày nào khách thanh toán; tiền nhà hạn 1/11.",
     }

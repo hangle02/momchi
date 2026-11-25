@@ -31,18 +31,31 @@ class LLMClient(Protocol):
         messages: list[dict[str, Any]],
         tools: list[dict[str, Any]] | None = None,
         max_tokens: int | None = None,
-    ) -> LLMResponse: ...
+        tool_choice: str | None = None,
+    ) -> LLMResponse:
+        """`tool_choice`: tên tool bắt buộc phải gọi (ép output có cấu trúc)."""
+        ...
+
+
+CONNECT_TIMEOUT_S = 3
+READ_TIMEOUT_S = 15
 
 
 class BedrockLLM:
     def __init__(self, model_id: str, region: str, max_tokens: int) -> None:
         import boto3  # import muộn để test không cần AWS
+        from botocore.config import Config
 
-        self._client = boto3.client("bedrock-runtime", region_name=region)
+        # Lambda timeout 29s: timeout ngắn, không retry để lỗi rơi vào nhánh fallback của caller.
+        cfg = Config(connect_timeout=CONNECT_TIMEOUT_S, read_timeout=READ_TIMEOUT_S,
+                     retries={"max_attempts": 1, "mode": "standard"})
+        self._client = boto3.client("bedrock-runtime", region_name=region, config=cfg)
         self._model_id = model_id
         self._max_tokens = max_tokens
 
-    def converse(self, system, messages, tools=None, max_tokens=None) -> LLMResponse:
+    def converse(
+        self, system, messages, tools=None, max_tokens=None, tool_choice=None
+    ) -> LLMResponse:
         kwargs: dict[str, Any] = {
             "modelId": self._model_id,
             "system": [{"text": system}],
@@ -51,6 +64,8 @@ class BedrockLLM:
         }
         if tools:
             kwargs["toolConfig"] = {"tools": tools}
+            if tool_choice:
+                kwargs["toolConfig"]["toolChoice"] = {"tool": {"name": tool_choice}}
         resp = self._client.converse(**kwargs)
 
         content = resp["output"]["message"]["content"]
@@ -74,8 +89,11 @@ class MockLLM:
         self.queue = list(queue or [])
         self.calls: list[dict[str, Any]] = []
 
-    def converse(self, system, messages, tools=None, max_tokens=None) -> LLMResponse:
-        self.calls.append({"system": system, "messages": messages, "tools": tools})
+    def converse(
+        self, system, messages, tools=None, max_tokens=None, tool_choice=None
+    ) -> LLMResponse:
+        self.calls.append({"system": system, "messages": messages, "tools": tools,
+                           "tool_choice": tool_choice})
         if self.queue:
             return self.queue.pop(0)
         return LLMResponse(text=json.dumps({"mock": True, "note": "LLM_PROVIDER=mock"}))

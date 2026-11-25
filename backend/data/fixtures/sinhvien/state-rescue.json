@@ -1,0 +1,166 @@
+{
+  "user_id": "sinhvien",
+  "today": "2026-10-28",
+  "funds": [
+    {
+      "id": "nha",
+      "name": "Quỹ Nhà & Hóa đơn",
+      "emoji": "🏠",
+      "type": "bills",
+      "balance": 1000000,
+      "target": 3400000,
+      "deadline": null,
+      "interest_on": false,
+      "categories": [
+        "nha_o",
+        "hoa_don",
+        "dang_ky"
+      ],
+      "needed_by": "2026-11-05",
+      "ai_locked": false
+    },
+    {
+      "id": "chi-tieu",
+      "name": "Quỹ Chi tiêu",
+      "emoji": "🍜",
+      "type": "spending",
+      "balance": 120000,
+      "target": null,
+      "deadline": null,
+      "interest_on": false,
+      "categories": [
+        "an_uong",
+        "di_chuyen"
+      ],
+      "needed_by": null,
+      "ai_locked": false
+    },
+    {
+      "id": "vui-choi",
+      "name": "Quỹ Vui chơi tự do",
+      "emoji": "🎈",
+      "type": "spending",
+      "balance": 175000,
+      "target": null,
+      "deadline": null,
+      "interest_on": false,
+      "categories": [
+        "giai_tri",
+        "mua_sam"
+      ],
+      "needed_by": null,
+      "ai_locked": false
+    },
+    {
+      "id": "do-dung",
+      "name": "Quỹ Đồ dùng cá nhân",
+      "emoji": "🧴",
+      "type": "spending",
+      "balance": 60000,
+      "target": 306000,
+      "deadline": null,
+      "interest_on": false,
+      "categories": [
+        "cham_soc_ca_nhan"
+      ],
+      "needed_by": null,
+      "ai_locked": false
+    },
+    {
+      "id": "du-phong",
+      "name": "Quỹ Dự phòng",
+      "emoji": "🛟",
+      "type": "buffer",
+      "balance": 462000,
+      "target": 1000000,
+      "deadline": null,
+      "interest_on": false,
+      "categories": [],
+      "needed_by": null,
+      "ai_locked": false
+    },
+    {
+      "id": "sinh-loi",
+      "name": "Quỹ Sinh lời",
+      "emoji": "🌱",
+      "type": "saving",
+      "balance": 384000,
+      "target": null,
+      "deadline": null,
+      "interest_on": true,
+      "categories": [],
+      "needed_by": null,
+      "ai_locked": false
+    }
+  ],
+  "wallet_balance": 60000,
+  "rules": [
+    {
+      "type": "repay_first"
+    },
+    {
+      "type": "on_income_split",
+      "min_income": 200000,
+      "allocations": {
+        "nha": 0.45,
+        "chi-tieu": 0.42,
+        "vui-choi": 0.03,
+        "do-dung": 0.03,
+        "du-phong": 0.05,
+        "sinh-loi": 0.02
+      },
+      "expires_on": null
+    },
+    {
+      "type": "bill_reserve",
+      "fund_id": "nha",
+      "name": "Tiền trọ",
+      "amount": 2800000,
+      "day_of_month": 5,
+      "remind_days_before": 3
+    },
+    {
+      "type": "bill_reserve",
+      "fund_id": "nha",
+      "name": "Tiền điện",
+      "amount": 400000,
+      "day_of_month": 10,
+      "remind_days_before": 3
+    },
+    {
+      "type": "restock_reserve",
+      "fund_id": "do-dung",
+      "name": "Đồ dùng cá nhân (Hasaki)",
+      "expected_amount": 306000,
+      "next_date": "2026-12-04",
+      "interval_days": 42,
+      "remind_days_before": 5
+    },
+    {
+      "type": "wallet_float",
+      "target": 100000,
+      "top_up_from": "chi-tieu",
+      "instant_topup": true
+    },
+    {
+      "type": "sweep_leftover",
+      "to_fund": "sinh-loi",
+      "period": "daily",
+      "keep_in_wallet": 100000
+    }
+  ],
+  "advances": [],
+  "autonomy": {
+    "paused": false,
+    "per_action": {
+      "payment_routing": "auto_notify",
+      "wallet_float": "auto_notify"
+    },
+    "default_level": "ask_first",
+    "max_auto_amount": 300000,
+    "snooze_days": 7
+  },
+  "overrides": [],
+  "plan_approved": true,
+  "expected_monthly_income": 7500000
+}

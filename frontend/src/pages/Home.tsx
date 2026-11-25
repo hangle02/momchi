@@ -1,0 +1,343 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import ActionLogList from "../components/ActionLogList";
+import FundGrid, { StartOnboarding } from "../components/FundGrid";
+import FundMark from "../components/FundMark";
+import HomeProposals from "../components/HomeProposals";
+import Icon from "../components/icons";
+import Money from "../components/Money";
+import MoneyCalendar from "../components/MoneyCalendar";
+import { ErrorState, Skeleton, SkeletonCards } from "../components/States";
+import TryPayment from "../components/TryPayment";
+import {
+  addRecords,
+  inlineProposalIds,
+  loadActivity,
+  mergeActions,
+  mergeProposals,
+  pendingProposals,
+  saveActivity,
+} from "../lib/activity";
+import { api } from "../lib/api";
+import { coverageMap, safeUntil } from "../lib/coverage";
+import { friendlyError } from "../lib/errors";
+import { formatShortDate, getCurrentUser, spokenVND } from "../lib/format";
+import { toneForId } from "../lib/fundStyle";
+import { loadHomeData } from "../lib/homeData";
+import { walletFloatTarget } from "../lib/payments";
+import type { Analysis, Proposal, RouteResult, UserState } from "../lib/types";
+import { useAsync } from "../lib/useAsync";
+import { setUserState, useUserState } from "../lib/userState";
+
+/* Tổng quan (spec §6). Question: "Tiền của mình đang nằm đúng chỗ chưa, và có gì cần mình quyết?"
+ * Desktop grid (canvas content 1120px, 12 cols, gap 16):
+ *   column = (1120 − 11 × 16) / 12 = 78.67 · left 8 cols = 8 × 78.67 + 7 × 16 = 741.3
+ *   right 4 cols = 4 × 78.67 + 3 × 16 = 362.7 · 741.3 + 16 + 362.7 = 1120.
+ * Left: balance → Lịch tiền tới ngày lương → Quỹ. Right: Lời dặn → Thử thanh toán → Nhật ký.
+ * Below 1024px the columns stack; a one-line Lời dặn summary moves up under the balance. */
+const LOG_ROWS = 5;
+const GRID = "grid grid-cols-1 items-start gap-4 lg:grid-cols-12";
+const LEFT = "flex min-w-0 flex-col gap-4 lg:col-span-8";
+const RIGHT = "flex min-w-0 flex-col gap-4 lg:col-span-4";
+
+/** The one 14px sentence under the shell's h1: the screen's finding. */
+function Subline({ children }: { children: React.ReactNode }) {
+  return <p className="-mt-3 text-sm text-muted">{children}</p>;
+}
+
+export default function Home() {
+  const user = getCurrentUser()!;
+  const { state, error, loading, reload } = useUserState(user);
+  if (!state && loading) return <SkeletonCards count={3} label="Momchi đang mở các Quỹ…" />;
+  if (!state) return <ErrorState {...friendlyError(error)} onRetry={reload} />;
+  if (!state.plan_approved || state.funds.length === 0) {
+    return (
+      <>
+        <Subline>Momchi chưa chia tiền vào Quỹ nào cho bạn.</Subline>
+        <div className={GRID}>
+          <div className={LEFT}>
+            <StartOnboarding className="" />
+          </div>
+          <div className={RIGHT}>
+            <TryPayment
+              user={user}
+              state={state}
+              disabledReason="Duyệt kế hoạch Quỹ xong là bạn thử được: Momchi cần biết mỗi khoản chi thuộc Quỹ nào."
+            />
+          </div>
+        </div>
+      </>
+    );
+  }
+  return <HomeApproved user={user} state={state} />;
+}
+
+/** 32px answer figure with "đ" as a smaller grey suffix. */
+function BigMoney({ amount }: { amount: number }) {
+  const n = new Intl.NumberFormat("vi-VN").format(Math.round(amount));
+  const spoken = spokenVND(amount);
+  return (
+    <p aria-label={spoken} className="tabular text-[32px] leading-10 font-semibold text-ink">
+      <span aria-hidden>
+        {n}
+        <span className="ml-1 text-xl font-medium text-muted">đ</span>
+      </span>
+      <span className="sr-only">{spoken}</span>
+    </p>
+  );
+}
+
+function SafeLine({ state, analysis }: { state: UserState; analysis: Analysis }) {
+  const s = safeUntil(state, analysis);
+  if (s.untilIncome) {
+    return (
+      <p className="flex items-center gap-1.5 text-sm font-medium text-mint-text">
+        <Icon name="check" size={16} className="shrink-0" />
+        An tâm đến ngày {formatShortDate(s.nextIncome)}, lúc có tiền về.
+      </p>
+    );
+  }
+  if (!s.date) {
+    return (
+      <div className="flex flex-col gap-1 text-sm">
+        <p className="flex items-center gap-1.5 font-medium text-coral-text">
+          <Icon name="heart" size={16} className="shrink-0" />
+          Quỹ chi tiêu hôm nay đang cần vun vén.
+        </p>
+        <p className="text-muted">
+          Tới {formatShortDate(s.nextIncome)} còn thiếu khoảng <Money amount={s.missing} format="short" />
+          . Momchi có cách ở{" "}
+          <Link to="/rescue" className="font-semibold text-brand-text underline">
+            Cần tiền gấp
+          </Link>
+          , bạn xem thử?
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-1 text-sm">
+      <p className="flex items-center gap-1.5 font-medium text-amber-text">
+        <Icon name="alert" size={16} className="shrink-0" />
+        An tâm đến ngày {formatShortDate(s.date)}.
+      </p>
+      <p className="text-muted">
+        Tới lần có tiền chắc chắn tiếp theo ({formatShortDate(s.nextIncome)}) còn thiếu khoảng{" "}
+        <Money amount={s.missing} format="short" />.
+        {s.uncertainBefore > 0 && (
+          <>
+            {" "}
+            Trước đó có thể về thêm ~<Money amount={s.uncertainBefore} format="short" /> từ các
+            khoản chưa chắc chắn.
+          </>
+        )}
+      </p>
+    </div>
+  );
+}
+
+function findingOf(state: UserState, analysis: Analysis | null, pending: number): string {
+  const parts: string[] = [];
+  if (analysis) {
+    const s = safeUntil(state, analysis);
+    parts.push(
+      s.untilIncome || s.date
+        ? `An tâm đến ${formatShortDate(s.date ?? s.nextIncome)}`
+        : "Quỹ chi tiêu hôm nay cần vun vén",
+    );
+  }
+  parts.push(pending > 0 ? `${pending} lời dặn cần bạn duyệt` : "không có lời dặn nào đang chờ");
+  const text = parts.join(" · ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function HomeApproved({ user, state }: { user: string; state: UserState }) {
+  const [act, setAct] = useState(() => loadActivity(user));
+  const [lastResult, setLastResult] = useState<RouteResult | null>(null);
+  const extra = useAsync(() => loadHomeData(user), [user]);
+  const refreshAct = () => setAct(loadActivity(user));
+  // Sau khi duyệt / bỏ qua Lời dặn hoặc hoàn tác: số dư đã đổi ở backend → tải lại state,
+  // giao dịch và Nhật ký.
+  const refreshAll = () => {
+    refreshAct();
+    api.state(user).then(
+      (s) => setUserState(user, s),
+      () => {
+        /* giữ số cũ; lần tải sau sẽ cập nhật */
+      },
+    );
+    extra.reload();
+  };
+
+  // Quy tắc buổi sáng (ví đệm, hạn mức ngày, nhắc đồ dùng) chạy một lần mỗi ngày demo.
+  useEffect(() => {
+    if (loadActivity(user).tickedOn === state.today) return;
+    let alive = true;
+    api.tick(user, { phase: "morning" }).then(
+      (res) => {
+        const next = addRecords(loadActivity(user), res.actions, res.proposals);
+        saveActivity(user, { ...next, tickedOn: state.today });
+        if (!alive) return;
+        setUserState(user, res.state);
+        refreshAct();
+      },
+      () => {
+        // Engine chưa sẵn sàng: không chặn màn hình, không thử lại liên tục trong ngày.
+        saveActivity(user, { ...loadActivity(user), tickedOn: state.today });
+      },
+    );
+    return () => {
+      alive = false;
+    };
+  }, [user, state.today]);
+
+  // Mọi con số trên Tổng quan (ví đệm, độ phủ, "an tâm đến ngày") tính theo quy tắc ĐÃ DUYỆT
+  // trong state.rules. Câu quy tắc người dùng sửa ở Chi tiết Quỹ mới lưu cục bộ, chưa áp dụng.
+  const rules = state.rules;
+  const view = state;
+  const analysis = extra.data?.analysis ?? null;
+  const coverage = analysis ? coverageMap(view, analysis) : {};
+  const txIds = useMemo(
+    () => new Set((extra.data?.transactions ?? []).map((t) => t.id)),
+    [extra.data],
+  );
+  // Chỉ ẩn Lời dặn đang hiện ngay trong thẻ kết quả (thẻ hỏi Quỹ 1 chạm). Lời dặn `transfer`
+  // (thanh toán chờ duyệt / thất bại) phải nằm trong danh sách Lời dặn.
+  const hidden = inlineProposalIds(lastResult?.proposals ?? []);
+  const allProposals = mergeProposals(extra.data?.proposals ?? [], act, txIds).filter(
+    (p) => !hidden.has(p.id),
+  );
+  const pending = allProposals.filter((p) => p.status === "pending");
+  const actions = mergeActions(extra.data?.actions ?? [], act);
+  const totalFunds = state.funds.reduce((s, f) => s + f.balance, 0);
+  const float = walletFloatTarget(rules);
+
+  const onResult = (res: RouteResult) => {
+    setUserState(user, res.state);
+    saveActivity(user, addRecords(loadActivity(user), [res.action], res.proposals));
+    setLastResult(res);
+    refreshAct();
+  };
+
+  const sideLoading = extra.loading && !extra.data;
+
+  return (
+    <>
+      <Subline>{findingOf(view, analysis, pending.length)}</Subline>
+      <div className={GRID}>
+        <div className={LEFT}>
+          <section aria-labelledby="total" className="card flex flex-col gap-3">
+            <h2 id="total" className="card-title">
+              Tổng tiền trong các Quỹ
+            </h2>
+            <BigMoney amount={totalFunds} />
+            <p className="flex items-center gap-2 text-sm text-muted">
+              <FundMark tone={toneForId("vi")} size={24} />
+              <span>
+                Ví MoMo <Money amount={state.wallet_balance} format="short" className="font-medium text-ink" />
+                {float > 0 && (
+                  <>
+                    {" "}
+                    · ví đệm <Money amount={float} format="short" />
+                  </>
+                )}
+              </span>
+            </p>
+            {analysis ? (
+              <SafeLine state={view} analysis={analysis} />
+            ) : extra.loading ? (
+              <Skeleton className="h-5 w-2/3" />
+            ) : null}
+          </section>
+
+          {pending.length > 0 && (
+            <a
+              href="#home-proposals"
+              className="card flex min-h-11 items-center gap-3 !py-3 text-sm lg:hidden"
+            >
+              <Icon name="inbox" size={20} className="shrink-0 text-muted" />
+              <span className="flex-1 font-medium text-ink">{pending.length} lời dặn cần bạn duyệt</span>
+              <span className="font-semibold text-brand-text">Xem</span>
+            </a>
+          )}
+
+          {sideLoading ? (
+            <div className="card flex flex-col gap-3" aria-hidden>
+              <Skeleton className="h-6 w-1/2" />
+              <Skeleton className="h-24 w-full" />
+            </div>
+          ) : (
+            <MoneyCalendar state={view} analysis={analysis} proposals={pending as Proposal[]} />
+          )}
+
+          <section aria-labelledby="funds-grid" className="flex flex-col gap-3">
+            <div className="flex min-h-10 items-center justify-between gap-3">
+              <h2 id="funds-grid" className="card-title">
+                Các Quỹ của bạn
+              </h2>
+              <Link to="/funds" className="btn-text inline-flex items-center text-sm">
+                Xem tất cả
+              </Link>
+            </div>
+            <FundGrid
+              funds={state.funds}
+              rules={rules}
+              advances={state.advances}
+              coverage={coverage}
+              today={state.today}
+            />
+          </section>
+        </div>
+
+        <div className={RIGHT}>
+          {sideLoading ? (
+            <SkeletonCards count={1} />
+          ) : extra.error ? (
+            <ErrorState {...friendlyError(extra.error)} onRetry={extra.reload} />
+          ) : (
+            <HomeProposals
+              user={user}
+              proposals={pendingProposals(allProposals, 3)}
+              total={pending.length}
+              funds={state.funds}
+              advances={state.advances}
+              today={state.today}
+              onDecided={refreshAll}
+            />
+          )}
+
+          <TryPayment user={user} state={view} onResult={onResult} onApproved={refreshAll} />
+
+          <section aria-labelledby="home-log" className="card flex flex-col gap-2">
+            <div className="flex min-h-10 items-center justify-between gap-3">
+              <h2 id="home-log" className="card-title">
+                Nhật ký vun vén
+              </h2>
+              {actions.length > LOG_ROWS && (
+                <Link to="/permissions" className="btn-text inline-flex items-center text-sm">
+                  Xem tất cả ({actions.length})
+                </Link>
+              )}
+            </div>
+            {sideLoading ? (
+              <div className="flex flex-col gap-3" aria-hidden>
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+              </div>
+            ) : (
+              <ActionLogList
+                user={user}
+                actions={actions.slice(0, LOG_ROWS)}
+                funds={state.funds}
+                transactions={extra.data?.transactions}
+                today={state.today}
+                onUndone={refreshAll}
+                onChanged={refreshAct}
+              />
+            )}
+          </section>
+        </div>
+      </div>
+    </>
+  );
+}

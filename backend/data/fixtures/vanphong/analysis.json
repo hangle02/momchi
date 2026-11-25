@@ -1,0 +1,233 @@
+{
+  "income_by_month": {
+    "2026-05": 15000000,
+    "2026-06": 15000000,
+    "2026-07": 15000000,
+    "2026-08": 15000000,
+    "2026-09": 15000000,
+    "2026-10": 15000000
+  },
+  "income_type": "regular",
+  "upcoming_income": [
+    {
+      "date": "2026-11-05",
+      "amount": 15000000,
+      "certainty": 1.0,
+      "source": "Cty TNHH ABC"
+    }
+  ],
+  "recurring": [
+    {
+      "merchant": "California Fitness",
+      "amount": 500000,
+      "day_of_month": 1,
+      "category": "suc_khoe"
+    },
+    {
+      "merchant": "Chủ nhà anh Tuấn",
+      "amount": 4500000,
+      "day_of_month": 6,
+      "category": "nha_o"
+    },
+    {
+      "merchant": "Mẹ",
+      "amount": 2000000,
+      "day_of_month": 6,
+      "category": "chuyen_tien"
+    },
+    {
+      "merchant": "EVN HCMC",
+      "amount": 527000,
+      "day_of_month": 12,
+      "category": "nha_o"
+    },
+    {
+      "merchant": "FPT Telecom",
+      "amount": 220000,
+      "day_of_month": 14,
+      "category": "hoa_don"
+    },
+    {
+      "merchant": "YouTube Premium",
+      "amount": 260000,
+      "day_of_month": 18,
+      "category": "dang_ky"
+    }
+  ],
+  "spending_by_category": {
+    "2026-05": {
+      "nha_o": 5005000,
+      "an_uong": 4469000,
+      "chuyen_tien": 2000000,
+      "giai_tri": 864000,
+      "di_chuyen": 682000,
+      "suc_khoe": 500000,
+      "cham_soc_ca_nhan": 468000,
+      "dang_ky": 260000,
+      "hoa_don": 220000
+    },
+    "2026-06": {
+      "nha_o": 4958000,
+      "an_uong": 4521000,
+      "chuyen_tien": 2000000,
+      "giai_tri": 1169000,
+      "di_chuyen": 790000,
+      "mua_sam": 627000,
+      "cham_soc_ca_nhan": 541000,
+      "suc_khoe": 500000,
+      "dang_ky": 260000,
+      "hoa_don": 220000
+    },
+    "2026-07": {
+      "nha_o": 5128000,
+      "an_uong": 3791000,
+      "chuyen_tien": 2000000,
+      "giai_tri": 742000,
+      "suc_khoe": 500000,
+      "cham_soc_ca_nhan": 491000,
+      "di_chuyen": 474000,
+      "dang_ky": 260000,
+      "hoa_don": 220000
+    },
+    "2026-08": {
+      "nha_o": 5152000,
+      "an_uong": 4442000,
+      "chuyen_tien": 2000000,
+      "giai_tri": 1640000,
+      "cham_soc_ca_nhan": 554000,
+      "suc_khoe": 500000,
+      "di_chuyen": 401000,
+      "dang_ky": 260000,
+      "hoa_don": 220000,
+      "mua_sam": 93000
+    },
+    "2026-09": {
+      "nha_o": 4965000,
+      "an_uong": 3885000,
+      "chuyen_tien": 2000000,
+      "suc_khoe": 1700000,
+      "giai_tri": 1250000,
+      "di_chuyen": 471000,
+      "cham_soc_ca_nhan": 458000,
+      "dang_ky": 260000,
+      "hoa_don": 220000
+    },
+    "2026-10": {
+      "nha_o": 5027000,
+      "an_uong": 4077000,
+      "chuyen_tien": 2000000,
+      "di_chuyen": 717000,
+      "cham_soc_ca_nhan": 535000,
+      "giai_tri": 528000,
+      "suc_khoe": 500000,
+      "mua_sam": 497000,
+      "dang_ky": 260000,
+      "hoa_don": 220000
+    }
+  },
+  "rhythms": [
+    {
+      "category": "an_uong",
+      "cadence": "weekly_lump",
+      "daily_baseline": 47286,
+      "typical_lump": 644500,
+      "lump_weekday": 6,
+      "lumps_per_week": 1.0
+    },
+    {
+      "category": "di_chuyen",
+      "cadence": "daily",
+      "daily_baseline": 19625,
+      "typical_lump": 0,
+      "lump_weekday": null,
+      "lumps_per_week": 0.0
+    },
+    {
+      "category": "giai_tri",
+      "cadence": "daily",
+      "daily_baseline": 31750,
+      "typical_lump": 0,
+      "lump_weekday": null,
+      "lumps_per_week": 0.0
+    },
+    {
+      "category": "mua_sam",
+      "cadence": "daily",
+      "daily_baseline": 8875,
+      "typical_lump": 0,
+      "lump_weekday": null,
+      "lumps_per_week": 0.0
+    }
+  ],
+  "restock_cycles": [
+    {
+      "merchant": "Watsons",
+      "category": "cham_soc_ca_nhan",
+      "interval_days": 31,
+      "typical_amount": 513000,
+      "last_date": "2026-10-07",
+      "next_date": "2026-11-07",
+      "occurrences": 6,
+      "confidence": 0.94
+    }
+  ],
+  "unexpected": [
+    {
+      "id": "vanphong-0370",
+      "date": "2026-09-21",
+      "amount": 1200000,
+      "direction": "out",
+      "merchant": "Nha khoa Kim",
+      "raw_desc": "Khám và trám răng",
+      "channel": "confirm",
+      "category": "suc_khoe",
+      "is_recurring": false,
+      "is_unexpected": true,
+      "fund_id": null
+    }
+  ],
+  "receivables": [],
+  "insights": [
+    {
+      "kind": "income_regular",
+      "data": {
+        "amount": 15000000,
+        "day_of_month": 5
+      }
+    },
+    {
+      "kind": "spend_ratio",
+      "data": {
+        "avg_spend": 14748667,
+        "avg_income": 15000000,
+        "ratio": 0.98
+      }
+    },
+    {
+      "kind": "weekly_lump",
+      "data": {
+        "category": "an_uong",
+        "weekday": 6,
+        "typical_lump": 644500,
+        "daily_baseline": 47286
+      }
+    },
+    {
+      "kind": "restock_cycle",
+      "data": {
+        "merchant": "Watsons",
+        "interval_days": 31,
+        "typical_amount": 513000,
+        "next_date": "2026-11-07"
+      }
+    },
+    {
+      "kind": "unexpected_total",
+      "data": {
+        "months": 3,
+        "count": 1,
+        "total": 1200000
+      }
+    }
+  ]
+}

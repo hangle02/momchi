@@ -1,95 +1,70 @@
+import { lazy, Suspense } from "react";
 import type { ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import MobileShell from "./components/MobileShell";
-import Placeholder from "./components/Placeholder";
+import { SkeletonCards } from "./components/States";
 import { getCurrentUser } from "./lib/format";
+import Actions from "./pages/Actions";
+import Chat from "./pages/Chat";
+import FundDetail from "./pages/FundDetail";
+import Funds from "./pages/Funds";
+import Home from "./pages/Home";
+import Insights from "./pages/Insights";
 import Login from "./pages/Login";
+import Permissions from "./pages/Permissions";
+import PlanPage from "./pages/Plan";
+import Rescue from "./pages/Rescue";
+import UiGallery from "./pages/UiGallery";
 
 function RequireUser({ children }: { children: ReactNode }) {
   return getCurrentUser() ? <>{children}</> : <Navigate to="/" replace />;
 }
 
-// Màn hình theo design.md §10. Thay Placeholder bằng component thật trong src/pages/ khi làm spec.
-const SCREENS: { path: string; title: string; spec: string; todo: string[] }[] = [
-  // Onboarding
-  {
-    path: "/insights",
-    title: "Momchi hiểu bạn",
-    spec: "analyzer",
-    todo: [
-      "Thu nhập đều/biến động, khoản cố định & định kỳ",
-      "Chi theo danh mục, khoản chi bất thường",
-      "3–5 lời nhận xét kèm số liệu → nút 'Xem kế hoạch'",
-    ],
-  },
-  {
-    path: "/plan",
-    title: "Kế hoạch Quỹ",
-    spec: "planner",
-    todo: ["3–6 thẻ Quỹ + quy tắc dạng câu", "'Vì sao?' từng Quỹ", "Sửa / xóa / giữ → Mô phỏng"],
-  },
+// Màn Mô phỏng kéo theo Recharts (~350 kB): tải riêng khi cần.
+const Simulate = lazy(() => import("./pages/Simulate"));
+
+// Onboarding (spec onboarding-screens, design.md §7A).
+const ONBOARDING: { path: string; title: string; element: ReactNode }[] = [
+  { path: "/insights", title: "Momchi hiểu bạn", element: <Insights /> },
+  { path: "/plan", title: "Kế hoạch Quỹ", element: <PlanPage /> },
   {
     path: "/simulate",
     title: "Mô phỏng 30 ngày",
-    spec: "rule-engine",
-    todo: ["Biểu đồ số dư từng Quỹ theo ngày", "So với cách chi hiện tại", "Chọn mức tự động → Duyệt"],
+    element: (
+      <Suspense fallback={<SkeletonCards count={3} />}>
+        <Simulate />
+      </Suspense>
+    ),
   },
-  // Tabs
-  {
-    path: "/home",
-    title: "Tổng quan",
-    spec: "frontend-core",
-    todo: ["Tổng tiền + 'an tâm đến ngày …'", "Lời dặn của Momchi", "Lưới Quỹ", "Nhật ký vun vén"],
-  },
-  {
-    path: "/funds",
-    title: "Quỹ của bạn",
-    spec: "frontend-core",
-    todo: ["Danh sách Quỹ MoMo + trạng thái màu", "Chi tiết: quy tắc, lịch sử, khoản ứng đang mở"],
-  },
-  {
-    path: "/rescue",
-    title: "Cần tiền gấp",
-    spec: "rescue",
-    todo: [
-      "Nhập số tiền + lý do, cần hay muốn",
-      "Lớp 1: ứng nội bộ + lịch hoàn trả",
-      "Lớp 2 (D-3): Quỹ nhóm tạm, nhắc nợ, tằn tiện",
-    ],
-  },
-  {
-    path: "/chat",
-    title: "Hỏi Momchi",
-    spec: "chat-agent",
-    todo: ["Chat tiếng Việt + thẻ đề xuất ngay trong chat", "Hỏi xác nhận routing (VD GrabMart)"],
-  },
-  {
-    path: "/actions",
-    title: "Lời dặn của Momchi",
-    spec: "chat-agent",
-    todo: ["Đề xuất chờ duyệt: làm gì · vì sao · nếu không làm thì sao", "Duyệt / Sửa / Bỏ qua"],
-  },
-  {
-    path: "/permissions",
-    title: "Quyền của Momchi",
-    spec: "autonomy",
-    todo: ["Mức tự động theo từng loại việc", "Quỹ khóa, hạn mức, Tạm dừng", "Nhật ký + hoàn tác"],
-  },
+];
+
+// Tổng quan, Quỹ, Chi tiết Quỹ (spec home-funds, design.md §4, §7B, §7F, §7H).
+const MAIN: { path: string; title: string; element: ReactNode }[] = [
+  { path: "/home", title: "Tổng quan", element: <Home /> },
+  { path: "/funds", title: "Quỹ của bạn", element: <Funds /> },
+  { path: "/funds/:id", title: "Chi tiết Quỹ", element: <FundDetail /> },
+];
+
+// Cần tiền gấp, Hỏi Momchi, Lời dặn, Quyền của Momchi (spec rescue-chat-permissions, design.md §7D, §7E, §7G).
+const ASSISTANT: { path: string; title: string; element: ReactNode }[] = [
+  { path: "/rescue", title: "Cần tiền gấp", element: <Rescue /> },
+  { path: "/chat", title: "Hỏi Momchi", element: <Chat /> },
+  { path: "/actions", title: "Lời dặn của Momchi", element: <Actions /> },
+  { path: "/permissions", title: "Quyền của Momchi", element: <Permissions /> },
 ];
 
 export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Login />} />
-      {SCREENS.map((s) => (
+      {import.meta.env.DEV && <Route path="/ui" element={<UiGallery />} />}
+      {[...ONBOARDING, ...MAIN, ...ASSISTANT].map((s) => (
         <Route
           key={s.path}
           path={s.path}
           element={
             <RequireUser>
-              <MobileShell title={s.title}>
-                <Placeholder spec={s.spec} todo={s.todo} />
-              </MobileShell>
+              <MobileShell title={s.title}>{s.element}</MobileShell>
             </RequireUser>
           }
         />

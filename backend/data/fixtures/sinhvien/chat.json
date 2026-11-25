@@ -1,0 +1,33 @@
+{
+  "role": "assistant",
+  "text": "Tai nghe 1tr trước Tết thì từ giờ tới 31/1 còn khoảng 13 tuần, mỗi tuần góp 80k là đủ. 80k này lấy từ phần dư cuối ngày mà trước giờ Momchi vẫn quét vào Quỹ Sinh lời, nên không đụng tiền ăn hay tiền trọ. Momchi tạo Quỹ Tai nghe nhé, bạn xem thử?",
+  "proposals": [
+    {
+      "id": "p-sinhvien-chat-1",
+      "kind": "create_fund",
+      "payload": {
+        "fund": {
+          "id": "tai-nghe",
+          "name": "Quỹ Tai nghe",
+          "emoji": "🎧",
+          "type": "goal",
+          "balance": 0,
+          "categories": [],
+          "target": 1000000,
+          "deadline": "2027-01-31"
+        },
+        "rules": [
+          {
+            "type": "goal_contribution",
+            "fund_id": "tai-nghe",
+            "amount": 80000,
+            "period": "weekly"
+          }
+        ]
+      },
+      "reason": "13 tuần × 80k = 1,04tr, vừa đủ trước 31/1. Tiền góp lấy từ phần dư cuối ngày (trước đây vào Quỹ Sinh lời).",
+      "if_not": "Không có Quỹ riêng thì tiền tai nghe dễ lẫn vào tiền ăn.",
+      "status": "pending"
+    }
+  ]
+}

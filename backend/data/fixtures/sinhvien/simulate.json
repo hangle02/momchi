@@ -1,0 +1,952 @@
+{
+  "days": [
+    "2026-10-02",
+    "2026-10-03",
+    "2026-10-04",
+    "2026-10-05",
+    "2026-10-06",
+    "2026-10-07",
+    "2026-10-08",
+    "2026-10-09",
+    "2026-10-10",
+    "2026-10-11",
+    "2026-10-12",
+    "2026-10-13",
+    "2026-10-14",
+    "2026-10-15",
+    "2026-10-16",
+    "2026-10-17",
+    "2026-10-18",
+    "2026-10-19",
+    "2026-10-20",
+    "2026-10-21",
+    "2026-10-22",
+    "2026-10-23",
+    "2026-10-24",
+    "2026-10-25",
+    "2026-10-26",
+    "2026-10-27",
+    "2026-10-28",
+    "2026-10-29",
+    "2026-10-30",
+    "2026-10-31"
+  ],
+  "balances": {
+    "nha": [
+      2825000,
+      2825000,
+      2825000,
+      25000,
+      137500,
+      137500,
+      250000,
+      362500,
+      64000,
+      64000,
+      64000,
+      64000,
+      64000,
+      923500,
+      923500,
+      923500,
+      1137250,
+      1238500,
+      1219500,
+      1219500,
+      1273000,
+      1273000,
+      1273000,
+      1273000,
+      1273000,
+      1273000,
+      1273000,
+      1273000,
+      1273000,
+      1273000
+    ],
+    "chi-tieu": [
+      2095000,
+      1875000,
+      1830000,
+      1790000,
+      1791000,
+      1718000,
+      1743000,
+      1818000,
+      1704000,
+      1564000,
+      1314000,
+      1276000,
+      1199000,
+      2072000,
+      2019000,
+      1777000,
+      991500,
+      1000000,
+      852000,
+      803000,
+      823000,
+      738000,
+      341000,
+      298000,
+      207000,
+      117000,
+      78000,
+      0,
+      0,
+      0
+    ],
+    "vui-choi": [
+      285000,
+      21000,
+      21000,
+      21000,
+      28500,
+      28500,
+      36000,
+      43500,
+      51000,
+      0,
+      0,
+      0,
+      0,
+      64500,
+      64500,
+      64500,
+      78750,
+      85500,
+      85500,
+      85500,
+      93000,
+      93000,
+      93000,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "do-dung": [
+      285000,
+      285000,
+      285000,
+      285000,
+      292500,
+      292500,
+      300000,
+      307500,
+      315000,
+      315000,
+      315000,
+      315000,
+      315000,
+      379500,
+      379500,
+      379500,
+      393750,
+      400500,
+      400500,
+      400500,
+      408000,
+      113000,
+      113000,
+      113000,
+      113000,
+      113000,
+      113000,
+      113000,
+      113000,
+      113000
+    ],
+    "du-phong": [
+      475000,
+      475000,
+      475000,
+      475000,
+      487500,
+      487500,
+      500000,
+      512500,
+      525000,
+      525000,
+      525000,
+      525000,
+      525000,
+      632500,
+      632500,
+      632500,
+      656250,
+      667500,
+      667500,
+      667500,
+      680000,
+      680000,
+      680000,
+      680000,
+      680000,
+      680000,
+      680000,
+      680000,
+      680000,
+      680000
+    ],
+    "sinh-loi": [
+      190000,
+      190000,
+      190000,
+      190000,
+      195000,
+      195000,
+      200000,
+      205000,
+      210000,
+      210000,
+      210000,
+      210000,
+      210000,
+      253000,
+      253000,
+      253000,
+      262500,
+      267000,
+      267000,
+      267000,
+      272000,
+      272000,
+      272000,
+      272000,
+      272000,
+      272000,
+      272000,
+      272000,
+      272000,
+      272000
+    ],
+    "vi": [
+      100000,
+      100000,
+      100000,
+      100000,
+      100000,
+      100000,
+      100000,
+      100000,
+      100000,
+      -74000,
+      100000,
+      100000,
+      100000,
+      100000,
+      100000,
+      100000,
+      100000,
+      100000,
+      100000,
+      100000,
+      100000,
+      100000,
+      100000,
+      91000,
+      100000,
+      100000,
+      100000,
+      15000,
+      -33000,
+      -410000
+    ]
+  },
+  "events": [
+    {
+      "date": "2026-10-02",
+      "kind": "income",
+      "fund_id": "vi",
+      "amount": 4500000,
+      "note": "Mẹ"
+    },
+    {
+      "date": "2026-10-02",
+      "kind": "income_split",
+      "fund_id": "vi",
+      "amount": 4500000,
+      "note": "Chia khoản thu vào các Quỹ theo kế hoạch"
+    },
+    {
+      "date": "2026-10-02",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 37000,
+      "note": "Phúc Long: Thanh toán QR Phúc Long"
+    },
+    {
+      "date": "2026-10-02",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 58000,
+      "note": "Be: beBike - chuyến xe"
+    },
+    {
+      "date": "2026-10-03",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 32000,
+      "note": "Bánh mì Huỳnh Hoa: Thanh toán QR bánh mì"
+    },
+    {
+      "date": "2026-10-03",
+      "kind": "payment",
+      "fund_id": "vui-choi",
+      "amount": 264000,
+      "note": "CGV Cinemas: Vé xem phim CGV"
+    },
+    {
+      "date": "2026-10-03",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 188000,
+      "note": "Bách Hóa Xanh: Thanh toán QR Bách Hóa Xanh"
+    },
+    {
+      "date": "2026-10-04",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 45000,
+      "note": "Phở Hòa: Thanh toán QR Phở Hòa"
+    },
+    {
+      "date": "2026-10-05",
+      "kind": "payment",
+      "fund_id": "nha",
+      "amount": 2800000,
+      "note": "Chủ trọ cô Lan: Tiền trọ"
+    },
+    {
+      "date": "2026-10-05",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 40000,
+      "note": "Katinat: Thanh toán QR Katinat"
+    },
+    {
+      "date": "2026-10-06",
+      "kind": "income",
+      "fund_id": "vi",
+      "amount": 250000,
+      "note": "Phụ huynh bé Na"
+    },
+    {
+      "date": "2026-10-06",
+      "kind": "income_split",
+      "fund_id": "vi",
+      "amount": 250000,
+      "note": "Chia khoản thu vào các Quỹ theo kế hoạch"
+    },
+    {
+      "date": "2026-10-06",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 32000,
+      "note": "Cơm tấm Cô Ba: Chuyển khoản QR quán cơm"
+    },
+    {
+      "date": "2026-10-06",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 72000,
+      "note": "Xanh SM: Xanh SM Bike - chuyến xe"
+    },
+    {
+      "date": "2026-10-07",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 27000,
+      "note": "Highlands Coffee: Thanh toán QR Highlands Coffee"
+    },
+    {
+      "date": "2026-10-07",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 46000,
+      "note": "Grab: GrabFood - đơn đồ ăn"
+    },
+    {
+      "date": "2026-10-08",
+      "kind": "income",
+      "fund_id": "vi",
+      "amount": 250000,
+      "note": "Phụ huynh bé Na"
+    },
+    {
+      "date": "2026-10-08",
+      "kind": "income_split",
+      "fund_id": "vi",
+      "amount": 250000,
+      "note": "Chia khoản thu vào các Quỹ theo kế hoạch"
+    },
+    {
+      "date": "2026-10-08",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 40000,
+      "note": "Phở Hòa: Thanh toán QR Phở Hòa"
+    },
+    {
+      "date": "2026-10-08",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 40000,
+      "note": "Xanh SM: Xanh SM Bike - chuyến xe"
+    },
+    {
+      "date": "2026-10-09",
+      "kind": "income",
+      "fund_id": "vi",
+      "amount": 250000,
+      "note": "Phụ huynh bé Na"
+    },
+    {
+      "date": "2026-10-09",
+      "kind": "income_split",
+      "fund_id": "vi",
+      "amount": 250000,
+      "note": "Chia khoản thu vào các Quỹ theo kế hoạch"
+    },
+    {
+      "date": "2026-10-09",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 30000,
+      "note": "Bánh mì Huỳnh Hoa: Thanh toán QR bánh mì"
+    },
+    {
+      "date": "2026-10-10",
+      "kind": "income",
+      "fund_id": "vi",
+      "amount": 250000,
+      "note": "Phụ huynh bé Na"
+    },
+    {
+      "date": "2026-10-10",
+      "kind": "income_split",
+      "fund_id": "vi",
+      "amount": 250000,
+      "note": "Chia khoản thu vào các Quỹ theo kế hoạch"
+    },
+    {
+      "date": "2026-10-10",
+      "kind": "payment",
+      "fund_id": "nha",
+      "amount": 411000,
+      "note": "EVN HCMC: Thanh toán hóa đơn tiền điện"
+    },
+    {
+      "date": "2026-10-10",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 28000,
+      "note": "Bánh mì Huỳnh Hoa: Thanh toán QR bánh mì"
+    },
+    {
+      "date": "2026-10-10",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 191000,
+      "note": "Bách Hóa Xanh: Thanh toán QR Bách Hóa Xanh"
+    },
+    {
+      "date": "2026-10-11",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 49000,
+      "note": "Circle K: Thanh toán QR Circle K"
+    },
+    {
+      "date": "2026-10-11",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 50000,
+      "note": "Bánh mì Huỳnh Hoa: Thanh toán QR bánh mì"
+    },
+    {
+      "date": "2026-10-11",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 41000,
+      "note": "Grab: GrabCar - chuyến xe"
+    },
+    {
+      "date": "2026-10-11",
+      "kind": "payment",
+      "fund_id": "vui-choi",
+      "amount": 225000,
+      "note": "CGV Cinemas: Vé xem phim CGV"
+    },
+    {
+      "date": "2026-10-11",
+      "kind": "low_balance",
+      "fund_id": "vui-choi",
+      "amount": 174000,
+      "note": "Quỹ Vui chơi tự do không đủ, ví trả phần còn lại 174.000đ"
+    },
+    {
+      "date": "2026-10-11",
+      "kind": "shortfall",
+      "fund_id": "vi",
+      "amount": 74000,
+      "note": "Ví âm: ngoài đời Momchi sẽ gợi ý \"Cần tiền gấp\""
+    },
+    {
+      "date": "2026-10-12",
+      "kind": "wallet_float",
+      "fund_id": "chi-tieu",
+      "amount": 174000,
+      "note": "Nạp ví đệm lên 100.000đ"
+    },
+    {
+      "date": "2026-10-12",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 44000,
+      "note": "Bánh mì Huỳnh Hoa: Thanh toán QR bánh mì"
+    },
+    {
+      "date": "2026-10-12",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 32000,
+      "note": "Circle K: Thanh toán QR Circle K"
+    },
+    {
+      "date": "2026-10-13",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 38000,
+      "note": "Katinat: Thanh toán QR Katinat"
+    },
+    {
+      "date": "2026-10-14",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 39000,
+      "note": "Katinat: Thanh toán QR Katinat"
+    },
+    {
+      "date": "2026-10-14",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 38000,
+      "note": "Circle K: Thanh toán QR Circle K"
+    },
+    {
+      "date": "2026-10-15",
+      "kind": "income",
+      "fund_id": "vi",
+      "amount": 2150000,
+      "note": "Cty Sáng Tạo Xanh"
+    },
+    {
+      "date": "2026-10-15",
+      "kind": "income_split",
+      "fund_id": "vi",
+      "amount": 2150000,
+      "note": "Chia khoản thu vào các Quỹ theo kế hoạch"
+    },
+    {
+      "date": "2026-10-15",
+      "kind": "payment",
+      "fund_id": "nha",
+      "amount": 108000,
+      "note": "Netflix: Netflix gói cơ bản"
+    },
+    {
+      "date": "2026-10-15",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 30000,
+      "note": "Phở Hòa: Thanh toán QR Phở Hòa"
+    },
+    {
+      "date": "2026-10-16",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 28000,
+      "note": "Circle K: Thanh toán QR Circle K"
+    },
+    {
+      "date": "2026-10-16",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 25000,
+      "note": "Phúc Long: Thanh toán QR Phúc Long"
+    },
+    {
+      "date": "2026-10-17",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 48000,
+      "note": "Cơm tấm Cô Ba: Chuyển khoản QR quán cơm"
+    },
+    {
+      "date": "2026-10-17",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 46000,
+      "note": "ShopeeFood: Đơn ShopeeFood"
+    },
+    {
+      "date": "2026-10-17",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 148000,
+      "note": "Bách Hóa Xanh: Thanh toán QR Bách Hóa Xanh"
+    },
+    {
+      "date": "2026-10-18",
+      "kind": "income",
+      "fund_id": "vi",
+      "amount": 250000,
+      "note": "Phụ huynh bé Na"
+    },
+    {
+      "date": "2026-10-18",
+      "kind": "income_split",
+      "fund_id": "vi",
+      "amount": 250000,
+      "note": "Chia khoản thu vào các Quỹ theo kế hoạch"
+    },
+    {
+      "date": "2026-10-18",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 36000,
+      "note": "ShopeeFood: Đơn ShopeeFood"
+    },
+    {
+      "date": "2026-10-18",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 49000,
+      "note": "Bánh mì Huỳnh Hoa: Thanh toán QR bánh mì"
+    },
+    {
+      "date": "2026-10-18",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 900000,
+      "note": "Lẩu Manwah: Lẩu nhóm 4 người, mình trả trước"
+    },
+    {
+      "date": "2026-10-18",
+      "kind": "income",
+      "fund_id": "vi",
+      "amount": 225000,
+      "note": "Trần Huy"
+    },
+    {
+      "date": "2026-10-18",
+      "kind": "income_split",
+      "fund_id": "vi",
+      "amount": 225000,
+      "note": "Chia khoản thu vào các Quỹ theo kế hoạch"
+    },
+    {
+      "date": "2026-10-19",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 49000,
+      "note": "Grab: GrabFood - đơn đồ ăn"
+    },
+    {
+      "date": "2026-10-19",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 37000,
+      "note": "Cơm tấm Cô Ba: Chuyển khoản QR quán cơm"
+    },
+    {
+      "date": "2026-10-19",
+      "kind": "income",
+      "fund_id": "vi",
+      "amount": 225000,
+      "note": "Phạm An"
+    },
+    {
+      "date": "2026-10-19",
+      "kind": "income_split",
+      "fund_id": "vi",
+      "amount": 225000,
+      "note": "Chia khoản thu vào các Quỹ theo kế hoạch"
+    },
+    {
+      "date": "2026-10-20",
+      "kind": "payment",
+      "fund_id": "nha",
+      "amount": 19000,
+      "note": "Apple iCloud: iCloud 50GB"
+    },
+    {
+      "date": "2026-10-20",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 36000,
+      "note": "Grab: GrabFood - đơn đồ ăn"
+    },
+    {
+      "date": "2026-10-20",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 39000,
+      "note": "Bánh mì Huỳnh Hoa: Thanh toán QR bánh mì"
+    },
+    {
+      "date": "2026-10-20",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 73000,
+      "note": "Grab: GrabBike - chuyến xe"
+    },
+    {
+      "date": "2026-10-21",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 49000,
+      "note": "ShopeeFood: Đơn ShopeeFood"
+    },
+    {
+      "date": "2026-10-22",
+      "kind": "income",
+      "fund_id": "vi",
+      "amount": 250000,
+      "note": "Phụ huynh bé Na"
+    },
+    {
+      "date": "2026-10-22",
+      "kind": "income_split",
+      "fund_id": "vi",
+      "amount": 250000,
+      "note": "Chia khoản thu vào các Quỹ theo kế hoạch"
+    },
+    {
+      "date": "2026-10-22",
+      "kind": "payment",
+      "fund_id": "nha",
+      "amount": 59000,
+      "note": "Spotify: Spotify Premium"
+    },
+    {
+      "date": "2026-10-22",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 25000,
+      "note": "Circle K: Thanh toán QR Circle K"
+    },
+    {
+      "date": "2026-10-22",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 31000,
+      "note": "Phúc Long: Thanh toán QR Phúc Long"
+    },
+    {
+      "date": "2026-10-22",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 29000,
+      "note": "Grab: GrabCar - chuyến xe"
+    },
+    {
+      "date": "2026-10-23",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 39000,
+      "note": "Katinat: Thanh toán QR Katinat"
+    },
+    {
+      "date": "2026-10-23",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 46000,
+      "note": "ShopeeFood: Đơn ShopeeFood"
+    },
+    {
+      "date": "2026-10-23",
+      "kind": "payment",
+      "fund_id": "do-dung",
+      "amount": 295000,
+      "note": "Hasaki: Hasaki - dầu gội, sữa rửa mặt, kem chống nắng"
+    },
+    {
+      "date": "2026-10-24",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 29000,
+      "note": "Circle K: Thanh toán QR Circle K"
+    },
+    {
+      "date": "2026-10-24",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 32000,
+      "note": "Xanh SM: Xanh SM Bike - chuyến xe"
+    },
+    {
+      "date": "2026-10-24",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 180000,
+      "note": "Bách Hóa Xanh: Thanh toán QR Bách Hóa Xanh"
+    },
+    {
+      "date": "2026-10-24",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 156000,
+      "note": "Grab: GrabMart - đơn tạp hóa"
+    },
+    {
+      "date": "2026-10-25",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 43000,
+      "note": "ShopeeFood: Đơn ShopeeFood"
+    },
+    {
+      "date": "2026-10-25",
+      "kind": "payment",
+      "fund_id": "vui-choi",
+      "amount": 102000,
+      "note": "Karaoke Nice: Thanh toán QR karaoke"
+    },
+    {
+      "date": "2026-10-25",
+      "kind": "low_balance",
+      "fund_id": "vui-choi",
+      "amount": 9000,
+      "note": "Quỹ Vui chơi tự do không đủ, ví trả phần còn lại 9.000đ"
+    },
+    {
+      "date": "2026-10-26",
+      "kind": "wallet_float",
+      "fund_id": "chi-tieu",
+      "amount": 9000,
+      "note": "Nạp ví đệm lên 100.000đ"
+    },
+    {
+      "date": "2026-10-26",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 36000,
+      "note": "Bánh mì Huỳnh Hoa: Thanh toán QR bánh mì"
+    },
+    {
+      "date": "2026-10-26",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 46000,
+      "note": "Katinat: Thanh toán QR Katinat"
+    },
+    {
+      "date": "2026-10-27",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 34000,
+      "note": "Bánh mì Huỳnh Hoa: Thanh toán QR bánh mì"
+    },
+    {
+      "date": "2026-10-27",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 56000,
+      "note": "Grab: GrabCar - chuyến xe"
+    },
+    {
+      "date": "2026-10-28",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 39000,
+      "note": "ShopeeFood: Đơn ShopeeFood"
+    },
+    {
+      "date": "2026-10-29",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 45000,
+      "note": "Phở Hòa: Thanh toán QR Phở Hòa"
+    },
+    {
+      "date": "2026-10-29",
+      "kind": "payment",
+      "fund_id": "chi-tieu",
+      "amount": 50000,
+      "note": "Highlands Coffee: Thanh toán QR Highlands Coffee"
+    },
+    {
+      "date": "2026-10-29",
+      "kind": "low_balance",
+      "fund_id": "chi-tieu",
+      "amount": 17000,
+      "note": "Quỹ Chi tiêu không đủ, ví trả phần còn lại 17.000đ"
+    },
+    {
+      "date": "2026-10-29",
+      "kind": "payment",
+      "fund_id": "vi",
+      "amount": 68000,
+      "note": "Grab: GrabBike - chuyến xe"
+    },
+    {
+      "date": "2026-10-30",
+      "kind": "payment",
+      "fund_id": "vi",
+      "amount": 48000,
+      "note": "Circle K: Thanh toán QR Circle K"
+    },
+    {
+      "date": "2026-10-30",
+      "kind": "shortfall",
+      "fund_id": "vi",
+      "amount": 33000,
+      "note": "Ví âm: ngoài đời Momchi sẽ gợi ý \"Cần tiền gấp\""
+    },
+    {
+      "date": "2026-10-31",
+      "kind": "payment",
+      "fund_id": "vi",
+      "amount": 30000,
+      "note": "Cơm tấm Cô Ba: Chuyển khoản QR quán cơm"
+    },
+    {
+      "date": "2026-10-31",
+      "kind": "shortfall",
+      "fund_id": "vi",
+      "amount": 63000,
+      "note": "Ví âm: ngoài đời Momchi sẽ gợi ý \"Cần tiền gấp\""
+    },
+    {
+      "date": "2026-10-31",
+      "kind": "payment",
+      "fund_id": "vi",
+      "amount": 188000,
+      "note": "CGV Cinemas: Vé xem phim CGV"
+    },
+    {
+      "date": "2026-10-31",
+      "kind": "payment",
+      "fund_id": "vi",
+      "amount": 159000,
+      "note": "Bách Hóa Xanh: Thanh toán QR Bách Hóa Xanh"
+    }
+  ],
+  "baseline_end_balance": 1928000,
+  "plan_end_balance": 1928000,
+  "coverage": {
+    "nha": 0.42,
+    "chi-tieu": 0.0,
+    "vui-choi": 9.22,
+    "do-dung": 0.0,
+    "du-phong": 0.46,
+    "sinh-loi": 10.0
+  },
+  "set_aside": 602000
+}

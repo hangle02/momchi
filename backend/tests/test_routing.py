@@ -139,3 +139,14 @@ def test_wallet_float_rule_parses():
     rule = TypeAdapter(Rule).validate_python(
         {"type": "wallet_float", "target": 200_000, "top_up_from": "vui-choi"})
     assert rule.type == "wallet_float" and rule.instant_topup
+
+
+def test_decision_names_intended_fund_even_when_empty():
+    empty = [f.model_copy(update={"balance": 0}) for f in FUNDS]
+    d = route_payment(tx("GrabFood - đơn đồ ăn"), empty)
+    assert d.sources == [(WALLET_ID, 50_000)]
+    assert d.fund_id == "an-uong"
+    learned = route_payment(tx("GrabMart - tạp hóa", merchant="GrabMart"), empty,
+                            [RoutingOverride(match="grabmart", fund_id="di-chuyen")])
+    assert learned.fund_id == "di-chuyen"
+    assert route_payment(tx("Quán lạ"), [], wallet_balance=100_000).fund_id is None

@@ -1,0 +1,211 @@
+// Cần tiền gấp (spec rescue-chat-permissions R1, design.md §7D). Thuần: mọi con số của phương án
+// do backend tính (rules/rescue.py); ở đây chỉ tách nguồn, áp thanh kéo để hiển thị và dựng body.
+import { addDays, daysBetween } from "./coverage";
+import { apiDetailLines, apiStatus } from "./errors";
+import { formatShortDate, formatShortVND } from "./format";
+import type { Fund, Persona, RescuePlan, RescueRequest, RescueSource, UserState } from "./types";
+import { WALLET_ID } from "./types";
+
+/** "Hôm nay" mặc định của demo (backend Settings.demo_today). */
+export const DEMO_TODAY = "2026-11-02";
+
+/** "1,5tr" / "1.5 triệu" / "500k" / "1.500.000" / "1500000" → VND; null nếu không đọc được. */
+export function parseAmount(text: string): number | null {
+  const t = text.trim().toLowerCase().replace(/\s+/g, "").replace(/đồng|vnd|đ/g, "");
+  if (!t) return null;
+  const m = t.match(/^(\d+(?:[.,]\d+)?)(tr|triệu|trieu|m|k|nghìn|nghin|ngàn)?$/);
+  if (m) {
+    const unit = m[2];
+    if (unit) {
+      const n = Number(m[1].replace(",", "."));
+      const mul = unit === "k" || unit.startsWith("ngh") || unit === "ngàn" ? 1_000 : 1_000_000;
+      return Number.isFinite(n) && n > 0 ? Math.round(n * mul) : null;
+    }
+  }
+  // Số có dấu chấm/phẩy ngăn cách hàng nghìn: 1.500.000 / 1,500,000.
+  if (/^\d{1,3}([.,]\d{3})+$/.test(t)) return Number(t.replace(/[.,]/g, ""));
+  if (/^\d+$/.test(t)) {
+    const n = Number(t);
+    return n > 0 ? n : null;
+  }
+  return null;
+}
+
+export function layer1Sources(plan: RescuePlan): RescueSource[] {
+  return plan.sources.filter((s) => s.kind === "fund" && !!s.fund_id);
+}
+
+export function layer2Sources(plan: RescuePlan): RescueSource[] {
+  return plan.sources.filter((s) => s.kind !== "fund");
+}
+
+/** Số tiền ban đầu của các nguồn lớp 1 (fund_id → số tiền). */
+export function initialValues(plan: RescuePlan): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const s of layer1Sources(plan)) out[s.fund_id!] = (out[s.fund_id!] ?? 0) + s.amount;
+  return out;
+}
+
+/** Mức tối đa của thanh kéo: `maxAmount` của backend (Quỹ Nhà = phần được ứng, Quỹ thiết yếu =
+ *  phần dư sau tiền ăn tối thiểu), không thì số dư hiện có; không bao giờ quá số dư. 0 nếu Quỹ khóa
+ *  với Momchi, hoặc khoản "muốn" mà nguồn là Quỹ Dự phòng / Quỹ Nhà (backend trả 422). */
+export function sliderMax(
+  fundId: string,
+  state: Pick<UserState, "funds" | "wallet_balance">,
+  isNeed: boolean,
+  maxAmount?: number | null,
+): number {
+  const cap = (balance: number) => {
+    const b = Math.max(0, balance);
+    return maxAmount != null ? Math.min(b, Math.max(0, maxAmount)) : b;
+  };
+  if (fundId === WALLET_ID) return cap(state.wallet_balance);
+  const f = state.funds.find((x) => x.id === fundId);
+  if (!f || f.ai_locked) return 0;
+  if (!isNeed && (f.type === "buffer" || f.type === "bills")) return 0;
+  return cap(f.balance);
+}
+
+/** Body `adjustments`: chỉ các nguồn người dùng đã đổi so với phương án. */
+export function adjustmentsOf(
+  plan: RescuePlan,
+  values: Record<string, number>,
+): Record<string, number> {
+  const base = initialValues(plan);
+  const out: Record<string, number> = {};
+  for (const [fid, v] of Object.entries(values)) {
+    if ((base[fid] ?? 0) !== v) out[fid] = Math.max(0, Math.round(v));
+  }
+  return out;
+}
+
+export interface Gathered {
+  total: number;
+  /** Cần chi + phần tiền ăn còn thiếu đến lần có tiền kế tiếp (= max(need, gap)). */
+  target: number;
+  shortfall: number;
+}
+
+/** Tổng đã gom theo thanh kéo và phần còn thiếu (mirror `_adjusted` của backend). */
+export function gathered(plan: RescuePlan, values: Record<string, number>): Gathered {
+  const total = Object.values(values).reduce((s, v) => s + Math.max(0, v), 0);
+  const target = Math.max(plan.need, plan.gap ?? 0);
+  return { total, target, shortfall: Math.max(0, target - total) };
+}
+
+export interface RepayItem {
+  fundId: string;
+  fundName: string;
+  amount: number;
+  repayBy: string;
+  daysLeft: number;
+}
+
+/** Lịch hoàn trả: mỗi khoản ứng của phương án, số tiền theo thanh kéo (0 thì bỏ). */
+export function repaySchedule(
+  plan: RescuePlan,
+  values: Record<string, number>,
+  funds: Pick<Fund, "id" | "name">[],
+  today: string,
+): RepayItem[] {
+  return plan.advances
+    .map((a) => ({
+      fundId: a.from_fund,
+      fundName: funds.find((f) => f.id === a.from_fund)?.name ?? a.from_fund,
+      amount: values[a.from_fund] ?? a.amount,
+      repayBy: a.repay_by,
+      daysLeft: daysBetween(today, a.repay_by),
+    }))
+    .filter((r) => r.amount > 0)
+    .sort((x, y) => x.repayBy.localeCompare(y.repayBy));
+}
+
+/** Tình huống mẫu của persona → body POST /rescue (không gửi on_date: backend dùng "hôm nay"). */
+export function scenarioRequest(persona: Pick<Persona, "rescue_scenario">): RescueRequest | null {
+  const s = persona.rescue_scenario;
+  if (!s) return null;
+  return { amount: s.amount, reason: s.reason, is_need: s.is_need };
+}
+
+/** 1 câu kết luận (Progressive Disclosure): `summary` của backend, không có thì câu mẫu §7D. */
+export function conclusion(plan: RescuePlan): string {
+  if (plan.summary.trim()) return plan.summary.trim();
+  const first = [...plan.advances].sort((a, b) => a.repay_by.localeCompare(b.repay_by))[0];
+  if (plan.layer === 1) {
+    return first
+      ? `Bạn chỉ kẹt tiền vài ngày thôi, Momchi ứng tạm và tự hoàn vào ngày ${formatShortDate(first.repay_by)} nhé.`
+      : `Các Quỹ đủ để lo ${formatShortVND(plan.need)} này rồi, bạn yên tâm nha.`;
+  }
+  return `Tháng này thật sự thiếu ${formatShortVND(plan.shortfall)}. Mình cùng xoay nhé, Momchi có vài cách bên dưới.`;
+}
+
+/** Nhãn ngắn cho mức chắc chắn của một nguồn lớp 2. */
+export function certaintyLabel(c: number): string {
+  if (c >= 0.9) return "chắc chắn";
+  if (c >= 0.6) return "khá chắc";
+  return "chưa chắc";
+}
+
+/** Đọc `location.state` khi mở /rescue từ Lời dặn chat ({ request }). */
+export function requestFromNav(navState: unknown): RescueRequest | null {
+  const r = (navState as { request?: unknown } | null)?.request as Partial<RescueRequest> | undefined;
+  if (!r || typeof r.amount !== "number" || r.amount <= 0 || typeof r.reason !== "string") return null;
+  return { amount: r.amount, reason: r.reason, is_need: r.is_need !== false };
+}
+
+/** 409 "Phương án này đã được thực hiện rồi": phương án đã xác nhận (VD bấm hai lần, hoặc đã tới
+ *  màn Xong): tải lại state và hiện thẻ Xong thay vì báo lỗi hoặc lập lại phương án. */
+export function isPlanAlreadyDone(err: unknown): boolean {
+  return apiStatus(err) === 409 && apiDetailLines(err).some((l) => /đã được thực hiện/i.test(l));
+}
+
+/** Kẹp số tiền của thanh kéo theo mức tối đa theo state hiện tại (state có thể vừa được nạp lại
+ *  theo tình huống mẫu nên số dư khác lúc backend tính nguồn). */
+export function clampValues(
+  plan: RescuePlan,
+  values: Record<string, number>,
+  state: Pick<UserState, "funds" | "wallet_balance">,
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const s of layer1Sources(plan)) {
+    const fid = s.fund_id!;
+    const max = sliderMax(fid, state, plan.is_need, s.max_amount);
+    out[fid] = Math.min(values[fid] ?? s.amount, max);
+  }
+  return out;
+}
+
+/** Số tiền còn phải kéo thêm để lớp 1 đủ trả ngay khoản cần chi (0 nếu đã đủ). */
+export function payNowShortfall(plan: RescuePlan, values: Record<string, number>): number {
+  return Math.max(0, plan.need - gathered(plan, values).total);
+}
+
+/** Câu điểm kiểm tra D-3: Momchi xem lại vào `checkpoint`, tức 3 ngày trước hạn hóa đơn của Quỹ bị ứng. */
+export function checkpointSentence(checkpoint: string, today: string): string {
+  const left = daysBetween(today, checkpoint);
+  const when = left > 0 ? ` (còn ${left} ngày)` : left === 0 ? " (hôm nay)" : "";
+  return `Ngày ${formatShortDate(checkpoint)}${when} Momchi kiểm tra lại, 3 ngày trước hạn hóa đơn của Quỹ bị ứng (${formatShortDate(addDays(checkpoint, 3))}).`;
+}
+
+/** Body POST /rescue: `scenario: true` chỉ khi đang dùng tình huống mẫu (cờ dùng 1 lần). */
+export function rescueRequestBody(
+  req: { amount: number; reason: string; is_need?: boolean },
+  usingSample: boolean,
+): RescueRequest {
+  return { amount: req.amount, reason: req.reason, is_need: req.is_need, ...(usingSample ? { scenario: true } : {}) };
+}
+
+/** Lập phương án rồi LUÔN tải lại state trước khi trả về: backend có thể vừa nạp trạng thái mẫu,
+ *  nên thanh kéo / "Tối đa" phải dùng số dư mới. Giá trị ban đầu được kẹp theo mức tối đa mới. */
+export async function loadRescuePlan(
+  req: RescueRequest,
+  deps: {
+    rescue: (req: RescueRequest) => Promise<RescuePlan>;
+    refresh: () => Promise<UserState | null>;
+  },
+): Promise<{ plan: RescuePlan; values: Record<string, number> }> {
+  const plan = await deps.rescue(req);
+  const fresh = await deps.refresh();
+  const values = initialValues(plan);
+  return { plan, values: fresh ? clampValues(plan, values, fresh) : values };
+}

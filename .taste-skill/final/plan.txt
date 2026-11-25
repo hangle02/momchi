@@ -1,0 +1,26 @@
+TASTESKILL · INSPECT   http://localhost:5173/plan?as=sinhvien&session=ui-binh
+
+MEASURED (first viewport listed)
+  hero headline   "Kế hoạch Quỹ"  3 words · 1 line(s) · 24px (1.7vw) · Be Vietnam Pro 600 · tracking 0em · leading 1.33
+  @768px          1 line(s) · 20px
+  @390px          1 line(s) · 20px
+  typefaces       Be Vietnam Pro 100%
+  sizes in use    12 / 14 / 16 / 20 / 24 px   body 14px / 1.71
+  colour          page #fbf6f8 · sections #fbf6f8 · button #d82d8b
+  page            1.5 screens · 616 words · 0 images · hero media none
+  headings        0 · longest 0 line(s) · median - words
+
+WARN — fix, or be able to defend
+  [dev-server] @1440px (+768, 390)  This page is served by a development server (Vite, webpack or Next in dev mode).
+      → Run the last gate on the production build too (vite build && vite preview, next build && next start, or the built index.html): minifiers and bundlers change the CSS a visitor receives.
+
+LOOK AT THE RENDER — open these with your image viewer / Read tool before saying anything about quality:
+  desktop 1440px  .taste-skill/final/plan/desktop-fold.jpg
+                  .taste-skill/final/plan/desktop-page-01.jpg
+  tablet 768px    .taste-skill/final/plan/tablet-fold.jpg
+                  .taste-skill/final/plan/tablet-page-01.jpg
+  mobile 390px    .taste-skill/final/plan/mobile-fold.jpg
+                  .taste-skill/final/plan/mobile-page-01.jpg
+
+report: .taste-skill/final/plan/report.json
+RESULT: 0 FAIL, 1 WARN — measurements pass. Passing the meter is the floor, not the grade: score the screenshots with references/critique.md.

@@ -1,0 +1,22 @@
+[
+  {
+    "id": "a-vanphong-1",
+    "at": "2026-11-01T10:05:00+07:00",
+    "action": "payment_routing",
+    "description": "Trừ 652k Co.opmart vào Quỹ Ăn uống 🍜",
+    "reason": "Đi chợ chủ nhật, đúng nhịp chi của bạn.",
+    "rule_type": null,
+    "undo_until": "2026-11-02T10:05:00+07:00",
+    "undone": false
+  },
+  {
+    "id": "a-vanphong-2",
+    "at": "2026-11-01T21:00:00+07:00",
+    "action": "sweep_leftover",
+    "description": "Chuyển 38k phần dư trong ví sang Quỹ Dự phòng",
+    "reason": "Cuối ngày, giữ lại 100k ví đệm.",
+    "rule_type": "sweep_leftover",
+    "undo_until": "2026-11-02T21:00:00+07:00",
+    "undone": false
+  }
+]

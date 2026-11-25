@@ -1,0 +1,41 @@
+{
+  "role": "assistant",
+  "text": "Đi Đà Lạt 3tr trước 15/12 thì còn 2 kỳ lương (5/11 và 5/12). Mỗi kỳ để riêng 10% lương (1,5tr) là đủ. Lương đang được chia hết, nên Momchi đề xuất tạm bớt trong 2 kỳ này: Vui chơi 6% → 2%, Dự phòng 6% → 2%, Ăn uống 26% → 24% (bớt ăn ngoài trong tuần). Sau 15/12 tỉ lệ cũ tự trở lại. Bạn xem thử?",
+  "proposals": [
+    {
+      "id": "p-vanphong-chat-1",
+      "kind": "create_fund",
+      "payload": {
+        "fund": {
+          "id": "da-lat",
+          "name": "Quỹ Đà Lạt",
+          "emoji": "🎯",
+          "type": "goal",
+          "balance": 0,
+          "categories": [],
+          "target": 3000000,
+          "deadline": "2026-12-15"
+        },
+        "rules": [
+          {
+            "type": "on_income_split",
+            "min_income": 500000,
+            "allocations": {
+              "nha": 0.54,
+              "an-uong": 0.24,
+              "di-chuyen": 0.04,
+              "vui-choi": 0.02,
+              "do-dung": 0.04,
+              "du-phong": 0.02,
+              "da-lat": 0.1
+            },
+            "expires_on": "2026-12-15"
+          }
+        ]
+      },
+      "reason": "2 kỳ lương × 10% (1,5tr) = 3tr, đủ trước 15/12. Phần bớt lấy từ Vui chơi, Dự phòng và ăn ngoài, không đụng tiền nhà.",
+      "if_not": "Không để dành trước thì tháng 12 phải lấy từ Quỹ Ăn uống hoặc Dự phòng.",
+      "status": "pending"
+    }
+  ]
+}

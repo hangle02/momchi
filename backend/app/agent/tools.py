@@ -1,0 +1,576 @@
+"""Tools của chat agent (spec chat-agent R2).
+
+- Chỉ đọc: `get_state`, `get_analysis`, `simulate` → JSON tóm tắt do code tính.
+- Chỉ tạo Lời dặn (pending, có reason + if_not), không đổi Quỹ: `propose_fund`,
+  `propose_rule_change`, `start_rescue`.
+- `log_cash_expense`: user tự khai một khoản đã chi bằng tiền mặt → chỉ GHI giao dịch (kênh
+  `cash`, gắn danh mục + Quỹ để theo dõi ngân sách) qua `ctx.record`. Tiền mặt nằm ngoài MoMo nên
+  không chuyển tiền trong app, không bao giờ thất bại, không qua process_payment / Cần tiền gấp.
+- `propose_fund`: đã có Quỹ cùng id / tên → không tạo trùng; trả Quỹ hiện có, kèm Lời dặn
+  update_fund / update_rule nếu user nói mục tiêu mới. Chỉ thêm hậu tố "-2" khi user nói rõ muốn
+  Quỹ riêng (`separate=true`).
+
+Số liệu do code tính: mức góp Quỹ Mục tiêu; số tiền của `log_cash_expense` / `start_rescue` phải
+có trong TIN NHẮN HIỆN TẠI (`current_text`, mỗi số dùng một lần mỗi lượt), `propose_fund` được
+dùng cả lịch sử gần đây (`user_text`).
+Lỗi → `ToolError` (loop gửi lại LLM dạng toolResult status=error để LLM tự sửa).
+"""
+
+from __future__ import annotations
+
+import math
+import re
+import unicodedata
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta
+from typing import Any
+
+from pydantic import ValidationError
+
+from app.agent.proposals import RULE, is_snoozed, new_errors
+from app.models import (
+    WALLET_ID,
+    Analysis,
+    Category,
+    Direction,
+    Fund,
+    FundType,
+    GoalContribution,
+    PaymentChannel,
+    Proposal,
+    ProposalStatus,
+    RescueRequest,
+    RouteResult,
+    SimulationResult,
+    Transaction,
+    UserState,
+)
+from app.rules.payment import vnd
+from app.rules.routing import route_payment
+
+CONTRIB_STEP = 10_000
+CASH_MERCHANT = "Tiền mặt"
+PROPOSABLE_FUND_TYPES = {FundType.GOAL, FundType.SPENDING, FundType.SAVING}
+DEFAULT_EMOJI = {FundType.GOAL: "🎯", FundType.SPENDING: "💰", FundType.SAVING: "🌱"}
+
+
+class ToolError(Exception):
+    def __init__(self, errors: list[str] | str):
+        self.errors = [errors] if isinstance(errors, str) else errors
+        super().__init__("; ".join(self.errors))
+
+
+class LLMLimitReached(RuntimeError):
+    """Hết lượt LLM trong ngày: không gọi mạng."""
+
+
+@dataclass
+class LLMBudget:
+    """Lượt LLM còn lại trong ngày của một tin nhắn chat. `on_use(n)` ghi ngay vào store sau mỗi
+    lần gọi (không đợi run_chat xong), dùng chung cho vòng chat và phân loại giao dịch lạ."""
+
+    left: int
+    on_use: Callable[[int], None] | None = None
+    used: int = 0
+
+    def use(self, n: int = 1) -> None:
+        if n <= 0:
+            return
+        self.used += n
+        self.left -= n
+        if self.on_use is not None:
+            self.on_use(n)
+
+
+class BudgetedLLM:
+    """Bọc LLM client: mỗi lần converse trừ 1 lượt; hết lượt → LLMLimitReached (bên gọi coi như
+    LLM lỗi và dùng từ khóa)."""
+
+    def __init__(self, llm: Any, budget: LLMBudget):
+        self.llm = llm
+        self.budget = budget
+
+    def converse(self, *args, **kwargs):
+        if self.budget.left <= 0:
+            raise LLMLimitReached("Hết lượt LLM trong ngày")
+        self.budget.use(1)
+        return self.llm.converse(*args, **kwargs)
+
+
+@dataclass
+class AgentContext:
+    """Dữ liệu + tác dụng phụ cho tool. Routes tiêm các hàm cần store / logic khác vào."""
+
+    state: UserState
+    proposals: list[Proposal]  # Lời dặn đã có (theo thứ tự tạo)
+    now: datetime
+    user_text: str  # tin hiện tại + vài tin gần đây của user (cho propose_fund)
+    save_proposal: Callable[[Proposal], None]
+    route: Callable[[Transaction], RouteResult]  # thanh toán qua MoMo (không dùng cho tiền mặt)
+    simulate: Callable[[], SimulationResult]
+    analysis: Callable[[], Analysis]
+    created: list[Proposal] = field(default_factory=list)  # Lời dặn mới trong lượt chat
+    new_id: Callable[[str], str] = lambda prefix: f"{prefix}-{uuid.uuid4().hex[:10]}"
+    current_text: str | None = None  # chỉ tin nhắn hiện tại; None = dùng user_text
+    llm_budget: LLMBudget | None = None  # run_chat đặt; route dùng để phân loại bằng LLM
+    used_amounts: list[int] = field(default_factory=list)  # số tiền đã dùng trong lượt này
+    # Ghi giao dịch tiền mặt vào store (routes tiêm vào); None = chỉ trả kết quả (test).
+    record: Callable[[Transaction], None] | None = None
+    # Phân loại giao dịch lạ bằng LLM (routes tiêm vào, tôn trọng giới hạn lượt); None = từ khóa.
+    classify: Callable[[Transaction], tuple[Category, float] | None] | None = None
+
+    def amount_available(self, amount: int) -> bool:
+        """`amount` có trong tin nhắn hiện tại và chưa dùng hết số lần xuất hiện."""
+        said = parse_vnd_all(self.user_text if self.current_text is None else self.current_text)
+        return said.count(amount) > self.used_amounts.count(amount)
+
+    def take_amount(self, amount: int) -> None:
+        self.used_amounts.append(amount)
+
+    @property
+    def today(self) -> date:
+        return self.state.today
+
+    def add_proposal(self, p: Proposal) -> Proposal:
+        """Lưu Lời dặn mới; trùng `payload.key` đang chờ duyệt → không tạo thêm, đưa lại thẻ cũ
+        vào câu trả lời để user duyệt luôn."""
+        key = p.payload.get("key")
+        for old in [*self.proposals, *self.created]:
+            if key and old.payload.get("key") == key and old.status == ProposalStatus.PENDING:
+                if all(c.id != old.id for c in self.created):
+                    self.created.append(old)
+                return old
+        p = p.model_copy(update={"created_on": self.today})
+        self.save_proposal(p)
+        self.created.append(p)
+        return p
+
+    def check_snooze(self, key: str, args: dict) -> None:
+        until = is_snoozed(self.proposals, key, self.today, self.state.autonomy.snooze_days)
+        if until and not args.get("user_asked_again"):
+            raise ToolError(
+                f"Bạn đã bỏ qua đề xuất tương tự gần đây; Momchi không đề xuất lại trước "
+                f"{until.isoformat()} trừ khi người dùng vừa nhờ lại rõ ràng "
+                "(khi đó gọi lại với user_asked_again=true).")
+
+
+# ---------- tiện ích ----------
+
+_AMOUNT_RE = re.compile(
+    r"(\d+(?:[.,]\d+)*)\s*(k|nghìn|nghin|ngàn|ngan|tr|triệu|trieu|củ|cu|đ|d|vnd|vnđ)?(?![\w])",
+    re.IGNORECASE)
+
+
+def parse_vnd_all(text: str) -> list[int]:
+    """Mọi số tiền trong câu tiếng Việt: "55k", "3 triệu", "1,5tr", "200 nghìn", "55.000đ"."""
+    out = []
+    for m in _AMOUNT_RE.finditer(text):
+        num, unit = m.group(1), (m.group(2) or "").lower()
+        if unit in ("tr", "triệu", "trieu", "củ", "cu"):
+            mult = 1_000_000
+        elif unit in ("k", "nghìn", "nghin", "ngàn", "ngan"):
+            mult = 1_000
+        else:
+            mult = 1
+        parts = re.split(r"[.,]", num)
+        if mult > 1 and len(parts) == 2 and len(parts[1]) <= 2:  # "1,5tr" / "2.25tr": thập phân
+            value = float(f"{parts[0]}.{parts[1]}")
+        else:  # "55.000đ", "1.200.000": dấu phân cách hàng nghìn
+            value = float("".join(parts))
+        amount = int(round(value * mult))
+        if mult == 1 and amount < 1_000:  # "2 người", "ngày 5": không phải tiền
+            continue
+        out.append(amount)
+    return out
+
+
+def parse_vnd(text: str) -> int | None:
+    amounts = parse_vnd_all(text)
+    return amounts[0] if amounts else None
+
+
+def slug(name: str) -> str:
+    """"Quỹ Đà Lạt" → "da-lat" (id Quỹ hợp lệ của validator)."""
+    s = re.sub(r"^\s*quỹ\s+", "", name.strip(), flags=re.IGNORECASE).replace("đ", "d")
+    s = s.replace("Đ", "D")
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
+    s = re.sub(r"[^a-z0-9]+", "-", s).strip("-")[:40].strip("-")
+    return s or "muc-tieu"
+
+
+def weekly_contribution(target: int, have: int, today: date, deadline: date) -> tuple[int, int]:
+    """(mức góp mỗi tuần làm tròn lên 10k, số tuần) để tới `deadline` đủ `target`."""
+    weeks = max(1, math.ceil((deadline - today).days / 7))
+    need = max(0, target - have)
+    return math.ceil(need / weeks / CONTRIB_STEP) * CONTRIB_STEP, weeks
+
+
+def _short_date(d: date) -> str:
+    return f"{d.day}/{d.month}"
+
+
+def _fund_json(f: Fund) -> dict:
+    out = {"id": f.id, "name": f.name, "emoji": f.emoji, "type": f.type.value,
+           "balance": f.balance, "categories": [c.value for c in f.categories]}
+    if f.target is not None:
+        out["target"] = f.target
+    if f.deadline is not None:
+        out["deadline"] = f.deadline.isoformat()
+    if f.ai_locked:
+        out["ai_locked"] = True
+    return out
+
+
+def _require_text(args: dict, key: str) -> str:
+    value = str(args.get(key) or "").strip()
+    if not value:
+        raise ToolError(f"Thiếu '{key}' (1 câu tiếng Việt).")
+    return value
+
+
+# ---------- tool chỉ đọc ----------
+
+
+def get_state(ctx: AgentContext, args: dict) -> dict:
+    s = ctx.state
+    return {
+        "today": s.today.isoformat(), "weekday": s.today.weekday(),
+        "plan_approved": s.plan_approved,
+        "wallet_balance": s.wallet_balance, "funds": [_fund_json(f) for f in s.funds],
+        "rules": [{"index": i, **r.model_dump(mode="json")} for i, r in enumerate(s.rules)],
+        "advances": [a.model_dump(mode="json") for a in s.advances],
+        "autonomy": {"paused": s.autonomy.paused, "max_auto_amount": s.autonomy.max_auto_amount},
+        "pending_proposals": [{"id": p.id, "kind": p.kind, "reason": p.reason}
+                              for p in ctx.proposals if p.status == ProposalStatus.PENDING][-5:],
+    }
+
+
+def get_analysis(ctx: AgentContext, args: dict) -> dict:
+    a = ctx.analysis()
+    months = sorted(a.spending_by_category)[-3:]
+    unexpected = [t for t in a.unexpected]
+    return {
+        "income_type": a.income_type,
+        "income_by_month": {m: a.income_by_month[m] for m in sorted(a.income_by_month)[-3:]},
+        "upcoming_income": [i.model_dump(mode="json") for i in a.upcoming_income[:3]],
+        "recurring": [r.model_dump(mode="json") for r in a.recurring],
+        "spending_by_category": {m: {c.value: v for c, v in a.spending_by_category[m].items()}
+                                 for m in months},
+        "rhythms": [r.model_dump(mode="json") for r in a.rhythms],
+        "restock_cycles": [c.model_dump(mode="json") for c in a.restock_cycles],
+        "unexpected": {"count": len(unexpected), "total": sum(t.amount for t in unexpected),
+                       "items": [{"date": t.date.isoformat(), "merchant": t.merchant,
+                                  "amount": t.amount} for t in unexpected[-3:]]},
+        "receivables": [r.model_dump(mode="json") for r in a.receivables],
+        "insights": [i.model_dump(mode="json") for i in a.insights],
+    }
+
+
+def simulate(ctx: AgentContext, args: dict) -> dict:
+    sim = ctx.simulate()
+    low = [e for e in sim.events if e.kind == "low_balance"]
+    return {
+        "window": [sim.days[0].isoformat(), sim.days[-1].isoformat()] if sim.days else [],
+        "set_aside": sim.set_aside,
+        "plan_end_balance": sim.plan_end_balance,
+        "baseline_end_balance": sim.baseline_end_balance,
+        "low_balance_count": len(low),
+        "low_balance_funds": sorted({e.fund_id for e in low}),
+        "shortfall_days": sorted({e.date.isoformat() for e in sim.events if e.kind == "shortfall"}),
+        "coverage": sim.coverage,
+        "note": "Quy tắc chỉ chuyển tiền giữa các Quỹ nên tổng cuối kỳ bằng cách chi cũ; "
+                "không nói 'dư thêm', hãy nói số đã để riêng (set_aside).",
+    }
+
+
+# ---------- tool tạo Lời dặn ----------
+
+
+def propose_fund(ctx: AgentContext, args: dict) -> dict:
+    name = _require_text(args, "name")
+    if not name.lower().startswith("quỹ"):
+        name = f"Quỹ {name}"
+    try:
+        ftype = FundType(args.get("type", "goal"))
+    except ValueError as exc:
+        raise ToolError("type phải là goal | spending | saving.") from exc
+    if ftype not in PROPOSABLE_FUND_TYPES:
+        raise ToolError("Qua chat chỉ đề xuất Quỹ goal / spending / saving.")
+    reason, if_not = _require_text(args, "reason"), _require_text(args, "if_not")
+    target = args.get("target")
+    if target is not None:
+        target = int(target)
+        if target <= 0:
+            raise ToolError("target phải > 0.")
+        said = parse_vnd_all(ctx.user_text)
+        if target not in said and target != sum(said):
+            raise ToolError(f"target {target} không có trong lời người dùng; dùng đúng số người "
+                            "dùng nói (VD '3 triệu' = 3000000) hoặc hỏi lại.")
+    deadline = None
+    deadline_given = bool(args.get("deadline"))
+    if args.get("deadline"):
+        try:
+            deadline = date.fromisoformat(str(args["deadline"]))
+        except ValueError as exc:
+            raise ToolError("deadline dạng YYYY-MM-DD.") from exc
+        if deadline <= ctx.today:
+            raise ToolError(f"deadline phải sau hôm nay ({ctx.today.isoformat()}).")
+    if ftype == FundType.GOAL and target is None:
+        raise ToolError("Quỹ Mục tiêu cần target (số tiền người dùng nói). Chưa rõ thì hỏi lại.")
+    if ftype == FundType.GOAL and deadline is None:
+        nxt = (ctx.today.replace(day=1) + timedelta(days=32)).replace(day=1)  # đầu tháng sau
+        deadline = nxt
+    categories = []
+    if ftype == FundType.SPENDING:
+        try:
+            categories = [Category(c) for c in args.get("categories") or []]
+        except ValueError as exc:
+            raise ToolError(f"categories sai: {exc}") from exc
+
+    fid = slug(name)
+    existing = next((f for f in ctx.state.funds
+                     if f.id == fid or f.name.strip().lower() == name.strip().lower()), None)
+    if existing is not None and not args.get("separate"):
+        return _existing_fund(ctx, existing, args, target,
+                              deadline if deadline_given else None, reason, if_not)
+    ids = {f.id for f in ctx.state.funds}
+    base, n = fid, 2
+    while fid in ids or fid == WALLET_ID:
+        fid, n = f"{base}-{n}", n + 1
+    key = f"create_fund:{base}"
+    ctx.check_snooze(key, args)
+    fund = Fund(id=fid, name=name, emoji=args.get("emoji") or DEFAULT_EMOJI[ftype], type=ftype,
+                target=target, deadline=deadline if ftype == FundType.GOAL else None,
+                categories=categories, interest_on=ftype == FundType.SAVING)
+    rules = []
+    plan_text = ""
+    if ftype == FundType.GOAL and target and deadline:
+        weekly, weeks = weekly_contribution(target, 0, ctx.today, deadline)
+        rules = [GoalContribution(fund_id=fid, amount=weekly, period="weekly")]
+        plan_text = (f"Mỗi tuần góp {vnd(weekly)} thì {weeks} tuần tới {_short_date(deadline)} "
+                     f"là đủ {vnd(target)}. ")
+    errors = new_errors(ctx.state, [*ctx.state.funds, fund], [*ctx.state.rules, *rules])
+    if errors:
+        raise ToolError(errors)
+    p = ctx.add_proposal(Proposal(
+        id=ctx.new_id("p-chat"), kind="create_fund",
+        payload={"key": key, "fund": fund.model_dump(mode="json"),
+                 "rules": [r.model_dump(mode="json") for r in rules]},
+        reason=f"{plan_text}{reason}".strip(), if_not=if_not,
+    ))
+    out: dict[str, Any] = {"proposal_id": p.id, "fund": _fund_json(fund), "status": "pending",
+                           "note": "Đã tạo Lời dặn chờ bạn duyệt; chưa có Quỹ nào được tạo."}
+    if rules:
+        out["weekly_contribution"] = rules[0].amount
+        out["weeks"] = weeks
+    return out
+
+
+def _existing_fund(ctx: AgentContext, fund: Fund, args: dict, target: int | None,
+                   deadline: date | None, reason: str, if_not: str) -> dict:
+    """Đã có Quỹ cùng id / tên: không tạo trùng. User nói mục tiêu / hạn mới → Lời dặn
+    update_fund (+ update_rule / add_rule mức góp tuần cho Quỹ Mục tiêu)."""
+    changes: dict[str, Any] = {}
+    if target is not None and target != fund.target:
+        changes["target"] = target
+    if deadline is not None and fund.type == FundType.GOAL and deadline != fund.deadline:
+        changes["deadline"] = deadline.isoformat()
+    out: dict[str, Any] = {"existing": True, "fund": _fund_json(fund)}
+    if not changes:
+        return {**out, "status": "exists",
+                "note": (f"Đã có {fund.name} rồi nên Momchi không tạo Quỹ trùng. Muốn đổi mục "
+                         "tiêu / hạn thì gọi lại với target / deadline mới; người dùng nói rõ "
+                         "muốn một Quỹ riêng thì gọi lại với separate=true.")}
+    key = f"update_fund:{fund.id}"
+    ctx.check_snooze(key, args)
+    new_target = changes.get("target", fund.target)
+    new_deadline = deadline or fund.deadline
+    rule_payload: dict[str, Any] | None = None
+    plan_text = ""
+    weekly = weeks = None
+    if fund.type == FundType.GOAL and new_target and new_deadline and new_deadline > ctx.today:
+        weekly, weeks = weekly_contribution(new_target, fund.balance, ctx.today, new_deadline)
+        plan_text = (f"Mỗi tuần góp {vnd(weekly)} thì {weeks} tuần tới {_short_date(new_deadline)}"
+                     f" là đủ {vnd(new_target)}. ") if weekly else ""
+        rules = list(ctx.state.rules)
+        idx = next((i for i, r in enumerate(rules)
+                    if isinstance(r, GoalContribution) and r.fund_id == fund.id), None)
+        new_rule = GoalContribution(fund_id=fund.id, amount=weekly, period="weekly") if weekly \
+            else None
+        if new_rule is not None and idx is None:
+            rule_payload = {"kind": "add_rule", "rule": new_rule.model_dump(mode="json")}
+            rules.append(new_rule)
+        elif new_rule is not None and rules[idx] != new_rule:
+            rule_payload = {"kind": "update_rule", "index": idx,
+                            "old_rule": rules[idx].model_dump(mode="json"),
+                            "rule": new_rule.model_dump(mode="json")}
+            rules[idx] = new_rule
+        errors = new_errors(ctx.state, ctx.state.funds, rules)
+        if errors:
+            raise ToolError(errors)
+    names = ", ".join({"target": f"mục tiêu {vnd(new_target or 0)}",
+                       "deadline": f"hạn {_short_date(new_deadline)}" if new_deadline else ""}[k]
+                      for k in changes)
+    p = ctx.add_proposal(Proposal(
+        id=ctx.new_id("p-chat"), kind="update_fund",
+        payload={"key": key, "fund_id": fund.id, "changes": changes},
+        reason=f"Bạn đã có {fund.name}, Momchi cập nhật {names}. {plan_text}{reason}".strip(),
+        if_not=if_not,
+    ))
+    ids = [p.id]
+    if rule_payload is not None:
+        kind = rule_payload.pop("kind")
+        q = ctx.add_proposal(Proposal(
+            id=ctx.new_id("p-chat"), kind=kind,
+            payload={"key": f"{kind}:goal_contribution:{fund.id}", **rule_payload},
+            reason=f"{plan_text}Góp đều cho {fund.name} theo mục tiêu mới.".strip(),
+            if_not=f"Nếu không, mức góp cũ có thể chưa đủ {vnd(new_target or 0)} đúng hạn.",
+        ))
+        ids.append(q.id)
+    out |= {"status": "pending", "proposal_id": p.id, "proposal_ids": ids,
+            "changes": changes,
+            "note": (f"Đã có {fund.name} nên Momchi không tạo Quỹ trùng; đã tạo Lời dặn cập nhật "
+                     "chờ bạn duyệt.")}
+    if weekly:
+        out["weekly_contribution"] = weekly
+        out["weeks"] = weeks
+    return out
+
+
+def propose_rule_change(ctx: AgentContext, args: dict) -> dict:
+    change = args.get("change")
+    if change not in ("add", "update", "remove"):
+        raise ToolError("change phải là add | update | remove.")
+    reason, if_not = _require_text(args, "reason"), _require_text(args, "if_not")
+    rules = list(ctx.state.rules)
+    payload: dict[str, Any] = {}
+    if change in ("update", "remove"):
+        idx = args.get("rule_index")
+        if not isinstance(idx, int) or not 0 <= idx < len(rules):
+            raise ToolError(f"rule_index phải trong 0..{len(rules) - 1} (xem get_state.rules).")
+        payload |= {"index": idx, "old_rule": rules[idx].model_dump(mode="json")}
+    if change in ("add", "update"):
+        try:
+            rule = RULE.validate_python(args.get("rule"))
+        except ValidationError as exc:
+            raise ToolError([f"rule sai schema: {'.'.join(map(str, e['loc']))}: {e['msg']}"
+                             for e in exc.errors()[:5]]) from exc
+        payload["rule"] = rule.model_dump(mode="json")
+        if change == "add":
+            rules.append(rule)
+        else:
+            rules[args["rule_index"]] = rule
+    else:
+        del rules[args["rule_index"]]
+    errors = new_errors(ctx.state, ctx.state.funds, rules)
+    if errors:
+        raise ToolError(errors)
+    rtype = (payload.get("rule") or payload.get("old_rule"))["type"]
+    key = f"{change}_rule:{rtype}:{payload.get('index', len(ctx.state.rules))}"
+    ctx.check_snooze(key, args)
+    p = ctx.add_proposal(Proposal(
+        id=ctx.new_id("p-chat"), kind=f"{change}_rule", payload={"key": key, **payload},
+        reason=reason, if_not=if_not,
+    ))
+    return {"proposal_id": p.id, "status": "pending",
+            "note": "Đã tạo Lời dặn chờ bạn duyệt; quy tắc chưa đổi."}
+
+
+def start_rescue(ctx: AgentContext, args: dict) -> dict:
+    try:
+        req = RescueRequest(amount=int(args.get("amount", 0)), reason=_require_text(args, "reason"),
+                            is_need=bool(args.get("is_need", True)), on_date=ctx.today)
+    except ValidationError as exc:
+        raise ToolError("amount phải > 0.") from exc
+    if not ctx.amount_available(req.amount):
+        raise ToolError(f"amount {req.amount} không có trong tin nhắn hiện tại của người dùng "
+                        "(hoặc đã dùng rồi); hỏi lại số tiền.")
+    kind = "cần" if req.is_need else "muốn"
+    note = ("" if req.is_need else
+            " Vì đây là khoản \"muốn\", Momchi không dùng Quỹ Dự phòng hay ứng Quỹ Nhà.")
+    p = ctx.add_proposal(Proposal(
+        id=ctx.new_id("p-chat"), kind="rescue",
+        payload={"key": f"rescue:{req.amount}:{req.reason}",
+                 "request": req.model_dump(mode="json")},
+        reason=(f"Bạn cần {vnd(req.amount)} cho {req.reason} (khoản \"{kind}\"). Momchi mở "
+                f"\"Cần tiền gấp\" để xem có thể ứng tạm từ Quỹ nào nhé?{note}"),
+        if_not="Nếu không, các Quỹ giữ nguyên và bạn tự xoay khoản này.",
+    ))
+    ctx.take_amount(req.amount)
+    return {"proposal_id": p.id, "status": "pending",
+            "note": "Màn Cần tiền gấp sẽ tính phương án ứng (code tính). Đừng tự hứa số tiền ứng."}
+
+
+def log_cash_expense(ctx: AgentContext, args: dict) -> dict:
+    desc = _require_text(args, "description")
+    try:
+        amount = int(args.get("amount", 0))
+    except (TypeError, ValueError) as exc:
+        raise ToolError("amount là số nguyên VND.") from exc
+    if amount <= 0:
+        raise ToolError("amount phải > 0.")
+    if not ctx.amount_available(amount):
+        raise ToolError(f"amount {amount} không có trong tin nhắn hiện tại của người dùng (hoặc "
+                        "đã ghi rồi trong lượt này); chỉ ghi khoản người dùng vừa nói "
+                        "(VD '55k' = 55000), không lấy số từ tin cũ.")
+    category = None
+    if args.get("category"):
+        try:
+            category = Category(args["category"])
+        except ValueError as exc:
+            raise ToolError(f"category sai, chọn một trong {[c.value for c in Category]}.") from exc
+    tx = Transaction(
+        id=ctx.new_id("cash"), date=ctx.today, amount=amount, direction=Direction.OUT,
+        merchant=CASH_MERCHANT, raw_desc=desc, channel=PaymentChannel.CASH, category=category,
+    )
+    classification = ctx.classify(tx) if category is None and ctx.classify is not None else None
+    # Chỉ để biết danh mục + Quỹ theo dõi; không có tiền nào di chuyển trong app.
+    d = route_payment(tx, ctx.state.funds, ctx.state.overrides, None, classification)
+    fund = next((f for f in ctx.state.funds if f.id == d.fund_id), None)
+    recorded = tx.model_copy(update={"category": d.category,
+                                     "fund_id": fund.id if fund else None})
+    if ctx.record is not None:
+        try:
+            ctx.record(recorded)
+        except ValueError as exc:
+            raise ToolError(str(exc)) from exc
+    ctx.take_amount(amount)
+    where = f" vào {fund.name} {fund.emoji}" if fund else ""
+    return {"status": "recorded", "channel": PaymentChannel.CASH.value,
+            "message": (f"Momchi ghi {desc} {vnd(amount)} tiền mặt{where} để theo dõi chi tiêu. "
+                        "Tiền mặt nằm ngoài MoMo nên số dư các Quỹ và ví giữ nguyên."),
+            "fund": _fund_json(fund) if fund else None,
+            "wallet_balance": ctx.state.wallet_balance, "category": d.category.value,
+            "note": "Chỉ ghi nhận, không chuyển tiền. Đừng nói đã trừ Quỹ."}
+
+
+TOOLS: dict[str, Callable[[AgentContext, dict], dict]] = {
+    "get_state": get_state,
+    "get_analysis": get_analysis,
+    "simulate": simulate,
+    "start_rescue": start_rescue,
+    "propose_fund": propose_fund,
+    "propose_rule_change": propose_rule_change,
+    "log_cash_expense": log_cash_expense,
+}
+
+
+def run_tool(ctx: AgentContext, name: str, args: Any) -> tuple[dict, bool]:
+    """(kết quả JSON, ok). Lỗi của tool / input sai → ok=False kèm danh sách lỗi cho LLM."""
+    fn = TOOLS.get(name)
+    if fn is None:
+        return {"errors": [f"Không có tool '{name}'."]}, False
+    if not isinstance(args, dict):
+        return {"errors": ["input phải là object JSON."]}, False
+    try:
+        return fn(ctx, args), True
+    except ToolError as exc:
+        return {"errors": exc.errors}, False
+    except (ValueError, TypeError) as exc:
+        return {"errors": [str(exc)]}, False
+
+
+__all__ = ["TOOLS", "AgentContext", "BudgetedLLM", "LLMBudget", "LLMLimitReached", "ToolError",
+           "parse_vnd", "parse_vnd_all", "run_tool", "slug", "weekly_contribution"]

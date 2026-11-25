@@ -1,0 +1,84 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { Analysis, Fund, Proposal, Rule, UserState } from "../lib/types";
+import MoneyCalendar, { axisDays, moneyEvents, moneyWindow } from "./MoneyCalendar";
+
+const nha: Fund = {
+  id: "nha",
+  name: "Quỹ Nhà & Hóa đơn",
+  emoji: "",
+  type: "bills",
+  balance: 1_442_000,
+  interest_on: false,
+  categories: ["nha_o"],
+  ai_locked: false,
+};
+const doDung: Fund = { ...nha, id: "do-dung", name: "Quỹ Đồ dùng cá nhân", type: "spending", categories: [] };
+
+const rules: Rule[] = [
+  { type: "bill_reserve", fund_id: "nha", name: "California Fitness", amount: 500_000, day_of_month: 1, remind_days_before: 3 },
+  { type: "bill_reserve", fund_id: "nha", name: "Tiền nhà", amount: 4_500_000, day_of_month: 6, remind_days_before: 3 },
+  { type: "bill_reserve", fund_id: "nha", name: "Tiền điện", amount: 527_000, day_of_month: 12, remind_days_before: 3 },
+  {
+    type: "restock_reserve",
+    fund_id: "do-dung",
+    name: "Đồ dùng cá nhân (Watsons)",
+    expected_amount: 513_000,
+    next_date: "2026-11-07",
+    interval_days: 31,
+    remind_days_before: 5,
+  },
+] as Rule[];
+
+const analysis = {
+  upcoming_income: [{ date: "2026-11-05", amount: 15_000_000, certainty: 1, source: "Cty TNHH ABC" }],
+  rhythms: [],
+  spending_by_category: {},
+} as unknown as Analysis;
+
+const restock: Proposal = {
+  id: "p-restock",
+  kind: "restock_reminder",
+  payload: { fund_id: "do-dung", sale: { date: "2026-11-11", name: "Sale 11.11" } },
+  reason: "",
+  if_not: "",
+  status: "pending",
+};
+
+const state = { today: "2026-11-02", rules, funds: [nha, doDung] } as unknown as UserState;
+
+describe("Lịch tiền tới ngày lương", () => {
+  it("cửa sổ: hôm nay tới lần tiền về chắc chắn + 2 ngày", () => {
+    expect(moneyWindow("2026-11-02", analysis)).toEqual({
+      start: "2026-11-02",
+      end: "2026-11-07",
+      income: "2026-11-05",
+    });
+  });
+
+  it("hóa đơn đến hạn, ngày mua đồ dùng (kèm ngày sale), tiền về; bỏ khoản ngoài cửa sổ", () => {
+    const ev = moneyEvents(state, analysis, [restock]);
+    expect(ev.map((e) => [e.date, e.kind, e.name, e.amount])).toEqual([
+      ["2026-11-05", "income", "Cty TNHH ABC", 15_000_000],
+      ["2026-11-06", "bill", "Tiền nhà", 4_500_000],
+      ["2026-11-07", "restock", "Watsons", 513_000],
+    ]);
+    expect(ev[0].certain).toBe(true);
+    expect(ev[2].note).toBe("sale 11/11");
+  });
+
+  it("trục ngày: mỗi ngày một cột khi cửa sổ ngắn", () => {
+    const win = moneyWindow("2026-11-02", analysis);
+    expect(axisDays(win, moneyEvents(state, analysis))).toHaveLength(6);
+  });
+
+  it("hiện tiền về +15tr, hóa đơn và không có emoji", () => {
+    const html = renderToStaticMarkup(<MoneyCalendar state={state} analysis={analysis} proposals={[restock]} />);
+    expect(html).toContain("Lịch tiền tới ngày lương");
+    expect(html).toContain("+");
+    expect(html).toContain("15tr");
+    expect(html).toContain("Tiền nhà");
+    expect(html).toContain("Còn 3 ngày tới 5/11");
+    expect(html).not.toMatch(/\p{Extended_Pictographic}/u);
+  });
+});

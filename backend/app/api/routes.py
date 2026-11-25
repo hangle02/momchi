@@ -1,13 +1,133 @@
 """HTTP routes. Mỗi nhóm endpoint mới (analysis, plan, simulate, chat, proposals) thêm vào đây
-hoặc tách file riêng trong app/api/ khi lớn lên."""
+hoặc tách file riêng trong app/api/ khi lớn lên.
 
-from fastapi import APIRouter, HTTPException
+Hợp đồng API (B0): endpoint chưa có logic trả dữ liệu mẫu từ
+`backend/data/fixtures/<persona>/<endpoint>.json`, đánh dấu `# STUB`. Stub không lưu trạng thái:
+POST/PUT chỉ trả lại kết quả "như thể" đã làm.
+"""
 
+import json
+import uuid
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, Header, HTTPException
+
+from app.agent.loop import HISTORY_SENT, run_chat
+from app.agent.proposals import (
+    ROUTING_CHANGE,
+    ApplyError,
+    apply_proposal,
+    restore_superseded,
+    superseded_block,
+    uncharge_confirm,
+)
+from app.agent.proposals import reject_proposal as reject
+from app.agent.tools import AgentContext, BudgetedLLM, LLMBudget, ToolError
+from app.analyzer import analyze, label_transactions
+from app.analyzer.patterns import load_sale_calendar
 from app.config import get_settings
-from app.models import Transaction
-from app.store.memory import get_store
+from app.llm.client import get_llm
+from app.models import (
+    ActionLog,
+    Analysis,
+    AutonomySettings,
+    ChatMessage,
+    ChatRequest,
+    ClockRequest,
+    Direction,
+    FundPlanItem,
+    FundType,
+    PaymentChannel,
+    Plan,
+    PlanApproveRequest,
+    PlanRequest,
+    Proposal,
+    ProposalDecision,
+    ProposalStatus,
+    RescueConfirmPlanRequest,
+    RescueConfirmRequest,
+    RescueConfirmResult,
+    RescuePlan,
+    RescueRequest,
+    RouteResult,
+    RoutingOverride,
+    SimulatePaymentRequest,
+    SimulateRequest,
+    SimulationResult,
+    TickRequest,
+    TickResult,
+    Transaction,
+    UserState,
+)
+from app.planner import PlanAlreadyApproved, PlanInvalid, approve_plan, generate_plan
+from app.planner.validator import structural_errors
+from app.rules.autonomy import UndoError, raise_autonomy_proposals, undo, validate_settings
+from app.rules.engine import category_daily_average
+from app.rules.engine import tick as run_tick
+from app.rules.payment import ACTION as PAYMENT_ACTION
+from app.rules.payment import process_payment
+from app.rules.rescue import (
+    RescueError,
+    next_money,
+    pending_income,
+    plan_rescue,
+    remember_plan,
+    write_texts,
+)
+from app.rules.rescue import confirm_rescue as rescue_confirm
+from app.rules.routing import is_generic_keyword, suggest_wallet_float
+from app.rules.routing_llm import classify_unknown
+from app.rules.simulator import simulate as run_simulation
+from app.rules.simulator import simulation_window, start_total
+from app.state import InvalidSession, load_state, reset_state, resolve_user_id, set_clock
+from app.store import get_store, personas
 
 router = APIRouter()
+
+FIXTURE_DIR = Path(__file__).resolve().parents[2] / "data" / "fixtures"
+
+
+def _persona_of(user_id: str) -> str:
+    """user_id có thể là "<persona>:<session>" (spec core-state), fixture theo persona."""
+    return user_id.split(":", 1)[0]
+
+
+def _fixture(user_id: str, name: str) -> Any:
+    persona = _persona_of(user_id)
+    path = FIXTURE_DIR / persona / f"{name}.json"
+    if not path.exists():
+        if not personas.persona_exists(persona):
+            raise HTTPException(status_code=404, detail=f"Không tìm thấy user {user_id}")
+        raise HTTPException(
+            status_code=501, detail=f"Chưa có dữ liệu mẫu '{name}' cho hồ sơ {persona}"
+        )
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def current_user(
+    user_id: str, x_demo_session: Annotated[str | None, Header()] = None
+) -> str:
+    """Id nội bộ "<persona>:<session>" từ path + header X-Demo-Session (spec core-state)."""
+    try:
+        return resolve_user_id(user_id, x_demo_session)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=f"Không tìm thấy user {user_id}") from exc
+    except InvalidSession as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+CurrentUser = Annotated[str, Depends(current_user)]
+
+
+def _state(user_id: str) -> UserState:
+    """Trạng thái mẫu (fixture) cho các endpoint còn là STUB, chưa đọc store."""
+    state = UserState.model_validate(_fixture(user_id, "state"))
+    return state.model_copy(update={"user_id": user_id})
+
+
+# ---------- Có sẵn ----------
 
 
 @router.get("/health")
@@ -18,19 +138,561 @@ def health() -> dict:
 
 @router.get("/personas")
 def list_personas() -> list[dict]:
-    return get_store().list_personas()
+    return personas.list_personas()
 
 
 @router.get("/users/{user_id}/transactions")
-def get_transactions(user_id: str) -> list[Transaction]:
+def get_transactions(uid: CurrentUser) -> list[Transaction]:
+    """Lịch sử persona + giao dịch phát sinh trong phiên, chỉ tới "hôm nay" của user."""
+    store = get_store()
+    today = load_state(store, uid).today
+    return [t for t in store.get_transactions(uid) if t.date <= today]
+
+
+# ---------- Trạng thái & đồng hồ demo (spec core-state) ----------
+
+
+@router.get("/users/{user_id}/state")
+def get_state(uid: CurrentUser) -> UserState:
+    return load_state(get_store(), uid)
+
+
+@router.post("/users/{user_id}/reset")
+def reset(uid: CurrentUser) -> UserState:
+    """Về trạng thái ban đầu: xóa Quỹ, quy tắc, giao dịch phát sinh, Lời dặn, nhật ký của phiên."""
+    return reset_state(get_store(), uid)
+
+
+@router.post("/users/{user_id}/clock")
+def set_today(uid: CurrentUser, body: ClockRequest) -> UserState:
+    """Đổi "hôm nay" (chỉ đổi ngày, không chạy quy tắc, không đổi số dư). Demo "Cần tiền gấp":
+    sau /clock tới rescue_scenario.date trên phiên chưa đụng tới, POST /rescue tự nạp trạng thái
+    mẫu ngay trước sự cố (spec core-state giữ bất biến: /clock không đổi số dư)."""
     try:
-        return get_store().get_transactions(user_id)
-    except KeyError as exc:
-        raise HTTPException(status_code=404, detail=f"Không tìm thấy user {user_id}") from exc
+        return set_clock(get_store(), uid, body.date)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
-# TODO(spec: analyzer)    GET  /users/{id}/analysis
-# TODO(spec: planner)     POST /users/{id}/plan
-# TODO(spec: rule-engine) POST /users/{id}/simulate
-# TODO(spec: chat-agent)  POST /users/{id}/chat
-# TODO(spec: chat-agent)  GET/POST /users/{id}/proposals[/{pid}/approve|reject]
+# ---------- Analyzer ----------
+
+
+@router.get("/users/{user_id}/analysis")
+def get_analysis(uid: CurrentUser) -> Analysis:
+    """Phân tích lịch sử (persona + giao dịch phát sinh trong phiên) tới "hôm nay" của user."""
+    store = get_store()
+    today = load_state(store, uid).today
+    return analyze(store.get_transactions(uid), today)
+
+
+# ---------- Planner ----------
+
+
+@router.post("/users/{user_id}/plan")
+def create_plan(uid: CurrentUser, body: PlanRequest | None = None) -> Plan:
+    """Kế hoạch Quỹ đề xuất từ lịch sử tới "hôm nay" (+ mục tiêu tùy chọn). Không lưu, không
+    đổi số dư; LLM → validator → retry/fallback, cache theo persona + dữ liệu."""
+    store = get_store()
+    today = load_state(store, uid).today
+    txs = [t for t in store.get_transactions(uid) if t.date <= today]
+    analysis = analyze(txs, today)
+    linked = any(t.direction == Direction.OUT and t.channel == PaymentChannel.LINKED for t in txs)
+    result = generate_plan(analysis, today, body.goal if body else None,
+                           suggest_wallet_float(txs) if linked else None,
+                           persona=_persona_of(uid))
+    return result.plan
+
+
+@router.post("/users/{user_id}/plan/approve")
+def approve(uid: CurrentUser, body: PlanApproveRequest) -> UserState:
+    """User duyệt kế hoạch (đã giữ/sửa thẻ): tạo Quỹ + quy tắc, chia tiền trong ví theo kế hoạch."""
+    store = get_store()
+    state = load_state(store, uid)
+    txs = [t for t in store.get_transactions(uid) if t.date <= state.today]
+    nxt, _ = next_money(analyze(txs, state.today), state.today) if txs else (None, None)
+    try:
+        new_state, action = approve_plan(state, body.plan, _now(state.today), body.autonomy,
+                                         next_income=nxt)
+    except PlanAlreadyApproved as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except PlanInvalid as exc:
+        raise HTTPException(status_code=422, detail=exc.errors) from exc
+    store.save_state(new_state)
+    store.append_action(uid, action)
+    return new_state
+
+
+# ---------- Rule engine ----------
+
+
+def _plan_for_simulation(uid: str, state: UserState) -> Plan:
+    """Kế hoạch đã duyệt (Quỹ + quy tắc trong state); chưa duyệt thì kế hoạch mẫu của persona."""
+    if state.plan_approved and state.funds:
+        return Plan(summary="Kế hoạch hiện tại", rules=state.rules, expected_monthly_income=0,
+                    funds=[FundPlanItem(fund=f, reason="") for f in state.funds])
+    if (FIXTURE_DIR / _persona_of(uid) / "plan.json").exists():
+        return Plan.model_validate(_fixture(uid, "plan"))
+    raise HTTPException(status_code=422, detail="Chưa có kế hoạch để mô phỏng, gửi kèm plan nhé")
+
+
+@router.post("/users/{user_id}/simulate")
+def simulate(uid: CurrentUser, body: SimulateRequest | None = None) -> SimulationResult:
+    """Chạy lại 30 ngày gần nhất với kế hoạch (body.plan, hoặc kế hoạch hiện tại / mẫu), bảo toàn
+    tiền: plan_end_balance == baseline_end_balance (spec rule-engine)."""
+    store = get_store()
+    state = load_state(store, uid)
+    if body and body.plan:
+        # Kế hoạch từ client (đã sửa thẻ): kiểm tra cấu trúc trước khi chạy (id "vi"/trùng id,
+        # tỉ lệ chia sai, Quỹ không tồn tại…) → 422 kèm danh sách lỗi tiếng Việt.
+        errors = structural_errors(body.plan)
+        if errors:
+            raise HTTPException(status_code=422, detail=errors)
+        plan = body.plan
+    else:
+        plan = _plan_for_simulation(uid, state)
+    stored = store.get_transactions(uid)
+    # Analyzer / phát lại chỉ thấy giao dịch tới "hôm nay"; tổng tiền đầu kỳ thì trừ ngược MỌI
+    # giao dịch đã lưu (đồng hồ demo có thể bị lùi, số dư hiện tại đã gồm giao dịch sau hôm nay).
+    txs = [t for t in stored if t.date <= state.today]
+    labeled, _ = label_transactions(txs, state.today)
+    analysis = analyze(txs, state.today)
+    start, end = simulation_window(state.today)
+    current = state.wallet_balance + sum(f.balance for f in state.funds)
+    upcoming = sorted(i.date for i in analysis.upcoming_income if i.date > end)
+    return run_simulation(
+        plan, labeled, start, end, start_total(current, stored, start),
+        rhythms=analysis.rhythms, next_income=upcoming[0] if upcoming else None, user_id=uid,
+        overrides=state.overrides,
+    )
+
+
+@router.post("/users/{user_id}/tick")
+def tick(uid: CurrentUser, body: TickRequest | None = None) -> TickResult:
+    """Chạy rule engine cho "hôm nay" theo quyền của Momchi: việc đủ quyền thì làm + Nhật ký, còn
+    lại thành Lời dặn. Chạy lại cùng ngày không làm hai lần (id theo ngày + quy tắc)."""
+    store = get_store()
+    state = load_state(store, uid)
+    actions = store.list_actions(uid)
+    proposals = store.list_proposals(uid)
+    seen = {a.id for a in actions} | {p.id for p in proposals}
+    history = [t for t in store.get_transactions(uid) if t.date <= state.today]
+    res = run_tick(state, _now(state.today), seen=seen, sales=load_sale_calendar(),
+                   phase=(body or TickRequest()).phase, history=history)
+    store.save_state(res.state)
+    for a in res.actions:
+        store.append_action(uid, a)
+    for p in res.proposals:
+        store.save_proposal(uid, p)
+    return TickResult(state=res.state, actions=res.actions, proposals=res.proposals,
+                      events=res.events)
+
+
+# ---------- Payment routing ----------
+
+
+VN_TZ = timezone(timedelta(hours=7))
+
+
+def _now(today: date) -> datetime:
+    """Giờ hiện tại (giờ Việt Nam) đặt vào ngày "hôm nay" của đồng hồ demo."""
+    return datetime.combine(today, datetime.now(VN_TZ).timetz())
+
+
+def _classify(tx: Transaction, state: UserState, budget: LLMBudget | None) -> dict:
+    """LLM phân loại giao dịch lạ. `budget` (từ chat): còn lượt thì mỗi lần gọi trừ 1 lượt và
+    ghi store ngay; hết lượt thì bỏ LLM, dùng từ khóa."""
+    if budget is None:
+        return classify_unknown([tx], state.overrides)
+    if budget.left <= 0:
+        return {}
+    try:
+        client = BudgetedLLM(get_llm(), budget)
+    except Exception:  # noqa: BLE001 — VD thiếu quyền Bedrock: dùng từ khóa
+        return {}
+    return classify_unknown([tx], state.overrides, llm=client)
+
+
+def _route_and_apply(uid: str, tx: Transaction, budget: LLMBudget | None = None) -> RouteResult:
+    """Phân loại (từ khóa → LLM cho giao dịch lạ) → trừ đúng Quỹ theo quyền → lưu."""
+    if tx.direction != Direction.OUT:
+        raise HTTPException(status_code=422, detail="Chỉ định tuyến khoản chi")
+    if tx.channel == PaymentChannel.CASH:
+        raise HTTPException(status_code=422,
+                            detail="Tiền mặt không thanh toán qua MoMo, ghi qua Hỏi Momchi nha")
+    store = get_store()
+    state = load_state(store, uid)
+    # Idempotent: kiểm tra trùng id TRƯỚC mọi tác dụng phụ (gọi LLM, ghi state / Lời dặn / Nhật ký).
+    if any(t.id == tx.id for t in store.get_transactions(uid)):
+        raise HTTPException(status_code=409, detail=f"Giao dịch {tx.id} đã có")
+    llm = _classify(tx, state, budget)
+    result = process_payment(state, tx, _now(state.today), llm.get(tx.id))
+    if result.transaction is not None:
+        try:
+            store.append_transaction(uid, result.transaction)
+        except ValueError as exc:  # trùng id: không đổi gì
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+    store.save_state(result.state)
+    known = {p.id for p in store.list_proposals(uid)}
+    for p in result.proposals:
+        if p.id not in known:  # id theo giao dịch: thử lại giao dịch thất bại không tạo bản trùng
+            store.save_proposal(uid, p)
+    if result.action is not None:
+        store.append_action(uid, result.action)
+    return result
+
+
+@router.post("/users/{user_id}/route")
+def route(uid: CurrentUser, tx: Transaction) -> RouteResult:
+    """Một khoản chi mới: trừ đúng Quỹ theo số dư ví thật và AutonomySettings (payment-routing)."""
+    return _route_and_apply(uid, tx)
+
+
+@router.post("/users/{user_id}/simulate-payment")
+def simulate_payment(uid: CurrentUser, body: SimulatePaymentRequest) -> RouteResult:
+    """Demo: giả lập một khoản thanh toán hôm nay (VD "Thử đặt GrabFood 85k")."""
+    today = load_state(get_store(), uid).today
+    tx = Transaction(
+        id=f"sim-{uuid.uuid4().hex[:12]}", date=today, amount=body.amount,
+        direction=Direction.OUT, merchant=body.merchant.strip(), raw_desc=body.raw_desc.strip(),
+        channel=body.channel,
+    )
+    return _route_and_apply(uid, tx)
+
+
+@router.post("/users/{user_id}/routing-overrides")
+def add_routing_override(uid: CurrentUser, override: RoutingOverride) -> list[RoutingOverride]:
+    """User dạy Momchi "lần sau cũng vậy". Thay override cùng `match` (không phân biệt hoa
+    thường); Quỹ phải tồn tại, chưa khóa với Momchi và không phải Quỹ Dự phòng."""
+    match = override.match.strip()
+    if len(match) < 2:
+        raise HTTPException(status_code=422, detail="Từ khóa cần ít nhất 2 ký tự")
+    store = get_store()
+    state = load_state(store, uid)
+    fund = next((f for f in state.funds if f.id == override.fund_id), None)
+    if fund is None:
+        raise HTTPException(status_code=422, detail=f"Không có Quỹ {override.fund_id}")
+    if fund.ai_locked:
+        raise HTTPException(status_code=422, detail=f"{fund.name} đang khóa với Momchi")
+    if fund.type == FundType.BUFFER:
+        raise HTTPException(status_code=422,
+                            detail="Quỹ Dự phòng chỉ dùng qua \"Cần tiền gấp\"")
+    if is_generic_keyword(match):
+        raise HTTPException(
+            status_code=422,
+            detail=(f"Từ khóa \"{match}\" quá chung, sẽ kéo cả các dịch vụ cụ thể khác "
+                    "(VD GrabFood, GrabBike). Hãy dùng từ khóa cụ thể hơn."))
+    kept = [o for o in state.overrides if o.match.lower() != match.lower()]
+    overrides = [*kept, RoutingOverride(match=match, fund_id=fund.id)]
+    store.save_state(state.model_copy(update={"overrides": overrides}))
+    return overrides
+
+
+# ---------- Cần tiền gấp (spec rescue) ----------
+
+
+def _rescue_inputs(uid: str, state: UserState, day: date):
+    """Analysis + chi trung bình/ngày theo danh mục từ lịch sử tới `day` (persona + phiên).
+    Khoản thu dự báo đúng hôm nay chỉ coi là đã về khi có giao dịch IN trong ngày."""
+    txs = [t for t in get_store().get_transactions(uid) if t.date <= day]
+    labeled, _ = label_transactions(txs, day)
+    return pending_income(analyze(txs, day), txs, day), category_daily_average(labeled, day)
+
+
+def _scenario_date(uid: str) -> date | None:
+    sc = personas.load_persona(_persona_of(uid)).get("rescue_scenario")
+    return date.fromisoformat(sc["date"]) if sc and sc.get("date") else None
+
+
+def _is_pristine(state: UserState) -> bool:
+    """Phiên chưa đụng tới: chưa duyệt kế hoạch, chưa có Quỹ / quy tắc / phương án ứng cứu."""
+    return (not state.plan_approved and not state.funds and not state.rules
+            and not state.rescue_plans and not state.advances)
+
+
+def _load_scenario(uid: str, wipe: bool = True) -> UserState:
+    """Nạp trạng thái mẫu ngay trước sự cố (fixtures/<persona>/state-rescue.json) vào phiên,
+    "hôm nay" = rescue_scenario.date. `wipe`: xóa dữ liệu phát sinh của phiên trước."""
+    day = _scenario_date(uid)
+    data = _fixture(uid, "state-rescue")
+    state = UserState.model_validate(data).model_copy(
+        update={"user_id": uid, **({"today": day} if day else {})})
+    store = get_store()
+    if wipe:
+        store.reset(uid)
+    store.save_state(state)
+    return state
+
+
+@router.post("/users/{user_id}/rescue")
+def rescue(uid: CurrentUser, body: RescueRequest) -> RescuePlan:
+    """Phương án ứng cứu 2 lớp trên trạng thái thật của phiên, theo "hôm nay" của đồng hồ demo
+    (dùng /clock để lùi về ngày rescue_scenario). Phiên chưa đụng tới ở đúng ngày đó, hoặc cờ
+    `scenario`, thì nạp trạng thái mẫu ngay trước sự cố trước. Lưu nháp vào phiên để confirm theo
+    id; không chuyển tiền."""
+    store = get_store()
+    state = load_state(store, uid)
+    if body.scenario:
+        state = _load_scenario(uid)
+    elif state.today == _scenario_date(uid) and _is_pristine(state):
+        # Phiên chưa đụng tới, đồng hồ đã ở ngày sự cố (/reset → /clock): nạp trạng thái mẫu.
+        state = _load_scenario(uid, wipe=False)
+    day = body.on_date or state.today
+    if day != state.today:
+        raise HTTPException(status_code=422,
+                            detail="Chỉ lập phương án cho \"hôm nay\", đổi ngày bằng /clock nhé")
+    analysis, daily = _rescue_inputs(uid, state, day)
+    if body.payment is not None and any(t.id == body.payment.tx_id
+                                        for t in store.get_transactions(uid)):
+        raise HTTPException(status_code=409,
+                            detail=f"Giao dịch {body.payment.tx_id} đã được ghi rồi nha")
+    plan = plan_rescue(state, analysis, body.amount, body.reason, body.is_need, day,
+                       plan_id=f"rescue-{uuid.uuid4().hex[:10]}", daily_by_category=daily,
+                       payment=body.payment)
+    day_real = datetime.now(VN_TZ).date()  # như /chat: đổi đồng hồ demo không reset giới hạn
+    left = get_settings().llm_daily_limit_per_user - store.llm_calls(uid, day_real)
+    plan, calls = write_texts(plan, state, max_calls=left)
+    if calls:
+        store.add_llm_calls(uid, day_real, calls)
+    store.save_state(remember_plan(state, plan))
+    return plan
+
+
+def _confirm(uid: str, plan_id: str, adjustments: dict[str, int]) -> RescueConfirmResult:
+    store = get_store()
+    state = load_state(store, uid)
+    analysis, daily = _rescue_inputs(uid, state, state.today) if adjustments else (None, None)
+    try:
+        res = rescue_confirm(state, plan_id, adjustments, _now(state.today), analysis, daily)
+    except RescueError as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.message) from exc
+    if res.transaction is not None:
+        try:
+            store.append_transaction(uid, res.transaction)
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+    store.save_state(res.state)
+    if res.action is not None:
+        store.append_action(uid, res.action)
+    for p in res.proposals:
+        store.save_proposal(uid, p)
+    return RescueConfirmResult(state=res.state, plan=res.plan, action=res.action,
+                               proposals=res.proposals, transaction=res.transaction,
+                               message=res.message)
+
+
+@router.post("/users/{user_id}/rescue/confirm")
+def confirm_rescue_plan(uid: CurrentUser, body: RescueConfirmPlanRequest) -> RescueConfirmResult:
+    """User bấm "Gom & thanh toán" ({plan, adjustments}). Chỉ dùng `plan.id` để tìm bản đã lưu
+    (không tin số liệu client). Lớp 1 thực hiện ngay, lớp 2 thành Lời dặn. 404 không có phương
+    án · 409 đã xác nhận / khác ngày · 422 nguồn vượt số dư, Quỹ khóa, trái quy tắc "muốn"."""
+    return _confirm(uid, body.plan.id, body.adjustments)
+
+
+@router.post("/users/{user_id}/rescue/{plan_id}/confirm")
+def confirm_rescue(
+    uid: CurrentUser, plan_id: str, body: RescueConfirmRequest | None = None
+) -> UserState:
+    """Như POST /rescue/confirm, theo id trong đường dẫn; trả UserState (hợp đồng FE có sẵn)."""
+    return _confirm(uid, plan_id, (body or RescueConfirmRequest()).adjustments).state
+
+
+# ---------- Chat & Lời dặn (spec chat-agent) ----------
+
+
+def _as_tool(fn):
+    """Lỗi HTTP của route dùng lại trong tool (VD /simulate 422) → ToolError cho LLM."""
+    def call(*args):
+        try:
+            return fn(*args)
+        except HTTPException as exc:
+            raise ToolError(str(exc.detail)) from exc
+    return call
+
+
+@router.get("/users/{user_id}/chat")
+def chat_history(uid: CurrentUser) -> list[ChatMessage]:
+    """Lịch sử Hỏi Momchi của phiên, cũ trước."""
+    return get_store().list_chat(uid)
+
+
+@router.post("/users/{user_id}/chat")
+def chat(uid: CurrentUser, body: ChatRequest) -> ChatMessage:
+    """Một tin nhắn → câu trả lời của Momchi + Lời dặn mới (chưa áp dụng gì, trừ ghi khoản tiền
+    mặt user tự khai). Tối đa 5 lần gọi LLM / tin, LLM_DAILY_LIMIT_PER_USER lần / ngày."""
+    store = get_store()
+    state = load_state(store, uid)
+    text = body.text.strip()
+    if not text:
+        raise HTTPException(status_code=422, detail="Bạn nhắn gì đó cho Momchi nhé")
+    history = store.list_chat(uid)
+    now = _now(state.today)
+    recent = " ".join(m.text for m in history[-HISTORY_SENT:] if m.role == "user")
+    ctx = AgentContext(
+        state=state, proposals=store.list_proposals(uid), now=now, user_text=f"{recent} {text}",
+        current_text=text,
+        save_proposal=lambda p: store.save_proposal(uid, p),
+        route=_as_tool(lambda tx: _route_and_apply(uid, tx, ctx.llm_budget)),
+        simulate=_as_tool(lambda: simulate(uid)),
+        analysis=_as_tool(lambda: get_analysis(uid)),
+        # Tiền mặt: chỉ ghi giao dịch (không chuyển tiền, không đổi state).
+        record=lambda tx: store.append_transaction(uid, tx),
+        classify=lambda tx: _classify(tx, ctx.state, ctx.llm_budget).get(tx.id),
+    )
+    day = datetime.now(VN_TZ).date()  # ngày thật: đổi đồng hồ demo không reset giới hạn
+    left = get_settings().llm_daily_limit_per_user - store.llm_calls(uid, day)
+    try:
+        llm = get_llm()
+    except Exception:  # noqa: BLE001 — VD thiếu quyền Bedrock: trả lời bằng code
+        llm = None
+    # Ghi lượt ngay sau mỗi lần gọi LLM: request lỗi / timeout giữa chừng vẫn bị tính.
+    res = run_chat(ctx, text, history, llm, left,
+                   on_llm_calls=lambda n: store.add_llm_calls(uid, day, n))
+    store.append_chat(uid, ChatMessage(role="user", text=text, at=now))
+    store.append_chat(uid, res.message)
+    return res.message
+
+
+@router.get("/users/{user_id}/proposals")
+def list_proposals(uid: CurrentUser, status: ProposalStatus | None = None) -> list[Proposal]:
+    """Lời dặn của phiên, mới nhất trước; `?status=pending` để lọc."""
+    items = get_store().list_proposals(uid)
+    return [p for p in reversed(items) if status is None or p.status == status]
+
+
+def _find_proposal(uid: str, pid: str) -> Proposal:
+    p = next((p for p in get_store().list_proposals(uid) if p.id == pid), None)
+    if p is None:
+        raise HTTPException(status_code=404, detail=f"Không tìm thấy lời dặn {pid}")
+    return p
+
+
+@router.post("/users/{user_id}/proposals/{pid}/approve")
+def approve_proposal(uid: CurrentUser, pid: str,
+                     body: ProposalDecision | None = None) -> Proposal:
+    """User duyệt: lúc này mới áp dụng (chuyển nội bộ / đổi Quỹ / quy tắc / mức tự động), bảo toàn
+    tiền. 409 nếu không còn chờ duyệt hoặc không áp dụng được; 422 nếu thiếu lựa chọn."""
+    store = get_store()
+    state = load_state(store, uid)
+    p = _find_proposal(uid, pid)
+    tx_id = p.payload.get("tx_id")
+    tx = (next((t for t in store.list_appended_transactions(uid) if t.id == tx_id), None)
+          if tx_id else None)
+    paid = (next((a for a in reversed(store.list_actions(uid))
+                  if a.action == PAYMENT_ACTION and not a.undone
+                  and a.payload.get("tx_id") == tx_id), None) if tx_id else None)
+    try:
+        res = apply_proposal(state, p, _now(state.today), body, tx=tx, payment_action=paid)
+    except ApplyError as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.message) from exc
+    if res.new_tx is not None:  # thanh toán gốc (lần trước thất bại) vừa hoàn tất
+        try:
+            store.append_transaction(uid, res.new_tx)
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+    store.save_state(res.state)
+    for a in res.actions:
+        store.append_action(uid, a)
+    if res.tx is not None:
+        store.replace_transaction(uid, res.tx)
+    known = {q.id for q in store.list_proposals(uid)}
+    for q in res.proposals:
+        if q.id not in known:
+            store.save_proposal(uid, q)
+    store.save_proposal(uid, res.proposal)
+    check_raise_autonomy(uid)
+    return res.proposal
+
+
+@router.post("/users/{user_id}/proposals/{pid}/reject")
+def reject_proposal(uid: CurrentUser, pid: str) -> Proposal:
+    """Bỏ qua: ghi ngày bỏ qua (đồng hồ demo); không hỏi lại trong `snooze_days` từ ngày này."""
+    store = get_store()
+    state = load_state(store, uid)
+    try:
+        p = reject(_find_proposal(uid, pid), state.today)
+    except ApplyError as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.message) from exc
+    store.save_proposal(uid, p)
+    return p
+
+
+# ---------- Quyền của Momchi ----------
+
+
+def check_raise_autonomy(uid: str) -> list[Proposal]:
+    """Tạo (và lưu) Lời dặn `raise_autonomy` nếu user đã duyệt cùng một loại việc đủ
+    RAISE_AFTER lần. Chỉ hỏi, không nâng mức. Luồng duyệt Lời dặn (spec chat-agent) gọi hàm này
+    sau mỗi lần duyệt; GET /autonomy cũng gọi để màn Quyền luôn thấy đề xuất mới nhất."""
+    store = get_store()
+    state = load_state(store, uid)
+    new = raise_autonomy_proposals(state.autonomy, store.list_proposals(uid), state.today)
+    for p in new:
+        store.save_proposal(uid, p)
+    return new
+
+
+@router.get("/users/{user_id}/autonomy")
+def get_autonomy(uid: CurrentUser) -> AutonomySettings:
+    """Quyền của Momchi trong phiên (mặc định: hỏi trước; trừ đúng Quỹ + ví đệm tự làm)."""
+    check_raise_autonomy(uid)
+    return load_state(get_store(), uid).autonomy
+
+
+@router.put("/users/{user_id}/autonomy")
+def put_autonomy(uid: CurrentUser, settings: AutonomySettings) -> AutonomySettings:
+    """User đặt mức tự động / Tạm dừng / hạn mức. 422 nếu đặt mức cho việc trong NEVER_AUTO
+    hoặc loại việc không tồn tại."""
+    errors = validate_settings(settings)
+    if errors:
+        raise HTTPException(status_code=422, detail=errors)
+    store = get_store()
+    state = load_state(store, uid)
+    store.save_state(state.model_copy(update={"autonomy": settings}))
+    return settings
+
+
+@router.get("/users/{user_id}/actions-log")
+def list_actions(uid: CurrentUser) -> list[ActionLog]:
+    """Nhật ký vun vén của phiên, mới nhất trước."""
+    return list(reversed(get_store().list_actions(uid)))
+
+
+@router.post("/users/{user_id}/actions-log/{aid}/undo")
+def undo_action(uid: CurrentUser, aid: str) -> ActionLog:
+    """Hoàn tác một việc (chỉ khi "bây giờ" theo đồng hồ demo ≤ undo_until): đảo ngược chuyển
+    tiền nội bộ, đánh dấu undone. 409 nếu đã hết hạn / đã hoàn tác / tiền đã được dùng."""
+    store = get_store()
+    state = load_state(store, uid)
+    actions = store.list_actions(uid)
+    action = next((a for a in actions if a.id == aid), None)
+    if action is None:
+        raise HTTPException(status_code=404, detail=f"Không tìm thấy việc {aid}")
+    blocked = superseded_block(action, actions)
+    if blocked:
+        raise HTTPException(status_code=409, detail=blocked)
+    try:
+        res = undo(state, action, _now(state.today))
+    except UndoError as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.message) from exc
+    if res.tx_id:
+        tx = next((t for t in store.list_appended_transactions(uid) if t.id == res.tx_id), None)
+        if tx is not None:  # khoản chi giờ do ví chịu: bỏ nhãn Quỹ
+            store.replace_transaction(uid, tx.model_copy(update={"fund_id": None}))
+        # Lời dặn hỏi Quỹ của giao dịch này không còn "Momchi tạm trừ vào…" nữa.
+        confirm = next((p for p in store.list_proposals(uid)
+                        if p.id == f"p-{res.tx_id}-confirm"
+                        and p.status == ProposalStatus.PENDING), None)
+        if confirm is not None:
+            store.save_proposal(uid, uncharge_confirm(confirm))
+    elif action.action == ROUTING_CHANGE and action.payload.get("tx_id"):
+        tx = next((t for t in store.list_appended_transactions(uid)
+                   if t.id == action.payload["tx_id"]), None)
+        if tx is not None:  # hoàn tác "Đổi Quỹ": Quỹ cũ chịu lại khoản chi
+            store.replace_transaction(uid, tx.model_copy(
+                update={"fund_id": action.payload.get("prev_fund")}))
+        orig = restore_superseded(action, actions)
+        if orig is not None:  # lần trừ gốc hoàn tác lại được như trước
+            store.append_action(uid, orig)
+    store.save_state(res.state)
+    store.append_action(uid, res.action)
+    return res.action

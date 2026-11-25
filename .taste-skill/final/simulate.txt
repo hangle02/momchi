@@ -1,0 +1,28 @@
+TASTESKILL · INSPECT   http://localhost:5173/simulate?as=sinhvien&session=ui-binh
+
+MEASURED (first viewport listed)
+  hero headline   "Mô phỏng 30 ngày"  4 words · 1 line(s) · 24px (1.7vw) · Be Vietnam Pro 600 · tracking 0em · leading 1.33
+  @768px          1 line(s) · 20px
+  @390px          1 line(s) · 20px
+  typefaces       Be Vietnam Pro 100%
+  sizes in use    12 / 14 / 16 / 24 px   body 14px / 1.43
+  colour          page #fbf6f8 · sections #fbf6f8 #ffffff · button #d82d8b
+  page            2 screens · 654 words · 0 images · hero media 12% svg
+  headings        0 · longest 0 line(s) · median - words
+
+WARN — fix, or be able to defend
+  [dev-server] @1440px (+768, 390)  This page is served by a development server (Vite, webpack or Next in dev mode).
+      → Run the last gate on the production build too (vite build && vite preview, next build && next start, or the built index.html): minifiers and bundlers change the CSS a visitor receives.
+  [rainbow-chart] @1440px (+768, 390)  The charts use 5 different hues.
+      → Four series colours at most; prefer one accent and neutrals.
+
+LOOK AT THE RENDER — open these with your image viewer / Read tool before saying anything about quality:
+  desktop 1440px  .taste-skill/final/simulate/desktop-fold.jpg
+                  .taste-skill/final/simulate/desktop-page-01.jpg
+  tablet 768px    .taste-skill/final/simulate/tablet-fold.jpg
+                  .taste-skill/final/simulate/tablet-page-01.jpg
+  mobile 390px    .taste-skill/final/simulate/mobile-fold.jpg
+                  .taste-skill/final/simulate/mobile-page-01.jpg
+
+report: .taste-skill/final/simulate/report.json
+RESULT: 0 FAIL, 2 WARN — measurements pass. Passing the meter is the floor, not the grade: score the screenshots with references/critique.md.

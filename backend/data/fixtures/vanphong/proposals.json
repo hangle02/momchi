@@ -1,0 +1,37 @@
+[
+  {
+    "id": "p-vanphong-1",
+    "kind": "restock_reminder",
+    "payload": {
+      "merchant": "Watsons",
+      "expected_date": "2026-11-07",
+      "expected_amount": 513000,
+      "days_left": 5,
+      "sale": {
+        "date": "2026-11-11",
+        "name": "Sale 11.11"
+      }
+    },
+    "reason": "Đồ dùng ở Watsons của bạn chắc sắp hết rồi (lần trước mua 7/10, thường ~1 tháng). 11/11 có sale, nếu còn dùng được thêm vài ngày thì đợi tới hôm đó nha.",
+    "if_not": "Không sao cả, Momchi nhắc lại vào 10/11.",
+    "status": "pending"
+  },
+  {
+    "id": "p-vanphong-2",
+    "kind": "routing_confirm",
+    "payload": {
+      "tx_id": "vanphong-grabmart-demo",
+      "merchant": "Grab",
+      "raw_desc": "GrabMart - đơn tạp hóa",
+      "amount": 171000,
+      "candidates": [
+        "an-uong",
+        "vui-choi"
+      ],
+      "remember_match": "GrabMart"
+    },
+    "reason": "Đơn GrabMart 171k tính vào Quỹ nào nhỉ? GrabMart có thể là đồ ăn hoặc đồ dùng, nên Momchi hỏi bạn một lần rồi nhớ luôn.",
+    "if_not": "Momchi tạm trừ vào Quỹ Ăn uống, bạn đổi lại được trong Nhật ký.",
+    "status": "pending"
+  }
+]

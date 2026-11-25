@@ -1,0 +1,22 @@
+[
+  {
+    "id": "a-sinhvien-1",
+    "at": "2026-11-01T08:12:00+07:00",
+    "action": "payment_routing",
+    "description": "Trừ 45k GrabBike vào Quỹ Chi tiêu 🍜",
+    "reason": "GrabBike là di chuyển, Quỹ Chi tiêu chịu cả ăn uống và di chuyển.",
+    "rule_type": null,
+    "undo_until": "2026-11-02T08:12:00+07:00",
+    "undone": false
+  },
+  {
+    "id": "a-sinhvien-2",
+    "at": "2026-11-02T07:00:00+07:00",
+    "action": "wallet_float",
+    "description": "Nạp ví đệm lên 100k từ Quỹ Chi tiêu",
+    "reason": "Giữ sẵn 100k trong ví cho Grab, Shopee… tự trừ.",
+    "rule_type": "wallet_float",
+    "undo_until": "2026-11-03T07:00:00+07:00",
+    "undone": false
+  }
+]

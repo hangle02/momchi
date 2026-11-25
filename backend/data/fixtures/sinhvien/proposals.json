@@ -1,0 +1,35 @@
+[
+  {
+    "id": "p-sinhvien-1",
+    "kind": "routing_confirm",
+    "payload": {
+      "tx_id": "sinhvien-grabmart-demo",
+      "merchant": "Grab",
+      "raw_desc": "GrabMart - đơn tạp hóa",
+      "amount": 156000,
+      "candidates": [
+        "chi-tieu",
+        "vui-choi"
+      ],
+      "remember_match": "GrabMart"
+    },
+    "reason": "Đơn GrabMart 156k tính vào Quỹ nào nhỉ? GrabMart có thể là đồ ăn hoặc đồ dùng, nên Momchi hỏi bạn một lần rồi nhớ luôn.",
+    "if_not": "Momchi tạm trừ vào Quỹ Chi tiêu, bạn đổi lại được trong Nhật ký.",
+    "status": "pending"
+  },
+  {
+    "id": "p-sinhvien-2",
+    "kind": "transfer",
+    "payload": {
+      "from_fund": "chi-tieu",
+      "to_fund": "nha",
+      "amount": 280000,
+      "when": "next_income",
+      "bill": "Tiền trọ",
+      "due": "2026-11-05"
+    },
+    "reason": "Tiền trọ 2,8tr đến hạn 5/11. Quỹ Nhà đang có 495k, khi mẹ chuyển 4,5tr ngày 2/11 Quỹ nhận thêm 2,025tr (45%), vẫn thiếu 280k. Momchi chuyển thêm 280k từ Quỹ Chi tiêu vào Quỹ Nhà trước nhé?",
+    "if_not": "Nếu không chuyển, Quỹ Nhà sẽ thiếu 280k vào ngày 5/11.",
+    "status": "pending"
+  }
+]

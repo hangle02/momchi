@@ -1,0 +1,29 @@
+{
+  "id": "rescue-vanphong-1",
+  "need": 4000000,
+  "reason": "Bạn rủ đi Đà Lạt cuối tuần này",
+  "is_need": false,
+  "layer": 2,
+  "sources": [
+    {
+      "kind": "fund",
+      "label": "Quỹ Vui chơi tự do",
+      "amount": 443000,
+      "available_on": "2026-10-20",
+      "certainty": 1.0,
+      "fund_id": "vui-choi"
+    },
+    {
+      "kind": "reduce_need",
+      "label": "Chọn homestay và đi xe khách (~2,5tr)",
+      "amount": 1500000,
+      "available_on": "2026-10-20",
+      "certainty": 0.6,
+      "fund_id": null
+    }
+  ],
+  "advances": [],
+  "shortfall": 2057000,
+  "checkpoint": null,
+  "summary": "Đây là khoản \"muốn\" nên Momchi không đụng Quỹ Dự phòng hay Quỹ Nhà. Gom từ Quỹ Vui chơi được 443k, đi homestay + xe khách thì bớt được ~1,5tr, vẫn còn thiếu khoảng 2,06tr. Bạn thử dời chuyến sang sau ngày lương 5/11, hoặc tạo Quỹ Đà Lạt để dành dần nhé?"
+}

@@ -16,6 +16,37 @@ export function formatShortVND(amount: number): string {
   return `${sign}${abs}`;
 }
 
+/** Cách đọc số tiền cho screen reader (design.md §11): 280000 -> "280 nghìn đồng",
+ *  2800000 -> "2 triệu 800 nghìn đồng", 1500000000 -> "1 tỷ 500 triệu đồng". */
+export function spokenVND(amount: number): string {
+  const n = Math.round(Math.abs(amount));
+  const sign = amount < 0 ? "âm " : "";
+  if (n === 0) return "0 đồng";
+  const units: [number, string][] = [
+    [1_000_000_000, "tỷ"],
+    [1_000_000, "triệu"],
+    [1_000, "nghìn"],
+  ];
+  let rest = n;
+  const parts: string[] = [];
+  for (const [size, word] of units) {
+    const q = Math.floor(rest / size);
+    if (q > 0) {
+      parts.push(`${vnd.format(q)} ${word}`);
+      rest -= q * size;
+    }
+  }
+  if (rest > 0) parts.push(String(rest));
+  return `${sign}${parts.join(" ")} đồng`;
+}
+
+/** "2026-11-07" -> "7/11" (ngày/tháng, không có số 0 đứng đầu). */
+export function formatShortDate(iso: string): string {
+  const [, m, d] = iso.split("-");
+  if (!m || !d) return iso;
+  return `${Number(d)}/${Number(m)}`;
+}
+
 const USER_KEY = "momchi:user";
 
 export function getCurrentUser(): string | null {
@@ -33,4 +64,11 @@ export function setCurrentUser(id: string | null): void {
   } catch {
     /* private mode — bỏ qua */
   }
+}
+
+/** "2026-11-02" -> "2/11/2026". */
+export function formatFullDate(iso: string): string {
+  const [y, m, d] = iso.split("-");
+  if (!y || !m || !d) return iso;
+  return `${Number(d)}/${Number(m)}/${y}`;
 }

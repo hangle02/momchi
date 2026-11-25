@@ -1,0 +1,1847 @@
+{
+ "url": "http://localhost:5173/home?as=vanphong&session=ui-an",
+ "at": "2026-11-25T11:39:01.992Z",
+ "allow": [],
+ "viewports": [
+  {
+   "width": 1440,
+   "height": 900,
+   "load": "load",
+   "screens": 3,
+   "filled": [
+    0.79,
+    0.74,
+    0.68
+   ],
+   "motion": {
+    "elements": 0,
+    "css": 0,
+    "transitions": 0,
+    "scripted": 0,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 1440,
+     "h": 900
+    },
+    "page": {
+     "height": 2583,
+     "screens": 2.9,
+     "words": 619,
+     "img": 0,
+     "video": 0,
+     "canvas": 0,
+     "svg": 45,
+     "sections": 6,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 0,
+     "uiAbuse": false,
+     "realPictures": 0,
+     "videoCount": 0,
+     "uiPictures": 0,
+     "pictureSamples": [],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [
+      "👛",
+      "✓",
+      "💌",
+      "🍜",
+      "🛵",
+      "🎈",
+      "🧴",
+      "🏷",
+      "🧪",
+      "🛒"
+     ],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "Tổng quan",
+     "words": 2,
+     "chars": 9,
+     "lines": 1,
+     "size": 24,
+     "vw": 1.7,
+     "font": "Be Vietnam Pro",
+     "weight": 600,
+     "tracking": 0,
+     "leading": 1.33,
+     "top": 32,
+     "tag": "h1",
+     "kind": "heading",
+     "align": "left",
+     "position": "left"
+    },
+    "h1": {
+     "text": "Tổng quan",
+     "words": 2,
+     "lines": 1,
+     "size": 24,
+     "font": "Be Vietnam Pro"
+    },
+    "headings": [
+     {
+      "text": "3.095.000 đ 3 triệu 95 nghìn đồng",
+      "words": 7,
+      "chars": 33,
+      "lines": 1,
+      "size": 30,
+      "vw": 2.1,
+      "font": "Be Vietnam Pro",
+      "weight": 700,
+      "tracking": 0,
+      "leading": 1.2,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "right",
+      "widthRatio": 0.76,
+      "top": 128,
+      "tag": "span",
+      "kind": "heading"
+     }
+    ],
+    "headingSummary": {
+     "count": 1,
+     "maxLines": 1,
+     "over2Lines": 0,
+     "statements": 0,
+     "centered": 0,
+     "medianWords": null,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "Be Vietnam Pro",
+       "share": 1,
+       "mono": false
+      }
+     ],
+     "familyCount": 1,
+     "sizes": [
+      12,
+      14,
+      16,
+      20,
+      24,
+      30
+     ],
+     "sizeCount": 6,
+     "notLoaded": [],
+     "body": {
+      "font": "Be Vietnam Pro",
+      "size": 14,
+      "leading": 1.43,
+      "weight": 600,
+      "tracking": 0,
+      "contrast": 13.9
+     },
+     "measureChars": 149,
+     "max": {
+      "size": 30,
+      "vw": 2.1,
+      "font": "Be Vietnam Pro",
+      "text": "3.095.000 đ"
+     },
+     "monoShare": 0,
+     "monoProseShare": 0,
+     "monoFamilies": [],
+     "monoSamples": [],
+     "microLabels": 0,
+     "microLabelShare": 0,
+     "microSamples": [],
+     "upperShare": 0,
+     "centerShare": 0.06,
+     "smallText": 18
+    },
+    "eyebrows": [
+     {
+      "text": "Tổng tiền trong các Quỹ",
+      "above": "3.095.000 đ 3 triệu 95 nghìn đồng",
+      "upper": false,
+      "tracked": false,
+      "mono": false,
+      "pill": false,
+      "size": 14,
+      "top": 100
+     }
+    ],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#fbf6f8",
+     "bodyBgHsl": {
+      "h": 336,
+      "s": 0.38,
+      "l": 0.97
+     },
+     "dark": false,
+     "sectionBgs": [
+      {
+       "color": "#fbf6f8",
+       "top": 0,
+       "hsl": {
+        "h": 336,
+        "s": 0.38,
+        "l": 0.97
+       }
+      },
+      {
+       "color": "#ffffff",
+       "top": 252,
+       "hsl": {
+        "h": 0,
+        "s": 0,
+        "l": 1
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#6b5d64",
+       "share": 0.51
+      },
+      {
+       "color": "#2b2126",
+       "share": 0.39
+      },
+      {
+       "color": "#b3206f",
+       "share": 0.06
+      },
+      {
+       "color": "#247b50",
+       "share": 0.02
+      },
+      {
+       "color": "#a8233f",
+       "share": 0.01
+      }
+     ],
+     "button": {
+      "bg": "#ffffff",
+      "hsl": {
+       "h": 0,
+       "s": 0,
+       "l": 1
+      },
+      "fg": "#2b2126"
+     },
+     "lowContrast": []
+    },
+    "buttons": {
+     "count": 14,
+     "inHero": 10,
+     "radius": "pill",
+     "height": 40,
+     "withShadow": 0,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Tổng quan",
+      "Cần tiền gấp",
+      "Tạm dừng Momchi",
+      "Đặt lại demo",
+      "Ăn uống"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 1,
+     "shadowOverlay": 0,
+     "shadowSamples": [
+      "article.flex.flex-col → rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0"
+     ],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 4,
+     "hairlineSamples": [
+      "div.flex.gap-5 1086px",
+      "li.flex.gap-3 1086px",
+      "li.flex.gap-3 1086px",
+      "li.flex.gap-3 1086px"
+     ],
+     "outlinedBoxes": 11,
+     "dashed": 1,
+     "blurred": 0,
+     "roundedBoxes": 13,
+     "boxRadius": 20,
+     "squareMedia": 0,
+     "roundedMedia": 0,
+     "mediaRadius": 0,
+     "textShadow": 0,
+     "cardRows": [
+      {
+       "count": 4,
+       "iconTopped": false,
+       "rounded": true,
+       "top": 84
+      },
+      {
+       "count": 6,
+       "iconTopped": true,
+       "rounded": true,
+       "top": 1014
+      }
+     ]
+    },
+    "heroMedia": [],
+    "nav": {
+     "links": 0,
+     "fixed": true,
+     "height": 900,
+     "floatingPill": false,
+     "blur": false
+    },
+    "fontsLoaded": [
+     "be vietnam pro"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 1440,
+     "h": 900
+    },
+    "pageH": 2583,
+    "margins": {
+     "left": 40,
+     "right": 57
+    },
+    "sections": [
+     {
+      "sel": "section.flex.flex-col",
+      "tag": "section",
+      "top": 84,
+      "height": 152,
+      "words": 24,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "3.095.000 đ",
+       "size": 30,
+       "tag": "span"
+      },
+      "left": 296,
+      "right": 878,
+      "textLeft": 296,
+      "textRight": 878,
+      "fullBleed": false,
+      "footer": false,
+      "hero": true,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.flex.flex-col",
+      "tag": "section",
+      "top": 252,
+      "height": 694,
+      "words": 191,
+      "media": 0,
+      "middle": 9,
+      "heading": {
+       "text": "💌",
+       "size": 14,
+       "tag": "h2"
+      },
+      "left": 297,
+      "right": 57,
+      "textLeft": 297,
+      "textRight": 57,
+      "fullBleed": false,
+      "footer": false,
+      "hero": true,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.flex.flex-col",
+      "tag": "section",
+      "top": 962,
+      "height": 836,
+      "words": 134,
+      "media": 0,
+      "middle": 200,
+      "heading": {
+       "text": "Các Quỹ của bạn",
+       "size": 14,
+       "tag": "h2"
+      },
+      "left": 280,
+      "right": 40,
+      "textLeft": 280,
+      "textRight": 40,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.flex.flex-col",
+      "tag": "section",
+      "top": 1814,
+      "height": 202,
+      "words": 56,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "🧪",
+       "size": 14,
+       "tag": "h2"
+      },
+      "left": 297,
+      "right": 57,
+      "textLeft": 297,
+      "textRight": 426,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.flex.flex-col",
+      "tag": "section",
+      "top": 2032,
+      "height": 503,
+      "words": 113,
+      "media": 0,
+      "middle": 514,
+      "heading": {
+       "text": "📒",
+       "size": 14,
+       "tag": "h2"
+      },
+      "left": 297,
+      "right": 57,
+      "textLeft": 297,
+      "textRight": 57,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     }
+    ],
+    "gaps": [],
+    "h1s": [
+     {
+      "text": "Tổng quan",
+      "size": 24,
+      "top": 32,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [],
+    "edges": [
+     {
+      "x": 296,
+      "n": 5
+     },
+     {
+      "x": 318,
+      "n": 4
+     },
+     {
+      "x": 280,
+      "n": 2
+     },
+     {
+      "x": 330,
+      "n": 1
+     }
+    ],
+    "leftBlocks": 12,
+    "bodySize": 14,
+    "stage": false,
+    "explains": false,
+    "slivers": [],
+    "voidShare": 0.12,
+    "voidBox": {
+     "x": 780,
+     "y": 120,
+     "w": 660,
+     "h": 240
+    }
+   },
+   "app": {
+    "viewport": {
+     "w": 1440,
+     "h": 900
+    },
+    "dark": false,
+    "ground": "#fbf6f8",
+    "sidebar": {
+     "w": 240,
+     "tag": "aside",
+     "links": 10,
+     "share": 0.17
+    },
+    "topbar": null,
+    "canvas": {
+     "left": 56,
+     "right": 57
+    },
+    "hero": {
+     "text": "Tổng quan",
+     "words": 2,
+     "chars": 9,
+     "lines": 1,
+     "size": 24,
+     "vw": 1.7,
+     "font": "Be Vietnam Pro",
+     "weight": 600,
+     "tracking": 0,
+     "leading": 1.33,
+     "top": 32,
+     "tag": "h1",
+     "kind": "heading",
+     "align": "left",
+     "position": "left"
+    },
+    "charts": 0,
+    "layout": {
+     "panels": 10,
+     "firstScreen": 2,
+     "ragged": [],
+     "voids": []
+    },
+    "tiles": 0,
+    "panels": {
+     "count": 13,
+     "radii": [
+      [
+       20,
+       7
+      ],
+      [
+       16,
+       5
+      ],
+      [
+       12,
+       1
+      ]
+     ],
+     "heavyBorders": 1,
+     "borderSamples": [
+      "#d72d8c on #fbf6f8 (4.23:1)"
+     ],
+     "heavyShadows": 0,
+     "softShadows": 2,
+     "shadowSamples": [],
+     "glass": 0
+    },
+    "chips": {
+     "count": 14,
+     "hues": 5,
+     "samples": [
+      {
+       "hue": 26,
+       "size": 32,
+       "radius": "3.35544e+07px"
+      },
+      {
+       "hue": 172,
+       "size": 32,
+       "radius": "3.35544e+07px"
+      },
+      {
+       "hue": 341,
+       "size": 32,
+       "radius": "3.35544e+07px"
+      },
+      {
+       "hue": 54,
+       "size": 32,
+       "radius": "3.35544e+07px"
+      }
+     ]
+    },
+    "numbers": {
+     "cells": 0,
+     "leftAligned": 0,
+     "figures": 9,
+     "tabularShare": 1,
+     "kpiMax": 16
+    },
+    "rows": null,
+    "chartHues": 0,
+    "placeholders": [],
+    "type": {
+     "under13": 0.25,
+     "tiny": 0,
+     "tinySamples": [],
+     "sizes": [
+      12,
+      14,
+      16,
+      20,
+      24,
+      30
+     ]
+    },
+    "title": {
+     "text": "Tổng quan",
+     "size": 24,
+     "top": 32
+    },
+    "colourShare": 0.011
+   },
+   "consoleErrors": []
+  },
+  {
+   "width": 768,
+   "height": 1024,
+   "load": "load",
+   "screens": 3,
+   "filled": [
+    0.86,
+    0.86,
+    0.82
+   ],
+   "motion": {
+    "elements": 0,
+    "css": 0,
+    "transitions": 0,
+    "scripted": 0,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 768,
+     "h": 1024
+    },
+    "page": {
+     "height": 2759,
+     "screens": 2.7,
+     "words": 583,
+     "img": 0,
+     "video": 0,
+     "canvas": 0,
+     "svg": 45,
+     "sections": 6,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 0,
+     "uiAbuse": false,
+     "realPictures": 0,
+     "videoCount": 0,
+     "uiPictures": 0,
+     "pictureSamples": [],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [
+      "👛",
+      "✓",
+      "💌",
+      "🍜",
+      "🛵",
+      "🎈",
+      "🧴",
+      "🏷",
+      "🧪",
+      "🛒"
+     ],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "Tổng quan",
+     "words": 2,
+     "chars": 9,
+     "lines": 1,
+     "size": 20,
+     "vw": 2.6,
+     "font": "Be Vietnam Pro",
+     "weight": 600,
+     "tracking": 0,
+     "leading": 1.4,
+     "top": 76,
+     "tag": "h1",
+     "kind": "heading",
+     "align": "left",
+     "position": "left"
+    },
+    "h1": {
+     "text": "Tổng quan",
+     "words": 2,
+     "lines": 1,
+     "size": 20,
+     "font": "Be Vietnam Pro"
+    },
+    "headings": [
+     {
+      "text": "3.095.000 đ 3 triệu 95 nghìn đồng",
+      "words": 7,
+      "chars": 33,
+      "lines": 1,
+      "size": 30,
+      "vw": 3.9,
+      "font": "Be Vietnam Pro",
+      "weight": 700,
+      "tracking": 0,
+      "leading": 1.2,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.92,
+      "top": 168,
+      "tag": "span",
+      "kind": "heading"
+     }
+    ],
+    "headingSummary": {
+     "count": 1,
+     "maxLines": 1,
+     "over2Lines": 0,
+     "statements": 0,
+     "centered": 0,
+     "medianWords": null,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "Be Vietnam Pro",
+       "share": 1,
+       "mono": false
+      }
+     ],
+     "familyCount": 1,
+     "sizes": [
+      11,
+      12,
+      14,
+      16,
+      20,
+      30
+     ],
+     "sizeCount": 6,
+     "notLoaded": [],
+     "body": {
+      "font": "Be Vietnam Pro",
+      "size": 14,
+      "leading": 1.43,
+      "weight": 600,
+      "tracking": 0,
+      "contrast": 13.9
+     },
+     "measureChars": 94,
+     "max": {
+      "size": 30,
+      "vw": 3.9,
+      "font": "Be Vietnam Pro",
+      "text": "3.095.000 đ"
+     },
+     "monoShare": 0,
+     "monoProseShare": 0,
+     "monoFamilies": [],
+     "monoSamples": [],
+     "microLabels": 0,
+     "microLabelShare": 0,
+     "microSamples": [],
+     "upperShare": 0,
+     "centerShare": 0.06,
+     "smallText": 18
+    },
+    "eyebrows": [
+     {
+      "text": "Tổng tiền trong các Quỹ",
+      "above": "3.095.000 đ 3 triệu 95 nghìn đồng",
+      "upper": false,
+      "tracked": false,
+      "mono": false,
+      "pill": false,
+      "size": 14,
+      "top": 140
+     }
+    ],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#fbf6f8",
+     "bodyBgHsl": {
+      "h": 336,
+      "s": 0.38,
+      "l": 0.97
+     },
+     "dark": false,
+     "sectionBgs": [
+      {
+       "color": "#fbf6f8",
+       "top": 0,
+       "hsl": {
+        "h": 336,
+        "s": 0.38,
+        "l": 0.97
+       }
+      },
+      {
+       "color": "#ffffff",
+       "top": 292,
+       "hsl": {
+        "h": 0,
+        "s": 0,
+        "l": 1
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#6b5d64",
+       "share": 0.51
+      },
+      {
+       "color": "#2b2126",
+       "share": 0.39
+      },
+      {
+       "color": "#b3206f",
+       "share": 0.06
+      },
+      {
+       "color": "#247b50",
+       "share": 0.02
+      },
+      {
+       "color": "#a8233f",
+       "share": 0.01
+      }
+     ],
+     "button": {
+      "bg": "#ffffff",
+      "hsl": {
+       "h": 0,
+       "s": 0,
+       "l": 1
+      },
+      "fg": "#2b2126"
+     },
+     "lowContrast": []
+    },
+    "buttons": {
+     "count": 10,
+     "inHero": 6,
+     "radius": "pill",
+     "height": 44,
+     "withShadow": 0,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Ăn uống",
+      "Di chuyển",
+      "Vui chơi tự do",
+      "Đồ dùng cá nhân",
+      "Duyệt"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 1,
+     "shadowOverlay": 0,
+     "shadowSamples": [
+      "article.flex.flex-col → rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0"
+     ],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 6,
+     "hairlineSamples": [
+      "header.sticky.top-0 768px",
+      "div.flex.gap-5 702px",
+      "li.flex.gap-3 702px",
+      "li.flex.gap-3 702px",
+      "li.flex.gap-3 702px"
+     ],
+     "outlinedBoxes": 11,
+     "dashed": 1,
+     "blurred": 0,
+     "roundedBoxes": 13,
+     "boxRadius": 20,
+     "squareMedia": 0,
+     "roundedMedia": 0,
+     "mediaRadius": 0,
+     "textShadow": 0,
+     "cardRows": []
+    },
+    "heroMedia": [],
+    "nav": {
+     "links": 0,
+     "fixed": true,
+     "height": 0,
+     "floatingPill": false,
+     "blur": false
+    },
+    "fontsLoaded": [
+     "be vietnam pro"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 768,
+     "h": 1024
+    },
+    "pageH": 2759,
+    "margins": {
+     "left": 32,
+     "right": 33
+    },
+    "sections": [
+     {
+      "sel": "section.flex.flex-col",
+      "tag": "section",
+      "top": 124,
+      "height": 152,
+      "words": 24,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "3.095.000 đ",
+       "size": 30,
+       "tag": "span"
+      },
+      "left": 32,
+      "right": 470,
+      "textLeft": 32,
+      "textRight": 470,
+      "fullBleed": false,
+      "footer": false,
+      "hero": true,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.flex.flex-col",
+      "tag": "section",
+      "top": 292,
+      "height": 738,
+      "words": 191,
+      "media": 0,
+      "middle": 9,
+      "heading": {
+       "text": "💌",
+       "size": 14,
+       "tag": "h2"
+      },
+      "left": 33,
+      "right": 33,
+      "textLeft": 33,
+      "textRight": 33,
+      "fullBleed": false,
+      "footer": false,
+      "hero": true,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.flex.flex-col",
+      "tag": "section",
+      "top": 1046,
+      "height": 864,
+      "words": 134,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Các Quỹ của bạn",
+       "size": 14,
+       "tag": "h2"
+      },
+      "left": 16,
+      "right": 16,
+      "textLeft": 16,
+      "textRight": 16,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.flex.flex-col",
+      "tag": "section",
+      "top": 1926,
+      "height": 202,
+      "words": 56,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "🧪",
+       "size": 14,
+       "tag": "h2"
+      },
+      "left": 33,
+      "right": 33,
+      "textLeft": 33,
+      "textRight": 175,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.flex.flex-col",
+      "tag": "section",
+      "top": 2144,
+      "height": 503,
+      "words": 113,
+      "media": 0,
+      "middle": 130,
+      "heading": {
+       "text": "📒",
+       "size": 14,
+       "tag": "h2"
+      },
+      "left": 33,
+      "right": 33,
+      "textLeft": 33,
+      "textRight": 33,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     }
+    ],
+    "gaps": [],
+    "h1s": [
+     {
+      "text": "Tổng quan",
+      "size": 20,
+      "top": 76,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [],
+    "edges": [
+     {
+      "x": 32,
+      "n": 5
+     },
+     {
+      "x": 54,
+      "n": 4
+     },
+     {
+      "x": 16,
+      "n": 2
+     },
+     {
+      "x": 66,
+      "n": 1
+     }
+    ],
+    "leftBlocks": 12,
+    "bodySize": 14,
+    "stage": false,
+    "explains": false,
+    "slivers": [],
+    "voidShare": 0,
+    "voidBox": null
+   },
+   "app": {
+    "viewport": {
+     "w": 768,
+     "h": 1024
+    },
+    "dark": false,
+    "ground": "#fbf6f8",
+    "sidebar": null,
+    "topbar": {
+     "h": 56
+    },
+    "canvas": {
+     "left": 32,
+     "right": 33
+    },
+    "hero": {
+     "text": "Tổng quan",
+     "words": 2,
+     "chars": 9,
+     "lines": 1,
+     "size": 20,
+     "vw": 2.6,
+     "font": "Be Vietnam Pro",
+     "weight": 600,
+     "tracking": 0,
+     "leading": 1.4,
+     "top": 76,
+     "tag": "h1",
+     "kind": "heading",
+     "align": "left",
+     "position": "left"
+    },
+    "charts": 0,
+    "layout": {
+     "panels": 10,
+     "firstScreen": 2,
+     "ragged": [],
+     "voids": []
+    },
+    "tiles": 0,
+    "panels": {
+     "count": 13,
+     "radii": [
+      [
+       20,
+       7
+      ],
+      [
+       16,
+       5
+      ],
+      [
+       12,
+       1
+      ]
+     ],
+     "heavyBorders": 1,
+     "borderSamples": [
+      "#d72d8c on #fbf6f8 (4.23:1)"
+     ],
+     "heavyShadows": 0,
+     "softShadows": 2,
+     "shadowSamples": [],
+     "glass": 0
+    },
+    "chips": {
+     "count": 15,
+     "hues": 5,
+     "samples": [
+      {
+       "hue": 26,
+       "size": 32,
+       "radius": "3.35544e+07px"
+      },
+      {
+       "hue": 172,
+       "size": 32,
+       "radius": "3.35544e+07px"
+      },
+      {
+       "hue": 341,
+       "size": 32,
+       "radius": "3.35544e+07px"
+      },
+      {
+       "hue": 54,
+       "size": 32,
+       "radius": "3.35544e+07px"
+      }
+     ]
+    },
+    "numbers": {
+     "cells": 0,
+     "leftAligned": 0,
+     "figures": 9,
+     "tabularShare": 1,
+     "kpiMax": 16
+    },
+    "rows": null,
+    "chartHues": 0,
+    "placeholders": [],
+    "type": {
+     "under13": 0.25,
+     "tiny": 0,
+     "tinySamples": [],
+     "sizes": [
+      12,
+      14,
+      16,
+      20,
+      30
+     ]
+    },
+    "title": {
+     "text": "Tổng quan",
+     "size": 20,
+     "top": 76
+    },
+    "colourShare": 0.011
+   },
+   "consoleErrors": []
+  },
+  {
+   "width": 390,
+   "height": 844,
+   "load": "load",
+   "screens": 5,
+   "filled": [
+    0.84,
+    0.83,
+    0.81,
+    0.82,
+    0.74
+   ],
+   "motion": {
+    "elements": 0,
+    "css": 0,
+    "transitions": 0,
+    "scripted": 0,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 390,
+     "h": 844
+    },
+    "page": {
+     "height": 3439,
+     "screens": 4.1,
+     "words": 583,
+     "img": 0,
+     "video": 0,
+     "canvas": 0,
+     "svg": 45,
+     "sections": 6,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 0,
+     "uiAbuse": false,
+     "realPictures": 0,
+     "videoCount": 0,
+     "uiPictures": 0,
+     "pictureSamples": [],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [
+      "👛",
+      "✓",
+      "💌",
+      "🍜",
+      "🛵",
+      "🎈",
+      "🧴",
+      "🏷",
+      "🧪",
+      "🛒"
+     ],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "Tổng quan",
+     "words": 2,
+     "chars": 9,
+     "lines": 1,
+     "size": 20,
+     "vw": 5.1,
+     "font": "Be Vietnam Pro",
+     "weight": 600,
+     "tracking": 0,
+     "leading": 1.4,
+     "top": 76,
+     "tag": "h1",
+     "kind": "heading",
+     "align": "left",
+     "position": "left"
+    },
+    "h1": {
+     "text": "Tổng quan",
+     "words": 2,
+     "lines": 1,
+     "size": 20,
+     "font": "Be Vietnam Pro"
+    },
+    "headings": [
+     {
+      "text": "3.095.000 đ 3 triệu 95 nghìn đồng",
+      "words": 7,
+      "chars": 33,
+      "lines": 1,
+      "size": 30,
+      "vw": 7.7,
+      "font": "Be Vietnam Pro",
+      "weight": 700,
+      "tracking": 0,
+      "leading": 1.2,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.84,
+      "top": 168,
+      "tag": "span",
+      "kind": "heading"
+     }
+    ],
+    "headingSummary": {
+     "count": 1,
+     "maxLines": 1,
+     "over2Lines": 0,
+     "statements": 0,
+     "centered": 0,
+     "medianWords": null,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "Be Vietnam Pro",
+       "share": 1,
+       "mono": false
+      }
+     ],
+     "familyCount": 1,
+     "sizes": [
+      11,
+      12,
+      14,
+      16,
+      20,
+      30
+     ],
+     "sizeCount": 6,
+     "notLoaded": [],
+     "body": {
+      "font": "Be Vietnam Pro",
+      "size": 14,
+      "leading": 1.43,
+      "weight": 600,
+      "tracking": 0,
+      "contrast": 13.9
+     },
+     "measureChars": 40,
+     "max": {
+      "size": 30,
+      "vw": 7.7,
+      "font": "Be Vietnam Pro",
+      "text": "3.095.000 đ"
+     },
+     "monoShare": 0,
+     "monoProseShare": 0,
+     "monoFamilies": [],
+     "monoSamples": [],
+     "microLabels": 0,
+     "microLabelShare": 0,
+     "microSamples": [],
+     "upperShare": 0,
+     "centerShare": 0.06,
+     "smallText": 18
+    },
+    "eyebrows": [
+     {
+      "text": "Tổng tiền trong các Quỹ",
+      "above": "3.095.000 đ 3 triệu 95 nghìn đồng",
+      "upper": false,
+      "tracked": false,
+      "mono": false,
+      "pill": false,
+      "size": 14,
+      "top": 140
+     }
+    ],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#fbf6f8",
+     "bodyBgHsl": {
+      "h": 336,
+      "s": 0.38,
+      "l": 0.97
+     },
+     "dark": false,
+     "sectionBgs": [
+      {
+       "color": "#fbf6f8",
+       "top": 0,
+       "hsl": {
+        "h": 336,
+        "s": 0.38,
+        "l": 0.97
+       }
+      },
+      {
+       "color": "#ffffff",
+       "top": 292,
+       "hsl": {
+        "h": 0,
+        "s": 0,
+        "l": 1
+       }
+      },
+      {
+       "color": "#f7f0f3",
+       "top": 434,
+       "hsl": {
+        "h": 334,
+        "s": 0.3,
+        "l": 0.95
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#6b5d64",
+       "share": 0.51
+      },
+      {
+       "color": "#2b2126",
+       "share": 0.39
+      },
+      {
+       "color": "#b3206f",
+       "share": 0.06
+      },
+      {
+       "color": "#247b50",
+       "share": 0.02
+      },
+      {
+       "color": "#a8233f",
+       "share": 0.01
+      }
+     ],
+     "button": {
+      "bg": "#ffffff",
+      "hsl": {
+       "h": 0,
+       "s": 0,
+       "l": 1
+      },
+      "fg": "#2b2126"
+     },
+     "lowContrast": []
+    },
+    "buttons": {
+     "count": 10,
+     "inHero": 4,
+     "radius": "pill",
+     "height": 44,
+     "withShadow": 0,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Ăn uống",
+      "Di chuyển",
+      "Vui chơi tự do",
+      "Đồ dùng cá nhân"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 1,
+     "shadowOverlay": 0,
+     "shadowSamples": [
+      "article.flex.flex-col → rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0"
+     ],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 6,
+     "hairlineSamples": [
+      "header.sticky.top-0 390px",
+      "div.flex.gap-5 324px",
+      "li.flex.gap-3 324px",
+      "li.flex.gap-3 324px",
+      "li.flex.gap-3 324px"
+     ],
+     "outlinedBoxes": 11,
+     "dashed": 1,
+     "blurred": 0,
+     "roundedBoxes": 13,
+     "boxRadius": 20,
+     "squareMedia": 0,
+     "roundedMedia": 0,
+     "mediaRadius": 0,
+     "textShadow": 0,
+     "cardRows": []
+    },
+    "heroMedia": [],
+    "nav": {
+     "links": 0,
+     "fixed": true,
+     "height": 0,
+     "floatingPill": false,
+     "blur": false
+    },
+    "fontsLoaded": [
+     "be vietnam pro"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 390,
+     "h": 844
+    },
+    "pageH": 3439,
+    "margins": {
+     "left": 32,
+     "right": 33
+    },
+    "sections": [
+     {
+      "sel": "section.flex.flex-col",
+      "tag": "section",
+      "top": 124,
+      "height": 152,
+      "words": 24,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "3.095.000 đ",
+       "size": 30,
+       "tag": "span"
+      },
+      "left": 32,
+      "right": 92,
+      "textLeft": 32,
+      "textRight": 92,
+      "fullBleed": false,
+      "footer": false,
+      "hero": true,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.flex.flex-col",
+      "tag": "section",
+      "top": 292,
+      "height": 1130,
+      "words": 191,
+      "media": 0,
+      "middle": 6,
+      "heading": {
+       "text": "💌",
+       "size": 14,
+       "tag": "h2"
+      },
+      "left": 33,
+      "right": 33,
+      "textLeft": 33,
+      "textRight": 33,
+      "fullBleed": false,
+      "footer": false,
+      "hero": true,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.flex.flex-col",
+      "tag": "section",
+      "top": 1438,
+      "height": 976,
+      "words": 134,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Các Quỹ của bạn",
+       "size": 14,
+       "tag": "h2"
+      },
+      "left": 16,
+      "right": 16,
+      "textLeft": 16,
+      "textRight": 16,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.flex.flex-col",
+      "tag": "section",
+      "top": 2430,
+      "height": 238,
+      "words": 56,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "🧪",
+       "size": 14,
+       "tag": "h2"
+      },
+      "left": 33,
+      "right": 33,
+      "textLeft": 33,
+      "textRight": 52,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.flex.flex-col",
+      "tag": "section",
+      "top": 2684,
+      "height": 643,
+      "words": 113,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "📒",
+       "size": 14,
+       "tag": "h2"
+      },
+      "left": 33,
+      "right": 33,
+      "textLeft": 33,
+      "textRight": 33,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     }
+    ],
+    "gaps": [],
+    "h1s": [
+     {
+      "text": "Tổng quan",
+      "size": 20,
+      "top": 76,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [
+     {
+      "text": "Tổng quan",
+      "side": "left",
+      "px": 7
+     }
+    ],
+    "edges": [
+     {
+      "x": 32,
+      "n": 5
+     },
+     {
+      "x": 54,
+      "n": 4
+     },
+     {
+      "x": 16,
+      "n": 2
+     },
+     {
+      "x": 66,
+      "n": 1
+     }
+    ],
+    "leftBlocks": 12,
+    "bodySize": 14,
+    "stage": false,
+    "explains": false,
+    "slivers": [],
+    "voidShare": 0,
+    "voidBox": null
+   },
+   "app": {
+    "viewport": {
+     "w": 390,
+     "h": 844
+    },
+    "dark": false,
+    "ground": "#fbf6f8",
+    "sidebar": null,
+    "topbar": {
+     "h": 56
+    },
+    "canvas": {
+     "left": 29,
+     "right": 16
+    },
+    "hero": {
+     "text": "Tổng quan",
+     "words": 2,
+     "chars": 9,
+     "lines": 1,
+     "size": 20,
+     "vw": 5.1,
+     "font": "Be Vietnam Pro",
+     "weight": 600,
+     "tracking": 0,
+     "leading": 1.4,
+     "top": 76,
+     "tag": "h1",
+     "kind": "heading",
+     "align": "left",
+     "position": "left"
+    },
+    "charts": 0,
+    "layout": {
+     "panels": 10,
+     "firstScreen": 2,
+     "ragged": [],
+     "voids": []
+    },
+    "tiles": 0,
+    "panels": {
+     "count": 13,
+     "radii": [
+      [
+       20,
+       7
+      ],
+      [
+       16,
+       5
+      ],
+      [
+       12,
+       1
+      ]
+     ],
+     "heavyBorders": 1,
+     "borderSamples": [
+      "#d72d8c on #fbf6f8 (4.23:1)"
+     ],
+     "heavyShadows": 0,
+     "softShadows": 2,
+     "shadowSamples": [],
+     "glass": 0
+    },
+    "chips": {
+     "count": 15,
+     "hues": 5,
+     "samples": [
+      {
+       "hue": 26,
+       "size": 32,
+       "radius": "3.35544e+07px"
+      },
+      {
+       "hue": 172,
+       "size": 32,
+       "radius": "3.35544e+07px"
+      },
+      {
+       "hue": 341,
+       "size": 32,
+       "radius": "3.35544e+07px"
+      },
+      {
+       "hue": 54,
+       "size": 32,
+       "radius": "3.35544e+07px"
+      }
+     ]
+    },
+    "numbers": {
+     "cells": 0,
+     "leftAligned": 0,
+     "figures": 9,
+     "tabularShare": 1,
+     "kpiMax": 16
+    },
+    "rows": null,
+    "chartHues": 0,
+    "placeholders": [],
+    "type": {
+     "under13": 0.25,
+     "tiny": 0,
+     "tinySamples": [],
+     "sizes": [
+      12,
+      14,
+      16,
+      20,
+      30
+     ]
+    },
+    "title": {
+     "text": "Tổng quan",
+     "size": 20,
+     "top": 76
+    },
+    "colourShare": 0.012
+   },
+   "consoleErrors": []
+  }
+ ],
+ "findings": [
+  {
+   "level": "FAIL",
+   "id": "emoji",
+   "width": 1440,
+   "message": "Emoji in the page: 👛 ✓ 💌 🍜 🛵 🎈 🧴 🏷 🧪 🛒",
+   "fix": "Remove. Use words or real imagery.",
+   "alsoAt": [
+    768,
+    390
+   ]
+  },
+  {
+   "level": "WARN",
+   "id": "dev-server",
+   "width": 1440,
+   "message": "This page is served by a development server (Vite, webpack or Next in dev mode).",
+   "fix": "Run the last gate on the production build too (vite build && vite preview, next build && next start, or the built index.html): minifiers and bundlers change the CSS a visitor receives.",
+   "alsoAt": [
+    768,
+    390
+   ]
+  },
+  {
+   "level": "FAIL",
+   "id": "icon-chips",
+   "width": 1440,
+   "message": "14 icons sit in tinted squares or circles in 5 different colours.",
+   "fix": "This is the commonest tell of a generated dashboard. Drop the tinted square: a KPI is a label and a number; an icon, if it helps, is plain and in the text colour.",
+   "alsoAt": [
+    768,
+    390
+   ]
+  },
+  {
+   "level": "WARN",
+   "id": "below-fold",
+   "width": 1440,
+   "message": "Only 2 of 10 blocks start on the first 1440px screen.",
+   "fix": "Every block the brief names shows its header and first rows on the first desktop screen: size the headline block to its question, cap long lists with \"View all\", and put time-sensitive blocks before long tables."
+  },
+  {
+   "level": "FAIL",
+   "id": "edge-text",
+   "width": 390,
+   "message": "1 text block(s) sit within 12px of the screen edge: \"Tổng quan\" (7px from the left)",
+   "fix": "Keep text inside the page margin (16–20px). Only display type deliberately bled past the edge may touch it."
+  }
+ ],
+ "images": [
+  {
+   "viewport": "desktop",
+   "width": 1440,
+   "fold": "/Users/hanghang/3consoicodoc/.taste-skill/mid/home/desktop-fold.jpg",
+   "pages": [
+    "/Users/hanghang/3consoicodoc/.taste-skill/mid/home/desktop-page-01.jpg"
+   ],
+   "film": []
+  },
+  {
+   "viewport": "tablet",
+   "width": 768,
+   "fold": "/Users/hanghang/3consoicodoc/.taste-skill/mid/home/tablet-fold.jpg",
+   "pages": [
+    "/Users/hanghang/3consoicodoc/.taste-skill/mid/home/tablet-page-01.jpg"
+   ],
+   "film": []
+  },
+  {
+   "viewport": "mobile",
+   "width": 390,
+   "fold": "/Users/hanghang/3consoicodoc/.taste-skill/mid/home/mobile-fold.jpg",
+   "pages": [
+    "/Users/hanghang/3consoicodoc/.taste-skill/mid/home/mobile-page-01.jpg"
+   ],
+   "film": []
+  }
+ ]
+}

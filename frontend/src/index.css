@@ -1,40 +1,181 @@
 @import "tailwindcss";
 
-/* Token màu theo design.md §3. Màu ngữ nghĩa có 2 sắc: fill (thanh/icon) và -text (chữ, đạt AA). */
+/* Momchi UI tokens — style "pastel-consumer" (design-taste-frontend, seed 908541798), brand kept
+ * (design.md: Be Vietnam Pro, MoMo magenta). Spec: .taste-skill/app/momchi-ui-spec.md.
+ *
+ * Colour on data, not chrome: the ground is a breath of brand pink, cards are white with a 1px
+ * edge, the magenta goes on the ONE primary action per screen; each Quỹ carries its own pale tile
+ * with the dark of its own hue as ink (lib/fundStyle.ts). Every text tier ≥ 4.5:1.
+ * Old token names (blush-*, mint-*, amber-*, coral-*) are kept and re-pointed so every screen
+ * picks up the new palette. */
 @theme {
-  --color-blush-50: #fff5f8;
-  --color-blush-100: #fce7f0;
-  --color-brand: #d82d8b;
-  --color-mint: #1e9e6a;
-  --color-mint-text: #177a55;
-  --color-mint-soft: #e8f7f0;
-  --color-amber: #e69b3a;
-  --color-amber-text: #a8650f;
-  --color-coral: #e04f7a;
-  --color-coral-text: #c93d66;
+  --color-ground: #fbf6f8;
+  --color-surface: #ffffff;
+  --color-raised: #f7f0f3;
+  --color-active: #efe6ea;
+  --color-line: #ede3e8; /* card edges */
+  --color-rule: #f4edf0; /* row rules */
+  --color-control: #d8cad1; /* input / outlined button borders */
+
   --color-ink: #2b2126;
-  --color-muted: #7a6b72;
+  --color-muted: #6b5d64; /* 6.1:1 on white, 5.7:1 on ground */
+  --color-faint: #756870; /* placeholders, 5.2:1 */
+
+  --color-brand: #d82d8b; /* the one primary action; white label 4.5:1 */
+  --color-brand-text: #b3206f; /* brand-coloured words, 5.6:1 */
+
+  /* status (pale pairs for pills, dark text colours for words) */
+  --color-mint: #1e9e6a;
+  --color-mint-text: #247b50;
+  --color-mint-soft: #e4f5ea;
+  --color-amber: #e6b54a;
+  --color-amber-text: #92400e;
+  --color-amber-soft: #fff6dd;
+  --color-coral: #e3889f;
+  --color-coral-text: #a8233f;
+  --color-coral-soft: #ffedf0;
+
+  /* legacy names, re-pointed */
+  --color-blush-50: #fbf6f8; /* = ground */
+  --color-blush-100: #ede3e8; /* = line (also used as a soft fill) */
+
   --font-sans: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --radius-card: 20px;
+  --radius-tile: 12px;
 }
 
-/* Warm Dark Mode */
+/* Dark: true neutrals, colour stays on data. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-blush-50: #171215;
-    --color-blush-100: #231c20;
-    --color-mint-text: #4ade9e;
-    --color-mint-soft: #1d2a24;
-    --color-ink: #f6eef2;
-    --color-muted: #c4b5bc;
-    --color-coral-text: #f48fb1;
-    --color-amber-text: #f2b766;
+    --color-ground: #111111;
+    --color-surface: #1a1a1a;
+    --color-raised: #222222;
+    --color-active: #2a2a2a;
+    --color-line: #2e2e2e;
+    --color-rule: #262626;
+    --color-control: #474747;
+    --color-ink: #f6f2f4;
+    --color-muted: #b8adb2;
+    --color-faint: #a2979c;
+    --color-brand: #e0459a;
+    --color-brand-text: #f48fb1;
+    --color-mint-text: #5fd39a;
+    --color-mint-soft: #16281e;
+    --color-amber-text: #f2c26b;
+    --color-amber-soft: #2a2213;
+    --color-coral-text: #f4a0b6;
+    --color-coral-soft: #2e1a20;
+    --color-blush-50: #111111;
+    --color-blush-100: #2e2e2e;
   }
 }
 
-body {
-  @apply bg-blush-50 text-ink antialiased;
+html {
+  -webkit-text-size-adjust: 100%;
+  color-scheme: light dark;
 }
 
-.tabular {
+body {
+  @apply bg-ground text-ink antialiased;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Every number lines up digit for digit. */
+.tabular,
+.num {
   font-variant-numeric: tabular-nums;
+}
+
+/* Shared surfaces (used by components and pages). */
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  padding: 20px;
+}
+.well {
+  background: var(--color-raised);
+  border-radius: var(--radius-tile);
+  padding: 12px 16px;
+}
+.card-title {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+/* Buttons: soft style = pills. One primary per screen. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    transform 0.1s;
+}
+.btn:active {
+  transform: translateY(1px);
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background: var(--color-brand);
+  color: #fff;
+}
+.btn-primary:hover {
+  background: #c22578;
+}
+.btn-secondary {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  border: 1px solid var(--color-control);
+}
+.btn-secondary:hover {
+  border-color: var(--color-muted);
+}
+.btn-text {
+  min-height: 40px;
+  color: var(--color-brand-text);
+  font-weight: 600;
+  padding: 0 4px;
+  border-radius: 8px;
+}
+.btn-text:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Touch screens: every control reaches the 44px target. */
+@media (pointer: coarse) {
+  .btn,
+  .btn-text {
+    min-height: 44px;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand-text);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

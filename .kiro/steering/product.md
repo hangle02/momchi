@@ -6,6 +6,10 @@ inclusion: always
 
 Chi tiết UI/UX, màu sắc, luồng, câu chữ: **#[[file:design.md]]** (nguồn sự thật cho mọi thứ người dùng nhìn thấy).
 
+> **Momchi là tên dự án nội bộ của đội, chưa có trên Internet.** Mọi câu hỏi về Momchi, Quỹ Autopilot, persona,
+> quy tắc Quỹ… phải trả lời từ các file trong repo (steering, design.md, docs/, code), **không dùng web search**.
+> Chỉ tìm web khi cần tài liệu thư viện/AWS hoặc khi người dùng yêu cầu rõ.
+
 ## Một câu
 Momchi là **trợ lý AI chạy trên Quỹ MoMo có sẵn**. Momchi đọc lịch sử thanh toán, đề xuất chia tiền vào các Quỹ,
 gắn cho mỗi Quỹ một **quy tắc** dễ hiểu, **trừ đúng Quỹ** khi người dùng thanh toán, và **đỡ người dùng khi cần tiền gấp**.

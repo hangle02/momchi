@@ -1,11 +1,40 @@
-import type { Persona, Transaction } from "./types";
+import type {
+  ActionLog,
+  Analysis,
+  AutonomySettings,
+  ChatMessage,
+  ClockRequest,
+  Persona,
+  Plan,
+  PlanApproveRequest,
+  PlanRequest,
+  Proposal,
+  ProposalDecision,
+  ProposalStatus,
+  RescueConfirmPlanRequest,
+  RescueConfirmRequest,
+  RescueConfirmResult,
+  RescuePlan,
+  RescueRequest,
+  RouteResult,
+  RoutingOverride,
+  SimulatePaymentRequest,
+  SimulateRequest,
+  SimulationResult,
+  TickRequest,
+  TickResult,
+  Transaction,
+  UserState,
+} from "./types";
+import { getDemoSession } from "./session";
 
 const BASE = import.meta.env.VITE_API_BASE ?? "";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}/api${path}`, {
-    headers: { "Content-Type": "application/json" },
     ...init,
+    // Mỗi trình duyệt một phiên demo riêng: giám khảo dùng chung hồ sơ không đè dữ liệu nhau.
+    headers: { "Content-Type": "application/json", "X-Demo-Session": getDemoSession() },
   });
   if (!res.ok) {
     const detail = await res.text();
@@ -14,9 +43,90 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+function post<T>(path: string, body?: unknown): Promise<T> {
+  return request<T>(path, {
+    method: "POST",
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+}
+
+function put<T>(path: string, body: unknown): Promise<T> {
+  return request<T>(path, { method: "PUT", body: JSON.stringify(body) });
+}
+
+const u = (userId: string) => `/users/${encodeURIComponent(userId)}`;
+
+/** Giao dịch gửi lên /route: các field còn lại có default ở backend. */
+export type TransactionInput = Pick<
+  Transaction,
+  "id" | "date" | "amount" | "direction" | "merchant"
+> &
+  Partial<Transaction>;
+
+// userId là id persona ("sinhvien"); backend ghép với header X-Demo-Session thành
+// "<persona>:<session>". Endpoint đánh dấu STUB ở backend trả dữ liệu mẫu từ
+// backend/data/fixtures/<persona>/, chỉ có cho "sinhvien" và "vanphong" (persona khác trả 501).
 export const api = {
   health: () => request<{ status: string; llm_provider: string }>("/health"),
   personas: () => request<Persona[]>("/personas"),
-  transactions: (userId: string) => request<Transaction[]>(`/users/${userId}/transactions`),
-  // TODO: analysis, plan, simulate, chat, proposals — thêm khi backend có endpoint.
+  transactions: (userId: string) => request<Transaction[]>(`${u(userId)}/transactions`),
+
+  state: (userId: string) => request<UserState>(`${u(userId)}/state`),
+  /** "Đặt lại demo": về trạng thái ban đầu (tiền ở ví, chưa có Quỹ, hôm nay = 2/11/2026). */
+  reset: (userId: string) => post<UserState>(`${u(userId)}/reset`),
+  /** Đổi "hôm nay" (VD sang ngày rescue_scenario.date). */
+  setClock: (userId: string, date: string) =>
+    post<UserState>(`${u(userId)}/clock`, { date } satisfies ClockRequest),
+  analysis: (userId: string) => request<Analysis>(`${u(userId)}/analysis`),
+  plan: (userId: string, body: PlanRequest = {}) => post<Plan>(`${u(userId)}/plan`, body),
+  /** Duyệt kế hoạch: tạo Quỹ + quy tắc, chia tiền trong ví. 409 nếu đã duyệt, 422 nếu sai
+   *  (detail = danh sách lỗi tiếng Việt). */
+  approvePlan: (userId: string, body: PlanApproveRequest) =>
+    post<UserState>(`${u(userId)}/plan/approve`, body),
+  simulate: (userId: string, body: SimulateRequest = {}) =>
+    post<SimulationResult>(`${u(userId)}/simulate`, body),
+  /** Chạy quy tắc Quỹ cho "hôm nay" (ví đệm, giữ tiền hóa đơn, góp, quét phần dư, nhắc đồ dùng).
+   *  Chạy lại cùng ngày không làm hai lần. */
+  tick: (userId: string, body: TickRequest = {}) =>
+    post<TickResult>(`${u(userId)}/tick`, body),
+
+  /** Trừ đúng Quỹ cho một khoản chi mới (theo số dư ví thật và Quyền của Momchi). */
+  route: (userId: string, tx: TransactionInput) => post<RouteResult>(`${u(userId)}/route`, tx),
+  /** Demo: giả lập thanh toán hôm nay, VD { merchant: "Grab", raw_desc: "GrabFood - đơn đồ ăn",
+   *  amount: 85000, channel: "linked" }. */
+  simulatePayment: (userId: string, body: SimulatePaymentRequest) =>
+    post<RouteResult>(`${u(userId)}/simulate-payment`, body),
+  addRoutingOverride: (userId: string, override: RoutingOverride) =>
+    post<RoutingOverride[]>(`${u(userId)}/routing-overrides`, override),
+
+  rescue: (userId: string, body: RescueRequest) => post<RescuePlan>(`${u(userId)}/rescue`, body),
+  confirmRescue: (userId: string, planId: string, body: RescueConfirmRequest = {}) =>
+    post<UserState>(`${u(userId)}/rescue/${encodeURIComponent(planId)}/confirm`, body),
+  /** "Gom & thanh toán": lớp 1 + Lời dặn lớp 2 + câu kết (đầy đủ hơn confirmRescue). */
+  confirmRescuePlan: (userId: string, body: RescueConfirmPlanRequest) =>
+    post<RescueConfirmResult>(`${u(userId)}/rescue/confirm`, body),
+
+  /** Hỏi Momchi: câu trả lời + Lời dặn mới (chưa áp dụng; "Cơm trưa 55k" thì ghi luôn khoản
+   *  tiền mặt vào đúng Quỹ, hoàn tác được trong Nhật ký). */
+  chat: (userId: string, text: string) => post<ChatMessage>(`${u(userId)}/chat`, { text }),
+  /** Lịch sử chat của phiên (cũ trước). */
+  chatHistory: (userId: string) => request<ChatMessage[]>(`${u(userId)}/chat`),
+  /** Lời dặn, mới nhất trước; truyền status để lọc (VD "pending"). */
+  proposals: (userId: string, status?: ProposalStatus) =>
+    request<Proposal[]>(
+      `${u(userId)}/proposals${status ? `?status=${encodeURIComponent(status)}` : ""}`,
+    ),
+  /** Duyệt: lúc này mới áp dụng. 409 nếu không còn chờ / không đủ tiền, 422 nếu thiếu lựa chọn
+   *  (routing_confirm: fund_id; transfer thiếu Quỹ nguồn: fund_id). */
+  approveProposal: (userId: string, pid: string, body?: ProposalDecision) =>
+    post<Proposal>(`${u(userId)}/proposals/${encodeURIComponent(pid)}/approve`, body),
+  rejectProposal: (userId: string, pid: string) =>
+    post<Proposal>(`${u(userId)}/proposals/${encodeURIComponent(pid)}/reject`),
+
+  autonomy: (userId: string) => request<AutonomySettings>(`${u(userId)}/autonomy`),
+  updateAutonomy: (userId: string, settings: AutonomySettings) =>
+    put<AutonomySettings>(`${u(userId)}/autonomy`, settings),
+  actionsLog: (userId: string) => request<ActionLog[]>(`${u(userId)}/actions-log`),
+  undoAction: (userId: string, aid: string) =>
+    post<ActionLog>(`${u(userId)}/actions-log/${encodeURIComponent(aid)}/undo`),
 };

@@ -1,0 +1,623 @@
+"""Rule engine: áp dụng 8 loại quy tắc Quỹ lên UserState theo từng ngày (spec rule-engine).
+
+Một ngày có 3 pha:
+- **sáng**: `wallet_float` (nạp ví lên mức đệm từ `top_up_from`) → `daily_allowance` → nhắc
+  `restock_reserve` (Lời dặn `restock_reminder`).
+- **trong ngày**: từng giao dịch. Khoản thu vào ví → `repay_first` (hoàn khoản ứng hạn gần nhất) →
+  `on_income_split` trên phần còn lại. Khoản chi → `route_payment` trừ đúng Quỹ, Quỹ thiếu thì ví
+  chịu (`low_balance`), ví âm thì `shortfall` (tối đa 1 lần/ngày). Không bỏ qua khoản chi nào.
+- **tối**: `bill_reserve` → `goal_contribution` → `restock_reserve` (góp tuần) → `sweep_leftover`.
+
+Cổng quyền `_Run.gate`: trước MỖI hành động gọi `AutonomySettings.level_for(action)`.
+Mức `auto_notify` và số tiền ≤ `max_auto_amount` → làm + ghi ActionLog (hoàn tác 24h); ngược lại
+→ Lời dặn `transfer`. Hành động trong `NEVER_AUTO` luôn là Lời dặn. Quỹ `ai_locked` không bao giờ
+bị chạm; không lấy tiền tự động từ Quỹ Nhà & Hóa đơn / Mục tiêu / Dự phòng.
+
+Id ActionLog/Proposal xác định theo ngày + quy tắc (`a-<key>` / `p-<key>`) → truyền `seen` (id đã có
+trong store) để chạy lại cùng ngày không làm hai lần.
+
+Tiền chỉ chuyển giữa ví và các Quỹ: tổng sau = tổng trước + thu − chi. Thuần, deterministic.
+"""
+
+from __future__ import annotations
+
+import calendar
+import re
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta
+from typing import Literal, get_args
+
+from app.analyzer.patterns import expected_spend, restock_reminder, weekly_saving_for
+from app.models import (
+    NEVER_AUTO,
+    WALLET_ID,
+    ActionLog,
+    ActionType,
+    AutonomyLevel,
+    AutonomySettings,
+    BillReserve,
+    Category,
+    DailyAllowance,
+    Direction,
+    Fund,
+    FundType,
+    GoalContribution,
+    InternalAdvance,
+    OnIncomeSplit,
+    PaymentChannel,
+    Proposal,
+    RepayFirst,
+    RestockCycle,
+    RestockReserve,
+    Rule,
+    SimEvent,
+    SpendingRhythm,
+    SweepLeftover,
+    Transaction,
+    UserState,
+    WalletFloat,
+)
+from app.rules.payment import UNDO_WINDOW, vnd
+from app.rules.routing import classify, route_payment
+
+Phase = Literal["morning", "evening", "all"]
+FundStatus = Literal["ok", "watch", "tight"]
+
+SET_ASIDE_TYPES = frozenset({FundType.SAVING, FundType.BUFFER, FundType.GOAL})
+# Momchi không bao giờ tự rút tiền từ các loại Quỹ này (chỉ qua "Cần tiền gấp" + user duyệt).
+PROTECTED_SOURCE_TYPES = frozenset({FundType.BILLS, FundType.GOAL, FundType.BUFFER})
+WEEKLY_CONTRIB_WEEKDAY = 0  # góp tuần (Mục tiêu, Đồ dùng): tối thứ 2
+WEEKLY_SWEEP_WEEKDAY = 6  # quét phần dư theo tuần: tối chủ nhật
+REMIND_MAX_LATE_DAYS = 5  # nhắc đồ dùng tới tối đa 5 ngày sau ngày dự kiến hết
+NO_NEED_COVERAGE = 10.0  # SimulationResult.coverage: không có nhu cầu (JSON không có inf)
+
+ACTION_OF = {"on_income_split": "income_split", "repay_first": "repay_advance"}
+
+# Simulator: mọi việc coi như user đã cho Momchi tự làm, không giới hạn số tiền.
+FULL_AUTO = AutonomySettings(
+    per_action={a: AutonomyLevel.AUTO_NOTIFY for a in get_args(ActionType)},
+    max_auto_amount=10**15,
+)
+
+
+@dataclass
+class DayResult:
+    state: UserState
+    actions: list[ActionLog] = field(default_factory=list)
+    proposals: list[Proposal] = field(default_factory=list)
+    events: list[SimEvent] = field(default_factory=list)
+    set_aside: int = 0  # tiền đã chuyển vào Quỹ Dự phòng / Sinh lời / Mục tiêu
+
+
+def round_down(amount: int, step: int = 1_000) -> int:
+    return amount - amount % step
+
+
+def is_active(rule: Rule, day: date) -> bool:
+    """Bỏ qua quy tắc tạm thời đã hết hạn (`expires_on < hôm nay`)."""
+    expires = getattr(rule, "expires_on", None)
+    return expires is None or expires >= day
+
+
+def next_due(day: date, day_of_month: int, strictly_after: bool = True) -> date:
+    """Lần đến hạn kế tiếp của khoản hằng tháng (ngày 31 ở tháng 30 ngày → ngày cuối tháng)."""
+    y, m = day.year, day.month
+    for _ in range(3):
+        due = date(y, m, min(day_of_month, calendar.monthrange(y, m)[1]))
+        if due > day or (due == day and not strictly_after):
+            return due
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+    raise AssertionError("unreachable")
+
+
+def restock_merchant(rule: RestockReserve) -> str:
+    """"Đồ dùng cá nhân (Hasaki)" → "Hasaki"."""
+    m = re.search(r"\(([^)]+)\)", rule.name)
+    return m.group(1).strip() if m else rule.name
+
+
+def restock_cycle(rule: RestockReserve, amount: int | None = None) -> RestockCycle:
+    return RestockCycle(
+        merchant=restock_merchant(rule), category=Category.PERSONAL_CARE,
+        interval_days=rule.interval_days,
+        typical_amount=rule.expected_amount if amount is None else amount,
+        last_date=rule.next_date - timedelta(days=rule.interval_days),
+        next_date=rule.next_date, occurrences=3, confidence=1.0,
+    )
+
+
+class _Run:
+    """Bản sao làm việc cho một lượt chạy engine."""
+
+    def __init__(self, state: UserState, now: datetime, seen: Iterable[str] = (),
+                 sales: list[dict] | None = None, history: Iterable[Transaction] = ()):
+        self.base = state
+        self.history = list(history)
+        self.order = [f.id for f in state.funds]
+        self.funds = {f.id: f for f in state.funds}
+        self.bal = {f.id: f.balance for f in state.funds}
+        self.wallet = state.wallet_balance
+        self.rules: list[Rule] = list(state.rules)
+        self.advances: list[InternalAdvance] = [a.model_copy() for a in state.advances]
+        self.autonomy = state.autonomy
+        self.now = now
+        self.seen = set(seen)
+        self.sales = sales
+        self.reserved = 0  # tiền ví đã hứa cho Lời dặn trong lượt này, sweep không lấy
+        self.actions: list[ActionLog] = []
+        self.proposals: list[Proposal] = []
+        self.events: list[SimEvent] = []
+        self.set_aside = 0
+        self.shortfall_days: set[date] = set()
+
+    # ---------- tiện ích ----------
+
+    def name(self, fid: str) -> str:
+        return "ví" if fid == WALLET_ID else self.funds[fid].name
+
+    def balance(self, fid: str) -> int:
+        return self.wallet if fid == WALLET_ID else self.bal[fid]
+
+    def usable(self, fid: str | None, as_source: bool = False) -> bool:
+        f = self.funds.get(fid) if fid else None
+        if f is None or f.ai_locked:
+            return False
+        return not (as_source and f.type in PROTECTED_SOURCE_TYPES)
+
+    def keep_in_wallet(self) -> int:
+        keeps = [r.target for r in self.rules if isinstance(r, WalletFloat)]
+        keeps += [r.keep_in_wallet for r in self.rules if isinstance(r, SweepLeftover)]
+        return max(keeps, default=0)
+
+    def free_wallet(self) -> int:
+        return max(0, self.wallet - self.keep_in_wallet() - self.reserved)
+
+    def _move(self, src: str, dst: str, amount: int) -> None:
+        if src == WALLET_ID:
+            self.wallet -= amount
+        else:
+            self.bal[src] -= amount
+        if dst == WALLET_ID:
+            self.wallet += amount
+        else:
+            self.bal[dst] += amount
+            src_aside = src != WALLET_ID and self.funds[src].type in SET_ASIDE_TYPES
+            if self.funds[dst].type in SET_ASIDE_TYPES and not src_aside:
+                self.set_aside += amount
+
+    def event(self, day: date, kind: str, fund_id: str, amount: int, note: str = "") -> None:
+        self.events.append(SimEvent(date=day, kind=kind, fund_id=fund_id, amount=amount, note=note))
+
+    # ---------- cổng quyền ----------
+
+    def is_auto(self, rule_type: str, total: int) -> bool:
+        action = ACTION_OF.get(rule_type, rule_type)
+        return (action not in NEVER_AUTO
+                and self.autonomy.level_for(action) == AutonomyLevel.AUTO_NOTIFY
+                and total <= self.autonomy.max_auto_amount)
+
+    def gate(self, day: date, key: str, rule_type: str, moves: list[tuple[str, str, int]],
+             description: str, reason: str, if_not: str) -> bool:
+        """Làm (True) hoặc tạo Lời dặn (False). Đã làm / đã đề xuất trước đó → bỏ qua (False)."""
+        moves = [m for m in moves if m[2] > 0]
+        aid, pid = f"a-{key}", f"p-{key}"
+        if not moves or aid in self.seen or pid in self.seen:
+            return False
+        action = ACTION_OF.get(rule_type, rule_type)
+        total = sum(m[2] for m in moves)
+        auto = self.is_auto(rule_type, total)
+        self.seen.update({aid, pid})
+        payload = ({"from_fund": moves[0][0], "to_fund": moves[0][1], "amount": total}
+                   if len(moves) == 1 else
+                   {"moves": [{"from_fund": s, "to_fund": d, "amount": a} for s, d, a in moves],
+                    "amount": total})
+        payload |= {"rule_type": rule_type, "date": day.isoformat()}
+        if not auto:
+            self.reserved += sum(a for s, _, a in moves if s == WALLET_ID)
+            self.proposals.append(Proposal(id=pid, kind="transfer", payload=payload,
+                                           reason=f"{description}? {reason}".strip(),
+                                           if_not=if_not))
+            return False
+        for src, dst, amount in moves:
+            self._move(src, dst, amount)
+            fid = dst if dst != WALLET_ID else src
+            self.event(day, action, fid, amount, f"{self.name(src)} → {self.name(dst)}")
+        self.actions.append(ActionLog(
+            id=aid, at=self.now, action=action, description=description, reason=reason,
+            rule_type=rule_type, undo_until=self.now + UNDO_WINDOW, payload=payload,
+        ))
+        return True
+
+    # ---------- sáng ----------
+
+    def roll_restock(self, day: date) -> None:
+        """Đẩy chu kỳ `restock_reserve` sang kỳ sau khi đã quá hạn nhắc: neo theo lần mua thật gần
+        nhất (≤ hôm nay) ở danh mục của Quỹ nếu có, rồi cộng `interval_days` cho tới khi
+        `day ≤ next_date + REMIND_MAX_LATE_DAYS`. Rule mới nằm trong `self.rules` (được lưu)."""
+        for i, r in enumerate(self.rules):
+            if not isinstance(r, RestockReserve) or r.fund_id not in self.funds:
+                continue
+            nxt = r.next_date
+            last = self.last_purchase(r, day)
+            if last is not None and last + timedelta(days=r.interval_days) > nxt:
+                nxt = last + timedelta(days=r.interval_days)
+            while day > nxt + timedelta(days=REMIND_MAX_LATE_DAYS):
+                nxt += timedelta(days=r.interval_days)
+            if nxt != r.next_date:
+                self.rules[i] = r.model_copy(update={"next_date": nxt})
+
+    def last_purchase(self, rule: RestockReserve, day: date) -> date | None:
+        cats = set(self.funds[rule.fund_id].categories) or {Category.PERSONAL_CARE}
+        dates = [t.date for t in self.history
+                 if t.direction == Direction.OUT and t.date <= day
+                 and classify(t)[0] in cats and 2 * t.amount >= rule.expected_amount]
+        return max(dates, default=None)
+
+    def morning(self, day: date) -> None:
+        stamp = f"{day:%Y%m%d}"
+        self.roll_restock(day)
+        for idx, r in enumerate(self.rules):
+            if isinstance(r, WalletFloat) and self.usable(r.top_up_from, as_source=True):
+                need = r.target - self.wallet
+                got = min(need, self.bal[r.top_up_from])
+                if got > 0:
+                    src = self.name(r.top_up_from)
+                    self.gate(day, f"{stamp}-{idx}-{r.type}", r.type,
+                              [(r.top_up_from, WALLET_ID, got)],
+                              f"Nạp {vnd(got)} từ {src} về ví",
+                              f"Giữ ví đệm {vnd(r.target)} cho Grab, Shopee… tự trừ.",
+                              "Nếu không nạp, đơn tự trừ ví có thể không thành công.")
+        for idx, r in enumerate(self.rules):
+            if (isinstance(r, DailyAllowance) and is_active(r, day)
+                    and self.usable(r.from_fund, as_source=True)):
+                got = min(r.amount, self.bal[r.from_fund])
+                self.gate(day, f"{stamp}-{idx}-{r.type}", r.type,
+                          [(r.from_fund, WALLET_ID, got)],
+                          f"Chuyển {vnd(got)} từ {self.name(r.from_fund)} về ví",
+                          f"Hạn mức tiêu hôm nay là {vnd(r.amount)}.",
+                          "Nếu không chuyển, ví chỉ còn mức đệm cho hôm nay.")
+        if self.sales is not None:
+            self.restock_reminders(day)
+
+    def restock_reminders(self, day: date) -> None:
+        for r in self.rules:
+            if not isinstance(r, RestockReserve) or not self.usable(r.fund_id):
+                continue
+            if day > r.next_date + timedelta(days=REMIND_MAX_LATE_DAYS):
+                continue
+            pid = f"p-restock-{r.fund_id}-{r.next_date:%Y%m%d}"
+            if pid in self.seen:
+                continue
+            info = restock_reminder(restock_cycle(r), day, self.sales or [], r.remind_days_before)
+            if info is None:
+                continue
+            self.seen.add(pid)
+            fund, have = self.funds[r.fund_id], self.bal[r.fund_id]
+            enough = have >= r.expected_amount
+            saved = (f"{fund.name} đã để dành đủ {vnd(r.expected_amount)}." if enough else
+                     f"{fund.name} đang có {vnd(have)}/{vnd(r.expected_amount)}.")
+            sale = info["sale"]
+            sale_text = (f" {sale['date'].day}/{sale['date'].month} có {sale['name']}, nếu còn "
+                         "dùng được thêm vài ngày thì đợi tới hôm đó nha." if sale else "")
+            self.proposals.append(Proposal(
+                id=pid, kind="restock_reminder",
+                payload={**info, "expected_date": info["expected_date"].isoformat(),
+                         "sale": ({"date": sale["date"].isoformat(), "name": sale["name"]}
+                                  if sale else None),
+                         "fund_id": r.fund_id, "fund_balance": have, "enough": enough},
+                reason=(f"Đồ dùng ở {info['merchant']} của bạn chắc sắp hết rồi (thường "
+                        f"~{r.interval_days} ngày, dự kiến {r.next_date.day}/"
+                        f"{r.next_date.month}). {saved}{sale_text}"),
+                if_not="Nếu chưa cần mua, Momchi để yên, khoản để dành vẫn nằm trong Quỹ.",
+            ))
+
+    # ---------- trong ngày ----------
+
+    def income(self, tx: Transaction) -> None:
+        day = tx.date
+        self.wallet += tx.amount
+        self.event(day, "income", WALLET_ID, tx.amount, tx.merchant)
+        left = tx.amount
+        if any(isinstance(r, RepayFirst) for r in self.rules):
+            idx = next(i for i, r in enumerate(self.rules) if isinstance(r, RepayFirst))
+            for adv in sorted(self.advances, key=lambda a: (a.repay_by, a.id)):
+                owed = adv.amount - adv.repaid
+                pay = min(owed, left, max(0, self.wallet - self.reserved))
+                if pay <= 0 or not self.usable(adv.from_fund):
+                    continue
+                done = self.gate(
+                    day, f"{tx.id}-{idx}-repay-{adv.id}", "repay_first",
+                    [(WALLET_ID, adv.from_fund, pay)],
+                    f"Hoàn {vnd(pay)} khoản ứng cho {self.name(adv.from_fund)}",
+                    f"Khoản ứng còn {vnd(owed)}, hạn {adv.repay_by.day}/{adv.repay_by.month}.",
+                    f"Nếu không hoàn, {self.name(adv.from_fund)} có thể thiếu tới hạn.")
+                if done:
+                    adv.repaid += pay
+                    left -= pay
+        splits = [(i, r) for i, r in enumerate(self.rules)
+                  if isinstance(r, OnIncomeSplit) and is_active(r, day)
+                  and tx.amount >= r.min_income]
+        if not splits:
+            return
+        # Quy tắc tạm thời (có expires_on, VD tăng % dự phòng sau sự cố) được ưu tiên.
+        idx, split = min(splits, key=lambda p: (p[1].expires_on is None, p[0]))
+        base = min(left, max(0, self.wallet - self.reserved))
+        # Làm tròn xuống bội 1.000đ; phần lẻ ở lại ví (cuối ngày sweep xử lý).
+        moves = [(WALLET_ID, fid, round_down(int(base * ratio)))
+                 for fid, ratio in split.allocations.items() if self.usable(fid)]
+        parts = ", ".join(f"{vnd(a)} vào {self.name(d)}" for _, d, a in moves if a > 0)
+        self.gate(day, f"{tx.id}-{idx}-{split.type}", split.type, moves,
+                  f"Chia {vnd(base)} từ {tx.merchant} vào các Quỹ",
+                  f"Theo kế hoạch: {parts}.",
+                  "Nếu không chia, tiền nằm ở ví và cuối ngày có thể bị quét sang Quỹ khác.")
+
+    def payment(self, tx: Transaction) -> None:
+        """Phát lại một khoản chi đã xảy ra: luôn trừ (ví được âm), trừ đúng Quỹ qua
+        route_payment."""
+        day = tx.date
+        view = [self.funds[fid].model_copy(update={"balance": max(0, self.bal[fid])})
+                for fid in self.order]
+        d = route_payment(tx, view, self.base.overrides, self.wallet)
+        for fid, amount in d.sources:
+            if fid == WALLET_ID:
+                self.wallet -= amount
+            else:
+                self.bal[fid] -= amount
+        # Quỹ "dự định" độc lập với sources: Quỹ trống (0đ) không có trong sources nhưng vẫn là
+        # Quỹ phải chịu khoản này → vẫn phải báo low_balance.
+        intended = d.fund_id if d.fund_id in self.funds else None
+        fund_src = intended or WALLET_ID
+        self.event(day, "payment", fund_src, tx.amount,
+                   f"{tx.merchant}: {tx.raw_desc}" if tx.raw_desc else tx.merchant)
+        wallet_part = sum(a for fid, a in d.sources if fid == WALLET_ID)
+        if intended and wallet_part > 0:
+            self.event(day, "low_balance", intended, wallet_part,
+                       f"{self.name(intended)} không đủ, ví trả phần còn lại {vnd(wallet_part)}")
+        if self.wallet < 0 and day not in self.shortfall_days:
+            self.shortfall_days.add(day)
+            self.event(day, "shortfall", WALLET_ID, -self.wallet,
+                       "Ví âm: ngoài đời Momchi sẽ gợi ý \"Cần tiền gấp\"")
+        # Lần mua thật ở Quỹ có restock_reserve → chu kỳ tự cập nhật theo ngày mua.
+        if fund_src != WALLET_ID:
+            for i, r in enumerate(self.rules):
+                if (isinstance(r, RestockReserve) and r.fund_id == fund_src
+                        and 2 * tx.amount >= r.expected_amount):
+                    nxt = tx.date + timedelta(days=r.interval_days)
+                    self.rules[i] = r.model_copy(update={"next_date": nxt})
+
+    # ---------- tối ----------
+
+    def evening(self, day: date) -> None:
+        stamp = f"{day:%Y%m%d}"
+        self.roll_restock(day)
+        self.bill_reserves(day, stamp)
+        for idx, r in enumerate(self.rules):
+            if not isinstance(r, GoalContribution) or not self.usable(r.fund_id):
+                continue
+            due = (day.weekday() == WEEKLY_CONTRIB_WEEKDAY if r.period == "weekly"
+                   else day.day == 1)
+            if not due:
+                continue
+            room = self.funds[r.fund_id].target
+            room = r.amount if room is None else max(0, room - self.bal[r.fund_id])
+            got = min(r.amount, room, self.free_wallet())
+            self.gate(day, f"{stamp}-{idx}-{r.type}", r.type, [(WALLET_ID, r.fund_id, got)],
+                      f"Góp {vnd(got)} cho {self.name(r.fund_id)}",
+                      f"Lịch góp {vnd(r.amount)}/{'tuần' if r.period == 'weekly' else 'tháng'}.",
+                      f"Nếu không góp, {self.name(r.fund_id)} chậm hơn lịch {vnd(got)}.")
+        if day.weekday() == WEEKLY_CONTRIB_WEEKDAY:
+            for idx, r in enumerate(self.rules):
+                if not isinstance(r, RestockReserve) or not self.usable(r.fund_id):
+                    continue
+                missing = r.expected_amount - self.bal[r.fund_id]
+                if missing <= 0:
+                    continue
+                weekly = weekly_saving_for(restock_cycle(r, missing), day)
+                got = min(weekly, missing, self.free_wallet())
+                self.gate(day, f"{stamp}-{idx}-{r.type}", r.type, [(WALLET_ID, r.fund_id, got)],
+                          f"Để dành {vnd(got)} cho {r.name}",
+                          f"Lần mua tới ~{r.next_date.day}/{r.next_date.month}, khoảng "
+                          f"{vnd(r.expected_amount)}; Quỹ còn thiếu {vnd(missing)}.",
+                          "Nếu không để dành, tới đợt mua sẽ phải chi một khoản lớn cùng lúc.")
+        for idx, r in enumerate(self.rules):
+            if not isinstance(r, SweepLeftover) or not self.usable(r.to_fund):
+                continue
+            if r.period == "weekly" and day.weekday() != WEEKLY_SWEEP_WEEKDAY:
+                continue
+            got = self.free_wallet()
+            self.gate(day, f"{stamp}-{idx}-{r.type}", r.type, [(WALLET_ID, r.to_fund, got)],
+                      f"Chuyển {vnd(got)} phần dư trong ví sang {self.name(r.to_fund)}",
+                      f"Ví vẫn giữ lại {vnd(self.keep_in_wallet())} làm ví đệm.",
+                      "Nếu không chuyển, phần dư nằm yên trong ví.")
+
+    def bill_reserves(self, day: date, stamp: str) -> None:
+        rules = [(i, r) for i, r in enumerate(self.rules) if isinstance(r, BillReserve)]
+        for fid in dict.fromkeys(r.fund_id for _, r in rules):
+            if not self.usable(fid):
+                continue
+            window = [(i, r, next_due(day, r.day_of_month)) for i, r in rules if r.fund_id == fid]
+            window = [(i, r, due) for i, r, due in window
+                      if (due - day).days <= r.remind_days_before]
+            if not window:
+                continue
+            need = sum(r.amount for _, r, _ in window)
+            short = need - self.bal[fid]
+            if short <= 0:
+                continue
+            idx, first, due = min(window, key=lambda w: w[2])
+            names = ", ".join(r.name for _, r, _ in window)
+            got = min(short, self.free_wallet())
+            # Tự làm: key theo ngày (hôm sau ví có thêm tiền thì nạp tiếp). Hỏi trước: key theo hóa
+            # đơn + hạn để không hỏi lại mỗi ngày.
+            auto = self.is_auto(first.type, got)
+            key = (f"{stamp}-{idx}-{first.type}" if auto
+                   else f"bill-{fid}-{due:%Y%m%d}-wallet")
+            done_before = f"a-{key}" in self.seen
+            done = got > 0 and self.gate(
+                day, key, first.type, [(WALLET_ID, fid, got)],
+                f"Chuyển {vnd(got)} vào {self.name(fid)}",
+                f"Giữ đủ {vnd(need)} cho {names} trước ngày {due.day}/{due.month}.",
+                f"Nếu không chuyển, {self.name(fid)} sẽ thiếu {vnd(short)}.")
+            # Phần đã đề xuất chuyển từ ví (Lời dặn đang chờ) không tính là "còn thiếu" nữa.
+            pending = (got if got > 0 and not done and not done_before
+                       and f"p-{key}" in self.seen else 0)
+            missing = need - self.bal[fid] - pending
+            if missing <= 0:
+                continue
+            key = f"bill-{fid}-{due:%Y%m%d}-short"
+            if f"p-{key}" in self.seen:
+                continue
+            self.seen.add(f"p-{key}")
+            # Nhắc trước hạn (chưa phải thiếu thật): kind bill_reserve; thiếu thật lúc trả hóa đơn
+            # mới là low_balance (payment).
+            self.event(day, "bill_reserve", fid, 0,
+                       f"{self.name(fid)} còn thiếu {vnd(missing)} cho {names} ngày "
+                       f"{due.day}/{due.month}")
+            self.proposals.append(Proposal(
+                id=f"p-{key}", kind="transfer",
+                payload={"from_fund": None, "to_fund": fid, "amount": missing,
+                         "rule_type": first.type, "date": day.isoformat(),
+                         "due": due.isoformat()},
+                reason=(f"{self.name(fid)} còn thiếu {vnd(missing)} cho {names} ngày "
+                        f"{due.day}/{due.month}. Bạn muốn chuyển từ Quỹ nào?"),
+                if_not=(f"Nếu không chuyển, {self.name(fid)} sẽ thiếu {vnd(missing)} "
+                        f"vào ngày {due.day}/{due.month}."),
+            ))
+
+    # ---------- kết quả ----------
+
+    def result(self, today: date) -> DayResult:
+        funds = [self.funds[fid].model_copy(update={"balance": self.bal[fid]})
+                 for fid in self.order]
+        state = self.base.model_copy(update={
+            "today": today, "funds": funds, "wallet_balance": self.wallet, "rules": self.rules,
+            "advances": self.advances,
+        })
+        return DayResult(state=state, actions=self.actions, proposals=self.proposals,
+                         events=self.events, set_aside=self.set_aside)
+
+
+def run_day(
+    state: UserState,
+    day: date,
+    transactions: list[Transaction] = (),
+    now: datetime | None = None,
+    seen: Iterable[str] = (),
+    sales: list[dict] | None = None,
+    phase: Phase = "all",
+    history: Iterable[Transaction] = (),
+) -> DayResult:
+    """Chạy một ngày: sáng → các giao dịch của ngày (theo thứ tự) → tối.
+
+    `transactions`: giao dịch đã xảy ra trong ngày (phát lại; khoản chi luôn được trừ).
+    `sales`: lịch sale để nhắc đồ dùng; None = không tạo nhắc (simulator).
+    `history`: giao dịch đã có (≤ hôm nay) để neo chu kỳ restock theo lần mua thật gần nhất.
+    """
+    run = _Run(state, now or datetime.combine(day, datetime.min.time()), seen, sales, history)
+    if phase in ("morning", "all"):
+        run.morning(day)
+    for tx in transactions:
+        if tx.channel == PaymentChannel.CASH:  # tiền mặt ngoài MoMo: chỉ ghi, không trừ Quỹ
+            continue
+        if tx.direction == Direction.IN:
+            run.income(tx)
+        else:
+            run.payment(tx)
+    if phase in ("evening", "all"):
+        run.evening(day)
+    return run.result(day)
+
+
+def tick(state: UserState, now: datetime, seen: Iterable[str] = (),
+         sales: list[dict] | None = None, phase: Phase = "all",
+         history: Iterable[Transaction] = ()) -> DayResult:
+    """Chạy engine cho "hôm nay" của user (POST /tick). Khoản chi trong ngày đã được trừ lúc thanh
+    toán qua /route nên không phát lại ở đây (chỉ dùng `history` để neo chu kỳ restock)."""
+    return run_day(state, state.today, [], now=now, seen=seen, sales=sales or [], phase=phase,
+                   history=history)
+
+
+# ---------- Độ phủ (design.md §5) ----------
+
+
+AVERAGE_DAYS = 90  # chi trung bình/ngày của danh mục: tính trên 90 ngày gần nhất
+
+
+def category_daily_average(transactions: Iterable[Transaction], end: date,
+                           days: int = AVERAGE_DAYS) -> dict[Category, int]:
+    """Chi trung bình/ngày theo danh mục trong `days` ngày tới `end` (bỏ khoản định kỳ, chuyển
+    tiền). Dùng cho Quỹ chi tiêu có danh mục mà analyzer không có nhịp chi."""
+    start = end - timedelta(days=days - 1)
+    sums: dict[Category, int] = {}
+    for t in transactions:
+        if (t.direction != Direction.OUT or t.is_recurring or not start <= t.date <= end):
+            continue
+        cat = classify(t)[0]
+        if cat != Category.TRANSFER:
+            sums[cat] = sums.get(cat, 0) + t.amount
+    return {c: round(v / days) for c, v in sums.items()}
+
+
+def coverage_end(today: date, next_income: date) -> date:
+    """Ngày cuối cửa sổ nhu cầu: hôm trước lần có tiền kế tiếp, không bao giờ trước `today`."""
+    return max(next_income - timedelta(days=1), today)
+
+
+def fund_need(fund: Fund, rules: list[Rule], rhythms: list[SpendingRhythm], today: date,
+              next_income: date, daily_by_category: dict[Category, int] | None = None) -> int:
+    """Nhu cầu dự kiến của Quỹ theo nhịp chi thật (KHÔNG chia đều theo ngày).
+    Danh mục không có nhịp chi → chi trung bình/ngày của danh mục đó (`daily_by_category`).
+    0 = không có nhu cầu."""
+    if fund.type == FundType.SPENDING:
+        restock = [r for r in rules if isinstance(r, RestockReserve) and r.fund_id == fund.id]
+        if restock:
+            return sum(r.expected_amount for r in restock)
+        end = coverage_end(today, next_income)
+        days = (end - today).days + 1
+        by_cat = {r.category: r for r in rhythms}
+        need = 0
+        for c in fund.categories:
+            if c in by_cat:
+                need += expected_spend(by_cat[c], today, end)
+            else:
+                need += (daily_by_category or {}).get(c, 0) * days
+        return need
+    if fund.type == FundType.BILLS:
+        # Hóa đơn đến hạn TRƯỚC lần có tiền kế tiếp (design.md §5); hóa đơn sau đó do phần chia
+        # từ khoản tiền về lo, không làm Quỹ "Cần vun vén" sai.
+        end = coverage_end(today, next_income)
+        return sum(r.amount for r in rules
+                   if isinstance(r, BillReserve) and r.fund_id == fund.id
+                   and next_due(today, r.day_of_month, strictly_after=False) <= end)
+    if fund.type in (FundType.BUFFER, FundType.GOAL):
+        return fund.target or 0
+    return 0
+
+
+def fund_coverage(fund: Fund, rules: list[Rule], rhythms: list[SpendingRhythm], today: date,
+                  next_income: date, daily_by_category: dict[Category, int] | None = None
+                  ) -> float:
+    need = fund_need(fund, rules, rhythms, today, next_income, daily_by_category)
+    if need <= 0:
+        # Quỹ chi tiêu có danh mục mà trống: không báo "Ổn" giả.
+        if fund.type == FundType.SPENDING and fund.categories and fund.balance <= 0:
+            return 0.0
+        return NO_NEED_COVERAGE
+    return round(min(NO_NEED_COVERAGE, max(0, fund.balance) / need), 2)
+
+
+def fund_status(coverage: float) -> FundStatus:
+    """Mirror `fundStatus()` ở frontend/src/lib/types.ts: ≥ 1 ok · ≥ 0.75 watch · còn lại tight."""
+    if coverage >= 1:
+        return "ok"
+    if coverage >= 0.75:
+        return "watch"
+    return "tight"
+
+
+__all__ = [
+    "FULL_AUTO", "NO_NEED_COVERAGE", "SET_ASIDE_TYPES", "DayResult", "category_daily_average",
+    "coverage_end", "fund_coverage", "fund_need",
+    "fund_status", "is_active", "round_down", "next_due", "restock_cycle", "run_day", "tick",
+]

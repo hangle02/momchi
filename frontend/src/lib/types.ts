@@ -2,7 +2,28 @@
 // Tiền luôn là số nguyên VND.
 
 export type Direction = "in" | "out";
-export type PaymentChannel = "confirm" | "linked" | "transfer";
+/** "cash": tiền mặt user tự khai qua chat, chỉ ghi để theo dõi (không chuyển tiền trong app). */
+export type PaymentChannel = "confirm" | "linked" | "transfer" | "cash";
+
+/** Mirror `Category` trong models.py. */
+export type Category =
+  | "thu_nhap"
+  | "an_uong"
+  | "di_chuyen"
+  | "nha_o"
+  | "hoa_don"
+  | "dang_ky"
+  | "mua_sam"
+  | "giai_tri"
+  | "hoc_tap"
+  | "suc_khoe"
+  | "chuyen_tien"
+  | "cham_soc_ca_nhan"
+  | "sua_chua"
+  | "khac";
+
+/** Ví MoMo, được coi như một "fund" đặc biệt trong simulator. */
+export const WALLET_ID = "vi";
 
 export interface Transaction {
   id: string;
@@ -47,6 +68,8 @@ export interface Persona {
   id: string;
   name: string;
   bio: string;
+  /** Tổng tiền lúc bắt đầu demo (VND), nằm hết ở ví cho tới khi duyệt kế hoạch. */
+  starting_balance: number;
   rescue_scenario?: RescueScenario;
 }
 
@@ -54,6 +77,8 @@ export interface RoutingDecision {
   tx_id: string;
   category: string;
   sources: [string, number][];
+  /** Quỹ dự định chịu khoản này (kể cả khi Quỹ đang trống); null = chưa có Quỹ. */
+  fund_id?: string | null;
   confidence: number;
   needs_confirmation: boolean;
   note: string;
@@ -99,14 +124,420 @@ export interface AutonomySettings {
 
 export type ProposalStatus = "pending" | "approved" | "rejected";
 
+export type ProposalKind =
+  | "create_fund"
+  | "update_fund"
+  | "add_rule"
+  | "update_rule"
+  | "remove_rule"
+  | "transfer"
+  | "rescue"
+  | "routing_confirm"
+  | "raise_autonomy"
+  | "restock_reminder";
+
 /** "Lời dặn của Momchi": làm gì · vì sao · nếu không làm thì sao. */
 export interface Proposal {
   id: string;
-  kind: string;
+  kind: ProposalKind;
   payload: Record<string, unknown>;
   reason: string;
   if_not: string;
   status: ProposalStatus;
+  /** Ngày tạo theo đồng hồ demo (Lời dặn từ chat). */
+  created_on?: string | null;
+  /** Ngày duyệt / bỏ qua theo đồng hồ demo; bỏ qua thì không hỏi lại trong snooze_days. */
+  decided_on?: string | null;
+}
+
+/** Body tùy chọn của POST /proposals/{pid}/approve. */
+export interface ProposalDecision {
+  /** routing_confirm: Quỹ user chọn (mặc định candidates[0]); transfer thiếu from_fund: Quỹ nguồn. */
+  fund_id?: string | null;
+  /** routing_confirm: "Lần sau cũng vậy" (mặc định true). */
+  remember?: boolean;
+}
+
+// ---------- Quy tắc Quỹ (8 loại, design.md §6) ----------
+
+export interface OnIncomeSplit {
+  type: "on_income_split";
+  min_income: number;
+  allocations: Record<string, number>; // fund_id -> tỉ lệ 0..1, tổng <= 1
+  expires_on?: string | null;
+}
+
+export interface DailyAllowance {
+  type: "daily_allowance";
+  from_fund: string;
+  amount: number;
+  expires_on?: string | null;
+}
+
+export interface SweepLeftover {
+  type: "sweep_leftover";
+  to_fund: string;
+  period: "daily" | "weekly";
+  keep_in_wallet: number;
+}
+
+export interface BillReserve {
+  type: "bill_reserve";
+  fund_id: string;
+  name: string;
+  amount: number;
+  day_of_month: number;
+  remind_days_before: number;
+}
+
+export interface GoalContribution {
+  type: "goal_contribution";
+  fund_id: string;
+  amount: number;
+  period: "weekly" | "monthly";
+}
+
+export interface RestockReserve {
+  type: "restock_reserve";
+  fund_id: string;
+  name: string;
+  expected_amount: number;
+  next_date: string;
+  interval_days: number;
+  remind_days_before: number;
+}
+
+export interface WalletFloat {
+  type: "wallet_float";
+  target: number;
+  top_up_from: string;
+  instant_topup: boolean;
+}
+
+export interface RepayFirst {
+  type: "repay_first";
+}
+
+export type Rule =
+  | OnIncomeSplit
+  | DailyAllowance
+  | SweepLeftover
+  | BillReserve
+  | GoalContribution
+  | RestockReserve
+  | WalletFloat
+  | RepayFirst;
+
+export type RuleType = Rule["type"];
+
+// ---------- Payment routing ----------
+
+export interface RoutingOverride {
+  match: string; // chuỗi con trong merchant/raw_desc, không phân biệt hoa thường
+  fund_id: string;
+}
+
+// ---------- Cần tiền gấp ----------
+
+export interface InternalAdvance {
+  id: string;
+  from_fund: string;
+  amount: number;
+  repaid: number;
+  repay_by: string;
+  reason: string;
+}
+
+export type RescueSourceKind =
+  | "fund"
+  | "reduce_need"
+  | "frugal_mode"
+  | "pause_subscription"
+  | "collect_receivable"
+  | "group_fund"
+  | "extra_income"
+  | "credit";
+
+export interface RescueSource {
+  kind: RescueSourceKind;
+  label: string;
+  amount: number;
+  available_on: string;
+  certainty: number;
+  fund_id: string | null;
+  /** Tin soạn sẵn (nhắc nợ, nhờ gia đình) để người dùng TỰ GỬI. */
+  message?: string;
+  /** frugal_mode: hạn mức ngày tạm thời (có expires_on). */
+  rule?: DailyAllowance | null;
+  /** Lớp 1: mức tối đa của thanh kéo (null = chỉ giới hạn bởi số dư). */
+  max_amount?: number | null;
+}
+
+/** Thanh toán gốc bị thất bại mà "Cần tiền gấp" lo trọn; "Gom & thanh toán" ghi đúng giao dịch này. */
+export interface RescuePayment {
+  tx_id: string;
+  merchant: string;
+  raw_desc?: string;
+  channel?: PaymentChannel;
+  category?: Category | null;
+}
+
+export interface RescuePlan {
+  id: string;
+  need: number;
+  reason: string;
+  is_need: boolean;
+  layer: 1 | 2;
+  sources: RescueSource[];
+  advances: InternalAdvance[];
+  shortfall: number;
+  checkpoint: string | null;
+  summary: string;
+  on_date?: string | null;
+  /** cần chi + chi thiết yếu đến lần có tiền kế tiếp − tiền đang có */
+  gap?: number;
+  next_income?: string | null;
+  /** lớp 1 đủ trả khoản cần chi ngay khi bấm "Gom & thanh toán" */
+  pay_now?: boolean;
+  /** 1 câu hỏi lại để giảm số tiền cần chi */
+  question?: string;
+  risks?: string[];
+  /** Ứng Quỹ Nhà: chia tạm thời cho khoản thu chắc chắn kế tiếp, thêm vào quy tắc khi xác nhận. */
+  income_split?: OnIncomeSplit | null;
+  /** Thanh toán gốc (từ RouteResult.rescue), nếu có. */
+  payment?: RescuePayment | null;
+  status?: "draft" | "confirmed";
+}
+
+/** POST /users/{id}/rescue/confirm: chỉ `plan.id` được dùng để tìm bản đã lưu. */
+export interface RescueConfirmPlanRequest extends RescueConfirmRequest {
+  plan: RescuePlan;
+}
+
+export interface RescueConfirmResult {
+  state: UserState;
+  plan: RescuePlan;
+  action: ActionLog | null;
+  proposals: Proposal[];
+  transaction: Transaction | null;
+  message: string;
+}
+
+// ---------- Nhật ký vun vén ----------
+
+export interface ActionLog {
+  id: string;
+  at: string; // ISO datetime
+  action: string;
+  description: string;
+  reason: string;
+  rule_type: string | null;
+  undo_until: string | null;
+  undone: boolean;
+  /** Dữ liệu để hoàn tác / "Đổi Quỹ" (payment_routing: tx_id, fund_id, amount, timing…). */
+  payload: Record<string, unknown>;
+}
+
+// ---------- Kế hoạch ----------
+
+export interface FundPlanItem {
+  fund: Fund;
+  reason: string;
+}
+
+export interface Plan {
+  summary: string;
+  funds: FundPlanItem[];
+  rules: Rule[];
+  expected_monthly_income: number;
+}
+
+// ---------- Analyzer (GET /users/{id}/analysis) ----------
+
+export interface IncomeForecast {
+  date: string;
+  amount: number;
+  certainty: number; // 1.0 = đều; < 1 = không chắc
+  source: string;
+}
+
+export interface RecurringPayment {
+  merchant: string;
+  amount: number;
+  day_of_month: number;
+  category: Category;
+}
+
+export interface Receivable {
+  who: string;
+  amount: number;
+  since: string;
+  note: string;
+}
+
+/** Nhận xét dạng dữ liệu; FE viết câu chữ từ `data`. */
+export interface Insight {
+  kind: string;
+  data: Record<string, unknown>;
+}
+
+export interface Analysis {
+  income_by_month: Record<string, number>; // "YYYY-MM" -> tổng thu
+  income_type: "regular" | "variable";
+  upcoming_income: IncomeForecast[];
+  recurring: RecurringPayment[];
+  spending_by_category: Record<string, Partial<Record<Category, number>>>; // "YYYY-MM" -> ...
+  rhythms: SpendingRhythm[];
+  restock_cycles: RestockCycle[];
+  unexpected: Transaction[];
+  receivables: Receivable[];
+  insights: Insight[];
+}
+
+// ---------- Simulator (POST /users/{id}/simulate) ----------
+
+export type SimEventKind =
+  | "income"
+  | "income_split"
+  | "payment"
+  | "daily_allowance"
+  | "sweep_leftover"
+  | "bill_reserve"
+  | "goal_contribution"
+  | "restock_reserve"
+  | "wallet_float"
+  | "repay_advance"
+  | "low_balance"
+  | "shortfall"; // ví âm: ngoài đời Momchi gợi ý "Cần tiền gấp"
+
+export interface SimEvent {
+  date: string;
+  kind: SimEventKind;
+  fund_id: string; // WALLET_ID nếu là ví
+  amount: number;
+  note: string;
+}
+
+export interface SimulationResult {
+  days: string[];
+  /** fund_id -> số dư cuối mỗi ngày, cùng độ dài với `days`; luôn có WALLET_ID. */
+  balances: Record<string, number[]>;
+  events: SimEvent[];
+  baseline_end_balance: number;
+  /** Bằng baseline (+ lãi Sinh lời): quy tắc chỉ chuyển tiền giữa các Quỹ, không tạo ra tiền. */
+  plan_end_balance: number;
+  /** Tiền đã để riêng vào Quỹ Dự phòng / Sinh lời / Mục tiêu trong kỳ. */
+  set_aside: number;
+  /** Độ phủ cuối kỳ theo nhịp chi thật; 10.0 = không có nhu cầu. Dùng với fundStatus(). */
+  coverage: Record<string, number>;
+}
+
+// ---------- Trạng thái người dùng ----------
+
+export interface UserState {
+  user_id: string;
+  today: string;
+  funds: Fund[];
+  wallet_balance: number;
+  rules: Rule[];
+  advances: InternalAdvance[];
+  autonomy: AutonomySettings;
+  overrides: RoutingOverride[];
+  plan_approved: boolean;
+  /** Thu nhập dự kiến/tháng của kế hoạch đã duyệt; 0 = chưa biết. */
+  expected_monthly_income?: number;
+  /** Phương án "Cần tiền gấp" của phiên (nháp gần nhất + đã xác nhận). */
+  rescue_plans?: RescuePlan[];
+}
+
+export interface ChatMessage {
+  role: "user" | "assistant";
+  text: string;
+  /** Lời dặn mới (hoặc thẻ đang chờ trùng) trong lượt trả lời này. */
+  proposals: Proposal[];
+  at?: string | null;
+}
+
+// ---------- Payment routing (POST /route, /simulate-payment) ----------
+
+/** applied: đã thanh toán (Momchi trừ đúng Quỹ → `action`, hoặc ví trả) ·
+ *  pending: ví đã trả, chuyển tiền từ Quỹ chờ duyệt → `proposals` ·
+ *  failed: thanh toán thất bại; `rescue` có giá trị khi Quỹ + ví đều không đủ. */
+export type RouteStatus = "applied" | "pending" | "failed";
+
+export interface RouteResult {
+  status: RouteStatus;
+  decision: RoutingDecision;
+  transaction: Transaction | null;
+  action: ActionLog | null;
+  proposals: Proposal[];
+  /** Điền sẵn cho màn "Cần tiền gấp". */
+  rescue: RescueRequest | null;
+  message: string;
+  state: UserState;
+}
+
+// ---------- Request bodies ----------
+
+export interface PlanRequest {
+  goal?: string | null; // tối đa 300 ký tự
+}
+
+/** POST /plan/approve: kế hoạch user đã giữ/sửa + mức tự động chọn ở bước duyệt.
+ *  `balance` của Quỹ bị bỏ qua: backend tự chia tiền trong ví (giữ lại ví đệm). */
+export interface PlanApproveRequest {
+  plan: Plan;
+  autonomy?: AutonomySettings | null;
+}
+
+export interface SimulateRequest {
+  plan?: Plan | null;
+}
+
+export interface RescueRequest {
+  amount: number;
+  reason: string;
+  is_need?: boolean;
+  on_date?: string | null; // mặc định "hôm nay" của UserState
+  /** Demo: nạp trạng thái mẫu ngay trước sự cố, "hôm nay" = rescue_scenario.date. */
+  scenario?: boolean;
+  /** Từ RouteResult.rescue: `amount` = toàn bộ hóa đơn, ghi đúng giao dịch gốc khi trả. */
+  payment?: RescuePayment | null;
+}
+
+export interface RescueConfirmRequest {
+  adjustments?: Record<string, number>; // fund_id -> số tiền chỉnh bằng thanh kéo
+}
+
+export interface ChatRequest {
+  text: string;
+}
+
+/** POST /users/{id}/simulate-payment: VD "Thử đặt GrabFood 85k". */
+export interface SimulatePaymentRequest {
+  merchant: string;
+  raw_desc?: string;
+  amount: number;
+  channel?: PaymentChannel;
+}
+
+/** POST /users/{id}/clock: đổi "hôm nay" của demo (ISO date "YYYY-MM-DD"). */
+export interface ClockRequest {
+  date: string;
+}
+
+/** POST /users/{id}/tick: morning (ví đệm, hạn mức ngày, nhắc đồ dùng) · evening (giữ tiền hóa
+ *  đơn, góp Mục tiêu / Đồ dùng, quét phần dư) · all (mặc định). */
+export interface TickRequest {
+  phase?: "morning" | "evening" | "all";
+}
+
+/** Việc Momchi vừa làm (Nhật ký) và Lời dặn mới trong lượt chạy quy tắc. */
+export interface TickResult {
+  state: UserState;
+  actions: ActionLog[];
+  proposals: Proposal[];
+  events: SimEvent[];
 }
 
 /** Trạng thái màu của Quỹ theo độ phủ (design.md §5). */

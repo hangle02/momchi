@@ -1,0 +1,54 @@
+{
+  "id": "rescue-sinhvien-1",
+  "need": 1500000,
+  "reason": "Điện thoại vỡ màn hình, cần sửa",
+  "is_need": true,
+  "layer": 1,
+  "sources": [
+    {
+      "kind": "fund",
+      "label": "Quỹ Sinh lời",
+      "amount": 384000,
+      "available_on": "2026-10-28",
+      "certainty": 1.0,
+      "fund_id": "sinh-loi"
+    },
+    {
+      "kind": "fund",
+      "label": "Quỹ Vui chơi tự do",
+      "amount": 175000,
+      "available_on": "2026-10-28",
+      "certainty": 1.0,
+      "fund_id": "vui-choi"
+    },
+    {
+      "kind": "fund",
+      "label": "Quỹ Dự phòng",
+      "amount": 462000,
+      "available_on": "2026-10-28",
+      "certainty": 1.0,
+      "fund_id": "du-phong"
+    },
+    {
+      "kind": "fund",
+      "label": "Quỹ Nhà & Hóa đơn (ứng tạm)",
+      "amount": 925000,
+      "available_on": "2026-10-28",
+      "certainty": 1.0,
+      "fund_id": "nha"
+    }
+  ],
+  "advances": [
+    {
+      "id": "adv-sinhvien-1",
+      "from_fund": "nha",
+      "amount": 925000,
+      "repaid": 0,
+      "repay_by": "2026-11-03",
+      "reason": "Sửa màn hình điện thoại + tiền ăn tới 2/11"
+    }
+  ],
+  "shortfall": 0,
+  "checkpoint": "2026-10-31",
+  "summary": "Bạn chỉ kẹt tiền vài ngày thôi. Momchi gom 1,02tr từ Quỹ Sinh lời, Vui chơi và Dự phòng, rồi ứng tạm 925k từ Quỹ Nhà để vừa sửa máy vừa đủ tiền ăn tới 2/11. Mẹ chuyển tiền ngày 2/11 thì Momchi tự hoàn Quỹ Nhà, kịp hạn trọ 5/11 nhé."
+}

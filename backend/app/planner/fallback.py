@@ -1,0 +1,400 @@
+"""Kế hoạch mẫu khi LLM không cho ra kế hoạch hợp lệ (thuần, deterministic).
+
+Template: Quỹ theo khoản cố định (Nhà & Hóa đơn) + 50/30/20 (thiết yếu / "muốn" ≤ 30% / tiết kiệm).
+Khoản cố định thường đã chiếm gần nửa thu nhập nên 50/30/20 là trần/sàn chứ không chia cứng:
+- Nhà & Hóa đơn = đủ khoản định kỳ; Đồ dùng = tiền/tháng của chu kỳ mua;
+  Ăn uống/Di chuyển = chi thật;
+- "muốn" (Vui chơi tự do) tối đa 30%; Dự phòng tối thiểu max(5%, chi bất thường TB/tháng);
+- thiếu chỗ thì cắt "muốn" trước, rồi chi tiêu, rồi Mục tiêu; còn dư thì vào tiết kiệm.
+Số liệu trong `reason` lấy từ PlanContext (do analyzer tính), không bịa.
+"""
+
+from __future__ import annotations
+
+import math
+from datetime import date, timedelta
+
+from app.analyzer.text import norm
+from app.models import (
+    BillReserve,
+    Category,
+    DailyAllowance,
+    Fund,
+    FundPlanItem,
+    FundType,
+    OnIncomeSplit,
+    Plan,
+    RecurringPayment,
+    RepayFirst,
+    RestockReserve,
+    SweepLeftover,
+    WalletFloat,
+)
+from app.planner.context import BILL_BASE_CATEGORIES, NON_BILL_CATEGORIES, PlanContext
+
+SPLIT_TRANSPORT_MIN = 500_000  # di chuyển ≥ 500k/tháng thì tách Quỹ Di chuyển riêng
+MAX_FUNDS = 6
+WANTS_MAX_PCT = 30
+BUFFER_MIN_PCT = 5
+GOAL_MIN_PCT = 5
+BILL_RESERVE_MIN = 300_000  # chỉ đặt bill_reserve cho khoản cố định từ mức này
+MIN_INCOME_REGULAR = 500_000
+MIN_INCOME_VARIABLE = 200_000
+WANT_CATEGORIES = (Category.ENTERTAINMENT, Category.SHOPPING)
+WEEKDAYS = ["thứ 2", "thứ 3", "thứ 4", "thứ 5", "thứ 6", "thứ 7", "chủ nhật"]
+CATEGORY_NAMES = {
+    Category.FOOD: "ăn uống", Category.TRANSPORT: "di chuyển", Category.ENTERTAINMENT: "giải trí",
+    Category.SHOPPING: "mua sắm", Category.PERSONAL_CARE: "đồ dùng cá nhân",
+    Category.HOUSING: "nhà ở", Category.BILLS: "hóa đơn", Category.SUBSCRIPTION: "gói đăng ký",
+    Category.HEALTH: "sức khỏe", Category.EDUCATION: "học tập", Category.TRANSFER: "chuyển tiền",
+    Category.REPAIR: "sửa chữa", Category.OTHER: "khoản khác",
+}
+
+FUND_META = {  # id chuẩn → (tên, emoji, loại)
+    "nha": ("Quỹ Nhà & Hóa đơn", "🏠", FundType.BILLS),
+    "chi-tieu": ("Quỹ Chi tiêu", "🍜", FundType.SPENDING),
+    "an-uong": ("Quỹ Ăn uống", "🍜", FundType.SPENDING),
+    "di-chuyen": ("Quỹ Di chuyển", "🛵", FundType.SPENDING),
+    "vui-choi": ("Quỹ Vui chơi tự do", "🎈", FundType.SPENDING),
+    "do-dung": ("Quỹ Đồ dùng cá nhân", "🧴", FundType.SPENDING),
+    "du-phong": ("Quỹ Dự phòng", "🛟", FundType.BUFFER),
+    "muc-tieu": ("Quỹ Mục tiêu", "🎯", FundType.GOAL),
+    "sinh-loi": ("Quỹ Sinh lời", "🌱", FundType.SAVING),
+}
+
+
+def approx_vnd(v: int) -> str:
+    """Số tiền làm tròn để đọc: 2_800_000 → "2,8tr", 15_000_000 → "15tr", 349_000 → "349k"."""
+    if v >= 1_000_000:
+        return f"{round(v / 100_000) / 10:g}tr".replace(".", ",")
+    if v >= 1_000:
+        return f"{round(v / 1_000)}k"
+    return f"{v}đ"
+
+
+def _pct_ceil(amount: int, income: int) -> int:
+    return math.ceil(100 * amount / income) if amount > 0 else 0
+
+
+def _pct_round(amount: int, income: int) -> int:
+    return max(1, round(100 * amount / income)) if amount > 0 else 0
+
+
+def next_due(day_of_month: int, today: date) -> date:
+    """Ngày đến hạn tiếp theo (≥ today) của khoản trả vào ngày `day_of_month` hằng tháng."""
+    y, m = today.year, today.month
+    for _ in range(2):
+        last = (date(y + (m == 12), m % 12 + 1, 1) - timedelta(days=1)).day
+        d = date(y, m, min(day_of_month, last))
+        if d >= today:
+            return d
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+    return d
+
+
+def bill_name(r: RecurringPayment) -> str:
+    words = norm(r.merchant).split()
+    if "evn" in words or "dien" in words:
+        return "Tiền điện"
+    if "tro" in words:
+        return "Tiền trọ"
+    if r.category == Category.HOUSING:
+        return "Tiền nhà"
+    if r.category == Category.TRANSFER:
+        return f"Gửi {r.merchant}"
+    return r.merchant
+
+
+# ---------- Bố cục Quỹ ----------
+
+
+def layout(ctx: PlanContext) -> dict[str, list[Category]]:
+    """id Quỹ → danh mục, theo thứ tự hiển thị. Mỗi danh mục thuộc tối đa 1 Quỹ."""
+    spent = ctx.spend_avg
+    bill_cats = [c for c in BILL_BASE_CATEGORIES if spent.get(c, 0) > 0]
+    for r in ctx.recurring:
+        if r.category not in NON_BILL_CATEGORIES and r.category not in bill_cats:
+            bill_cats.append(r.category)
+    cycle_cats: list[Category] = []
+    for c in ctx.cycles:
+        if (c.category not in bill_cats and c.category not in (Category.FOOD, Category.TRANSPORT)
+                and c.category not in cycle_cats):
+            cycle_cats.append(c.category)
+    want_cats = [c for c in WANT_CATEGORIES if spent.get(c, 0) > 0 and c not in cycle_cats]
+
+    split = spent.get(Category.TRANSPORT, 0) >= SPLIT_TRANSPORT_MIN
+    funds: dict[str, list[Category]] = {}
+    if bill_cats:
+        funds["nha"] = bill_cats
+    if split:
+        funds["an-uong"] = [Category.FOOD]
+        funds["di-chuyen"] = [Category.TRANSPORT]
+    else:
+        funds["chi-tieu"] = [Category.FOOD, Category.TRANSPORT]
+    if want_cats:
+        funds["vui-choi"] = want_cats
+    if cycle_cats:
+        funds["do-dung"] = cycle_cats
+    funds["du-phong"] = []
+    if ctx.goal_fund:
+        funds["muc-tieu"] = []
+    funds["sinh-loi"] = []
+
+    if len(funds) > MAX_FUNDS:
+        funds.pop("sinh-loi")
+    if len(funds) > MAX_FUNDS and split:
+        funds = _merge_daily(funds)
+    return funds
+
+
+def _merge_daily(funds: dict[str, list[Category]]) -> dict[str, list[Category]]:
+    out: dict[str, list[Category]] = {}
+    for fid, cats in funds.items():
+        if fid == "an-uong":
+            out["chi-tieu"] = [Category.FOOD, Category.TRANSPORT]
+        elif fid != "di-chuyen":
+            out[fid] = cats
+    return out
+
+
+def bill_recurring(ctx: PlanContext, bill_cats: list[Category]) -> list[RecurringPayment]:
+    return [r for r in ctx.recurring if r.category in bill_cats]
+
+
+def bills_monthly(ctx: PlanContext, bill_cats: list[Category]) -> int:
+    """Tiền Quỹ Nhà cần mỗi tháng: max(tổng khoản định kỳ, chi TB thật của các danh mục đó)."""
+    fixed = sum(r.amount for r in bill_recurring(ctx, bill_cats))
+    actual = sum(ctx.spend_avg.get(c, 0) for c in bill_cats)
+    return max(fixed, actual)
+
+
+def restock_weekly(c) -> int:
+    """Mức góp đều mỗi tuần để đủ tiền cho đợt mua kế tiếp của chu kỳ `c`."""
+    return math.ceil(c.typical_amount * 7 / c.interval_days)
+
+
+def restock_monthly(ctx: PlanContext) -> int:
+    return sum(round(c.typical_amount * 30 / c.interval_days) for c in ctx.cycles)
+
+
+# ---------- Tỉ lệ chia ----------
+
+
+def shares(ctx: PlanContext, funds: dict[str, list[Category]]) -> dict[str, int]:
+    """Điểm % cho mỗi Quỹ, tổng đúng 100."""
+    inc = ctx.income
+    pct: dict[str, int] = {}
+    if "nha" in funds:
+        pct["nha"] = _pct_ceil(bills_monthly(ctx, funds["nha"]), inc)
+    if "do-dung" in funds:
+        pct["do-dung"] = _pct_ceil(restock_monthly(ctx), inc)
+    for fid in ("chi-tieu", "an-uong", "di-chuyen"):
+        if fid in funds:
+            pct[fid] = max(1, _pct_round(sum(ctx.spend_avg.get(c, 0) for c in funds[fid]), inc))
+    if "vui-choi" in funds:
+        wants = sum(ctx.spend_avg.get(c, 0) for c in funds["vui-choi"])
+        pct["vui-choi"] = min(WANTS_MAX_PCT, max(1, _pct_round(wants, inc)))
+    pct["du-phong"] = max(BUFFER_MIN_PCT, _pct_ceil(ctx.unexpected_monthly, inc))
+    if "muc-tieu" in funds:
+        pct["muc-tieu"] = GOAL_MIN_PCT
+
+    over = sum(pct.values()) - 100
+    # Cắt theo thứ tự: "muốn" → chi tiêu hằng ngày → Mục tiêu → Dự phòng (giữ ≥ 1%).
+    for fid in ("vui-choi", "an-uong", "chi-tieu", "di-chuyen", "muc-tieu", "du-phong"):
+        if over <= 0:
+            break
+        if fid in pct:
+            cut = min(over, pct[fid] - 1)
+            pct[fid] -= cut
+            over -= cut
+    rest = 100 - sum(pct.values())
+    if rest > 0:
+        other = "muc-tieu" if "muc-tieu" in funds else "sinh-loi" if "sinh-loi" in funds else None
+        if other:
+            pct[other] = pct.get(other, 0) + rest - rest // 2
+            pct["du-phong"] += rest // 2
+        else:
+            pct["du-phong"] += rest
+    return {fid: p for fid, p in pct.items() if p > 0}
+
+
+# ---------- Lý do (giọng Momchi) ----------
+
+
+def _fixed_list(items: list[RecurringPayment]) -> str:
+    top = sorted(items, key=lambda r: -r.amount)[:3]
+    names = [bill_name(r) for r in top]
+    names = [n if i == 0 or not n.startswith(("Tiền ", "Gửi ")) else n[0].lower() + n[1:]
+             for i, n in enumerate(names)]
+    return ", ".join(f"{n} {approx_vnd(r.amount)} ngày {r.day_of_month}"
+                     for n, r in zip(names, top, strict=True))
+
+
+def _rhythm_text(ctx: PlanContext, cat: Category) -> str:
+    r = ctx.rhythm(cat)
+    if r and r.cadence == "weekly_lump" and r.lump_weekday is not None:
+        return (f" Bạn hay đi chợ {WEEKDAYS[r.lump_weekday]} (~{approx_vnd(r.typical_lump)}), "
+                f"các ngày khác chỉ khoảng {approx_vnd(r.daily_baseline)}, nên Momchi tính theo "
+                "nhịp đó chứ không chia đều theo ngày.")
+    return ""
+
+
+def _monthly(pct: int, ctx: PlanContext) -> str:
+    return approx_vnd(round(ctx.income * pct / 100))
+
+
+def _reason(fid: str, cats: list[Category], pct: dict[str, int], ctx: PlanContext) -> str:
+    p = pct.get(fid, 0)
+    avg = ctx.spend_avg
+    months = f"{ctx.months} tháng qua" if ctx.months > 1 else "Tháng qua"
+    if fid == "nha":
+        items = bill_recurring(ctx, cats)
+        need = bills_monthly(ctx, cats)
+        head = (f"{_fixed_list(items)}. Tổng khoảng {approx_vnd(need)}/tháng" if items
+                else f"Nhà ở, hóa đơn khoảng {approx_vnd(need)}/tháng")
+        return f"{head}. Quỹ này nhận {p}% mỗi khoản tiền về để luôn đủ trước hạn."
+    if fid in ("chi-tieu", "an-uong", "di-chuyen"):
+        parts = [f"{CATEGORY_NAMES[c]} khoảng {approx_vnd(avg[c])}/tháng"
+                 for c in cats if avg.get(c, 0) > 0]
+        head = f"{months} bạn chi {', '.join(parts)}." if parts else "Cho các khoản chi hằng ngày."
+        return f"{head}{_rhythm_text(ctx, Category.FOOD) if Category.FOOD in cats else ''}"
+    if fid == "vui-choi":
+        wants = sum(avg.get(c, 0) for c in cats)
+        names = ", ".join(CATEGORY_NAMES[c] for c in cats)
+        text = f"{names.capitalize()} khoảng {approx_vnd(wants)}/tháng."
+        if round(ctx.income * p / 100) < wants * 0.9:
+            text += (f" Momchi đề xuất ~{_monthly(p, ctx)} để dành chỗ cho các Quỹ cần thiết hơn "
+                     "như Nhà & Hóa đơn, Dự phòng.")
+        else:
+            text += (f" Quỹ này nhận {p}% (~{_monthly(p, ctx)}/tháng), tiêu thoải mái mà "
+                     "không đụng tiền ăn.")
+        return text
+    if fid == "do-dung":
+        c = ctx.cycles[0]
+        more = f" (và {len(ctx.cycles) - 1} cửa hàng khác)" if len(ctx.cycles) > 1 else ""
+        weekly = restock_weekly(c)
+        days_left = (c.next_date - ctx.today).days
+        when = f"{c.next_date.day}/{c.next_date.month}"
+        head = (f"Bạn mua đồ dùng ở {c.merchant}{more} khoảng {c.interval_days} ngày/lần, mỗi lần "
+                f"~{approx_vnd(c.typical_amount)} (lần tới ~{when}). ")
+        if 0 <= days_left < 7:
+            return (head + f"Lần tới ~{when} chỉ còn {days_left} ngày nên đợt này cần đủ "
+                    f"~{approx_vnd(c.typical_amount)}, sau đó ~{approx_vnd(weekly)}/tuần để các "
+                    "đợt sau không bị hụt.")
+        return head + (f"Mỗi tuần để dành ~{approx_vnd(weekly)} thì tới lúc mua không bị hụt.")
+    if fid == "du-phong":
+        if ctx.unexpected:
+            t = max(ctx.unexpected, key=lambda t: t.amount)
+            total = sum(u.amount for u in ctx.unexpected)
+            head = (f"{months} bạn có {len(ctx.unexpected)} khoản ngoài dự kiến, tổng "
+                    f"{approx_vnd(total)} (lớn nhất là {t.merchant} {approx_vnd(t.amount)} "
+                    f"tháng {t.date.month}).")
+        else:
+            head = ("Chưa thấy khoản ngoài dự kiến nào, nhưng có sẵn dự phòng thì lúc hỏng máy, "
+                    "ốm đau bạn đỡ phải xoay.")
+        return (f"{head} Momchi đề xuất dự phòng {approx_vnd(ctx.buffer_target)}, góp {p}% mỗi "
+                "khoản tiền về. Quỹ này chỉ dùng khi bạn bấm \"Cần tiền gấp\" cho việc cần.")
+    if fid == "muc-tieu":
+        return (f"Cho mục tiêu của bạn: \"{ctx.goal}\". Quỹ nhận {p}% mỗi khoản tiền về "
+                f"(~{_monthly(p, ctx)}/tháng). Bạn sửa tên, số tiền và hạn cho đúng ý nhé.")
+    if fid == "sinh-loi":
+        extra = f" Quỹ cũng nhận {p}% mỗi khoản tiền về." if p else ""
+        return (f"Phần dư cuối ngày trong ví (giữ lại {approx_vnd(ctx.wallet_float)} cho Grab, "
+                f"Shopee…) được chuyển sang đây để sinh lời.{extra}")
+    return ""
+
+
+def daily_allowance_amount(ctx: PlanContext, pct: dict[str, int], daily_fund: str) -> int:
+    """Dùng đúng số user nói; chỉ hạ xuống mức trần khi vượt phần thu chia cho Quỹ (× 30 ngày)."""
+    cap = ctx.income * pct.get(daily_fund, 0) // 100 // 30 // 10_000 * 10_000
+    return min(ctx.daily_amount, cap) if ctx.daily_amount else cap
+
+
+def _summary(ctx: PlanContext, funds: dict[str, list[Category]], pct: dict[str, int]) -> str:
+    if ctx.income_type == "regular":
+        when = (f" về đều khoảng ngày {ctx.next_certain_income.date.day}"
+                if ctx.next_certain_income else " về khá đều")
+        text = f"Thu nhập của bạn khoảng {approx_vnd(ctx.income)}/tháng{when}."
+    else:
+        text = (f"Thu nhập của bạn lên xuống theo tháng (từ {approx_vnd(ctx.income_min)} đến "
+                f"{approx_vnd(ctx.income_max)}), nên Momchi chia theo % mỗi khoản tiền về.")
+    doing = []
+    if "nha" in funds:
+        doing.append("giữ trước tiền cho các khoản cố định")
+    if "do-dung" in funds:
+        doing.append(f"để dành sẵn cho đợt mua ở {ctx.cycles[0].merchant}")
+    if "muc-tieu" in funds:
+        doing.append("góp dần cho mục tiêu của bạn")
+    doing.append(f"góp {pct['du-phong']}% vào Quỹ Dự phòng")
+    head = ", ".join(doing[:-1])
+    tail = f"{head} và {doing[-1]}" if head else doing[-1]
+    text = f"{text} Momchi {tail}. Bạn xem và sửa từng thẻ nhé."
+    if ctx.wants_daily and ctx.daily_amount:
+        daily_fund = "chi-tieu" if "chi-tieu" in funds else "an-uong"
+        amount = daily_allowance_amount(ctx, pct, daily_fund)
+        if 0 < amount < ctx.daily_amount:
+            name = FUND_META[daily_fund][0]
+            text += (f" Hạn mức ngày {approx_vnd(ctx.daily_amount)} bạn muốn vượt phần {name} "
+                     f"nhận mỗi tháng, nên Momchi đề xuất ~{approx_vnd(amount)}/ngày, "
+                     "bạn chỉnh được.")
+    return text
+
+
+# ---------- Kế hoạch ----------
+
+
+def _fund(fid: str, cats: list[Category], ctx: PlanContext) -> Fund:
+    name, emoji, ftype = FUND_META[fid]
+    fund = Fund(id=fid, name=name, emoji=emoji, type=ftype, categories=cats,
+                interest_on=ftype == FundType.SAVING)
+    if fid == "nha":
+        need = bills_monthly(ctx, cats)
+        dues = [next_due(r.day_of_month, ctx.today) for r in bill_recurring(ctx, cats)]
+        fund.target = math.ceil(need / 100_000) * 100_000
+        fund.needed_by = min(dues) if dues else None
+    elif fid == "do-dung":
+        mine = [c for c in ctx.cycles if c.category in cats]
+        fund.target = sum(c.typical_amount for c in mine) or None
+        fund.needed_by = min((c.next_date for c in mine), default=None)
+    elif fid == "du-phong":
+        fund.target = ctx.buffer_target
+    return fund
+
+
+def fallback_plan(ctx: PlanContext) -> Plan:
+    funds = layout(ctx)
+    pct = shares(ctx, funds)
+    daily_fund = "chi-tieu" if "chi-tieu" in funds else "an-uong"
+    owner = {c: fid for fid, cats in funds.items() for c in cats}
+
+    rules: list = [
+        RepayFirst(),
+        OnIncomeSplit(
+            min_income=MIN_INCOME_REGULAR if ctx.income_type == "regular" else MIN_INCOME_VARIABLE,
+            allocations={fid: p / 100 for fid, p in pct.items()},
+        ),
+    ]
+    if "nha" in funds:
+        for r in sorted(bill_recurring(ctx, funds["nha"]), key=lambda r: r.day_of_month):
+            if r.amount >= BILL_RESERVE_MIN:
+                rules.append(BillReserve(fund_id="nha", name=bill_name(r), amount=r.amount,
+                                         day_of_month=r.day_of_month))
+    for c in ctx.cycles:
+        fid = owner.get(c.category)
+        if fid:
+            rules.append(RestockReserve(
+                fund_id=fid, name=f"Đồ dùng cá nhân ({c.merchant})",
+                expected_amount=c.typical_amount, next_date=c.next_date,
+                interval_days=c.interval_days))
+    if ctx.wants_daily:
+        amount = daily_allowance_amount(ctx, pct, daily_fund)
+        if amount > 0:
+            rules.append(DailyAllowance(from_fund=daily_fund, amount=amount))
+    rules.append(WalletFloat(target=ctx.wallet_float, top_up_from=daily_fund))
+    rules.append(SweepLeftover(to_fund="sinh-loi" if "sinh-loi" in funds else "du-phong",
+                               keep_in_wallet=ctx.wallet_float))
+
+    items = [FundPlanItem(fund=_fund(fid, cats, ctx), reason=_reason(fid, cats, pct, ctx))
+             for fid, cats in funds.items()]
+    return Plan(summary=_summary(ctx, funds, pct), funds=items, rules=rules,
+                expected_monthly_income=ctx.income)

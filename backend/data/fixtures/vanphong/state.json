@@ -1,0 +1,174 @@
+{
+  "user_id": "vanphong",
+  "today": "2026-11-02",
+  "funds": [
+    {
+      "id": "nha",
+      "name": "Quỹ Nhà & Hóa đơn",
+      "emoji": "🏠",
+      "type": "bills",
+      "balance": 1836000,
+      "target": 8100000,
+      "deadline": null,
+      "interest_on": false,
+      "categories": [
+        "nha_o",
+        "hoa_don",
+        "dang_ky",
+        "suc_khoe",
+        "chuyen_tien"
+      ],
+      "needed_by": "2026-11-06",
+      "ai_locked": false
+    },
+    {
+      "id": "an-uong",
+      "name": "Quỹ Ăn uống",
+      "emoji": "🍜",
+      "type": "spending",
+      "balance": 884000,
+      "target": null,
+      "deadline": null,
+      "interest_on": false,
+      "categories": [
+        "an_uong"
+      ],
+      "needed_by": null,
+      "ai_locked": false
+    },
+    {
+      "id": "di-chuyen",
+      "name": "Quỹ Di chuyển",
+      "emoji": "🛵",
+      "type": "spending",
+      "balance": 136000,
+      "target": null,
+      "deadline": null,
+      "interest_on": false,
+      "categories": [
+        "di_chuyen"
+      ],
+      "needed_by": null,
+      "ai_locked": false
+    },
+    {
+      "id": "vui-choi",
+      "name": "Quỹ Vui chơi tự do",
+      "emoji": "🎈",
+      "type": "spending",
+      "balance": 204000,
+      "target": null,
+      "deadline": null,
+      "interest_on": false,
+      "categories": [
+        "giai_tri",
+        "mua_sam"
+      ],
+      "needed_by": null,
+      "ai_locked": false
+    },
+    {
+      "id": "do-dung",
+      "name": "Quỹ Đồ dùng cá nhân",
+      "emoji": "🧴",
+      "type": "spending",
+      "balance": 136000,
+      "target": 513000,
+      "deadline": null,
+      "interest_on": false,
+      "categories": [
+        "cham_soc_ca_nhan"
+      ],
+      "needed_by": null,
+      "ai_locked": false
+    },
+    {
+      "id": "du-phong",
+      "name": "Quỹ Dự phòng",
+      "emoji": "🛟",
+      "type": "buffer",
+      "balance": 204000,
+      "target": 12000000,
+      "deadline": null,
+      "interest_on": false,
+      "categories": [],
+      "needed_by": null,
+      "ai_locked": false
+    }
+  ],
+  "wallet_balance": 100000,
+  "rules": [
+    {
+      "type": "repay_first"
+    },
+    {
+      "type": "on_income_split",
+      "min_income": 500000,
+      "allocations": {
+        "nha": 0.54,
+        "an-uong": 0.26,
+        "di-chuyen": 0.04,
+        "vui-choi": 0.06,
+        "do-dung": 0.04,
+        "du-phong": 0.06
+      },
+      "expires_on": null
+    },
+    {
+      "type": "bill_reserve",
+      "fund_id": "nha",
+      "name": "Tiền nhà",
+      "amount": 4500000,
+      "day_of_month": 6,
+      "remind_days_before": 3
+    },
+    {
+      "type": "bill_reserve",
+      "fund_id": "nha",
+      "name": "Gửi mẹ",
+      "amount": 2000000,
+      "day_of_month": 6,
+      "remind_days_before": 3
+    },
+    {
+      "type": "restock_reserve",
+      "fund_id": "do-dung",
+      "name": "Đồ dùng cá nhân (Watsons)",
+      "expected_amount": 513000,
+      "next_date": "2026-11-07",
+      "interval_days": 31,
+      "remind_days_before": 5
+    },
+    {
+      "type": "wallet_float",
+      "target": 100000,
+      "top_up_from": "vui-choi",
+      "instant_topup": true
+    },
+    {
+      "type": "sweep_leftover",
+      "to_fund": "du-phong",
+      "period": "daily",
+      "keep_in_wallet": 100000
+    }
+  ],
+  "advances": [],
+  "autonomy": {
+    "paused": false,
+    "per_action": {
+      "payment_routing": "auto_notify",
+      "wallet_float": "auto_notify",
+      "sweep_leftover": "auto_notify"
+    },
+    "default_level": "ask_first",
+    "max_auto_amount": 1000000,
+    "snooze_days": 7
+  },
+  "overrides": [
+    {
+      "match": "gửi tiền về nhà",
+      "fund_id": "nha"
+    }
+  ],
+  "plan_approved": true
+}

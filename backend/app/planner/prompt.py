@@ -1,0 +1,133 @@
+"""Prompt + tool cho planner. Input cho LLM là TÓM TẮT do code tính (PlanContext) và bản nháp của
+code, không gửi danh sách giao dịch."""
+
+from __future__ import annotations
+
+import json
+
+from app.models import Plan
+from app.planner.context import PlanContext
+from app.planner.fallback import FUND_META, WEEKDAYS, restock_monthly
+from app.planner.validator import MAX_FUNDS, MIN_FUNDS
+
+TOOL_NAME = "submit_plan"
+
+SYSTEM_PROMPT = f"""Bạn là Momchi, trợ lý tài chính cá nhân chạy trên Quỹ MoMo, giọng "mẹ tâm lý": \
+ấm áp, ngắn gọn, đồng cảm, không cằn nhằn, không phán xét. Xưng "Momchi", gọi người dùng là "bạn". \
+Dùng chữ "Quỹ", không dùng "Hũ".
+
+Việc của bạn: đề xuất kế hoạch {MIN_FUNDS}–{MAX_FUNDS} Quỹ MoMo + quy tắc cho người dùng, \
+rồi gọi tool {TOOL_NAME} đúng một lần với kế hoạch đó (JSON đúng schema).
+
+Nguyên tắc bắt buộc:
+- Chỉ dùng số liệu được cung cấp trong tin nhắn. Không bịa số, không bịa khoản chi,
+  không đoán tên món hàng.
+- Không tư vấn đầu tư, chứng khoán, tiền ảo. Không gợi ý vay hay trả sau.
+- Quy tắc chỉ chuyển tiền giữa các Quỹ của người dùng; người dùng là người duyệt.
+- Không chia đều tiền ăn theo ngày; nhu cầu tính theo nhịp chi thật (VD đi chợ mỗi tuần).
+- Không thêm daily_allowance trừ khi dữ liệu ghi "thich_han_muc_ngay": true.
+- Chỉ thêm Quỹ Mục tiêu khi dữ liệu ghi "muon_quy_muc_tieu": true.
+- Mỗi Quỹ có "reason" 1–3 câu tiếng Việt, trích số liệu của chính người dùng
+  (VD "Tiền trọ 2,8tr ngày 5").
+  Viết số tiền kiểu "2,8tr", "350k". "summary" 1–2 câu.
+- Dùng id Quỹ chuẩn khi phù hợp: {", ".join(FUND_META)}.
+- "Bản nháp" do code tính đã thỏa mọi ràng buộc. Bạn giữ cấu trúc nếu không có lý do đổi; điều chỉnh
+  theo mục tiêu của người dùng (VD thêm Quỹ Mục tiêu loại goal có target/deadline lấy từ lời
+  người dùng)
+  và viết lại reason/summary cho tự nhiên. Mọi thay đổi vẫn phải thỏa ràng buộc."""
+
+
+def plan_tool() -> dict:
+    return {"toolSpec": {
+        "name": TOOL_NAME,
+        "description": "Nộp kế hoạch Quỹ (Plan) cho Momchi. Gọi đúng một lần.",
+        "inputSchema": {"json": Plan.model_json_schema()},
+    }}
+
+
+def constraints(ctx: PlanContext) -> list[str]:
+    out = [
+        f"{MIN_FUNDS}–{MAX_FUNDS} Quỹ, id duy nhất, chữ thường và '-', không dùng 'vi'.",
+        "Đúng 1 Quỹ type buffer (Quỹ Dự phòng), categories rỗng, chỉ dùng qua 'Cần tiền gấp'.",
+        "Chỉ Quỹ spending/bills có categories; mỗi danh mục thuộc tối đa 1 Quỹ.",
+        f"Danh mục chi chính {[c.value for c in ctx.main_categories]} mỗi cái thuộc đúng 1 Quỹ.",
+        "Có đúng 1 on_income_split; tổng allocations ≤ 1; không số âm; mọi fund_id tồn tại.",
+        f"Quỹ Dự phòng nhận ≥ {max(1, ctx.unexpected_monthly)}/tháng "
+        f"(allocation × {ctx.income}).",
+        "Mọi khoản định kỳ thuộc một Quỹ; Quỹ bills nhận allocation × thu nhập ≥ tổng khoản định "
+        "kỳ của nó.",
+        f"Đúng 1 wallet_float target = {ctx.wallet_float}, top_up_from là Quỹ spending; đúng 1 "
+        f"sweep_leftover keep_in_wallet = {ctx.wallet_float}, to_fund là Quỹ saving/buffer/goal.",
+        "bill_reserve trỏ Quỹ bills; goal_contribution trỏ Quỹ goal; "
+        "restock_reserve trỏ Quỹ spending.",
+    ]
+    if ctx.cycles:
+        out.append("Mỗi chu kỳ mua có restock_reserve với đúng expected_amount/next_date/"
+                   "interval_days ở 'chu_ky_mua', fund_id là Quỹ chứa danh mục đó.")
+    if ctx.wants_daily:
+        out.append("Có thể thêm daily_allowance: amount × 30 ≤ allocation[from_fund] × thu nhập.")
+    if not ctx.goal_fund:
+        out.append("Người dùng chưa nói mục tiêu để dành: KHÔNG thêm Quỹ Mục tiêu (type goal) "
+                   "và không thêm goal_contribution.")
+    return out
+
+
+def _weekday(i: int | None) -> str | None:
+    return WEEKDAYS[i] if i is not None else None
+
+
+def facts(ctx: PlanContext) -> dict:
+    return {
+        "hom_nay": ctx.today.isoformat(),
+        "thu_nhap": {
+            "trung_binh_thang": ctx.income, "loai": ctx.income_type,
+            "thap_nhat": ctx.income_min, "cao_nhat": ctx.income_max,
+            "lan_chac_chan_tiep_theo": (
+                {"ngay": ctx.next_certain_income.date.isoformat(),
+                 "so_tien": ctx.next_certain_income.amount,
+                 "nguon": ctx.next_certain_income.source}
+                if ctx.next_certain_income else None),
+        },
+        "so_thang_du_lieu": ctx.months,
+        "khoan_dinh_ky": [{"ten": r.merchant, "so_tien": r.amount, "ngay": r.day_of_month,
+                          "danh_muc": r.category.value} for r in ctx.recurring],
+        "chi_trung_binh_thang_theo_danh_muc": {
+            c.value: v for c, v in sorted(ctx.spend_avg.items(), key=lambda kv: -kv[1])},
+        "nhip_chi": [{"danh_muc": r.category.value, "kieu": r.cadence,
+                      "chi_le_moi_ngay": r.daily_baseline, "dot_lon": r.typical_lump,
+                      "thu_dot_lon": _weekday(r.lump_weekday)} for r in ctx.rhythms],
+        "chu_ky_mua": [{"cua_hang": c.merchant, "danh_muc": c.category.value,
+                        "interval_days": c.interval_days, "expected_amount": c.typical_amount,
+                        "next_date": c.next_date.isoformat(), "lan_cuoi": c.last_date.isoformat()}
+                       for c in ctx.cycles],
+        "tien_chu_ky_mua_moi_thang": restock_monthly(ctx),
+        "chi_bat_thuong": {
+            "so_khoan": len(ctx.unexpected), "tong": sum(t.amount for t in ctx.unexpected),
+            "trung_binh_thang": ctx.unexpected_monthly,
+            "cac_khoan": [{"ten": t.merchant, "so_tien": t.amount, "ngay": t.date.isoformat()}
+                          for t in sorted(ctx.unexpected, key=lambda t: -t.amount)[:3]],
+        },
+        "muc_tieu_du_phong_goi_y": ctx.buffer_target,
+        "vi_dem": ctx.wallet_float,
+        "ban_be_con_no": ctx.receivables_total,
+        "thich_han_muc_ngay": ctx.wants_daily,
+        "han_muc_ngay_user_noi": ctx.daily_amount,
+        "muon_quy_muc_tieu": ctx.goal_fund,
+    }
+
+
+def user_message(ctx: PlanContext, draft: Plan) -> str:
+    goal = ctx.goal or "(không có)"
+    return (
+        f"Mục tiêu của người dùng: {goal}\n\n"
+        f"Dữ liệu (do code tính từ lịch sử thanh toán):\n"
+        f"{json.dumps(facts(ctx), ensure_ascii=False)}\n\n"
+        "Ràng buộc (code sẽ kiểm tra):\n" + "\n".join(f"- {c}" for c in constraints(ctx)) +
+        f"\n\nBản nháp của code:\n{draft.model_dump_json(exclude_none=True)}\n\n"
+        f"Hãy gọi {TOOL_NAME} với kế hoạch cuối cùng."
+    )
+
+
+def retry_message(errors: list[str]) -> str:
+    return ("Kế hoạch chưa hợp lệ:\n" + "\n".join(f"- {e}" for e in errors) +
+            f"\nSửa đúng các lỗi trên và gọi lại {TOOL_NAME} với toàn bộ kế hoạch.")

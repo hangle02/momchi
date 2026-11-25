@@ -152,6 +152,9 @@ Tạo spec "rule-engine" cho backend/app/rules/engine.py và simulator.py.
 - Trước MỖI hành động gọi AutonomySettings.level_for(action): đủ quyền thì làm và ghi
   ActionLog, không đủ thì tạo Proposal. Hành động trong NEVER_AUTO luôn là Proposal.
 - Simulator: chạy lại 30 ngày lịch sử gần nhất với một Plan, trả SimulationResult.
+  BẢO TOÀN TIỀN: không bỏ qua khoản chi nào, plan_end_balance == baseline_end_balance (+ lãi
+  Sinh lời nếu có); Quỹ không đủ thì ví trả phần còn lại (event low_balance), ví âm thì event
+  shortfall. Lợi ích đo bằng set_aside + hóa đơn luôn đủ. Xem scripts/build_sim_fixtures.py.
   Coverage của từng Quỹ dùng coverage()/expected_spend() trong app/analyzer/patterns.py
   (KHÔNG chia đều theo ngày). Có baseline "không có quy tắc" để so sánh.
 - POST /api/users/{id}/simulate {plan} và POST /api/users/{id}/tick (chạy engine cho "hôm nay").
@@ -296,7 +299,8 @@ Tạo spec "onboarding-screens" cho luồng design.md §7A, dùng API trong src/
 - /plan: danh sách FundCard + RuleSentence + "Vì sao?" mở rộng; sửa / xóa / giữ từng Quỹ;
   ô nhập mục tiêu ("Mình muốn để dành đi Đà Lạt") rồi gọi lại API plan. Nút "Mô phỏng".
 - /simulate: biểu đồ đường Recharts số dư từng Quỹ + ví theo ngày (màu theo
-  dataviz: tối đa 6 series, có legend), thẻ "Nếu áp dụng từ tháng trước, bạn đã dư thêm X",
+  dataviz: tối đa 6 series, có legend), thẻ "Nếu áp dụng từ tháng trước, bạn đã để riêng được X (set_aside), tiền nhà luôn đủ"
+  (KHÔNG nói "dư thêm": tổng tiền cuối kỳ luôn bằng baseline),
   danh sách sự kiện.
 - Bước cuối: chọn mức tự động (3 mức, mặc định Hỏi trước) + công tắc "Cho Momchi tự trừ đúng
   Quỹ khi bạn thanh toán?" (bật sẵn, có giải thích) → "Duyệt kế hoạch" → /home.

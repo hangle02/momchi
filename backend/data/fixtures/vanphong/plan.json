@@ -1,0 +1,172 @@
+{
+  "summary": "Lương 15tr về đều ngày 5 nhưng tháng nào cũng gần hết. Momchi giữ trước tiền nhà và tiền gửi mẹ, tính tiền ăn theo buổi đi chợ chủ nhật, và bắt đầu xây Quỹ Dự phòng.",
+  "funds": [
+    {
+      "fund": {
+        "id": "nha",
+        "name": "Quỹ Nhà & Hóa đơn",
+        "emoji": "🏠",
+        "type": "bills",
+        "balance": 0,
+        "target": 8100000,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+          "nha_o",
+          "hoa_don",
+          "dang_ky",
+          "suc_khoe",
+          "chuyen_tien"
+        ],
+        "needed_by": "2026-11-06",
+        "ai_locked": false
+      },
+      "reason": "Tiền nhà 4,5tr và gửi mẹ 2tr ngày 6, điện ~530k, internet 220k, gym 500k, YouTube 260k. Tổng khoảng 8tr/tháng nên Quỹ này nhận 54% lương."
+    },
+    {
+      "fund": {
+        "id": "an-uong",
+        "name": "Quỹ Ăn uống",
+        "emoji": "🍜",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+          "an_uong"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+      },
+      "reason": "Bạn đi siêu thị mỗi chủ nhật ~645k, trong tuần chỉ khoảng 47k/ngày, tổng ~4,2tr/tháng. Momchi đề xuất 3,9tr, tức bớt ~300k, chủ yếu ở phần ăn ngoài trong tuần. Ngay sau buổi đi chợ, số dư thấp vẫn là Ổn."
+    },
+    {
+      "fund": {
+        "id": "di-chuyen",
+        "name": "Quỹ Di chuyển",
+        "emoji": "🛵",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+          "di_chuyen"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+      },
+      "reason": "Grab, Be, Xanh SM khoảng 590k/tháng."
+    },
+    {
+      "fund": {
+        "id": "vui-choi",
+        "name": "Quỹ Vui chơi tự do",
+        "emoji": "🎈",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+          "giai_tri",
+          "mua_sam"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+      },
+      "reason": "Giải trí và mua sắm khoảng 1,2tr/tháng. Momchi đề xuất 900k để có chỗ cho Dự phòng."
+    },
+    {
+      "fund": {
+        "id": "do-dung",
+        "name": "Quỹ Đồ dùng cá nhân",
+        "emoji": "🧴",
+        "type": "spending",
+        "balance": 0,
+        "target": 513000,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+          "cham_soc_ca_nhan"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+      },
+      "reason": "Bạn mua ở Watsons khoảng 31 ngày/lần, ~513k (lần tới ~7/11)."
+    },
+    {
+      "fund": {
+        "id": "du-phong",
+        "name": "Quỹ Dự phòng",
+        "emoji": "🛟",
+        "type": "buffer",
+        "balance": 0,
+        "target": 12000000,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [],
+        "needed_by": null,
+        "ai_locked": false
+      },
+      "reason": "Tháng 9 có khoản nha khoa 1,2tr ngoài dự kiến. Người đi làm nên có dự phòng khoảng 1 tháng chi thiết yếu (~12tr). Góp 6% lương, phần dư cuối ngày cũng vào đây."
+    }
+  ],
+  "rules": [
+    {
+      "type": "repay_first"
+    },
+    {
+      "type": "on_income_split",
+      "min_income": 500000,
+      "allocations": {
+        "nha": 0.54,
+        "an-uong": 0.26,
+        "di-chuyen": 0.04,
+        "vui-choi": 0.06,
+        "do-dung": 0.04,
+        "du-phong": 0.06
+      },
+      "expires_on": null
+    },
+    {
+      "type": "bill_reserve",
+      "fund_id": "nha",
+      "name": "Tiền nhà",
+      "amount": 4500000,
+      "day_of_month": 6,
+      "remind_days_before": 3
+    },
+    {
+      "type": "bill_reserve",
+      "fund_id": "nha",
+      "name": "Gửi mẹ",
+      "amount": 2000000,
+      "day_of_month": 6,
+      "remind_days_before": 3
+    },
+    {
+      "type": "restock_reserve",
+      "fund_id": "do-dung",
+      "name": "Đồ dùng cá nhân (Watsons)",
+      "expected_amount": 513000,
+      "next_date": "2026-11-07",
+      "interval_days": 31,
+      "remind_days_before": 5
+    },
+    {
+      "type": "wallet_float",
+      "target": 100000,
+      "top_up_from": "vui-choi",
+      "instant_topup": true
+    },
+    {
+      "type": "sweep_leftover",
+      "to_fund": "du-phong",
+      "period": "daily",
+      "keep_in_wallet": 100000
+    }
+  ],
+  "expected_monthly_income": 15000000
+}

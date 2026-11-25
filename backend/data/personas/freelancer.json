@@ -2,6 +2,7 @@
  "id": "freelancer",
  "name": "Chi — freelancer thiết kế",
  "bio": "Thu nhập dồn cục 2–3 khoản/tháng không cố định ngày, chi tiêu cao và biến động.",
+ "starting_balance": 9000000,
  "transactions": [
   {
    "id": "freelancer-0004",

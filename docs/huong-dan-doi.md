@@ -108,15 +108,30 @@ Nguyên tắc: **B0 làm đầu tiên**. Có hợp đồng API và fixture thì 
 
 ## 7. Kịch bản demo cho giám khảo (dùng để test cuối)
 
-1. Chọn **Bình (sinh viên)**. Xem "Momchi hiểu bạn": thu nhập biến động, phát hiện khoản sửa xe bất ngờ.
-2. Xem Kế hoạch Quỹ (có Quỹ Ăn uống, Di chuyển, Nhà, Dự phòng), rồi Mô phỏng, rồi duyệt.
-3. Thanh toán GrabFood thì trừ Quỹ Ăn uống, GrabBike thì trừ Quỹ Di chuyển. GrabMart thì Momchi hỏi 1 chạm.
-4. Bấm **Cần tiền gấp**: vỡ màn hình 1,5tr. Momchi ứng tạm từ Quỹ Nhà và hoàn trả bằng tiền mẹ chuyển ngày 2/11,
-   trước hạn trọ 5/11.
-5. Chọn **An (văn phòng)**: Momchi hiểu An đi siêu thị mỗi chủ nhật (~600k), nên Quỹ Ăn uống thấp vào thứ 2 vẫn "Ổn".
-   Lời dặn: đồ dùng ở Watsons sắp hết (~7/11, ~513k, đã để dành đủ), gợi ý chờ sale 11.11.
-6. Chat: "Tháng sau mình đi Đà Lạt 3 triệu". Momchi tạo Lời dặn, duyệt.
-7. Vào Quyền của Momchi: xem nhật ký, bấm hoàn tác, Tạm dừng.
+Ngày demo mặc định là **thứ 2, 2/11/2026**. Mỗi giám khảo có phiên riêng; nút **Đặt lại demo** trên header đưa phiên về đầu.
+
+**Bình (sinh viên)**
+1. Chọn hồ sơ Bình. Xem "Momchi hiểu bạn": thu nhập biến động (mẹ chuyển ngày 2, gia sư, freelance), nhịp đi chợ thứ 7,
+   chu kỳ Hasaki ~42 ngày, khoản sửa xe bất ngờ, 2 khoản bạn bè còn nợ.
+2. Xem Kế hoạch Quỹ. Với Bình, ăn uống + di chuyển gộp chung **Quỹ Chi tiêu** (chi di chuyển ít), cùng Quỹ Nhà & Hóa đơn,
+   Vui chơi, Đồ dùng, Dự phòng, Sinh lời. Bấm Mô phỏng (thẻ "đã để riêng được…"), rồi Duyệt kế hoạch.
+3. Ở Tổng quan → **Thử thanh toán**: GrabFood 85k và GrabBike 45k đều trừ Quỹ Chi tiêu (ví đệm trả trước, Momchi nạp lại).
+   GrabMart 156k: Momchi hỏi 1 chạm "tính vào Quỹ nào?" → chọn Quỹ, tick "Lần sau cũng vậy". Bấm GrabMart lần nữa: không hỏi lại.
+4. Bấm **Cần tiền gấp** → **Dùng tình huống mẫu** (đồng hồ lùi về 28/10, vỡ màn hình 1,5tr) → Lập phương án.
+   Momchi gom từ Sinh lời, Dự phòng, Đồ dùng, Vui chơi và **ứng tạm 747k từ Quỹ Nhà**, hoàn vào 3/11 bằng tiền mẹ chuyển 2/11,
+   kèm chia tạm 48% cho Quỹ Nhà để đủ tiền trọ 5/11. Bấm **Gom & thanh toán** → thẻ kết thúc. Bấm **Về ngày demo**.
+
+**An (văn phòng)** (Đặt lại demo → chọn An)
+5. Xem "Momchi hiểu bạn": đi siêu thị mỗi chủ nhật ~600k. Duyệt kế hoạch (An có Quỹ Ăn uống và Quỹ Di chuyển riêng).
+   Ở Tổng quan, Quỹ Ăn uống thấp vào thứ 2 vẫn "Ổn" (nhu cầu tính theo nhịp tuần). Lời dặn: đồ dùng ở Watsons sắp hết
+   (~7/11, ~513k), Quỹ Đồ dùng đã để dành đủ, gợi ý chờ Sale 11.11.
+6. Thử thanh toán GrabFood 85k (để có một việc Momchi tự làm). Vào **Hỏi Momchi**: "Tháng sau mình đi Đà Lạt 3 triệu"
+   → Momchi tạo Lời dặn Quỹ Đà Lạt → Duyệt.
+7. Vào **Quyền của Momchi**: xem Nhật ký vun vén, bấm **Hoàn tác** lần trừ GrabFood vừa rồi, rồi bấm **Tạm dừng Momchi**
+   (thử thanh toán lần nữa: Momchi chỉ gợi ý, không tự chuyển). Bấm Bật lại.
+
+> Chat chạy bằng Bedrock thật khi `LLM_PROVIDER=bedrock`. Ở chế độ mock (dev/test), chat dùng câu trả lời dự phòng:
+> vẫn ghi được khoản tiền mặt kiểu "Cơm trưa 55k", nhưng đề xuất Quỹ mới cần LLM thật.
 
 ## 8. Checklist bài nộp Tech Day (tuần 4)
 

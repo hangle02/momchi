@@ -1,0 +1,261 @@
+{
+  "income_by_month": {
+    "2026-05": 6000000,
+    "2026-06": 8450000,
+    "2026-07": 8650000,
+    "2026-08": 6250000,
+    "2026-09": 7800000,
+    "2026-10": 8150000
+  },
+  "income_type": "variable",
+  "upcoming_income": [
+    {
+      "date": "2026-11-02",
+      "amount": 4500000,
+      "certainty": 1.0,
+      "source": "Mẹ"
+    },
+    {
+      "date": "2026-11-05",
+      "amount": 250000,
+      "certainty": 0.8,
+      "source": "Phụ huynh bé Na"
+    },
+    {
+      "date": "2026-11-12",
+      "amount": 250000,
+      "certainty": 0.8,
+      "source": "Phụ huynh bé Na"
+    },
+    {
+      "date": "2026-11-19",
+      "amount": 250000,
+      "certainty": 0.8,
+      "source": "Phụ huynh bé Na"
+    },
+    {
+      "date": "2026-11-26",
+      "amount": 250000,
+      "certainty": 0.8,
+      "source": "Phụ huynh bé Na"
+    },
+    {
+      "date": "2026-11-20",
+      "amount": 1700000,
+      "certainty": 0.5,
+      "source": "Cty Sáng Tạo Xanh"
+    },
+    {
+      "date": "2026-12-02",
+      "amount": 4500000,
+      "certainty": 1.0,
+      "source": "Mẹ"
+    }
+  ],
+  "recurring": [
+    {
+      "merchant": "Chủ trọ cô Lan",
+      "amount": 2800000,
+      "day_of_month": 5,
+      "category": "nha_o"
+    },
+    {
+      "merchant": "EVN HCMC",
+      "amount": 349000,
+      "day_of_month": 10,
+      "category": "nha_o"
+    },
+    {
+      "merchant": "Netflix",
+      "amount": 108000,
+      "day_of_month": 15,
+      "category": "dang_ky"
+    },
+    {
+      "merchant": "Apple iCloud",
+      "amount": 19000,
+      "day_of_month": 20,
+      "category": "dang_ky"
+    },
+    {
+      "merchant": "Spotify",
+      "amount": 59000,
+      "day_of_month": 22,
+      "category": "dang_ky"
+    }
+  ],
+  "spending_by_category": {
+    "2026-05": {
+      "nha_o": 3233000,
+      "an_uong": 2740000,
+      "mua_sam": 1045000,
+      "giai_tri": 507000,
+      "cham_soc_ca_nhan": 299000,
+      "dang_ky": 186000,
+      "di_chuyen": 171000
+    },
+    "2026-06": {
+      "nha_o": 3199000,
+      "an_uong": 2483000,
+      "mua_sam": 624000,
+      "cham_soc_ca_nhan": 338000,
+      "di_chuyen": 226000,
+      "dang_ky": 186000,
+      "giai_tri": 172000
+    },
+    "2026-07": {
+      "nha_o": 3171000,
+      "an_uong": 2654000,
+      "di_chuyen": 282000,
+      "dang_ky": 186000
+    },
+    "2026-08": {
+      "nha_o": 3149000,
+      "an_uong": 2552000,
+      "cham_soc_ca_nhan": 371000,
+      "di_chuyen": 234000,
+      "giai_tri": 192000,
+      "dang_ky": 186000
+    },
+    "2026-09": {
+      "nha_o": 3145000,
+      "an_uong": 2333000,
+      "sua_chua": 650000,
+      "di_chuyen": 467000,
+      "cham_soc_ca_nhan": 306000,
+      "giai_tri": 190000,
+      "dang_ky": 186000
+    },
+    "2026-10": {
+      "an_uong": 3607000,
+      "nha_o": 3211000,
+      "giai_tri": 779000,
+      "di_chuyen": 469000,
+      "cham_soc_ca_nhan": 295000,
+      "dang_ky": 186000
+    }
+  },
+  "rhythms": [
+    {
+      "category": "an_uong",
+      "cadence": "weekly_lump",
+      "daily_baseline": 56036,
+      "typical_lump": 166000,
+      "lump_weekday": 5,
+      "lumps_per_week": 1.25
+    },
+    {
+      "category": "di_chuyen",
+      "cadence": "daily",
+      "daily_baseline": 16089,
+      "typical_lump": 0,
+      "lump_weekday": null,
+      "lumps_per_week": 0.0
+    },
+    {
+      "category": "giai_tri",
+      "cadence": "daily",
+      "daily_baseline": 17304,
+      "typical_lump": 0,
+      "lump_weekday": null,
+      "lumps_per_week": 0.0
+    },
+    {
+      "category": "mua_sam",
+      "cadence": "daily",
+      "daily_baseline": 0,
+      "typical_lump": 0,
+      "lump_weekday": null,
+      "lumps_per_week": 0.0
+    }
+  ],
+  "restock_cycles": [
+    {
+      "merchant": "Hasaki",
+      "category": "cham_soc_ca_nhan",
+      "interval_days": 42,
+      "typical_amount": 306000,
+      "last_date": "2026-10-23",
+      "next_date": "2026-12-04",
+      "occurrences": 5,
+      "confidence": 0.95
+    }
+  ],
+  "unexpected": [
+    {
+      "id": "sinhvien-0450",
+      "date": "2026-09-09",
+      "amount": 650000,
+      "direction": "out",
+      "merchant": "Tiệm sửa xe Hùng",
+      "raw_desc": "Sửa xe máy, thay bố thắng",
+      "channel": "confirm",
+      "category": "sua_chua",
+      "is_recurring": false,
+      "is_unexpected": true,
+      "fund_id": null
+    }
+  ],
+  "receivables": [
+    {
+      "who": "Minh",
+      "amount": 225000,
+      "since": "2026-10-18",
+      "note": "Tiền lẩu Manwah"
+    },
+    {
+      "who": "Linh",
+      "amount": 95000,
+      "since": "2026-09-26",
+      "note": "Vé xem phim CGV"
+    }
+  ],
+  "insights": [
+    {
+      "kind": "income_variable",
+      "data": {
+        "cv": 0.14,
+        "min": 6000000,
+        "max": 8650000,
+        "sources": [
+          "Mẹ",
+          "Phụ huynh bé Na",
+          "Cty Sáng Tạo Xanh"
+        ]
+      }
+    },
+    {
+      "kind": "weekly_lump",
+      "data": {
+        "category": "an_uong",
+        "weekday": 5,
+        "typical_lump": 166000,
+        "daily_baseline": 56036
+      }
+    },
+    {
+      "kind": "restock_cycle",
+      "data": {
+        "merchant": "Hasaki",
+        "interval_days": 42,
+        "typical_amount": 306000,
+        "next_date": "2026-12-04"
+      }
+    },
+    {
+      "kind": "unexpected_total",
+      "data": {
+        "months": 6,
+        "count": 1,
+        "total": 650000
+      }
+    },
+    {
+      "kind": "receivables_open",
+      "data": {
+        "count": 2,
+        "total": 320000
+      }
+    }
+  ]
+}

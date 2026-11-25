@@ -1,0 +1,48 @@
+// Hỏi Momchi (spec rescue-chat-permissions R2, design.md §7E). Thuần, dễ test.
+import type { ChatMessage, Proposal } from "./types";
+
+/** Gợi ý câu hỏi mẫu (design.md §7E): chạm là gửi. */
+export const CHAT_SUGGESTIONS = [
+  "Tháng sau mình đi Đà Lạt 3 triệu",
+  "Sao quỹ ăn uống hết nhanh vậy?",
+  "Cơm trưa 55k",
+];
+
+/** Lời dặn trong lịch sử chat là bản chụp lúc Momchi trả lời; ghép với `GET /proposals` để hiện
+ *  trạng thái mới nhất (đã duyệt / bỏ qua). Không thấy trong danh sách thì giữ bản chụp. */
+export function applyLatest(messages: ChatMessage[], proposals: Proposal[]): ChatMessage[] {
+  const byId = new Map(proposals.map((p) => [p.id, p]));
+  return messages.map((m) =>
+    m.proposals.length === 0
+      ? m
+      : { ...m, proposals: m.proposals.map((p) => byId.get(p.id) ?? p) },
+  );
+}
+
+/** Thay một Lời dặn trong mọi tin nhắn (sau khi duyệt / bỏ qua). */
+export function replaceProposal(messages: ChatMessage[], next: Proposal): ChatMessage[] {
+  return messages.map((m) =>
+    m.proposals.some((p) => p.id === next.id)
+      ? { ...m, proposals: m.proposals.map((p) => (p.id === next.id ? next : p)) }
+      : m,
+  );
+}
+
+/** Câu nháp truyền qua `location.state` khi mở /chat từ nút "Sửa". */
+export function draftFromNav(navState: unknown): string {
+  const d = (navState as { draft?: unknown } | null)?.draft;
+  return typeof d === "string" ? d : "";
+}
+
+/** Có thể gửi không: có chữ thật sự, tối đa 500 ký tự (giới hạn của backend). */
+export const CHAT_MAX_LENGTH = 500;
+
+export function canSend(text: string): boolean {
+  const t = text.trim();
+  return t.length > 0 && t.length <= CHAT_MAX_LENGTH;
+}
+
+/** Tin nhắn người dùng chưa gửi được / đang chờ trả lời (hiện tạm trong khung chat). */
+export function pendingUserMessage(text: string): ChatMessage {
+  return { role: "user", text: text.trim(), proposals: [] };
+}

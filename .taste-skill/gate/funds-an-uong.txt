@@ -1,0 +1,23 @@
+TASTESKILL · INSPECT   http://localhost:4173/funds/an-uong?as=vanphong&session=ui-an
+
+MEASURED (first viewport listed)
+  hero headline   "Chi tiết Quỹ"  3 words · 1 line(s) · 24px (1.7vw) · Be Vietnam Pro 600 · tracking 0em · leading 1.33
+  @768px          1 line(s) · 20px
+  @390px          1 line(s) · 20px
+  typefaces       Be Vietnam Pro 100%
+  sizes in use    12 / 14 / 16 / 20 / 24 / 32 px   body 14px / 1.43
+  colour          page #fbf6f8 · sections #fbf6f8 · button #ffffff
+  page            1 screens · 263 words · 0 images · hero media none
+  headings        1 · longest 1 line(s) · median - words
+
+FINDINGS  none. Measurements are clean — now judge the pictures.
+LOOK AT THE RENDER — open these with your image viewer / Read tool before saying anything about quality:
+  desktop 1440px  .taste-skill/gate/funds-an-uong/desktop-fold.jpg
+                  .taste-skill/gate/funds-an-uong/desktop-page-01.jpg
+  tablet 768px    .taste-skill/gate/funds-an-uong/tablet-fold.jpg
+                  .taste-skill/gate/funds-an-uong/tablet-page-01.jpg
+  mobile 390px    .taste-skill/gate/funds-an-uong/mobile-fold.jpg
+                  .taste-skill/gate/funds-an-uong/mobile-page-01.jpg
+
+report: .taste-skill/gate/funds-an-uong/report.json
+RESULT: 0 FAIL, 0 WARN — measurements pass. Passing the meter is the floor, not the grade: score the screenshots with references/critique.md.

@@ -10,20 +10,29 @@ từ ví. Giải pháp theo kênh (xem `PaymentChannel`, `WalletFloat`):
     (**tính năng đề xuất MoMo bổ sung**; MVP mô phỏng), phần còn lại nạp sau.
 - Quỹ + ví đều không đủ → `shortfall` > 0 → thanh toán sẽ thất bại → gợi ý "Cần tiền gấp".
 
-Thứ tự chọn Quỹ: override của user → từ khóa (deterministic) → (TODO) LLM phân loại lô giao dịch
-lạ. Độ tin cậy thấp → `needs_confirmation`, hỏi user 1 chạm, lưu thành `RoutingOverride`.
+Thứ tự chọn Quỹ: override của user → từ khóa (deterministic) → LLM phân loại lô giao dịch lạ
+(`routing_llm.py`, truyền vào qua `classification`). Độ tin cậy thấp → `needs_confirmation`, hỏi
+user 1 chạm, lưu thành `RoutingOverride`.
 
 Không bao giờ lấy phần thiếu từ Quỹ Nhà & Hóa đơn / Mục tiêu / Dự phòng một cách tự động —
-phần thiếu do ví chịu (muốn ứng từ Quỹ khác → luồng "Cần tiền gấp").
+phần thiếu do ví chịu (muốn ứng từ Quỹ khác → luồng "Cần tiền gấp"). Theo danh mục chỉ trừ vào
+Quỹ chi tiêu / Nhà & Hóa đơn (khoản của chính Quỹ đó, VD Netflix); Quỹ Dự phòng không bao giờ bị
+trừ khi thanh toán (kể cả qua override); Quỹ `ai_locked` bị bỏ qua.
+
+`suggest_wallet_float`: mức ví đệm đề xuất từ lịch sử (design.md §7F).
 """
 
 from __future__ import annotations
+
+import math
+from collections import defaultdict
 
 from app.models import (
     WALLET_ID,
     Category,
     Direction,
     Fund,
+    FundType,
     PaymentChannel,
     RoutingDecision,
     RoutingOverride,
@@ -31,6 +40,14 @@ from app.models import (
 )
 
 CONFIRM_THRESHOLD = 0.7
+# Độ tin cậy gán cho kết quả LLM (giao dịch lạ): đủ để tự trừ, vẫn có nút "Đổi Quỹ" trong Nhật ký.
+LLM_CONFIDENCE = 0.75
+# Theo danh mục chỉ trừ vào các loại Quỹ này. Mục tiêu / Sinh lời / Dự phòng không bao giờ bị trừ
+# tự động theo danh mục.
+CATEGORY_FUND_TYPES = frozenset({FundType.SPENDING, FundType.BILLS})
+# Ví đệm: phân vị số ngày có chi qua ví liên kết, làm tròn lên bội số này.
+FLOAT_PERCENTILE = 0.75
+FLOAT_STEP = 50_000
 
 # (từ khóa trong merchant + raw_desc, đã lowercase) → (category, độ tin cậy). Thứ tự quan trọng:
 # từ khóa cụ thể (grabfood) phải đứng trước từ khóa chung (grab).
@@ -54,6 +71,11 @@ KEYWORDS: list[tuple[str, Category, float]] = [
     ("tiền nhà", Category.HOUSING, 0.9),
     ("tiền trọ", Category.HOUSING, 0.9),
     ("internet", Category.BILLS, 0.9),
+    ("nha khoa", Category.HEALTH, 0.9),
+    ("phí gym", Category.HEALTH, 0.85),
+    ("fitness", Category.HEALTH, 0.85),
+    ("bảo hiểm", Category.HEALTH, 0.85),
+    ("gửi tiền về nhà", Category.TRANSFER, 0.85),
     ("sửa", Category.REPAIR, 0.75),
     ("hasaki", Category.PERSONAL_CARE, 0.9),
     ("watsons", Category.PERSONAL_CARE, 0.9),
@@ -91,12 +113,43 @@ def classify(tx: Transaction) -> tuple[Category, float]:
     return Category.OTHER, 0.0
 
 
-def _match_override(tx: Transaction, overrides: list[RoutingOverride]) -> str | None:
+def is_generic_keyword(text: str) -> bool:
+    """Từ khóa chung: chính là một từ khóa trong `KEYWORDS` và là tiền tố của từ khóa cụ thể khác
+    (VD "grab" ⊂ "grabfood", "shopee" ⊂ "shopeefood"). Dùng làm override sẽ nuốt cả các dịch vụ cụ
+    thể nên không được lưu."""
+    t = text.strip().lower()
+    keys = {k for k, _, _ in KEYWORDS}
+    return t in keys and any(k != t and k.startswith(t) for k in keys)
+
+
+def match_key(tx: Transaction) -> str:
+    """Chuỗi nên lưu làm `RoutingOverride.match` khi user chọn "lần sau cũng vậy".
+
+    Ưu tiên từ khóa cụ thể đã khớp (VD "grabmart"). Bỏ qua từ khóa chung như "grab": lưu nó sẽ kéo
+    mọi GrabFood / GrabBike về một Quỹ. Không có từ khóa cụ thể thì dùng tên merchant, và nếu
+    merchant cũng chung chung thì dùng cả merchant + mô tả (đã chuẩn hoá, lowercase).
+    """
     text = f"{tx.merchant} {tx.raw_desc}".lower()
-    for o in overrides:
-        if o.match.lower() in text:
-            return o.fund_id
-    return None
+    keyword = next((k for k, _, _ in KEYWORDS if k in text and not is_generic_keyword(k)), None)
+    if keyword:
+        return keyword
+    merchant = tx.merchant.strip().lower()
+    if merchant and not is_generic_keyword(merchant):
+        return merchant
+    return " ".join(text.split())
+
+
+def find_override(tx: Transaction, overrides: list[RoutingOverride]) -> RoutingOverride | None:
+    """Override cụ thể nhất (chuỗi `match` dài nhất) trong số những cái khớp; bằng nhau thì cái
+    đứng trước."""
+    text = f"{tx.merchant} {tx.raw_desc}".lower()
+    hits = [o for o in overrides if o.match.strip() and o.match.strip().lower() in text]
+    return max(hits, key=lambda o: len(o.match.strip()), default=None)
+
+
+def _match_override(tx: Transaction, overrides: list[RoutingOverride]) -> str | None:
+    o = find_override(tx, overrides)
+    return o.fund_id if o else None
 
 
 def _vnd(v: int) -> str:
@@ -108,20 +161,25 @@ def route_payment(
     funds: list[Fund],
     overrides: list[RoutingOverride] | None = None,
     wallet_balance: int | None = None,
+    classification: tuple[Category, float] | None = None,
 ) -> RoutingDecision:
-    """`wallet_balance`: số dư ví lúc thanh toán; None = coi như ví đệm đủ."""
+    """`wallet_balance`: số dư ví lúc thanh toán; None = coi như ví đệm đủ.
+    `classification`: (danh mục, độ tin cậy) đã tính sẵn (VD từ LLM); None = dùng `classify`."""
     if tx.direction != Direction.OUT:
         raise ValueError("Chỉ định tuyến khoản chi")
 
     by_id = {f.id: f for f in funds}
-    category, confidence = classify(tx)
+    category, confidence = classification or classify(tx)
 
     override_id = _match_override(tx, overrides or [])
-    if override_id and override_id in by_id and not by_id[override_id].ai_locked:
-        fund: Fund | None = by_id[override_id]
+    override_fund = by_id.get(override_id) if override_id else None
+    if (override_fund and not override_fund.ai_locked
+            and override_fund.type != FundType.BUFFER):
+        fund: Fund | None = override_fund
         confidence = 1.0
     else:
-        fund = next((f for f in funds if category in f.categories and not f.ai_locked), None)
+        fund = next((f for f in funds if category in f.categories and not f.ai_locked
+                     and f.type in CATEGORY_FUND_TYPES), None)
 
     amount = tx.amount
     wallet = amount if wallet_balance is None else wallet_balance
@@ -165,10 +223,34 @@ def route_payment(
         notes.append(f"Không đủ tiền: còn thiếu {_vnd(shortfall)}. Mở \"Cần tiền gấp\" nhé?")
 
     return RoutingDecision(
-        tx_id=tx.id, category=category, sources=sources, confidence=confidence,
+        tx_id=tx.id, category=category, sources=sources, fund_id=fund.id if fund else None,
+        confidence=confidence,
         needs_confirmation=confidence < CONFIRM_THRESHOLD, note=" ".join(notes),
         timing=timing, topup_before=topup_before, refill_after=refill_after, shortfall=shortfall,
     )
 
 
-__all__ = ["CONFIRM_THRESHOLD", "classify", "route_payment"]
+def suggest_wallet_float(transactions: list[Transaction]) -> int:
+    """Mức ví đệm đề xuất (VND): tổng chi qua kênh LINKED mỗi ngày, lấy mức đủ cho ~75% số ngày
+    có chi qua ví liên kết (phân vị nearest-rank), làm tròn lên bội 50k. Tối thiểu 50k (kể cả khi
+    chưa từng chi qua ví liên kết) vì `WalletFloat.target` phải > 0.
+
+    Chỉ tính ngày có chi: ngày không đặt Grab/Shopee thì ví đệm không bị trừ, đưa vào chỉ kéo mức
+    đệm xuống thấp hơn nhu cầu thật.
+    """
+    by_day: dict = defaultdict(int)
+    for t in transactions:
+        if t.direction == Direction.OUT and t.channel == PaymentChannel.LINKED:
+            by_day[t.date] += t.amount
+    if not by_day:
+        return FLOAT_STEP
+    daily = sorted(by_day.values())
+    rank = max(1, math.ceil(FLOAT_PERCENTILE * len(daily)))
+    level = daily[rank - 1]
+    return max(FLOAT_STEP, math.ceil(level / FLOAT_STEP) * FLOAT_STEP)
+
+
+__all__ = [
+    "CATEGORY_FUND_TYPES", "CONFIRM_THRESHOLD", "LLM_CONFIDENCE", "classify", "find_override",
+    "is_generic_keyword", "match_key", "route_payment", "suggest_wallet_float",
+]

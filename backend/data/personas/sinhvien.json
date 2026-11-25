@@ -2,6 +2,7 @@
  "id": "sinhvien",
  "name": "Bình — sinh viên năm 3",
  "bio": "Thu nhập biến động (gia đình + gia sư + freelance), ở trọ, không có tiền để dành.",
+ "starting_balance": 1200000,
  "transactions": [
   {
    "id": "sinhvien-0013",
@@ -8198,10 +8199,10 @@
  },
  "receivables": [
   {
-   "who": "Minh",
+   "who": "1 bạn trong nhóm",
    "amount": 225000,
    "since": "2026-10-18",
-   "note": "Tiền lẩu Manwah"
+   "note": "Tiền lẩu Manwah (4 người, mới 2 bạn trả lại)"
   },
   {
    "who": "Linh",

@@ -2,6 +2,7 @@
  "id": "vanphong",
  "name": "An — nhân viên văn phòng",
  "bio": "Lương cố định 15tr ngày 5, tự nấu ăn (đi siêu thị mỗi chủ nhật), tháng nào cũng gần hết lương.",
+ "starting_balance": 3500000,
  "transactions": [
   {
    "id": "vanphong-0006",

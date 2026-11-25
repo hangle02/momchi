@@ -1,0 +1,38 @@
+TASTESKILL · INSPECT   http://localhost:5173/funds/an-uong?as=vanphong&session=ui-an
+
+MEASURED (first viewport listed)
+  hero headline   "Chi tiết Quỹ"  3 words · 1 line(s) · 18px (1.3vw) · Be Vietnam Pro 600 · tracking 0em · leading 1.56
+  @768px          1 line(s) · 18px
+  @390px          1 line(s) · 18px
+  typefaces       Be Vietnam Pro 100%
+  sizes in use    11 / 12 / 14 / 16 / 18 / 24 / 30 px   body 12px / 1.33
+  colour          page #fff5f8 · sections #ffffff · button #ffffff
+  page            1.3 screens · 202 words · 0 images · hero media none
+  headings        1 · longest 1 line(s) · median - words
+
+FAIL — fix every one of these
+  [emoji] @1440px (+768, 390)  Emoji in the page: 📅 🍜 ✓ 📜 🧾 🏡 👛 💬 🛡
+      → Remove. Use words or real imagery.
+  [edge-text] @390px  1 text block(s) sit within 12px of the screen edge: "Tổng quan" (8px from the left)
+      → Keep text inside the page margin (16–20px). Only display type deliberately bled past the edge may touch it.
+
+WARN — fix, or be able to defend
+  [contrast] @1440px (+768, 390)  Low-contrast text: "Momchi · Chi tiêu thông minh như mẹ" 3.8:1 needs 4.5:1; "Hôm nay:" 4.3:1 needs 4.5:1
+      → Darken or lighten the text colour.
+  [dev-server] @1440px (+768, 390)  This page is served by a development server (Vite, webpack or Next in dev mode).
+      → Run the last gate on the production build too (vite build && vite preview, next build && next start, or the built index.html): minifiers and bundlers change the CSS a visitor receives.
+  [hero-void] @1440px  29% of the first screen is one empty block (480×780px at 0,120).
+      → Place the void on purpose or fill it: move the picture, the film or one fact into it, grow the headline to meet it, or shrink the screen to its content. A void reads as placed only when something closes it on the far side and it is the screen's one rest.
+  [tiny-text] @1440px (+768, 390)  46% of the text is under 13px.
+      → Data and labels read at 13–14px; keep 11–12px for sublines and axis ticks.
+
+LOOK AT THE RENDER — open these with your image viewer / Read tool before saying anything about quality:
+  desktop 1440px  .taste-skill/before/funds-an-uong/desktop-fold.jpg
+                  .taste-skill/before/funds-an-uong/desktop-page-01.jpg
+  tablet 768px    .taste-skill/before/funds-an-uong/tablet-fold.jpg
+                  .taste-skill/before/funds-an-uong/tablet-page-01.jpg
+  mobile 390px    .taste-skill/before/funds-an-uong/mobile-fold.jpg
+                  .taste-skill/before/funds-an-uong/mobile-page-01.jpg
+
+report: .taste-skill/before/funds-an-uong/report.json
+RESULT: 2 FAIL, 4 WARN — not done.

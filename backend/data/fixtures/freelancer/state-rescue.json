@@ -1,0 +1,191 @@
+{
+  "user_id": "freelancer",
+  "today": "2026-10-25",
+  "funds": [
+    {
+      "id": "nha",
+      "name": "Quỹ Nhà & Hóa đơn",
+      "emoji": "🏠",
+      "type": "bills",
+      "balance": 5600000,
+      "target": 8300000,
+      "deadline": null,
+      "interest_on": false,
+      "categories": [
+        "nha_o",
+        "dang_ky",
+        "suc_khoe"
+      ],
+      "needed_by": "2026-11-01",
+      "ai_locked": false
+    },
+    {
+      "id": "an-uong",
+      "name": "Quỹ Ăn uống",
+      "emoji": "🍜",
+      "type": "spending",
+      "balance": 600000,
+      "target": null,
+      "deadline": null,
+      "interest_on": false,
+      "categories": [
+        "an_uong"
+      ],
+      "needed_by": null,
+      "ai_locked": false
+    },
+    {
+      "id": "di-chuyen",
+      "name": "Quỹ Di chuyển",
+      "emoji": "🛵",
+      "type": "spending",
+      "balance": 100000,
+      "target": null,
+      "deadline": null,
+      "interest_on": false,
+      "categories": [
+        "di_chuyen"
+      ],
+      "needed_by": null,
+      "ai_locked": false
+    },
+    {
+      "id": "vui-choi",
+      "name": "Quỹ Vui chơi tự do",
+      "emoji": "🎈",
+      "type": "spending",
+      "balance": 150000,
+      "target": null,
+      "deadline": null,
+      "interest_on": false,
+      "categories": [
+        "giai_tri",
+        "mua_sam"
+      ],
+      "needed_by": null,
+      "ai_locked": false
+    },
+    {
+      "id": "do-dung",
+      "name": "Quỹ Đồ dùng cá nhân",
+      "emoji": "🧴",
+      "type": "spending",
+      "balance": 250000,
+      "target": 534500,
+      "deadline": null,
+      "interest_on": false,
+      "categories": [
+        "cham_soc_ca_nhan"
+      ],
+      "needed_by": "2026-12-11",
+      "ai_locked": false
+    },
+    {
+      "id": "du-phong",
+      "name": "Quỹ Dự phòng",
+      "emoji": "🛟",
+      "type": "buffer",
+      "balance": 1800000,
+      "target": 14500000,
+      "deadline": null,
+      "interest_on": false,
+      "categories": [],
+      "needed_by": null,
+      "ai_locked": false
+    }
+  ],
+  "wallet_balance": 200000,
+  "rules": [
+    {
+      "type": "repay_first"
+    },
+    {
+      "type": "on_income_split",
+      "min_income": 200000,
+      "allocations": {
+        "nha": 0.36,
+        "do-dung": 0.02,
+        "an-uong": 0.21,
+        "di-chuyen": 0.03,
+        "vui-choi": 0.08,
+        "du-phong": 0.3
+      },
+      "expires_on": null
+    },
+    {
+      "type": "bill_reserve",
+      "fund_id": "nha",
+      "name": "Tiền nhà",
+      "amount": 5500000,
+      "day_of_month": 1,
+      "remind_days_before": 3
+    },
+    {
+      "type": "bill_reserve",
+      "fund_id": "nha",
+      "name": "Adobe",
+      "amount": 349000,
+      "day_of_month": 8,
+      "remind_days_before": 3
+    },
+    {
+      "type": "bill_reserve",
+      "fund_id": "nha",
+      "name": "Figma",
+      "amount": 480000,
+      "day_of_month": 8,
+      "remind_days_before": 3
+    },
+    {
+      "type": "bill_reserve",
+      "fund_id": "nha",
+      "name": "Tiền điện",
+      "amount": 726000,
+      "day_of_month": 11,
+      "remind_days_before": 3
+    },
+    {
+      "type": "bill_reserve",
+      "fund_id": "nha",
+      "name": "Bảo hiểm Sống Khỏe",
+      "amount": 1200000,
+      "day_of_month": 25,
+      "remind_days_before": 3
+    },
+    {
+      "type": "restock_reserve",
+      "fund_id": "do-dung",
+      "name": "Đồ dùng cá nhân (Hasaki)",
+      "expected_amount": 534500,
+      "next_date": "2026-12-11",
+      "interval_days": 53,
+      "remind_days_before": 5
+    },
+    {
+      "type": "wallet_float",
+      "target": 200000,
+      "top_up_from": "an-uong",
+      "instant_topup": true
+    },
+    {
+      "type": "sweep_leftover",
+      "to_fund": "du-phong",
+      "period": "daily",
+      "keep_in_wallet": 200000
+    }
+  ],
+  "advances": [],
+  "autonomy": {
+    "paused": false,
+    "per_action": {
+      "payment_routing": "auto_notify",
+      "wallet_float": "auto_notify"
+    },
+    "default_level": "ask_first",
+    "max_auto_amount": 300000,
+    "snooze_days": 7
+  },
+  "overrides": [],
+  "plan_approved": true,
+  "expected_monthly_income": 24000000
+}

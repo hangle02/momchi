@@ -173,7 +173,9 @@ Momchi chỉ viết **nháp** quy tắc, người dùng là người **ký duy�
 3. **Kế hoạch Quỹ**: 3–6 thẻ Quỹ. Mỗi thẻ có số tiền/tháng, quy tắc dạng câu, và **"Vì sao?"**.
    Người dùng sửa, xóa hoặc giữ từng thẻ.
 4. **Mô phỏng 30 ngày**: biểu đồ số dư từng Quỹ theo ngày, so với cách chi hiện tại.
-   VD: "Nếu áp dụng từ tháng trước, bạn đã dư thêm 640k và không lần nào cạn tiền ăn."
+   VD: "Nếu áp dụng từ tháng trước, bạn đã để riêng được 900k vào Dự phòng, tiền nhà luôn đủ trước hạn,
+   và chỉ 2 lần Quỹ không đủ." **Không** nói "dư thêm X": quy tắc chỉ chuyển tiền giữa các Quỹ, không tạo ra tiền,
+   nên chạy lại đúng các khoản chi cũ thì tổng tiền cuối kỳ bằng cách chi cũ.
 5. **Chọn mức tự động** (mặc định: Hỏi trước khi làm), cùng câu hỏi riêng "Cho Momchi tự trừ đúng Quỹ khi bạn thanh toán?" (luồng F).
    Sau đó duyệt, và các Quỹ được tạo trên Quỹ MoMo.
 

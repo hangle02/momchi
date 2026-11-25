@@ -37,6 +37,8 @@ Resources:
       KeySchema:
         - { AttributeName: pk, KeyType: HASH }
         - { AttributeName: sk, KeyType: RANGE }
+      # Phiên demo cũ tự xóa (store/dynamo.py ghi `ttl` = lần ghi cuối + SESSION_TTL_DAYS)
+      TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
 
   # ---------- API ----------
   Api:
@@ -52,7 +54,7 @@ Resources:
           LLM_PROVIDER: !Ref LlmProvider
           BEDROCK_MODEL_ID: !Ref BedrockModelId
           BEDROCK_REGION: !Ref BedrockRegion
-          STORE_BACKEND: memory # đổi thành dynamodb khi store/dynamo.py xong
+          STORE_BACKEND: dynamodb # Lambda nhiều instance: memory không giữ được phiên demo
           DYNAMODB_TABLE: !Ref Table
           CORS_ORIGINS: '["*"]' # demo không dùng cookie; siết lại bằng domain CloudFront nếu cần
       Policies:

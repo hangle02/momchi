@@ -1,53 +1,72 @@
-"""Store in-memory cho dev local. Bản DynamoDB (store/dynamo.py) phải giữ cùng interface."""
+"""Store in-memory cho dev local và test. Cùng interface với store/dynamo.py (xem store/base.py).
+
+Lưu bản sao (model_copy deep) để code gọi store không vô tình sửa dữ liệu đã lưu.
+"""
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
+from datetime import date
 
-from app.models import Fund, Proposal, Transaction
+from app.models import ActionLog, ChatMessage, Proposal, Transaction, UserState
+from app.store.base import Store
+from app.store.personas import PERSONA_DIR
 
-PERSONA_DIR = Path(__file__).resolve().parents[2] / "data" / "personas"
+__all__ = ["PERSONA_DIR", "MemoryStore"]
 
 
-class MemoryStore:
+class MemoryStore(Store):
     def __init__(self) -> None:
+        self.states: dict[str, UserState] = {}
         self.transactions: dict[str, list[Transaction]] = {}
-        self.funds: dict[str, list[Fund]] = {}
-        self.proposals: dict[str, list[Proposal]] = {}
+        self.proposals: dict[str, dict[str, Proposal]] = {}  # dict giữ thứ tự chèn
+        self.actions: dict[str, dict[str, ActionLog]] = {}
+        self.chats: dict[str, list[ChatMessage]] = {}
+        self.usage: dict[str, dict[date, int]] = {}
 
-    # --- personas ---
-    @staticmethod
-    def list_personas() -> list[dict]:
-        out = []
-        for path in sorted(PERSONA_DIR.glob("*.json")):
-            data = json.loads(path.read_text(encoding="utf-8"))
-            out.append({
-                "id": data["id"], "name": data["name"], "bio": data["bio"],
-                "rescue_scenario": data.get("rescue_scenario"),
-            })
-        return out
+    def get_state(self, user_id: str) -> UserState | None:
+        state = self.states.get(user_id)
+        return state.model_copy(deep=True) if state else None
 
-    def load_persona(self, persona_id: str) -> list[Transaction]:
-        path = PERSONA_DIR / f"{persona_id}.json"
-        if not path.exists():
-            raise KeyError(persona_id)
-        data = json.loads(path.read_text(encoding="utf-8"))
-        txs = [Transaction(**t) for t in data["transactions"]]
-        self.transactions[persona_id] = txs
-        return txs
+    def save_state(self, state: UserState) -> None:
+        self.states[state.user_id] = state.model_copy(deep=True)
 
-    def get_transactions(self, user_id: str) -> list[Transaction]:
-        if user_id not in self.transactions:
-            return self.load_persona(user_id)
-        return self.transactions[user_id]
+    def list_appended_transactions(self, user_id: str) -> list[Transaction]:
+        return [t.model_copy() for t in self.transactions.get(user_id, [])]
 
+    def _put_transaction(self, user_id: str, tx: Transaction) -> None:
+        self.transactions.setdefault(user_id, []).append(tx.model_copy())
 
-_store: MemoryStore | None = None
+    def _replace_transaction(self, user_id: str, tx: Transaction) -> None:
+        items = self.transactions.get(user_id, [])
+        self.transactions[user_id] = [tx.model_copy() if t.id == tx.id else t for t in items]
 
+    def list_proposals(self, user_id: str) -> list[Proposal]:
+        return [p.model_copy(deep=True) for p in self.proposals.get(user_id, {}).values()]
 
-def get_store() -> MemoryStore:
-    global _store
-    if _store is None:
-        _store = MemoryStore()
-    return _store
+    def save_proposal(self, user_id: str, proposal: Proposal) -> None:
+        self.proposals.setdefault(user_id, {})[proposal.id] = proposal.model_copy(deep=True)
+
+    def list_actions(self, user_id: str) -> list[ActionLog]:
+        items = self.actions.get(user_id, {}).values()
+        return sorted((a.model_copy() for a in items), key=lambda a: a.at)
+
+    def append_action(self, user_id: str, action: ActionLog) -> None:
+        self.actions.setdefault(user_id, {})[action.id] = action.model_copy()
+
+    def list_chat(self, user_id: str) -> list[ChatMessage]:
+        return [m.model_copy(deep=True) for m in self.chats.get(user_id, [])]
+
+    def append_chat(self, user_id: str, message: ChatMessage) -> None:
+        self.chats.setdefault(user_id, []).append(message.model_copy(deep=True))
+
+    def llm_calls(self, user_id: str, day: date) -> int:
+        return self.usage.get(user_id, {}).get(day, 0)
+
+    def add_llm_calls(self, user_id: str, day: date, n: int) -> None:
+        days = self.usage.setdefault(user_id, {})
+        days[day] = days.get(day, 0) + n
+
+    def reset(self, user_id: str) -> None:
+        # Không xóa `usage`: đặt lại demo không được reset giới hạn lượt gọi LLM.
+        for bucket in (self.states, self.transactions, self.proposals, self.actions, self.chats):
+            bucket.pop(user_id, None)

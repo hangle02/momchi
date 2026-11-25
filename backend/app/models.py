@@ -46,6 +46,9 @@ class PaymentChannel(StrEnum):
     CONFIRM = "confirm"  # có màn xác nhận (quét QR, trả hóa đơn): trả thẳng từ Quỹ
     LINKED = "linked"  # ví liên kết tự trừ (Grab, Shopee...): ví đệm trả, nạp lại từ Quỹ
     TRANSFER = "transfer"  # chuyển tiền P2P
+    # Tiền mặt user tự khai qua chat: tiền nằm ngoài MoMo, chỉ GHI để theo dõi ngân sách (gắn
+    # category / fund_id), không chuyển tiền trong app, không bao giờ thất bại.
+    CASH = "cash"
 
 
 class Transaction(BaseModel):
@@ -246,6 +249,9 @@ class RoutingDecision(BaseModel):
     category: Category
     # Ai chịu chi phí: (fund_id, số tiền) — có thể chia Quỹ + ví khi Quỹ chính không đủ.
     sources: list[tuple[str, VND]]
+    # Quỹ "dự định" chịu khoản này (override hợp lệ → Quỹ đầu tiên không khóa có danh mục), kể cả
+    # khi Quỹ đang trống và không xuất hiện trong `sources`. None = chưa có Quỹ cho khoản này.
+    fund_id: str | None = None
     timing: Literal["pay_from_fund", "refill_after", "topup_before"] = "pay_from_fund"
     topup_before: VND = 0
     refill_after: VND = 0
@@ -256,6 +262,17 @@ class RoutingDecision(BaseModel):
 
 
 # ---------- Ứng cứu (Cần tiền gấp) ----------
+
+
+class RescuePayment(BaseModel):
+    """Thanh toán gốc (thất bại vì Quỹ + ví không đủ) mà "Cần tiền gấp" lo trọn: khi "Gom & thanh
+    toán" thì ghi đúng giao dịch này (id, merchant, mô tả, kênh, danh mục), số tiền = `need`."""
+
+    tx_id: str
+    merchant: str
+    raw_desc: str = ""
+    channel: PaymentChannel = PaymentChannel.CONFIRM
+    category: Category | None = None
 
 
 class InternalAdvance(BaseModel):
@@ -285,9 +302,22 @@ class RescueSource(BaseModel):
     available_on: date
     certainty: float = Field(ge=0, le=1)
     fund_id: str | None = None
+    # Tin soạn sẵn (nhắc nợ, nhờ gia đình) để NGƯỜI DÙNG TỰ GỬI — Momchi không gửi thay.
+    message: str = ""
+    rule: DailyAllowance | None = None  # frugal_mode: hạn mức ngày tạm thời (có expires_on)
+    # Lớp 1: mức tối đa thanh kéo được chỉnh (Quỹ Nhà = phần được ứng, Quỹ thiết yếu = phần dư
+    # sau tiền ăn tối thiểu, Quỹ khác = số dư). None = không giới hạn thêm ngoài số dư.
+    max_amount: VND | None = None
 
 
 class RescuePlan(BaseModel):
+    """Output của rules/rescue.py (POST /users/{id}/rescue). Mọi số do code tính; LLM chỉ viết
+    `question`, `summary` và tin nhắn trong `sources[].message`.
+
+    Tổng nguồn lớp 1 (`kind == "fund"`) + `shortfall` = `need` + phần tiền ăn còn thiếu đến lần có
+    tiền kế tiếp (`gap` khi `gap > 0`)."""
+
+    id: str = ""  # dùng cho POST /rescue/{plan_id}/confirm
     need: VND
     reason: str
     is_need: bool = True  # "cần" (hỏng máy) hay "muốn" (du lịch tùy hứng)
@@ -297,6 +327,18 @@ class RescuePlan(BaseModel):
     shortfall: VND = 0  # còn thiếu sau khi tính các nguồn chắc chắn
     checkpoint: date | None = None  # D-3 trước hạn sớm nhất: kiểm tra đã hoàn đủ chưa
     summary: str = ""
+    on_date: date | None = None  # ngày lập phương án (đồng hồ demo)
+    # cần chi + chi thiết yếu đến lần có tiền kế tiếp − tiền đang có (ví + Quỹ thiết yếu)
+    gap: VND = 0
+    next_income: date | None = None  # lần có tiền (chắc chắn) kế tiếp dùng để tính khoảng thiếu
+    pay_now: bool = False  # lớp 1 đủ trả khoản cần chi ngay khi bấm "Gom & thanh toán"
+    question: str = ""  # 1 câu hỏi lại để giảm số tiền cần chi
+    risks: list[str] = Field(default_factory=list)  # mô phỏng thấy ngày âm / hoàn không kịp
+    # Ứng từ Quỹ Nhà: chia tạm thời cho khoản thu chắc chắn kế tiếp (expires_on = hạn hóa đơn) để
+    # Quỹ Nhà đủ tiền hóa đơn sau khi hoàn ứng. Thêm vào quy tắc khi user xác nhận.
+    income_split: OnIncomeSplit | None = None
+    payment: RescuePayment | None = None  # thanh toán gốc (từ RouteResult.rescue), nếu có
+    status: Literal["draft", "confirmed"] = "draft"
 
 
 # ---------- Quyền của Momchi ----------
@@ -349,6 +391,8 @@ class ActionLog(BaseModel):
     rule_type: str | None = None
     undo_until: datetime | None = None
     undone: bool = False
+    # Dữ liệu để hoàn tác / "Đổi Quỹ" (VD payment_routing: tx_id, fund_id, amount, timing…).
+    payload: dict = Field(default_factory=dict)
 
 
 # ---------- Kế hoạch & đề xuất ----------
@@ -389,3 +433,260 @@ class Proposal(BaseModel):
     reason: str
     if_not: str = ""
     status: ProposalStatus = ProposalStatus.PENDING
+    created_on: date | None = None  # ngày tạo theo đồng hồ demo (Lời dặn từ chat)
+    # Ngày user duyệt / bỏ qua theo đồng hồ demo. Bị bỏ qua thì không hỏi lại trong
+    # `AutonomySettings.snooze_days` ngày tính từ ngày này.
+    decided_on: date | None = None
+
+
+# ---------- Hợp đồng API: response models ----------
+
+
+class IncomeForecast(BaseModel):
+    """Một khoản thu dự kiến trong 30 ngày tới."""
+
+    date: date
+    amount: VND
+    certainty: float = Field(ge=0, le=1, description="1.0 = thu nhập đều; < 1 = không chắc")
+    source: str = ""  # VD "Mẹ", "Gia sư bé Na"
+
+
+class RecurringPayment(BaseModel):
+    """Khoản chi cố định lặp hằng tháng (trọ, điện, gói đăng ký…)."""
+
+    merchant: str
+    amount: VND  # số tiền điển hình (trung vị các lần gần nhất)
+    day_of_month: int = Field(ge=1, le=31)
+    category: Category
+
+
+class Receivable(BaseModel):
+    """Khoản bạn bè còn nợ người dùng (trả hộ nhóm, chưa trả lại đủ)."""
+
+    who: str
+    amount: VND
+    since: date
+    note: str = ""
+
+
+class Insight(BaseModel):
+    """Nhận xét dạng dữ liệu. Câu chữ do FE/LLM viết từ `data`, không bịa thêm số."""
+
+    kind: str  # VD "income_variable", "weekly_lump", "restock_cycle", "unexpected_total"
+    data: dict
+
+
+class Analysis(BaseModel):
+    """Output của analyzer cho màn "Momchi hiểu bạn" (GET /users/{id}/analysis)."""
+
+    income_by_month: dict[str, VND] = Field(
+        description="'YYYY-MM' -> tổng thu (không gồm tiền bạn bè trả lại)"
+    )
+    income_type: Literal["regular", "variable"]
+    upcoming_income: list[IncomeForecast]
+    recurring: list[RecurringPayment]
+    spending_by_category: dict[str, dict[Category, VND]] = Field(
+        description="'YYYY-MM' -> danh mục -> tổng chi"
+    )
+    rhythms: list[SpendingRhythm]
+    restock_cycles: list[RestockCycle]
+    unexpected: list[Transaction]
+    receivables: list[Receivable]
+    insights: list[Insight]
+
+
+SimEventKind = Literal[
+    "income", "income_split", "payment", "daily_allowance", "sweep_leftover", "bill_reserve",
+    "goal_contribution", "restock_reserve", "wallet_float", "repay_advance", "low_balance",
+    "shortfall",  # ví âm: ngoài đời Momchi gợi ý "Cần tiền gấp"
+]
+
+
+class SimEvent(BaseModel):
+    date: date
+    kind: SimEventKind
+    fund_id: str  # WALLET_ID nếu là ví
+    amount: VND
+    note: str = ""
+
+
+class SimulationResult(BaseModel):
+    """Output của simulator (POST /users/{id}/simulate).
+
+    `balances[fund_id][i]` là số dư cuối ngày `days[i]`; luôn có khóa WALLET_ID.
+    `coverage` là độ phủ cuối kỳ theo nhịp chi thật; không có nhu cầu thì ghi 10.0
+    (coverage() trả inf, JSON không có inf).
+    """
+
+    days: list[date]
+    balances: dict[str, list[VND]]
+    events: list[SimEvent]
+    # Quy tắc chỉ CHUYỂN tiền giữa các Quỹ, không tạo ra tiền và không bỏ qua khoản chi:
+    # chạy lại đúng các khoản chi cũ thì plan_end_balance == baseline_end_balance (+ lãi Sinh lời
+    # nếu có). Lợi ích của kế hoạch thể hiện ở `set_aside`, hóa đơn luôn đủ, và các sự kiện.
+    baseline_end_balance: VND  # tổng tiền cuối kỳ nếu chi như cũ, không có quy tắc
+    plan_end_balance: VND  # tổng tiền cuối kỳ nếu áp dụng kế hoạch
+    set_aside: VND = 0  # tiền đã để riêng vào Quỹ Dự phòng / Sinh lời / Mục tiêu trong kỳ
+    coverage: dict[str, float]
+
+
+class UserState(BaseModel):
+    """Trạng thái hiện tại của một người dùng demo (GET /users/{id}/state)."""
+
+    user_id: str
+    today: date
+    funds: list[Fund]
+    wallet_balance: VND = 0  # số dư ví MoMo (WALLET_ID), cần cho ví đệm và routing
+    rules: list[Rule]
+    advances: list[InternalAdvance] = Field(default_factory=list)
+    autonomy: AutonomySettings = Field(default_factory=AutonomySettings)
+    overrides: list[RoutingOverride] = Field(default_factory=list)
+    plan_approved: bool = False
+    # Thu nhập dự kiến/tháng của kế hoạch đã duyệt (planner tính); 0 = chưa biết. Validator dùng
+    # khi duyệt quy tắc mới qua Lời dặn (VD hạn mức ngày tạm thời).
+    expected_monthly_income: VND = 0
+    # Phương án "Cần tiền gấp" đã lập trong phiên (nháp gần nhất + đã xác nhận), để confirm theo id.
+    rescue_plans: list[RescuePlan] = Field(default_factory=list)
+
+
+class ChatMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    text: str
+    proposals: list[Proposal] = Field(default_factory=list)  # Lời dặn mới tạo trong lượt này
+    at: datetime | None = None
+
+
+# ---------- Hợp đồng API: request bodies ----------
+
+
+class PlanRequest(BaseModel):
+    goal: str | None = Field(default=None, max_length=300)  # VD "Mình muốn để dành đi Đà Lạt"
+
+
+class PlanApproveRequest(BaseModel):
+    """POST /users/{id}/plan/approve: kế hoạch user đã giữ/sửa + mức tự động chọn ở bước duyệt.
+    `balance` trong `plan.funds` bị bỏ qua: backend tự chia tiền trong ví theo kế hoạch."""
+
+    plan: Plan
+    autonomy: AutonomySettings | None = None
+
+
+class SimulateRequest(BaseModel):
+    plan: Plan | None = None  # None = dùng kế hoạch hiện tại / kế hoạch đề xuất
+
+
+class RescueRequest(BaseModel):
+    amount: VND = Field(gt=0)
+    reason: str
+    is_need: bool = True
+    # Không đặt tên `date`: field có default sẽ che kiểu `date` trong class body.
+    on_date: date | None = None  # None = "hôm nay" của UserState
+    # Demo: nạp trạng thái mẫu ngay trước sự cố (fixtures/<persona>/state-rescue.json) vào phiên,
+    # "hôm nay" = rescue_scenario.date, rồi mới lập phương án.
+    scenario: bool = False
+    # Gợi ý từ một thanh toán thất bại: `amount` = toàn bộ hóa đơn, ghi đúng giao dịch này khi trả.
+    payment: RescuePayment | None = None
+
+
+class RescueConfirmRequest(BaseModel):
+    adjustments: dict[str, VND] = Field(
+        default_factory=dict, description="fund_id -> số tiền user chỉnh bằng thanh kéo"
+    )
+
+
+class RescueConfirmPlanRequest(RescueConfirmRequest):
+    """POST /users/{id}/rescue/confirm: phương án (chỉ dùng `plan.id` để tìm bản đã lưu, không tin
+    số liệu client gửi) + chỉnh của user."""
+
+    plan: RescuePlan
+
+
+class ChatRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=500)
+
+
+class ProposalDecision(BaseModel):
+    """Body (tùy chọn) của POST /proposals/{pid}/approve.
+
+    - `routing_confirm`: `fund_id` = Quỹ user chọn (mặc định Quỹ đầu tiên trong `candidates`),
+      `remember` = "☑ Lần sau cũng vậy" (bật sẵn) → lưu RoutingOverride.
+    - `transfer` có `from_fund` trống (VD Quỹ Nhà còn thiếu): `fund_id` = Quỹ chuyển tiền đi.
+    """
+
+    fund_id: str | None = None
+    remember: bool = True
+
+
+class SimulatePaymentRequest(BaseModel):
+    """POST /users/{id}/simulate-payment: giả lập một khoản thanh toán để demo
+    (VD "Thử đặt GrabFood 85k"). Ngày = "hôm nay" của UserState, id do backend sinh."""
+
+    merchant: str = Field(min_length=1)
+    raw_desc: str = ""
+    amount: VND = Field(gt=0)
+    channel: PaymentChannel = PaymentChannel.LINKED
+
+
+class ClockRequest(BaseModel):
+    """POST /users/{id}/clock: đổi "hôm nay" của demo (VD sang ngày rescue_scenario.date)."""
+
+    date: date
+
+
+# ---------- Hợp đồng API: payment routing ----------
+
+
+class RouteResult(BaseModel):
+    """Kết quả POST /users/{id}/route và /simulate-payment (spec payment-routing).
+
+    `status`:
+    - applied: thanh toán xong. Momchi đã trừ đúng Quỹ (mức "tự làm, báo sau") → `action`; hoặc
+      không có Quỹ nào chịu nên ví trả (không có `action`).
+    - pending: thanh toán xong bằng ví; việc chuyển tiền từ Quỹ về ví chờ duyệt → `proposals`.
+    - failed: thanh toán thất bại, không tiền nào di chuyển. `rescue` có giá trị khi Quỹ + ví đều
+      không đủ (gợi ý "Cần tiền gấp"); không có thì là do ví thiếu mà Momchi chưa được nạp từ Quỹ.
+    """
+
+    status: Literal["applied", "pending", "failed"]
+    decision: RoutingDecision
+    transaction: Transaction | None = None  # giao dịch đã ghi (None khi thất bại)
+    action: ActionLog | None = None
+    proposals: list[Proposal] = Field(default_factory=list)
+    rescue: RescueRequest | None = None  # điền sẵn cho màn "Cần tiền gấp"
+    message: str = ""  # câu ngắn cho user, giọng Momchi
+    state: UserState
+
+
+# ---------- Hợp đồng API: rule engine (POST /users/{id}/tick) ----------
+
+
+class TickRequest(BaseModel):
+    """Chạy rule engine cho "hôm nay": `morning` (ví đệm, hạn mức ngày, nhắc đồ dùng), `evening`
+    (giữ tiền hóa đơn, góp Mục tiêu / Đồ dùng, quét phần dư) hoặc `all` (cả hai)."""
+
+    phase: Literal["morning", "evening", "all"] = "all"
+
+
+class TickResult(BaseModel):
+    """Việc Momchi vừa làm (`actions`) và Lời dặn mới (`proposals`) trong lượt chạy; chạy lại cùng
+    ngày không làm lại việc đã làm."""
+
+    state: UserState
+    actions: list[ActionLog] = Field(default_factory=list)
+    proposals: list[Proposal] = Field(default_factory=list)
+    events: list[SimEvent] = Field(default_factory=list)
+
+
+# ---------- Hợp đồng API: Cần tiền gấp (POST /users/{id}/rescue/confirm) ----------
+
+
+class RescueConfirmResult(BaseModel):
+    """Kết quả "Gom & thanh toán": lớp 1 đã thực hiện (`action`, `transaction` nếu đã trả khoản cần
+    chi) + Lời dặn cho các nguồn lớp 2 (`proposals`, user tự quyết / tự gửi tin)."""
+
+    state: UserState
+    plan: RescuePlan  # bản đã xác nhận (sau chỉnh của user)
+    action: ActionLog | None = None
+    proposals: list[Proposal] = Field(default_factory=list)
+    transaction: Transaction | None = None
+    message: str = ""  # câu kết ấm áp (Peak-End): "Xong rồi! Quỹ Nhà sẽ đủ lại vào ngày 2/11"
