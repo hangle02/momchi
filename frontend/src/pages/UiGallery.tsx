@@ -1,12 +1,12 @@
 // Trang xem nhanh bộ component dùng chung (chỉ có ở môi trường dev: /ui).
-import FundCard from "../components/FundCard";
-import MobileShell from "../components/MobileShell";
-import MomchiBubble from "../components/MomchiBubble";
-import Money from "../components/Money";
-import ProposalCard from "../components/ProposalCard";
-import RuleSentence from "../components/RuleSentence";
-import { EmptyState, ErrorState, SkeletonCards } from "../components/States";
-import StatusBadge from "../components/StatusBadge";
+import FundCard from "../components/funds/FundCard";
+import MobileShell from "../components/layout/MobileShell";
+import MomchiBubble from "../components/ui/MomchiBubble";
+import Money from "../components/ui/Money";
+import ProposalCard from "../components/rules/ProposalCard";
+import RuleSentence from "../components/rules/RuleSentence";
+import { EmptyState, ErrorState, SkeletonCards } from "../components/ui/States";
+import StatusBadge from "../components/ui/StatusBadge";
 import type { Fund, InternalAdvance, Proposal, Rule } from "../lib/types";
 
 // Không emoji: FundCard dùng FundMark theo id / loại Quỹ.

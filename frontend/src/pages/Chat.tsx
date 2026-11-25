@@ -2,14 +2,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
-import FundMark from "../components/FundMark";
-import Icon from "../components/icons";
-import type { IconName } from "../components/icons";
-import MomchiBubble from "../components/MomchiBubble";
-import MomchiMark from "../components/MomchiMark";
-import Money from "../components/Money";
-import ProposalList from "../components/ProposalList";
-import { ErrorState, SkeletonCards } from "../components/States";
+import FundMark from "../components/funds/FundMark";
+import Icon from "../components/ui/icons";
+import type { IconName } from "../components/ui/icons";
+import MomchiBubble from "../components/ui/MomchiBubble";
+import MomchiMark from "../components/ui/MomchiMark";
+import Money from "../components/ui/Money";
+import ProposalList from "../components/rules/ProposalList";
+import { ErrorState, SkeletonCards } from "../components/ui/States";
 import { api } from "../lib/api";
 import {
   CHAT_MAX_LENGTH,

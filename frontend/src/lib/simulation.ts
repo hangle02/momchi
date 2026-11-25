@@ -1,6 +1,6 @@
 // Dữ liệu cho màn Mô phỏng (design.md §7A bước 4). Thuần, dễ test.
 // Quy tắc chỉ chuyển tiền giữa các Quỹ: tổng cuối kỳ = baseline (+ lãi Sinh lời), không có "dư thêm".
-import type { IconName } from "../components/icons";
+import type { IconName } from "../components/ui/icons";
 import { fundTone, toneForId, toneLine } from "./fundStyle";
 import type { FundTone } from "./fundStyle";
 import type { Fund, SimEvent, SimEventKind, SimulationResult } from "./types";

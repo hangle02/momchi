@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import Icon from "../components/icons";
-import MomchiMark from "../components/MomchiMark";
-import { Skeleton } from "../components/States";
+import Icon from "../components/ui/icons";
+import MomchiMark from "../components/ui/MomchiMark";
+import { Skeleton } from "../components/ui/States";
 import { api } from "../lib/api";
 import { setCurrentUser } from "../lib/format";
 import { clearDraft } from "../lib/planDraft";

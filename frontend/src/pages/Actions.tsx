@@ -1,10 +1,10 @@
 // Màn "Lời dặn của Momchi" (spec rescue-chat-permissions R3): đề xuất chờ duyệt, Duyệt / Sửa / Bỏ qua.
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import Icon from "../components/icons";
-import type { IconName } from "../components/icons";
-import ProposalList from "../components/ProposalList";
-import { EmptyState, ErrorState, SkeletonCards } from "../components/States";
+import Icon from "../components/ui/icons";
+import type { IconName } from "../components/ui/icons";
+import ProposalList from "../components/rules/ProposalList";
+import { EmptyState, ErrorState, SkeletonCards } from "../components/ui/States";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { levelLabel } from "../lib/autonomyView";

@@ -2,13 +2,13 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import ActionLogList from "../components/ActionLogList";
-import FundMark from "../components/FundMark";
-import Icon from "../components/icons";
-import MomchiBubble from "../components/MomchiBubble";
-import Money from "../components/Money";
-import ProposalList from "../components/ProposalList";
-import { ErrorState, SkeletonCards } from "../components/States";
+import ActionLogList from "../components/home/ActionLogList";
+import FundMark from "../components/funds/FundMark";
+import Icon from "../components/ui/icons";
+import MomchiBubble from "../components/ui/MomchiBubble";
+import Money from "../components/ui/Money";
+import ProposalList from "../components/rules/ProposalList";
+import { ErrorState, SkeletonCards } from "../components/ui/States";
 import { api } from "../lib/api";
 import {
   ACTION_ROWS,

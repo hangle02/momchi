@@ -1,20 +1,22 @@
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { StartOnboarding } from "../components/FundGrid";
-import FundPicker from "../components/FundPicker";
-import Money from "../components/Money";
-import RuleFieldEditor from "../components/RuleFieldEditor";
-import RuleSentence from "../components/RuleSentence";
-import FundMark from "../components/FundMark";
-import Icon from "../components/icons";
-import { EmptyState, ErrorState, Skeleton, SkeletonCards } from "../components/States";
-import StatusBadge from "../components/StatusBadge";
+import { StartOnboarding } from "../components/funds/FundGrid";
+import FundCoverArt, { MoMoMiniBadge } from "../components/funds/FundCoverArt";
+import FundPicker from "../components/funds/FundPicker";
+import Money from "../components/ui/Money";
+import RuleFieldEditor from "../components/rules/RuleFieldEditor";
+import RuleSentence from "../components/rules/RuleSentence";
+import FundMark from "../components/funds/FundMark";
+import Icon from "../components/ui/icons";
+import { EmptyState, ErrorState, Skeleton, SkeletonCards } from "../components/ui/States";
+import StatusBadge from "../components/ui/StatusBadge";
 import { effectiveRules, loadActivity, saveActivity } from "../lib/activity";
 import { api } from "../lib/api";
 import { fundCoverageInfo, NO_NEED_COVERAGE } from "../lib/coverage";
 import { categoryLabel } from "../lib/categories";
 import { friendlyError } from "../lib/errors";
 import { formatShortDate, getCurrentUser, spokenVND } from "../lib/format";
+import { coverStyleVars, coverThemeFor } from "../lib/fundCovers";
 import { CATEGORY_GLYPH, fundTone, toneLine } from "../lib/fundStyle";
 import { needBreakdown, openAdvances, rulesOfFund, statusSentence } from "../lib/fundView";
 import type { NeedRow } from "../lib/fundView";
@@ -101,6 +103,7 @@ function Detail({ user, state, fund }: { user: string; state: UserState; fund: F
   };
 
   const tone = fundTone(fund);
+  const cover = coverThemeFor(fund, act.fundCovers);
   const needText =
     info && info.need > 0
       ? info.basis === "rhythm" && info.until
@@ -125,18 +128,33 @@ function Detail({ user, state, fund }: { user: string; state: UserState; fund: F
         <span className="truncate text-ink">{fund.name}</span>
       </p>
 
-      <section aria-labelledby="fund-name" className="card grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-8">
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-3">
+      <section
+        aria-labelledby="fund-name"
+        style={coverStyleVars(cover)}
+        className="relative grid grid-cols-1 gap-4 overflow-hidden rounded-[20px] border p-5 md:grid-cols-2 md:gap-8"
+      >
+        <FundCoverArt coverId={cover.id} />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 left-0 w-[65%]"
+          style={{
+            background: `linear-gradient(90deg, light-dark(${cover.bgFrom}, ${cover.darkFrom}) 35%, transparent 100%)`,
+          }}
+        />
+        <div className="relative z-10 flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <FundMark fund={fund} size={40} />
-            <h2 id="fund-name" className="min-w-0 text-xl font-semibold text-ink">
+            <h2 id="fund-name" className="min-w-0 text-xl font-bold text-current">
               {fund.name}
             </h2>
             {status && <StatusBadge status={status} />}
           </div>
-          <BigMoney amount={fund.balance} />
+          <div className="flex items-center gap-2.5">
+            <MoMoMiniBadge size={22} />
+            <BigMoney amount={fund.balance} />
+          </div>
         </div>
-        <div className="flex flex-col gap-2 md:pt-1">
+        <div className="relative z-10 flex flex-col gap-2 rounded-2xl bg-surface/85 p-3.5 text-ink backdrop-blur-[2px] md:self-center">
           {info ? (
             <p className="text-sm font-medium text-ink">{statusSentence(fund, coverage ?? 0, info)}</p>
           ) : data.loading ? (
@@ -473,15 +491,15 @@ function CoverageBar({
   );
 }
 
-/** 32px balance with "đ" as a smaller grey suffix. */
+/** 32px balance with "đ" as a smaller suffix matching the card ink. */
 function BigMoney({ amount }: { amount: number }) {
   const n = new Intl.NumberFormat("vi-VN").format(Math.round(amount));
   const spoken = spokenVND(amount);
   return (
-    <p aria-label={spoken} className="tabular text-[32px] leading-10 font-semibold text-ink">
+    <p aria-label={spoken} className="tabular text-[32px] leading-10 font-semibold text-current">
       <span aria-hidden>
         {n}
-        <span className="ml-1 text-xl font-medium text-muted">đ</span>
+        <span className="ml-1 text-xl font-medium opacity-75">đ</span>
       </span>
       <span className="sr-only">{spoken}</span>
     </p>

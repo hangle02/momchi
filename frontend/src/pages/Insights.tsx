@@ -4,10 +4,10 @@
 // danh mục + nhịp chi; phải: thu nhập, khoản cố định, khoản ngoài dự kiến (hai cột cân chiều cao).
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import FundMark from "../components/FundMark";
-import Icon from "../components/icons";
-import MomchiMark from "../components/MomchiMark";
-import Money from "../components/Money";
+import FundMark from "../components/funds/FundMark";
+import Icon from "../components/ui/icons";
+import MomchiMark from "../components/ui/MomchiMark";
+import Money from "../components/ui/Money";
 import {
   CappedList,
   DataRow,
@@ -16,8 +16,8 @@ import {
   Section,
   StepHeader,
   StickyAction,
-} from "../components/Onboarding";
-import { EmptyState, ErrorState, SkeletonCards } from "../components/States";
+} from "../components/onboarding/Onboarding";
+import { EmptyState, ErrorState, SkeletonCards } from "../components/ui/States";
 import { api } from "../lib/api";
 import { categoryLabel } from "../lib/categories";
 import { friendlyError } from "../lib/errors";

@@ -11,13 +11,13 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import ApproveStep from "../components/ApproveStep";
-import FundMark from "../components/FundMark";
-import Icon from "../components/icons";
-import Money from "../components/Money";
-import { StepHeader } from "../components/Onboarding";
-import StatusBadge from "../components/StatusBadge";
-import { EmptyState, ErrorState, SkeletonCards } from "../components/States";
+import ApproveStep from "../components/onboarding/ApproveStep";
+import FundMark from "../components/funds/FundMark";
+import Icon from "../components/ui/icons";
+import Money from "../components/ui/Money";
+import { StepHeader } from "../components/onboarding/Onboarding";
+import StatusBadge from "../components/ui/StatusBadge";
+import { EmptyState, ErrorState, SkeletonCards } from "../components/ui/States";
 import { api } from "../lib/api";
 import { approveFailure, friendlyError } from "../lib/errors";
 import type { ApproveFailure } from "../lib/errors";

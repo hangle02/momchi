@@ -1,25 +1,40 @@
-import { useMemo } from "react";
-import { StartOnboarding } from "../components/FundGrid";
-import FundMark from "../components/FundMark";
-import Icon from "../components/icons";
-import Money from "../components/Money";
-import { ErrorState, SkeletonCards } from "../components/States";
-import StatusBadge from "../components/StatusBadge";
-import { effectiveRules, loadActivity } from "../lib/activity";
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { StartOnboarding } from "../components/funds/FundGrid";
+import FundMark from "../components/funds/FundMark";
+import FundsDonut from "../components/funds/FundsDonut";
+import Icon from "../components/ui/icons";
+import MomoFundCard from "../components/funds/MomoFundCard";
+import Money from "../components/ui/Money";
+import { ErrorState, SkeletonCards } from "../components/ui/States";
+import { effectiveRules, loadActivity, saveActivity } from "../lib/activity";
 import { api } from "../lib/api";
 import { coverageMap } from "../lib/coverage";
 import { friendlyError } from "../lib/errors";
 import { getCurrentUser } from "../lib/format";
+import { sortFundsList } from "../lib/fundCovers";
+import type { FundCoverId, FundSortMode } from "../lib/fundCovers";
 import { toneForId } from "../lib/fundStyle";
 import { walletFloatTarget } from "../lib/payments";
-import { mainRuleFor, ruleText } from "../lib/ruleSentence";
+import { mainRuleFor } from "../lib/ruleSentence";
 import { fundStatus } from "../lib/types";
 import type { Fund, FundStatus, UserState } from "../lib/types";
 import { useAsync } from "../lib/useAsync";
 import { useUserState } from "../lib/userState";
-import { Link } from "react-router-dom";
 
-/** Danh sách Quỹ (design.md §4 Tab 2): Quỹ MoMo thật + ví + Quỹ nhóm đang tham gia. */
+const SORT_OPTIONS: { id: FundSortMode; label: string }[] = [
+  { id: "default", label: "Mặc định" },
+  { id: "balance_desc", label: "Số dư cao → thấp" },
+  { id: "attention_first", label: "Cần để ý trước" },
+];
+
+const NEW_FUND_PRESETS = [
+  { label: "Quỹ Du lịch", prompt: "Mình muốn tạo thêm Quỹ Du lịch" },
+  { label: "Quỹ Học tập", prompt: "Mình muốn tạo thêm Quỹ Học tập" },
+  { label: "Quỹ Mua sắm", prompt: "Mình muốn tạo thêm Quỹ Mua sắm" },
+];
+
+/** Danh sách Quỹ (design.md §4 Tab 2): giao diện Quỹ phong cách MoMo + ví đệm + Quỹ nhóm. */
 export default function Funds() {
   const user = getCurrentUser()!;
   const { state, error, loading, reload } = useUserState(user);
@@ -31,16 +46,33 @@ export default function Funds() {
 
 function FundList({ user, state }: { user: string; state: UserState }) {
   const analysis = useAsync(() => api.analysis(user).catch(() => null), [user]);
-  const rules = useMemo(() => effectiveRules(state.rules, loadActivity(user)), [state.rules, user]);
+  const [act, setAct] = useState(() => loadActivity(user));
+  const [panel, setPanel] = useState<"manage" | "create" | null>(null);
+  const [sortMode, setSortMode] = useState<FundSortMode>("default");
+  const [pickerFundId, setPickerFundId] = useState<string | null>(null);
+
+  const rules = useMemo(() => effectiveRules(state.rules, act), [state.rules, act]);
   const coverage = analysis.data ? coverageMap({ ...state, rules }, analysis.data) : {};
   const float = walletFloatTarget(rules);
   const total = state.funds.reduce((s, f) => s + f.balance, 0);
+
   const statusOf = (f: Fund): FundStatus | null =>
     f.type === "saving" ? "ok" : coverage[f.id] == null ? null : fundStatus(coverage[f.id]);
-  const tight = state.funds.filter((f) => {
-    const st = statusOf(f);
-    return st === "tight" || st === "watch";
-  }).length;
+
+  const sortedFunds = useMemo(
+    () => sortFundsList(state.funds, sortMode, statusOf),
+    [state.funds, sortMode, coverage],
+  );
+
+  const selectCover = (fundId: string, coverId: FundCoverId) => {
+    const cur = loadActivity(user);
+    const next = {
+      ...cur,
+      fundCovers: { ...(cur.fundCovers ?? {}), [fundId]: coverId },
+    };
+    saveActivity(user, next);
+    setAct(next);
+  };
 
   const all = total + Math.max(0, state.wallet_balance);
   const shares = [
@@ -51,63 +83,166 @@ function FundList({ user, state }: { user: string; state: UserState }) {
     .map((x) => ({ ...x, pct: all > 0 ? Math.round((x.amount / all) * 100) : 0 }));
 
   return (
-    <>
+    <div className="flex flex-col gap-4">
       <p className="-mt-3 text-sm text-muted">
         {state.funds.length} Quỹ · tổng <Money amount={total} format="short" />
-        {analysis.data && (tight > 0 ? ` · ${tight} Quỹ cần để ý` : " · các Quỹ đều ổn")}
       </p>
-      {/* Desktop: 12 cols of the 1120px canvas, gap 16 → list 8 cols (741px) + side 4 cols (363px). */}
+
+      {/* Desktop: 12 cols of the 1120px canvas, gap 16 → list 8 cols + side 4 cols */}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
-        <section aria-labelledby="my-funds" className="card flex flex-col gap-1 lg:col-span-8">
-          <h2 id="my-funds" className="card-title">
-            Quỹ của bạn ({state.funds.length})
-          </h2>
-          <ul className="-mx-2 flex flex-col">
-            <li className="flex min-h-16 items-center gap-3 border-b border-rule px-2 py-3">
-              <FundMark tone={toneForId("vi")} size={40} />
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-sm font-semibold leading-5 text-ink">Ví MoMo</span>
-                <span className="truncate text-sm leading-5 text-muted">
-                  {float > 0 ? (
-                    <>
-                      Ví đệm <Money amount={float} format="short" /> cho Grab, Shopee… tự trừ
-                    </>
-                  ) : (
-                    "Chưa đặt ví đệm"
-                  )}
-                </span>
-              </span>
-              <Money amount={state.wallet_balance} className="text-base font-semibold text-ink" />
-            </li>
-            {state.funds.map((f) => {
-              const rule = mainRuleFor(f.id, rules);
-              const st = statusOf(f);
-              return (
-                <li key={f.id} className="border-b border-rule last:border-b-0">
+        <section aria-labelledby="my-funds" className="flex flex-col gap-3.5 lg:col-span-8">
+          {/* Header row: "Danh sách quỹ" + pill [Quản lý | Tạo quỹ] */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="my-funds" className="text-base font-bold text-ink sm:text-lg">
+              Danh sách quỹ
+            </h2>
+
+            <div
+              role="group"
+              aria-label="Thao tác danh sách quỹ"
+              className="inline-flex items-center rounded-full border border-control bg-surface p-0.5 shadow-[0_1px_2px_rgba(43,33,38,0.04)]"
+            >
+              <button
+                type="button"
+                aria-expanded={panel === "manage"}
+                onClick={() => setPanel((p) => (p === "manage" ? null : "manage"))}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors ${
+                  panel === "manage" ? "bg-active text-ink" : "text-ink hover:bg-raised"
+                }`}
+              >
+                <Icon name="sliders" size={14} />
+                Quản lý
+              </button>
+              <span aria-hidden className="h-4 w-px bg-line" />
+              <button
+                type="button"
+                aria-expanded={panel === "create"}
+                onClick={() => setPanel((p) => (p === "create" ? null : "create"))}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors ${
+                  panel === "create" ? "bg-active text-ink" : "text-ink hover:bg-raised"
+                }`}
+              >
+                <Icon name="plus-circle" size={14} />
+                Tạo quỹ
+              </button>
+            </div>
+          </div>
+
+          {/* Inline Quản lý panel */}
+          {panel === "manage" && (
+            <div className="card flex flex-col gap-3 !p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-ink">Sắp xếp</p>
+                <Link
+                  to="/permissions"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-brand-text hover:underline"
+                >
+                  <Icon name="lock" size={12} />
+                  Khóa Quỹ & Quyền
+                </Link>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {SORT_OPTIONS.map((opt) => {
+                  const active = sortMode === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setSortMode(opt.id)}
+                      className={`inline-flex min-h-9 items-center rounded-full border px-3 text-xs font-semibold transition-colors ${
+                        active
+                          ? "border-brand bg-blush-100 text-brand-text"
+                          : "border-control bg-surface text-ink hover:bg-raised"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Inline Tạo quỹ panel */}
+          {panel === "create" && (
+            <div className="card flex flex-col gap-3 !p-4">
+              <div className="flex items-start justify-between gap-3">
+                <p className="text-sm font-semibold text-ink">Chọn mẫu hoặc nhờ Momchi tạo Quỹ mới</p>
+                <button
+                  type="button"
+                  onClick={() => setPanel(null)}
+                  aria-label="Đóng"
+                  className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-raised"
+                >
+                  <Icon name="close" size={16} />
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {NEW_FUND_PRESETS.map((preset) => (
                   <Link
-                    to={`/funds/${encodeURIComponent(f.id)}`}
-                    className="flex min-h-16 items-center gap-3 rounded-xl px-2 py-3 hover:bg-raised"
+                    key={preset.label}
+                    to="/chat"
+                    state={{ draft: preset.prompt }}
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-control bg-raised px-3 text-xs font-semibold text-ink hover:border-brand"
                   >
-                    <FundMark fund={f} size={40} />
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="flex items-center gap-1.5 truncate text-sm font-semibold leading-5 text-ink">
-                        {f.name}
-                        {f.ai_locked && <Icon name="lock" size={12} className="shrink-0 text-muted" />}
-                      </span>
-                      <span className="truncate text-sm leading-5 text-muted">
-                        {rule
-                          ? ruleText(rule, { funds: state.funds, advances: state.advances, today: state.today })
-                          : "Chưa có quy tắc riêng"}
-                      </span>
-                    </span>
-                    <span className="flex shrink-0 flex-col items-end gap-1">
-                      <Money amount={f.balance} className="text-base font-semibold text-ink" />
-                      {st && <StatusBadge status={st} />}
-                    </span>
+                    <Icon name="plus" size={12} />
+                    {preset.label}
                   </Link>
-                </li>
-              );
-            })}
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <Link
+                  to="/chat"
+                  state={{ draft: "Mình muốn tạo thêm một Quỹ mới" }}
+                  className="btn btn-primary min-h-9 text-xs"
+                >
+                  <Icon name="chat" size={14} />
+                  Hỏi Momchi
+                </Link>
+                <Link to="/plan" className="btn btn-secondary min-h-9 text-xs">
+                  Kế hoạch Quỹ
+                </Link>
+              </div>
+            </div>
+          )}
+
+          {/* Ví MoMo + mức ví đệm (R2.1) */}
+          <div className="flex items-center gap-3 rounded-[20px] border border-line bg-surface px-4 py-3 shadow-[0_1px_4px_rgba(43,33,38,0.03)]">
+            <FundMark tone={toneForId("vi")} size={40} />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-sm font-bold text-ink">Ví MoMo</span>
+              <span className="truncate text-xs leading-5 text-muted">
+                {float > 0 ? (
+                  <>
+                    Đệm <Money amount={float} format="short" /> cho Grab, Shopee…
+                  </>
+                ) : (
+                  "Chưa đặt ví đệm"
+                )}
+              </span>
+            </div>
+            <Money amount={state.wallet_balance} className="text-base font-bold text-ink" />
+          </div>
+
+          {/* MoMo-style illustrated fund banner cards (2-column grid per row on sm+) */}
+          <ul className="grid grid-cols-1 items-start gap-3.5 sm:grid-cols-2">
+            {sortedFunds.map((f) => (
+              <li key={f.id}>
+                <MomoFundCard
+                  fund={f}
+                  status={statusOf(f)}
+                  rule={mainRuleFor(f.id, rules)}
+                  funds={state.funds}
+                  advances={state.advances}
+                  today={state.today}
+                  customCovers={act.fundCovers}
+                  pickerOpen={pickerFundId === f.id}
+                  onTogglePicker={() => setPickerFundId((cur) => (cur === f.id ? null : f.id))}
+                  onSelectCover={(coverId) => selectCover(f.id, coverId)}
+                />
+              </li>
+            ))}
           </ul>
         </section>
 
@@ -117,45 +252,27 @@ function FundList({ user, state }: { user: string; state: UserState }) {
               Quỹ nhóm đang tham gia
             </h2>
             <p className="text-sm text-muted">
-              Chưa có Quỹ nhóm nào. Khi cần tiền gấp, Momchi có thể giúp bạn tạo Quỹ nhóm tạm để gia
-              đình, bạn bè cùng góp. Quỹ tự đóng khi đủ tiền.
+              Chưa có Quỹ nhóm nào. Khi cần tiền gấp, bạn có thể tạo Quỹ nhóm tạm để gia đình, bạn
+              bè cùng góp.
             </p>
             <Link to="/rescue" className="btn btn-secondary self-start">
               <Icon name="lifebuoy" size={16} />
-              Xem Cần tiền gấp
+              Cần tiền gấp
             </Link>
           </section>
+
           <section aria-labelledby="funds-share" className="card flex flex-col gap-3">
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 id="funds-share" className="card-title">
-                Tiền đang nằm ở đâu
-              </h2>
-              <Money amount={total + Math.max(0, state.wallet_balance)} format="short" className="text-sm text-muted" />
-            </div>
-            <ul className="flex flex-col gap-2.5">
-              {shares.map((x, i) => (
-                <li key={x.id} className="flex flex-col gap-1">
-                  <div className="flex items-baseline justify-between gap-3 text-sm">
-                    <span className="truncate text-ink">{x.name}</span>
-                    <span className="tabular shrink-0 text-muted">
-                      {x.pct}%
-                    </span>
-                  </div>
-                  <span aria-hidden className="h-0.5 rounded-full bg-active">
-                    <span
-                      className={`block h-full rounded-full ${i === 0 ? "bg-ink" : "bg-control"}`}
-                      style={{ width: `${(x.amount / (shares[0]?.amount || 1)) * 100}%` }}
-                    />
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <p className="text-xs leading-5 text-muted">
-              Mỗi Quỹ là một Quỹ MoMo thật: có số dư riêng, QR nhận tiền, dùng làm nguồn thanh toán.
-            </p>
+            <h2 id="funds-share" className="card-title">
+              Tiền đang nằm ở đâu
+            </h2>
+            <FundsDonut
+              shares={shares}
+              total={total + Math.max(0, state.wallet_balance)}
+              funds={state.funds}
+            />
           </section>
         </div>
       </div>
-    </>
+    </div>
   );
 }

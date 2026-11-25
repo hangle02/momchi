@@ -19,6 +19,8 @@ export interface Activity {
   undone: string[];
   /** Ngày demo gần nhất đã chạy quy tắc buổi sáng. */
   tickedOn: string | null;
+  /** fund_id -> cover theme id người dùng chọn qua nút "Đổi hình". */
+  fundCovers?: Record<string, string>;
 }
 
 export function emptyActivity(): Activity {
@@ -30,6 +32,7 @@ export function emptyActivity(): Activity {
     decided: {},
     undone: [],
     tickedOn: null,
+    fundCovers: {},
   };
 }
 

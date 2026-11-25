@@ -1,8 +1,8 @@
 import { lazy, Suspense } from "react";
 import type { ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
-import MobileShell from "./components/MobileShell";
-import { SkeletonCards } from "./components/States";
+import MobileShell from "./components/layout/MobileShell";
+import { SkeletonCards } from "./components/ui/States";
 import { getCurrentUser } from "./lib/format";
 import Actions from "./pages/Actions";
 import Chat from "./pages/Chat";
@@ -41,7 +41,7 @@ const ONBOARDING: { path: string; title: string; element: ReactNode }[] = [
 // Tổng quan, Quỹ, Chi tiết Quỹ (spec home-funds, design.md §4, §7B, §7F, §7H).
 const MAIN: { path: string; title: string; element: ReactNode }[] = [
   { path: "/home", title: "Tổng quan", element: <Home /> },
-  { path: "/funds", title: "Quỹ của bạn", element: <Funds /> },
+  { path: "/funds", title: "Quỹ", element: <Funds /> },
   { path: "/funds/:id", title: "Chi tiết Quỹ", element: <FundDetail /> },
 ];
 

@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import ActionLogList from "../components/ActionLogList";
-import FundGrid, { StartOnboarding } from "../components/FundGrid";
-import FundMark from "../components/FundMark";
-import HomeProposals from "../components/HomeProposals";
-import Icon from "../components/icons";
-import Money from "../components/Money";
-import MoneyCalendar from "../components/MoneyCalendar";
-import { ErrorState, Skeleton, SkeletonCards } from "../components/States";
-import TryPayment from "../components/TryPayment";
+import ActionLogList from "../components/home/ActionLogList";
+import FundGrid, { StartOnboarding } from "../components/funds/FundGrid";
+import FundMark from "../components/funds/FundMark";
+import HomeProposals from "../components/home/HomeProposals";
+import Icon from "../components/ui/icons";
+import Money from "../components/ui/Money";
+import MoneyCalendar from "../components/home/MoneyCalendar";
+import { ErrorState, Skeleton, SkeletonCards } from "../components/ui/States";
+import TryPayment from "../components/home/TryPayment";
 import {
   addRecords,
   inlineProposalIds,
@@ -136,21 +136,6 @@ function SafeLine({ state, analysis }: { state: UserState; analysis: Analysis })
   );
 }
 
-function findingOf(state: UserState, analysis: Analysis | null, pending: number): string {
-  const parts: string[] = [];
-  if (analysis) {
-    const s = safeUntil(state, analysis);
-    parts.push(
-      s.untilIncome || s.date
-        ? `An tâm đến ${formatShortDate(s.date ?? s.nextIncome)}`
-        : "Quỹ chi tiêu hôm nay cần vun vén",
-    );
-  }
-  parts.push(pending > 0 ? `${pending} lời dặn cần bạn duyệt` : "không có lời dặn nào đang chờ");
-  const text = parts.join(" · ");
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
 function HomeApproved({ user, state }: { user: string; state: UserState }) {
   const [act, setAct] = useState(() => loadActivity(user));
   const [lastResult, setLastResult] = useState<RouteResult | null>(null);
@@ -223,7 +208,6 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
 
   return (
     <>
-      <Subline>{findingOf(view, analysis, pending.length)}</Subline>
       <div className={GRID}>
         <div className={LEFT}>
           <section aria-labelledby="total" className="card flex flex-col gap-3">
