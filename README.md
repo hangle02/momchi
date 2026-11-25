@@ -74,7 +74,8 @@ Kiến trúc: React (S3 + CloudFront) → API Gateway HTTP API → Lambda (FastA
 
 Xem [.kiro/steering/structure.md](.kiro/steering/structure.md). Thiết kế UI/UX: [design.md](design.md). Tài liệu cho nhóm nằm trong [docs/](docs/):
 - [docs/implementation-plan.md](docs/implementation-plan.md): kế hoạch tổng
-- [docs/huong-dan-doi.md](docs/huong-dan-doi.md): cách làm việc, prompt spec cho Kiro, checklist nộp bài
+- [docs/huong-dan-doi.md](docs/huong-dan-doi.md): cách làm việc, phân công, checklist nộp bài
+- [docs/kiro-prompts.md](docs/kiro-prompts.md): prompt giao việc cho Kiro theo thứ tự
 
 ## Phần thật, phần mô phỏng và giới hạn
 

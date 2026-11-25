@@ -56,44 +56,29 @@ Ai đổi quyết định quan trọng thì cập nhật steering hoặc `design
 - Có thể thêm **Agent Hook** (Kiro panel → Agent Hooks), VD khi lưu `backend/**/*.py` thì chạy `uv run pytest -q`.
   Chỉ bật nếu credit còn dư, vì hook gọi agent cũng tốn credit.
 
-## 3. Tám spec lõi: chủ sở hữu & prompt khởi tạo
+## 3. Spec & prompt giao việc cho Kiro
 
-| Spec | Chủ (gợi ý) | Tuần | Phụ thuộc | Ghi chú |
-|---|---|---|---|---|
-| `analyzer` | AI/Data | 1 | dữ liệu persona (đã có) | |
-| `payment-routing` | Backend | 1–2 | models.py | **Lõi đã có** `rules/routing.py` + test; spec để hoàn thiện API, LLM cho giao dịch lạ, override |
-| `rule-engine` | Backend | 2 | routing | |
-| `planner` | AI/Data | 2 | analyzer | |
-| `frontend-core` | Frontend | 1–3 | API (dùng mock JSON trước) | |
-| `rescue` | Backend + AI/Data | 3 | rule-engine, analyzer | Điểm nhấn demo |
-| `chat-agent` | AI/Data | 3 | planner, rule-engine | |
-| `autonomy` | Backend + Frontend | 3 | rule-engine | |
+**Toàn bộ prompt (copy được ngay) nằm ở [kiro-prompts.md](kiro-prompts.md)**, sắp theo thứ tự và người phụ trách.
 
-Prompt dán vào Kiro (sửa thêm nếu cần):
+| Mã | Spec / việc | Chủ | Tuần | Chế độ | Phụ thuộc |
+|---|---|---|---|---|---|
+| 0 | Kiểm tra Kiro hiểu dự án | Mọi người | 1 | Vibe | — |
+| B0 | `api-contracts`: response model + stub endpoint + fixture | Backend | 1 (ngày 1) | Vibe | — |
+| I0 | Deploy khung lên AWS, kiểm tra Bedrock | Backend/Infra | 1 | Vibe | — |
+| B1 | `core-state`: trạng thái user, đồng hồ demo 2/11/2026, reset, DynamoDB | Backend | 1 | Spec | B0 |
+| A1 | `analyzer` (dùng lại `patterns.py`) | AI/Data | 1 | Spec | — |
+| F0 | `ui-kit`: Money, StatusBadge, FundCard, RuleSentence, ProposalCard… | Frontend | 1 | Vibe | — |
+| F1 | `onboarding-screens`: insights → plan → simulate → duyệt | Frontend | 1–2 | Spec | B0, F0 |
+| B2 | `payment-routing` (mở rộng `routing.py`) | Backend | 2 | Spec | B1 |
+| B3 | `rule-engine` + simulator | Backend | 2 | Spec | B1, A1 |
+| A2 | `planner` | AI/Data | 2 | Spec | A1 |
+| F2 | `home-funds` + khu "Thử thanh toán" | Frontend | 2 | Spec | F0 |
+| B4 | `rescue` | Backend + AI | 3 | Spec | B3, A1 |
+| A3 | `chat-agent` | AI/Data | 3 | Spec | A2, B3 |
+| B5 | `autonomy` (backend) | Backend | 3 | Spec | B1 |
+| F3 | `rescue-chat-permissions` | Frontend | 3 | Spec | B4, A3, B5 |
 
-**analyzer**
-> Tạo spec "analyzer" cho backend/app/analyzer (đã có patterns.py: nhịp chi + chu kỳ mua sắm + nhắc mua; dùng lại, không viết lại): từ list[Transaction] tính (1) thu nhập theo tháng, phân loại đều/biến động (hệ số biến thiên), và **dự báo các khoản thu sắp tới kèm độ chắc chắn** (đều = 1.0, không đều < 1), loại trừ tiền bạn bè trả lại (category chuyen_tien) khỏi thu nhập; (2) phát hiện khoản định kỳ (cùng merchant, số tiền ±10%, lặp hằng tháng) kèm ngày trong tháng; (3) phân loại category: dùng lại `classify` trong app/rules/routing.py, phần confidence thấp gom lại để LLM phân loại theo lô; (4) tổng chi theo danh mục/tháng, chi trung bình/ngày; (5) **phát hiện khoản chi bất thường** (lớn hơn ~3 lần trung vị danh mục hoặc ≥ 1tr không lặp lại) và ước tính chi bất ngờ trung bình/tháng; (6) **phát hiện khoản phải thu**: trả hộ nhóm rồi chỉ được trả lại một phần; (7) 3–5 insight dạng dữ liệu. Endpoint GET /api/users/{id}/analysis. Test bằng `labels` và `receivables` trong backend/data/personas/*.json (category ≥90%, recurring ≥95%, phát hiện đủ is_unexpected).
-
-**payment-routing**
-> Tạo spec "payment-routing" dựa trên app/rules/routing.py đã có (đọc kỹ docstring và tests/test_routing.py, nhất là phần ví đệm: timing pay_from_fund / refill_after / topup_before và shortfall). Thêm: (1) endpoint POST /api/users/{id}/route nhận một giao dịch mới, trả RoutingDecision và áp dụng theo AutonomySettings: mức auto_notify thì ghi ActionLog kèm undo 24h, mức thấp hơn thì tạo Proposal; needs_confirmation thì tạo Proposal kind routing_confirm với các Quỹ ứng viên; (2) POST /api/users/{id}/routing-overrides để lưu lựa chọn "lần sau cũng vậy"; (3) LLM phân loại lô cho giao dịch confidence = 0; (4) analyzer đề xuất mức ví đệm = mức chi qua ví liên kết của khoảng 75% số ngày; (5) FE: thẻ xác nhận 1 chạm "Đơn GrabMart 156k tính vào Quỹ nào?", nhãn Quỹ trên mỗi giao dịch, nút "Đổi Quỹ" theo design.md §7F. Không bao giờ lấy phần thiếu từ Quỹ bills/goal/buffer.
-
-**rule-engine**
-> Tạo spec "rule-engine" cho backend/app/rules/engine.py + simulator.py: engine áp dụng 8 loại Rule trong app/models.py (kể cả restock_reserve: góp mỗi tuần theo weekly_saving_for + tạo Proposal restock_reminder theo restock_reminder(); wallet_float: nạp ví đệm mỗi sáng + nạp lại sau mỗi thanh toán tự trừ theo RoutingDecision.timing; repay_first; expires_on) lên danh sách Fund theo từng ngày, với ví là fund đặc biệt WALLET_ID. Khoản chi đi qua route_payment để trừ đúng Quỹ. Trước mỗi hành động gọi AutonomySettings.level_for. Simulator chạy lại 30 ngày gần nhất, trả chuỗi số dư theo ngày từng Quỹ + ví, sự kiện (Quỹ cạn, hóa đơn giữ đủ, quét sang sinh lời, khoản ứng được hoàn), độ phủ để tô màu theo design.md §5, và so sánh với baseline không có quy tắc. Endpoint POST /api/users/{id}/simulate. Thuần Python, deterministic, test bằng số tính tay.
-
-**planner**
-> Tạo spec "planner" cho backend/app/planner theo .kiro/steering/ai-guidelines.md: nhận output analyzer (+ mục tiêu tùy chọn), gọi LLM qua get_llm() để sinh Plan (3–6 Fund có `categories`, luôn có Quỹ Dự phòng với mức góp dựa trên chi bất ngờ trung bình; rules; reason tiếng Việt giọng Momchi trích số liệu), parse Pydantic, validator.py kiểm tra ràng buộc, retry tối đa 2 lần kèm lỗi, fallback.py khi thất bại, cache theo (user_id, hash input). Endpoint POST /api/users/{id}/plan. Test với MockLLM: JSON đúng; JSON hỏng thì retry; vẫn hỏng thì fallback.
-
-**rescue**
-> Tạo spec "rescue" cho backend/app/rules/rescue.py theo design.md §7D và ai-guidelines.md: input (số tiền, lý do, is_need, ngày) + Quỹ hiện tại + dự báo thu từ analyzer. Output RescuePlan: lớp 1 ứng nội bộ (chọn Quỹ có needed_by xa nhất trước, giữ tiền ăn tối thiểu, Quỹ Nhà chỉ ứng khi tiền chắc chắn về trước hạn trừ 2 ngày; tạo InternalAdvance + repay_first); nếu thiếu thì lớp 2 với RescueSource xếp theo mức "ít đau" (reduce_need, frugal_mode, pause_subscription, collect_receivable dùng receivables, group_fund, extra_income; credit chỉ khi các cách khác không đủ); checkpoint D-3; mô phỏng không âm ngày nào. "Muốn" thì không dùng buffer và không ứng Quỹ Nhà. LLM chỉ để hỏi lại nhằm giảm số tiền cần chi, viết summary, soạn tin nhờ gia đình/nhắc nợ cho user tự gửi. API POST /api/users/{id}/rescue và /confirm. Test bằng rescue_scenario của cả 3 persona. FE màn /rescue: 1 câu kết luận + nút "Gom & thanh toán", thanh kéo chỉnh từng nguồn, thẻ đếm ngược hoàn trả.
-
-**chat-agent**
-> Tạo spec "chat-agent" cho backend/app/agent và màn /chat + /actions: vòng lặp tool use qua Bedrock Converse (tối đa 5 vòng). Tools: get_funds, get_spending_summary, simulate, start_rescue, propose_fund, propose_rule_change. Tools propose_* chỉ tạo Proposal (pending, kèm reason + if_not), không sửa Quỹ. API POST /api/users/{id}/chat, GET proposals, POST approve/reject (approve mới áp dụng). Proposal bị từ chối thì không đề xuất lại trong snooze_days. Giọng Momchi theo design.md §8. FE: câu hỏi mẫu ("Tháng sau mình đi Đà Lạt 3 triệu", "Sao quỹ ăn uống hết nhanh vậy?", "Cơm trưa 55k"), thẻ đề xuất ngay trong chat, màn Lời dặn duyệt / sửa / bỏ qua.
-
-**autonomy**
-> Tạo spec "autonomy" theo design.md §7G: API GET/PUT /api/users/{id}/autonomy (AutonomySettings), GET actions-log, POST undo (chỉ trong undo_until, đảo ngược chuyển nội bộ). Gợi ý nâng mức (Proposal kind raise_autonomy) sau 10 lần duyệt cùng loại việc; không bao giờ tự nâng. NEVER_AUTO luôn thành Proposal. FE màn /permissions: chọn mức theo từng loại việc, khóa Quỹ, hạn mức mỗi lần, nút Tạm dừng Momchi trên header, nhật ký vun vén + nút hoàn tác.
-
-**frontend-core**
-> Tạo spec "frontend-core" theo design.md (§3 màu, §4 IA, §5 trạng thái màu, §6 câu quy tắc, §7A onboarding, §8 câu chữ): thay Placeholder các màn /insights, /plan, /simulate, /home, /funds, /funds/:id bằng UI thật mobile-first trong MobileShell. Thẻ Quỹ (emoji, tên, số dư, trạng thái màu + nhãn + icon, quy tắc chính); quy tắc hiển thị thành câu, sửa được; Simulate vẽ biểu đồ Recharts + thẻ "đã có thể dư thêm X"; onboarding hỏi mức tự động và có cho tự trừ đúng Quỹ không. Có loading/error state; tiền dùng formatVND; chữ dùng token *-text. Khi backend chưa xong, dùng mock JSON trong src/mocks/.
+Nguyên tắc: **B0 làm đầu tiên**. Có hợp đồng API và fixture thì Frontend code song song bằng mock, không phải chờ backend.
 
 ## 4. Git & phân công
 

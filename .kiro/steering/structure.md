@@ -35,7 +35,7 @@ frontend/
   src/index.css          token màu design.md §3 (Tailwind v4 @theme) + dark mode
 infra/template.yaml      AWS SAM
 scripts/                 gen_synthetic.py, deploy.sh
-docs/                    implementation-plan.md, huong-dan-doi.md, đề bài, bài nộp
+docs/                    implementation-plan.md, huong-dan-doi.md, kiro-prompts.md, đề bài, bài nộp
 ```
 
 ## Thêm một tính năng
