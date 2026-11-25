@@ -23,3 +23,8 @@ infra/samconfig.toml
 .DS_Store
 .idea/
 *.tsbuildinfo
+
+# Claude Code (cá nhân)
+.claude/settings.local.json
+.claude/.cache/
+
