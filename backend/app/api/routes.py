@@ -197,9 +197,18 @@ def create_plan(uid: CurrentUser, body: PlanRequest | None = None) -> Plan:
     txs = [t for t in store.get_transactions(uid) if t.date <= today]
     analysis = analyze(txs, today)
     linked = any(t.direction == Direction.OUT and t.channel == PaymentChannel.LINKED for t in txs)
+    # Tính vào giới hạn lượt/ngày của user như /chat, /rescue (planner gọi tới 3 lần). Hết lượt
+    # → BudgetedLLM ném lỗi → generate_plan dùng kế hoạch mẫu (cache trúng thì không tốn lượt).
+    day_real = datetime.now(VN_TZ).date()
+    left = get_settings().llm_daily_limit_per_user - store.llm_calls(uid, day_real)
+    budget = LLMBudget(left, on_use=lambda n: store.add_llm_calls(uid, day_real, n))
+    try:
+        llm = BudgetedLLM(get_llm(), budget)
+    except Exception:  # noqa: BLE001 — VD thiếu quyền Bedrock: generate_plan tự fallback
+        llm = None
     result = generate_plan(analysis, today, body.goal if body else None,
                            suggest_wallet_float(txs) if linked else None,
-                           persona=_persona_of(uid))
+                           persona=_persona_of(uid), llm=llm)
     return result.plan
 
 

@@ -83,3 +83,14 @@ Fail thì retry tối đa 2 lần kèm danh sách lỗi; vẫn fail thì `planne
 ## Chi phí & test
 - Ghi log `input_tokens`/`output_tokens` mỗi lần gọi.
 - Mọi test dùng `MockLLM` với `queue` dựng sẵn (cả case JSON hỏng để test retry).
+- Mọi chỗ gọi LLM phải bắt lỗi và có đường lui (từ khóa / kế hoạch mẫu / câu mẫu): `GuardedLLM` ném
+  `LLMLimitReached` khi hết lượt tổng trong ngày.
+
+## Eval (`backend/evals/`)
+- Đổi prompt / schema / validator thì chạy lại phần liên quan: `python -m evals.run --parts plan` (hoặc
+  `rescue`, `chat`, `categorize`). Mock để thử harness; Bedrock thật để đo (tốn tiền, `--max-calls` chặn cứng).
+- Tiêu chí: planner 100% qua validator sau retry, p95 < 20s; câu chữ không có từ cấm (`evals/checks.py`)
+  và mọi số tiền LLM viết phải có trong số liệu code đã gửi.
+- `data/eval/messy.json` là tập giữ riêng: **không** chỉnh từ khóa analyzer theo tập này.
+- Đổi analyzer/planner làm `plan_cache` hết hợp lệ → `test_committed_plan_cache_still_valid` đỏ → chạy lại
+  `evals.run --parts plan --write-plan-cache --yes`.

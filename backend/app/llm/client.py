@@ -8,10 +8,22 @@
 from __future__ import annotations
 
 import json
+import logging
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Protocol
 
 from app.config import get_settings
+
+log = logging.getLogger(__name__)
+
+VN_TZ = timezone(timedelta(hours=7))
+GLOBAL_USAGE_ID = "__global__"  # id dành riêng trong store để đếm lượt LLM của mọi user
+
+
+class LLMLimitReached(RuntimeError):
+    """Hết lượt LLM trong ngày: không gọi mạng."""
 
 
 @dataclass
@@ -22,6 +34,8 @@ class LLMResponse:
     input_tokens: int = 0
     output_tokens: int = 0
     raw: dict[str, Any] | None = None
+    cache_read_tokens: int = 0  # Bedrock prompt caching (cacheReadInputTokens)
+    cache_write_tokens: int = 0  # cacheWriteInputTokens
 
 
 class LLMClient(Protocol):
@@ -42,7 +56,8 @@ READ_TIMEOUT_S = 15
 
 
 class BedrockLLM:
-    def __init__(self, model_id: str, region: str, max_tokens: int) -> None:
+    def __init__(self, model_id: str, region: str, max_tokens: int,
+                 prompt_cache: bool = False) -> None:
         import boto3  # import muộn để test không cần AWS
         from botocore.config import Config
 
@@ -52,21 +67,40 @@ class BedrockLLM:
         self._client = boto3.client("bedrock-runtime", region_name=region, config=cfg)
         self._model_id = model_id
         self._max_tokens = max_tokens
+        self._prompt_cache = prompt_cache
 
-    def converse(
-        self, system, messages, tools=None, max_tokens=None, tool_choice=None
-    ) -> LLMResponse:
+    def _kwargs(self, system, messages, tools, max_tokens, tool_choice) -> dict[str, Any]:
+        # Prompt caching: system prompt + tool schema giống nhau giữa mọi user → đặt cachePoint
+        # sau chúng để lượt sau (trong ~5 phút) chỉ trả ~10% giá phần này. Model không hỗ trợ /
+        # prefix quá ngắn thì Bedrock bỏ qua hoặc báo ValidationException (xem converse).
+        cache = [{"cachePoint": {"type": "default"}}] if self._prompt_cache else []
         kwargs: dict[str, Any] = {
             "modelId": self._model_id,
-            "system": [{"text": system}],
+            "system": [{"text": system}, *cache],
             "messages": messages,
             "inferenceConfig": {"maxTokens": max_tokens or self._max_tokens, "temperature": 0.2},
         }
         if tools:
-            kwargs["toolConfig"] = {"tools": tools}
+            kwargs["toolConfig"] = {"tools": [*tools, *cache]}
             if tool_choice:
                 kwargs["toolConfig"]["toolChoice"] = {"tool": {"name": tool_choice}}
-        resp = self._client.converse(**kwargs)
+        return kwargs
+
+    def converse(
+        self, system, messages, tools=None, max_tokens=None, tool_choice=None
+    ) -> LLMResponse:
+        try:
+            resp = self._client.converse(
+                **self._kwargs(system, messages, tools, max_tokens, tool_choice))
+        except Exception as exc:
+            code = getattr(exc, "response", {}).get("Error", {}).get("Code")
+            if not (self._prompt_cache and code == "ValidationException"):
+                raise
+            # Model này không nhận cachePoint: tắt hẳn cho instance, gọi lại một lần.
+            log.warning("Bedrock từ chối cachePoint, tắt prompt caching: %s", exc)
+            self._prompt_cache = False
+            resp = self._client.converse(
+                **self._kwargs(system, messages, tools, max_tokens, tool_choice))
 
         content = resp["output"]["message"]["content"]
         text = "".join(block.get("text", "") for block in content)
@@ -79,6 +113,8 @@ class BedrockLLM:
             input_tokens=usage.get("inputTokens", 0),
             output_tokens=usage.get("outputTokens", 0),
             raw=resp,
+            cache_read_tokens=usage.get("cacheReadInputTokens", 0),
+            cache_write_tokens=usage.get("cacheWriteInputTokens", 0),
         )
 
 
@@ -99,6 +135,45 @@ class MockLLM:
         return LLMResponse(text=json.dumps({"mock": True, "note": "LLM_PROVIDER=mock"}))
 
 
+def _store_counter() -> tuple[Callable[[date], int], Callable[[date], None]]:
+    """Bộ đếm lượt LLM toàn hệ thống trong store (memory/DynamoDB, ADD nguyên tử)."""
+    from app.store import get_store  # import muộn: store → models, tránh vòng import
+
+    def count(day: date) -> int:
+        return get_store().llm_calls(GLOBAL_USAGE_ID, day)
+
+    def add(day: date) -> None:
+        get_store().add_llm_calls(GLOBAL_USAGE_ID, day, 1)
+
+    return count, add
+
+
+class GuardedLLM:
+    """Giới hạn tổng số lần gọi LLM mỗi ngày (thật, giờ VN) cho MỌI user/phiên.
+
+    Giới hạn theo user (`<persona>:<session>`) không đủ vì phiên do trình duyệt tự đặt. Hết lượt →
+    `LLMLimitReached`; mọi nơi gọi LLM đều đã bắt lỗi và dùng từ khóa / kế hoạch mẫu / câu mẫu.
+    Tăng trước rồi mới kiểm tra để nhiều Lambda song song không cùng lọt qua lượt cuối.
+    """
+
+    def __init__(self, inner: LLMClient, limit: int,
+                 counter: tuple[Callable[[date], int], Callable[[date], None]] | None = None,
+                 today: Callable[[], date] | None = None) -> None:
+        self.inner = inner
+        self.limit = limit
+        self._count, self._add = counter or _store_counter()
+        self._today = today or (lambda: datetime.now(VN_TZ).date())
+
+    def converse(self, *args: Any, **kwargs: Any) -> LLMResponse:
+        day = self._today()
+        self._add(day)
+        used = self._count(day)
+        if used > self.limit:
+            log.warning("LLM global limit reached: %s/%s on %s", used, self.limit, day)
+            raise LLMLimitReached("Hết lượt LLM của hệ thống trong ngày")
+        return self.inner.converse(*args, **kwargs)
+
+
 _client: LLMClient | None = None
 
 
@@ -107,7 +182,10 @@ def get_llm() -> LLMClient:
     if _client is None:
         s = get_settings()
         if s.llm_provider == "bedrock":
-            _client = BedrockLLM(s.bedrock_model_id, s.bedrock_region, s.llm_max_tokens)
+            _client = GuardedLLM(
+                BedrockLLM(s.bedrock_model_id, s.bedrock_region, s.llm_max_tokens,
+                           prompt_cache=s.llm_prompt_cache),
+                s.llm_global_daily_limit)
         else:
             _client = MockLLM()
     return _client

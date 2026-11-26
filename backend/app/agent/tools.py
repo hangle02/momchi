@@ -30,6 +30,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from app.agent.proposals import RULE, is_snoozed, new_errors
+from app.llm.client import LLMLimitReached  # re-export: chỗ cũ import từ đây
 from app.models import (
     WALLET_ID,
     Analysis,
@@ -60,10 +61,6 @@ class ToolError(Exception):
     def __init__(self, errors: list[str] | str):
         self.errors = [errors] if isinstance(errors, str) else errors
         super().__init__("; ".join(self.errors))
-
-
-class LLMLimitReached(RuntimeError):
-    """Hết lượt LLM trong ngày: không gọi mạng."""
 
 
 @dataclass

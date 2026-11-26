@@ -28,7 +28,11 @@ inclusion: always
 
 ## Quy tắc chi phí LLM (giữ 20$)
 - Dev/test: `LLM_PROVIDER=mock`. Chỉ bật `bedrock` khi cần thử prompt thật.
-- Giới hạn `LLM_DAILY_LIMIT_PER_USER` (mặc định 30). Cache kế hoạch đã sinh cho persona demo.
+- Giới hạn `LLM_DAILY_LIMIT_PER_USER` (mặc định 30, tính cả `/plan`) và `LLM_GLOBAL_DAILY_LIMIT`
+  (mặc định 300, tổng mọi user/phiên, chỉ áp dụng khi `bedrock`; hết lượt → `LLMLimitReached`, bên gọi fallback).
+- Kế hoạch LLM đã lưu cho persona demo: `backend/data/plan_cache/<persona>.json`, ghi bằng
+  `evals.run --write-plan-cache`; chỉ dùng khi cùng ngày demo, cùng ví đệm, không mục tiêu và còn qua validator.
+- Prompt caching Bedrock: `LLM_PROMPT_CACHE` (mặc định bật; model không nhận cachePoint thì tự tắt).
 - Gửi cho LLM **bản tóm tắt** do analyzer tính (tổng theo danh mục, khoản định kỳ…), không gửi
   nguyên danh sách hàng trăm giao dịch.
 - Không bao giờ dùng token/tài khoản Kiro làm API cho backend (vi phạm ToS, rủi ro khóa tài khoản).
@@ -38,5 +42,7 @@ inclusion: always
 - Test BE: `cd backend && uv run pytest -q && uv run ruff check .`
 - Frontend: `cd frontend && npm install && npm run dev` (port 5173, proxy /api → 8000)
 - Test FE: `cd frontend && npm test && npm run build`
-- Sinh lại dữ liệu persona: `python3 scripts/gen_synthetic.py`
+- Sinh lại dữ liệu persona: `python3 scripts/gen_synthetic.py` (kèm bộ eval phân loại `backend/data/eval/messy.json`)
+- Eval LLM: `cd backend && uv run python -m evals.run --provider mock` (miễn phí);
+  Bedrock thật thêm `LLM_PROVIDER=bedrock … --yes` (tốn tiền, hỏi người phụ trách AI trước)
 - Deploy: `./scripts/deploy.sh`

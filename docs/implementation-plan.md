@@ -69,11 +69,14 @@ API Gateway HTTP API ─► Lambda arm64 (FastAPI + Mangum, Python 3.12)
 DynamoDB on-demand   ·   Amazon Bedrock (Converse API): Claude Haiku 4.5 | fallback Amazon Nova
 ```
 
-- **Chi phí LLM**: khoảng 0,03–0,05$ một phiên demo, tức 20$ đủ cho khoảng 300–500 phiên. Cách giữ chi phí:
-  - prompt caching;
-  - cache kế hoạch của các persona demo;
-  - rate-limit 30 lượt gọi/user/ngày;
-  - AWS Budgets 25/50/75%;
+- **Chi phí LLM**: ước tính từ eval chạy mock (đếm ký tự, Haiku 4.5) ≈ 0,07$ một phiên demo
+  (1 kế hoạch + 1 rescue + 5 tin chat; planner ~5,7k token input/lượt). **Thay bằng số đo thật** sau
+  lần chạy `evals.run` trên Bedrock đầu tiên. Cách giữ chi phí:
+  - prompt caching (`LLM_PROMPT_CACHE`, cachePoint sau system prompt + tool schema);
+  - kế hoạch LLM đã lưu cho persona demo (`backend/data/plan_cache/`, chỉ dùng khi còn qua validator);
+  - 30 lượt gọi/user/ngày (kể cả `/plan`) **và** tổng 300 lượt/ngày cho mọi user (`LLM_GLOBAL_DAILY_LIMIT`):
+    phiên do trình duyệt tự đặt nên giới hạn theo user không đủ; hết lượt thì dùng từ khóa / kế hoạch mẫu / câu mẫu;
+  - AWS Budgets 25/50/75% (chỉ gửi email, không tự chặn);
   - dev luôn dùng `MockLLM`.
 - ⚠️ **Ngày 1**: kiểm tra credit AWS có áp dụng cho Claude trên Bedrock không (tính qua Marketplace).
   Không áp dụng thì đổi env sang Nova.
@@ -111,19 +114,18 @@ DynamoDB on-demand   ·   Amazon Bedrock (Converse API): Claude Haiku 4.5 | fall
 
 Merchant "Grab" dùng chung cho đồ ăn, xe và tạp hóa, để kiểm tra routing.
 
-## 6. Hiện trạng repo
+## 6. Hiện trạng repo (cập nhật 26/11/2026)
 
-| Đã xong | Còn là placeholder hoặc TODO |
+| Đã xong | Còn lại |
 |---|---|
-| Khung FastAPI + Mangum; API health/personas/transactions | analyzer, planner, rule engine, simulator, rescue, agent |
-| `models.py` đầy đủ | `store/dynamo.py` |
-| `llm/client.py` (Bedrock Converse + Mock) | Các màn FE còn lại |
-| **`rules/routing.py` + test** (độ chính xác từ khóa ≥ 90% trên dữ liệu demo, có ví đệm) | |
-| **`analyzer/patterns.py` + test** (nhịp chi, chu kỳ mua, nhắc mua + lịch sale) | |
-| Dữ liệu 3 persona | |
-| FE: khung điện thoại, FAB "Cần tiền gấp", token màu design.md, màn chọn hồ sơ, route cho mọi màn | |
-| SAM template + deploy script | |
-| 30 test BE + 3 test FE | |
+| analyzer (phân loại, thu nhập + dự báo, định kỳ, chi bất thường, khoản phải thu, nhịp chi, chu kỳ mua) | `/simulate` chưa nhận `plan` của user (rule-engine task 11) |
+| planner (LLM → validator → retry → fallback) + cache trong process + **kế hoạch LLM đã lưu cho persona demo** (`backend/data/plan_cache/`) | Duyệt Lời dặn `transfer` do engine tạo; engine `/tick` đọc snooze |
+| rule engine, simulator, payment routing + ví đệm, rescue 2 lớp + câu chữ LLM, chat agent + Lời dặn, autonomy | Thử `/reset`, `/clock` trên DynamoDB thật (sau deploy) |
+| `store/dynamo.py`, phiên demo `X-Demo-Session`, đồng hồ demo | Chạy eval Bedrock thật lần đầu, điền số đo vào §3 |
+| **Chặn chi phí LLM**: giới hạn/user + **giới hạn tổng/ngày** (`LLM_GLOBAL_DAILY_LIMIT`), `/plan` tính lượt, prompt caching | P1: tổng kết tuần, nhập ảnh lịch sử (vision) |
+| **Eval LLM** `backend/evals/` (planner, rescue, chat, phân loại trên bộ khó `data/eval/messy.json`) | |
+| FE: mọi màn theo design.md | |
+| BE ~550 test, FE ~270 test | |
 
 ## 7. Phân vai (4 người; nếu 3 người thì gộp vai 1 và 4)
 
@@ -189,7 +191,10 @@ Merchant "Grab" dùng chung cho đồ ăn, xe và tạp hóa, để kiểm tra r
    - rule engine/simulator khớp số tính tay;
    - rescue cho 3 `rescue_scenario` không âm ngày nào, và Quỹ Nhà đủ trước hạn;
    - validator bắt được kế hoạch sai.
-2. Golden eval planner: 3 persona × 5 lần, 100% qua validator sau retry.
+2. Golden eval planner: 3 persona × 5 lần, 100% qua validator sau retry:
+   `cd backend && LLM_PROVIDER=bedrock uv run python -m evals.run --runs 5 --yes` (tốn tiền, hỏi trước;
+   thử miễn phí bằng `--provider mock`). Báo cáo ở `docs/eval/`. Cùng lần chạy đo câu chữ rescue,
+   chat (gọi đúng tool, từ chối vay/đầu tư, không tự đổi Quỹ, số tiền có căn cứ) và phân loại trên bộ khó.
 3. `cd frontend && npm test && npm run build`. Xem màn 375px, sáng và tối.
 4. `./scripts/deploy.sh`, rồi chạy kịch bản demo ở [huong-dan-doi.md §7](huong-dan-doi.md) trên điện thoại, chế độ ẩn danh, mạng 4G.
 5. Kiểm tra Cost Explorer sau usability test. Rà checklist nộp bài.

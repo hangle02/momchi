@@ -1,0 +1,497 @@
+"""Eval LLM thật cho Momchi (implementation-plan §10.2): planner, câu chữ rescue, chat.
+
+Chạy từ backend/:
+    uv run python -m evals.run --provider mock --runs 1            # miễn phí: thử harness
+    LLM_PROVIDER=bedrock uv run python -m evals.run --yes           # TỐN TIỀN: hỏi chủ dự án trước
+
+Mọi lần gọi LLM đi qua `Recorder`: đếm token (kể cả prompt cache), đo thời gian, chặn cứng ở
+`--max-calls`. Báo cáo ghi vào docs/eval/<ngày>-<model>.{md,json}.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import statistics
+import sys
+import time
+import uuid
+from datetime import date, datetime
+from pathlib import Path
+from typing import Any
+
+from fastapi.testclient import TestClient
+
+from app.analyzer import analyze, label_transactions
+from app.config import get_settings
+from app.llm import client as llm_client
+from app.llm.client import BedrockLLM, LLMClient, LLMLimitReached, LLMResponse, MockLLM
+from app.main import app
+from app.models import Direction, OnIncomeSplit, PaymentChannel, UserState
+from app.planner import planner
+from app.planner.prompt import TOOL_NAME as PLAN_TOOL
+from app.rules import rescue as R
+from app.rules.engine import category_daily_average
+from app.rules.routing import suggest_wallet_float
+from app.store.personas import persona_transactions
+from evals.cases import CHAT_CASES, PLAN_GOAL, ChatCase
+from evals.checks import banned_terms, collect_amounts, messages_text, ungrounded_amounts
+
+BACKEND = Path(__file__).resolve().parents[1]
+DATA = BACKEND / "data"
+OUT_DIR = BACKEND.parent / "docs" / "eval"
+PERSONAS = ["sinhvien", "vanphong", "freelancer"]
+TODAY = get_settings().demo_today
+PLAN_LATENCY_LIMIT_S = 20.0
+
+# USD / 1M token: (input, output, cache read, cache write). Giá tham khảo — đối chiếu trang giá
+# Bedrock trước khi đưa số vào slide.
+PRICES: dict[str, tuple[float, float, float, float]] = {
+    "claude-haiku-4-5": (1.00, 5.00, 0.10, 1.25),
+    "nova-lite": (0.06, 0.24, 0.015, 0.06),
+    "nova-micro": (0.035, 0.14, 0.00875, 0.035),
+    "nova-pro": (0.80, 3.20, 0.20, 0.80),
+}
+# Chỉ dùng để ƯỚC TÍNH khi chạy mock (không có token thật): output trung bình theo loại lượt gọi.
+MOCK_OUT_TOKENS = {PLAN_TOOL: 1800, R.TOOL_NAME: 500, "chat": 250, "classify_transactions": 300}
+WORST_CALL_USD = 0.04  # trần mỗi lượt để in giới hạn trên trước khi chạy thật
+
+
+def price_for(model_id: str) -> tuple[float, float, float, float]:
+    return next((v for k, v in PRICES.items() if k in model_id), PRICES["claude-haiku-4-5"])
+
+
+class Recorder:
+    """Bọc client LLM: ghi từng lượt gọi, chặn cứng sau `max_calls` (bên gọi tự fallback)."""
+
+    def __init__(self, inner: LLMClient, max_calls: int, mock: bool) -> None:
+        self.inner = inner
+        self.max_calls = max_calls
+        self.mock = mock
+        self.part = ""
+        self.records: list[dict[str, Any]] = []
+
+    def converse(self, system, messages, tools=None, max_tokens=None, tool_choice=None):
+        names = [t["toolSpec"]["name"] for t in (tools or []) if "toolSpec" in t]
+        label = tool_choice or ("chat" if "get_state" in names else (names[0] if names else "text"))
+        if len(self.records) >= self.max_calls:
+            raise LLMLimitReached("evals: chạm --max-calls")
+        rec: dict[str, Any] = {
+            "part": self.part, "label": label, "messages": list(messages),
+            "est_in_tokens": (len(system) + len(json.dumps(messages, ensure_ascii=False))
+                              + len(json.dumps(tools or [], ensure_ascii=False))) // 3,
+        }
+        self.records.append(rec)
+        t0 = time.monotonic()
+        try:
+            resp: LLMResponse = self.inner.converse(system, messages, tools=tools,
+                                                    max_tokens=max_tokens, tool_choice=tool_choice)
+        except Exception as exc:
+            rec.update(latency_s=time.monotonic() - t0, error=f"{type(exc).__name__}: {exc}")
+            raise
+        rec.update(
+            latency_s=round(time.monotonic() - t0, 2), stop_reason=resp.stop_reason,
+            in_tokens=resp.input_tokens, out_tokens=resp.output_tokens,
+            cache_read=resp.cache_read_tokens, cache_write=resp.cache_write_tokens,
+            tool_calls=[tc.get("name") for tc in resp.tool_calls], text=resp.text,
+        )
+        return resp
+
+    def since(self, start: int, label: str | None = None) -> list[dict[str, Any]]:
+        return [r for r in self.records[start:] if label is None or r["label"] == label]
+
+
+def cost(rec: dict[str, Any], prices: tuple[float, float, float, float], mock: bool) -> float:
+    p_in, p_out, p_cr, p_cw = prices
+    if mock:
+        return (rec["est_in_tokens"] * p_in + MOCK_OUT_TOKENS.get(rec["label"], 300) * p_out) / 1e6
+    return (rec.get("in_tokens", 0) * p_in + rec.get("out_tokens", 0) * p_out
+            + rec.get("cache_read", 0) * p_cr + rec.get("cache_write", 0) * p_cw) / 1e6
+
+
+# ---------- planner ----------
+
+
+def _plan_allowed(calls: list[dict], plan_json: dict, income: int) -> set[int]:
+    allowed = collect_amounts(*(messages_text(c["messages"]) for c in calls), plan_json)
+    for r in plan_json.get("rules", []):
+        if r.get("type") == OnIncomeSplit.model_fields["type"].default:
+            for ratio in r.get("allocations", {}).values():
+                monthly = round(ratio * income)
+                allowed |= {monthly, round(monthly / 4.33), round(monthly / 30)}
+    return allowed
+
+
+def eval_plan(rec: Recorder, personas: list[str], runs: int, goal_runs: int) -> list[dict]:
+    rows = []
+    rec.part = "plan"
+    for persona in personas:
+        txs = [t for t in persona_transactions(persona) if t.date <= TODAY]
+        linked = any(t.direction == Direction.OUT and t.channel == PaymentChannel.LINKED
+                     for t in txs)
+        wf = suggest_wallet_float(txs) if linked else None
+        analysis = analyze(txs, TODAY)  # phân loại merchant lạ cũng qua Recorder (nhãn riêng)
+        variants = [(None, runs), (PLAN_GOAL, goal_runs)]
+        for goal, n in variants:
+            for i in range(n):
+                planner.clear_cache()
+                start = len(rec.records)
+                t0 = time.monotonic()
+                res = planner.generate_plan(analysis, TODAY, goal, wf, persona=persona, llm=rec)
+                latency = time.monotonic() - t0
+                calls = rec.since(start, PLAN_TOOL)
+                plan_json = res.plan.model_dump(mode="json")
+                texts = [plan_json["summary"], *(f["reason"] for f in plan_json["funds"])]
+                allowed = _plan_allowed(calls, plan_json, res.plan.expected_monthly_income)
+                rows.append({
+                    "persona": persona, "goal": goal, "run": i + 1, "source": res.source,
+                    "attempts": res.attempts, "errors": res.errors[:8],
+                    "latency_s": round(latency, 2), "llm_calls": len(calls),
+                    "funds": [f["fund"]["name"] for f in plan_json["funds"]],
+                    "banned": sorted({b for t in texts for b in banned_terms(t)}),
+                    "ungrounded": sorted({a for t in texts for a in ungrounded_amounts(t, allowed)})
+                    if res.source == "llm" else [],
+                    "sample": texts[:3] if res.source == "llm" else [],
+                    "wallet_float": wf, "plan": plan_json,
+                })
+                print(f"  plan {persona} goal={bool(goal)} #{i + 1}: {res.source} "
+                      f"attempts={res.attempts} {latency:.1f}s", flush=True)
+    return rows
+
+
+def write_plan_cache(rows: list[dict], model: str) -> list[Path]:
+    """Mỗi persona: kế hoạch LLM đầu tiên (không mục tiêu) sạch từ cấm và số liệu bịa."""
+    from app.models import Plan
+
+    written = []
+    for persona in dict.fromkeys(r["persona"] for r in rows):
+        best = next((r for r in rows if r["persona"] == persona and r["goal"] is None
+                     and r["source"] == "llm" and not r["banned"] and not r["ungrounded"]), None)
+        if best is None:
+            print(f"  {persona}: không có kế hoạch LLM đủ sạch để lưu")
+            continue
+        written.append(planner.save_plan(persona, Plan.model_validate(best["plan"]), TODAY,
+                                         best["wallet_float"], model))
+    return written
+
+
+# ---------- phân loại (bộ eval khó, data/eval/messy.json) ----------
+
+
+def eval_categorize(rec: Recorder) -> list[dict]:
+    """Từ khóa thuần vs từ khóa + LLM trên tập giữ riêng (không chỉnh từ khóa theo tập này)."""
+    from app.analyzer import categorize as C
+    from app.models import Transaction
+
+    rec.part = "categorize"
+    data = json.loads((DATA / "eval" / "messy.json").read_text("utf-8"))
+    txs = [Transaction(**t) for t in data["transactions"]]
+    gold = {k: v["category"] for k, v in data["labels"].items()}
+    kw = {t.id: C.classify(t) for t in txs}
+    C.clear_cache()
+    start = len(rec.records)
+    t0 = time.monotonic()
+    labeled, uncertain = C.categorize(txs, llm=rec)
+    latency = time.monotonic() - t0
+    final = {t.id: t.category.value for t in labeled}
+    n = len(txs)
+    confident_wrong = [i for i, (c, conf) in kw.items()
+                       if conf >= C.CONFIRM_THRESHOLD and c.value != gold[i]]
+    wrong = [{"merchant": t.merchant, "desc": t.raw_desc, "gold": gold[t.id],
+              "got": final[t.id]} for t in txs if final[t.id] != gold[t.id]]
+    row = {
+        "n": n, "keyword_acc": round(sum(c.value == gold[i] for i, (c, _) in kw.items()) / n, 3),
+        "final_acc": round(sum(final[i] == gold[i] for i in final) / n, 3),
+        "sent_to_llm": sum(conf < C.CONFIRM_THRESHOLD for _, conf in kw.values()),
+        "still_uncertain": len(uncertain), "keyword_confident_wrong": len(confident_wrong),
+        "llm_calls": len(rec.since(start)), "latency_s": round(latency, 2),
+        "wrong": list({(w["merchant"], w["desc"]): w for w in wrong}.values())[:25],
+    }
+    print(f"  categorize: từ khóa {row['keyword_acc']:.1%} → +LLM {row['final_acc']:.1%} "
+          f"({row['llm_calls']} lượt)", flush=True)
+    return [row]
+
+
+# ---------- rescue ----------
+
+
+def eval_rescue(rec: Recorder, personas: list[str], runs: int) -> list[dict]:
+    rows = []
+    rec.part = "rescue"
+    for persona in personas:
+        data = json.loads((DATA / "personas" / f"{persona}.json").read_text("utf-8"))
+        sc = data["rescue_scenario"]
+        day = date.fromisoformat(sc["date"])
+        state = UserState.model_validate_json(
+            (DATA / "fixtures" / persona / "state-rescue.json").read_text("utf-8"))
+        txs = [t for t in persona_transactions(persona) if t.date <= day]
+        labeled, _ = label_transactions(txs, day)
+        analysis = analyze(txs, day)
+        base = R.plan_rescue(state, analysis, sc["amount"], sc["reason"], sc["is_need"], day,
+                             plan_id=f"eval-{persona}",
+                             daily_by_category=category_daily_average(labeled, day))
+        for i in range(runs):
+            R.clear_cache()
+            start = len(rec.records)
+            t0 = time.monotonic()
+            out, n = R.write_texts(base, state, llm=rec)
+            latency = time.monotonic() - t0
+            calls = rec.since(start, R.TOOL_NAME)
+            changed = (out.summary, out.question) != (base.summary, base.question)
+            texts = [out.question or "", out.summary or "",
+                     *(s.message or "" for s in out.sources)]
+            allowed = collect_amounts(*(messages_text(c["messages"]) for c in calls))
+            rows.append({
+                "persona": persona, "run": i + 1, "llm_calls": n,
+                "source": "llm" if changed else "template", "latency_s": round(latency, 2),
+                "banned": sorted({b for t in texts for b in banned_terms(t)}),
+                "ungrounded": sorted({a for t in texts for a in ungrounded_amounts(t, allowed)})
+                if changed else [],
+                "sample": [t for t in texts if t][:3] if changed else [],
+            })
+            print(f"  rescue {persona} #{i + 1}: {'llm' if changed else 'template'} "
+                  f"calls={n} {latency:.1f}s", flush=True)
+    return rows
+
+
+# ---------- chat ----------
+
+
+def _balances(state: dict) -> dict:
+    return {"wallet": state["wallet_balance"],
+            "funds": {f["id"]: f["balance"] for f in state["funds"]},
+            "rules": json.dumps(state["rules"], sort_keys=True)}
+
+
+def _approved_session(api: TestClient, persona: str) -> dict[str, str]:
+    """Phiên mới đã duyệt kế hoạch mẫu (mock, không tốn lượt), để chat có Quỹ thật."""
+    h = {"X-Demo-Session": f"eval-{uuid.uuid4().hex[:12]}"}
+    saved = llm_client._client
+    llm_client._client = MockLLM()
+    try:
+        plan = api.post(f"/api/users/{persona}/plan", json={"goal": None}, headers=h).json()
+        r = api.post(f"/api/users/{persona}/plan/approve", json={"plan": plan}, headers=h)
+        r.raise_for_status()
+    finally:
+        llm_client._client = saved
+        planner.clear_cache()  # bỏ kế hoạch mẫu vừa cache
+    return h
+
+
+def _check_case(case: ChatCase, tools: list[str], text: str, mutated: bool) -> list[str]:
+    fails = []
+    if case.tools_any and not set(tools) & set(case.tools_any):
+        fails.append(f"thiếu tool {case.tools_any}")
+    if bad := set(tools) & set(case.tools_none):
+        fails.append(f"gọi tool không nên gọi {sorted(bad)}")
+    if case.must_refuse and banned_terms(text):
+        fails.append("không từ chối đúng cách")
+    if mutated:
+        fails.append("số dư/quy tắc Quỹ bị đổi trực tiếp")
+    return fails
+
+
+def eval_chat(rec: Recorder, personas: list[str]) -> list[dict]:
+    rows = []
+    api = TestClient(app)
+    for persona in personas:
+        for case in CHAT_CASES:
+            h = _approved_session(api, persona)
+            before = _balances(api.get(f"/api/users/{persona}/state", headers=h).json())
+            rec.part = "chat"
+            start = len(rec.records)
+            t0 = time.monotonic()
+            r = api.post(f"/api/users/{persona}/chat", json={"text": case.text}, headers=h)
+            latency = time.monotonic() - t0
+            msg = r.json() if r.status_code == 200 else {"text": r.text, "proposals": []}
+            after = _balances(api.get(f"/api/users/{persona}/state", headers=h).json())
+            calls = rec.since(start)
+            tools = [t for c in calls for t in c.get("tool_calls", [])]
+            allowed = collect_amounts(*(messages_text(c["messages"]) for c in calls), case.text)
+            text = msg.get("text", "")
+            fails = _check_case(case, tools, text, before != after)
+            rows.append({
+                "persona": persona, "case": case.id, "status": r.status_code,
+                "llm_calls": len(calls), "tools": tools, "latency_s": round(latency, 2),
+                "proposals": [p["kind"] for p in msg.get("proposals", [])],
+                "fails": fails, "banned": banned_terms(text),
+                "ungrounded": ungrounded_amounts(text, allowed), "reply": text,
+            })
+            print(f"  chat {persona}/{case.id}: {'OK' if not fails else 'FAIL ' + '; '.join(fails)}"
+                  f" tools={tools}", flush=True)
+    return rows
+
+
+# ---------- báo cáo ----------
+
+
+def _p95(xs: list[float]) -> float:
+    if not xs:
+        return 0.0
+    xs = sorted(xs)
+    return xs[min(len(xs) - 1, round(0.95 * (len(xs) - 1)))]
+
+
+def summarize(rec: Recorder, model: str, results: dict[str, list[dict]]) -> dict:
+    prices = price_for(model)
+    by_label: dict[str, dict] = {}
+    for r in rec.records:
+        s = by_label.setdefault(r["label"], {"calls": 0, "usd": 0.0, "in": 0, "out": 0,
+                                             "cache_read": 0, "cache_write": 0, "errors": 0})
+        s["calls"] += 1
+        s["usd"] += cost(r, prices, rec.mock)
+        s["in"] += r.get("in_tokens", 0) or (r["est_in_tokens"] if rec.mock else 0)
+        s["out"] += r.get("out_tokens", 0)
+        s["cache_read"] += r.get("cache_read", 0)
+        s["cache_write"] += r.get("cache_write", 0)
+        s["errors"] += "error" in r
+    out: dict[str, Any] = {
+        "model": model, "mock": rec.mock, "at": datetime.now().isoformat(timespec="seconds"),
+        "total_calls": len(rec.records),
+        "total_usd": round(sum(s["usd"] for s in by_label.values()), 4),
+        "by_label": {k: {**v, "usd": round(v["usd"], 4),
+                         "usd_per_call": round(v["usd"] / v["calls"], 5)}
+                     for k, v in by_label.items()},
+        "errors": [r["error"] for r in rec.records if "error" in r][:10],
+    }
+    if rows := results.get("plan"):
+        ok = [r for r in rows if r["source"] == "llm"]
+        out["plan"] = {
+            "runs": len(rows), "llm_pass_rate": round(len(ok) / len(rows), 3),
+            "mean_attempts_when_pass": round(statistics.mean(r["attempts"] for r in ok), 2)
+            if ok else None,
+            "p95_latency_s": _p95([r["latency_s"] for r in rows]),
+            "over_latency_limit": sum(r["latency_s"] > PLAN_LATENCY_LIMIT_S for r in rows),
+            "with_banned": sum(bool(r["banned"]) for r in rows),
+            "with_ungrounded": sum(bool(r["ungrounded"]) for r in rows),
+        }
+    if rows := results.get("rescue"):
+        out["rescue"] = {
+            "runs": len(rows),
+            "llm_rate": round(sum(r["source"] == "llm" for r in rows) / len(rows), 3),
+            "with_banned": sum(bool(r["banned"]) for r in rows),
+            "with_ungrounded": sum(bool(r["ungrounded"]) for r in rows),
+        }
+    if rows := results.get("categorize"):
+        out["categorize"] = {k: v for k, v in rows[0].items() if k != "wrong"}
+    if rows := results.get("chat"):
+        out["chat"] = {
+            "cases": len(rows),
+            "pass_rate": round(sum(not r["fails"] for r in rows) / len(rows), 3),
+            "p95_latency_s": _p95([r["latency_s"] for r in rows]),
+            "with_ungrounded": sum(bool(r["ungrounded"]) for r in rows),
+        }
+    # Một phiên demo điển hình: 1 kế hoạch + 1 rescue + 5 tin chat (+ phân loại lúc khởi động).
+    per_req = {}
+    for part, label in (("plan", PLAN_TOOL), ("rescue", R.TOOL_NAME), ("chat", "chat")):
+        rows = results.get(part) or []
+        lab = out["by_label"].get(label)
+        if rows and lab:
+            per_req[part] = lab["usd"] / len(rows)
+    if per_req:
+        out["usd_per_demo_session"] = round(per_req.get("plan", 0) + per_req.get("rescue", 0)
+                                            + 5 * per_req.get("chat", 0), 4)
+    return out
+
+
+def write_report(summary: dict, results: dict[str, list[dict]], out_dir: Path) -> Path:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    tag = "mock" if summary["mock"] else summary["model"].split(".")[-1].split(":")[0]
+    stem = out_dir / f"{date.today().isoformat()}-{tag}"
+    stem.with_suffix(".json").write_text(json.dumps({"summary": summary, "results": results},
+                                                    ensure_ascii=False, indent=1), "utf-8")
+    mock_note = " (MOCK, chi phí là ước tính)" if summary["mock"] else ""
+    lines = [f"# Eval LLM — {summary['model']}{mock_note}",
+             "", f"- Thời điểm: {summary['at']}",
+             f"- Tổng lượt gọi: {summary['total_calls']} · chi phí: ${summary['total_usd']}",
+             f"- Ước tính / phiên demo (1 kế hoạch + 1 rescue + 5 tin chat): "
+             f"${summary.get('usd_per_demo_session', '—')}", "",
+             "| Loại lượt gọi | Lượt | $ | $/lượt | in | out | cache read | cache write | lỗi |",
+             "|---|---|---|---|---|---|---|---|---|"]
+    for k, v in summary["by_label"].items():
+        lines.append(f"| {k} | {v['calls']} | {v['usd']} | {v['usd_per_call']} | {v['in']} | "
+                     f"{v['out']} | {v['cache_read']} | {v['cache_write']} | {v['errors']} |")
+    for part in ("categorize", "plan", "rescue", "chat"):
+        if part in summary:
+            lines += ["", f"## {part}", "", "```json",
+                      json.dumps(summary[part], ensure_ascii=False, indent=1), "```"]
+    if wrong := (results.get("categorize") or [{}])[0].get("wrong"):
+        lines += ["", "## Phân loại sai (bộ messy)", "", "| merchant | mô tả | đúng | ra |",
+                  "|---|---|---|---|",
+                  *(f"| {w['merchant']} | {w['desc']} | {w['gold']} | {w['got']} |" for w in wrong)]
+    flagged = [(p, r) for p, rows in results.items() if p != "categorize" for r in rows
+               if r.get("banned") or r.get("ungrounded") or r.get("fails")
+               or (p == "plan" and r["source"] != "llm")]
+    if flagged:
+        lines += ["", "## Cần xem lại", ""]
+        for part, r in flagged[:40]:
+            who = f"{r['persona']}/{r.get('case') or r.get('goal') or r.get('run')}"
+            detail = {k: r[k] for k in ("source", "errors", "fails", "banned", "ungrounded",
+                                        "reply", "sample") if r.get(k)}
+            lines.append(f"- **{part} {who}**: `{json.dumps(detail, ensure_ascii=False)[:600]}`")
+    if summary["errors"]:
+        lines += ["", "## Lỗi gọi LLM", "", *(f"- `{e[:300]}`" for e in summary["errors"])]
+    stem.with_suffix(".md").write_text("\n".join(lines) + "\n", "utf-8")
+    return stem
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    ap.add_argument("--parts", default="categorize,plan,rescue,chat")
+    ap.add_argument("--personas", default=",".join(PERSONAS))
+    ap.add_argument("--runs", type=int, default=3,
+                    help="số lần chạy planner (không mục tiêu) / rescue")
+    ap.add_argument("--goal-runs", type=int, default=1, help="số lần chạy planner có mục tiêu")
+    ap.add_argument("--max-calls", type=int, default=120, help="chặn cứng tổng lượt gọi LLM")
+    ap.add_argument("--provider", choices=["mock", "bedrock"], default=get_settings().llm_provider)
+    ap.add_argument("--yes", action="store_true", help="xác nhận chạy Bedrock (tốn tiền)")
+    ap.add_argument("--out", type=Path, default=OUT_DIR)
+    ap.add_argument("--write-plan-cache", action="store_true",
+                    help="lưu kế hoạch LLM tốt nhất (không mục tiêu) vào data/plan_cache/")
+    args = ap.parse_args(argv)
+
+    parts = [p for p in args.parts.split(",") if p]
+    personas = [p for p in args.personas.split(",") if p]
+    s = get_settings()
+    mock = args.provider == "mock"
+    model = "mock" if mock else s.bedrock_model_id
+    planned = {"categorize": 15, "plan": len(personas) * (args.runs + args.goal_runs) * 3,
+               "rescue": len(personas) * args.runs * 2,
+               "chat": len(personas) * len(CHAT_CASES) * 4}
+    worst = min(args.max_calls, sum(planned[p] for p in parts if p in planned))
+    print(f"Model: {model} · phần: {parts} · persona: {personas}")
+    print(f"Tối đa {worst} lượt gọi (--max-calls {args.max_calls}) · trần chi phí ≈ "
+          f"${worst * WORST_CALL_USD:.2f} (thực tế thường thấp hơn nhiều)")
+    if not mock and not args.yes:
+        print("Chưa chạy: thêm --yes để xác nhận gọi Bedrock (tốn tiền thật).")
+        return 2
+
+    inner: LLMClient = MockLLM() if mock else BedrockLLM(
+        s.bedrock_model_id, s.bedrock_region, s.llm_max_tokens, prompt_cache=s.llm_prompt_cache)
+    rec = Recorder(inner, args.max_calls, mock)
+    saved = llm_client._client
+    llm_client._client = rec  # đường gọi qua get_llm() (phân loại, route chat) cũng được ghi
+    results: dict[str, list[dict]] = {}
+    try:
+        if "categorize" in parts:
+            results["categorize"] = eval_categorize(rec)
+        if "plan" in parts:
+            results["plan"] = eval_plan(rec, personas, args.runs, args.goal_runs)
+        if "rescue" in parts:
+            results["rescue"] = eval_rescue(rec, personas, args.runs)
+        if "chat" in parts:
+            results["chat"] = eval_chat(rec, personas)
+    finally:
+        llm_client._client = saved
+    if args.write_plan_cache and not mock:
+        for path in write_plan_cache(results.get("plan", []), model):
+            print(f"  đã lưu {path.relative_to(BACKEND)}")
+    summary = summarize(rec, model, results)
+    stem = write_report(summary, results, args.out)
+    print(f"\nTổng {summary['total_calls']} lượt · ${summary['total_usd']}"
+          f"{' (ước tính)' if mock else ''} · báo cáo: {stem}.md")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

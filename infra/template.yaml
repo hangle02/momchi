@@ -54,6 +54,7 @@ Resources:
           LLM_PROVIDER: !Ref LlmProvider
           BEDROCK_MODEL_ID: !Ref BedrockModelId
           BEDROCK_REGION: !Ref BedrockRegion
+          LLM_GLOBAL_DAILY_LIMIT: "300" # tổng lượt LLM/ngày của mọi user (chặn cứng chi phí)
           STORE_BACKEND: dynamodb # Lambda nhiều instance: memory không giữ được phiên demo
           DYNAMODB_TABLE: !Ref Table
           CORS_ORIGINS: '["*"]' # demo không dùng cookie; siết lại bằng domain CloudFront nếu cần
