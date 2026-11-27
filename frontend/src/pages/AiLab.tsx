@@ -11,6 +11,7 @@ import {
   traceSource,
 } from "../lib/aiLab";
 import type { LlmCall, RequestTrace, SourceTone } from "../lib/aiLab";
+import PlanBoard from "../components/ailab/PlanBoard";
 import { formatShortVND } from "../lib/format";
 import type { ChatMessage, Persona, Plan, RescuePlan } from "../lib/types";
 
@@ -230,20 +231,7 @@ export default function AiLab() {
               </button>
             </div>
 
-            {plan && (
-              <div className="rounded-xl border border-line bg-surface p-4 text-sm">
-                <p className="font-semibold">Kế hoạch</p>
-                <p className="mt-1 text-muted">{plan.summary}</p>
-                <ul className="mt-2 flex flex-col gap-1">
-                  {plan.funds.map((f) => (
-                    <li key={f.fund.id}>
-                      <span className="font-medium">{f.fund.name}</span>
-                      <span className="text-muted"> — {f.reason}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+            {plan && <PlanBoard plan={plan} />}
 
             {rescue && (
               <div className="rounded-xl border border-line bg-surface p-4 text-sm">
