@@ -7,13 +7,15 @@ POST/PUT chỉ trả lại kết quả "như thể" đã làm.
 """
 
 import json
+import secrets
 import uuid
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime
 from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 
+from app import auth, identity
 from app.agent.loop import HISTORY_SENT, run_chat
 from app.agent.proposals import (
     ROUTING_CHANGE,
@@ -35,12 +37,14 @@ from app.models import (
     ActionLog,
     Analysis,
     AutonomySettings,
+    Category,
     ChatMessage,
     ChatRequest,
     ClockRequest,
     Direction,
     FundPlanItem,
     FundType,
+    ManualTransaction,
     PaymentChannel,
     Plan,
     PlanApproveRequest,
@@ -54,6 +58,7 @@ from app.models import (
     RescuePlan,
     RescueRequest,
     RouteResult,
+    RoutingDecision,
     RoutingOverride,
     SimulatePaymentRequest,
     SimulateRequest,
@@ -66,7 +71,7 @@ from app.models import (
 from app.planner import PlanAlreadyApproved, PlanInvalid, approve_plan, generate_plan
 from app.planner.validator import structural_errors
 from app.rules.autonomy import UndoError, raise_autonomy_proposals, undo, validate_settings
-from app.rules.engine import category_daily_average
+from app.rules.engine import category_daily_average, run_day
 from app.rules.engine import tick as run_tick
 from app.rules.payment import ACTION as PAYMENT_ACTION
 from app.rules.payment import process_payment
@@ -79,25 +84,30 @@ from app.rules.rescue import (
     write_texts,
 )
 from app.rules.rescue import confirm_rescue as rescue_confirm
-from app.rules.routing import is_generic_keyword, suggest_wallet_float
+from app.rules.routing import is_generic_keyword, route_payment, suggest_wallet_float
 from app.rules.routing_llm import classify_unknown
 from app.rules.simulator import simulate as run_simulation
 from app.rules.simulator import simulation_window, start_total
 from app.state import InvalidSession, load_state, reset_state, resolve_user_id, set_clock
 from app.store import get_store, personas
+from app.store.synth import ProfileSpec, encode_profile_id
 
 router = APIRouter()
 
 FIXTURE_DIR = Path(__file__).resolve().parents[2] / "data" / "fixtures"
 
 
-def _persona_of(user_id: str) -> str:
-    """user_id có thể là "<persona>:<session>" (spec core-state), fixture theo persona."""
-    return user_id.split(":", 1)[0]
+def _persona_of(user_id: str) -> str | None:
+    """user_id có thể là "<persona>:<session>" (spec core-state), fixture theo persona. Tài khoản
+    thật ("acct:…") không có persona → None (không có fixture / tình huống mẫu)."""
+    return identity.persona_id(user_id)
 
 
 def _fixture(user_id: str, name: str) -> Any:
     persona = _persona_of(user_id)
+    if persona is None:
+        raise HTTPException(status_code=404,
+                            detail=f"Tài khoản thật không có dữ liệu mẫu '{name}'")
     path = FIXTURE_DIR / persona / f"{name}.json"
     if not path.exists():
         if not personas.persona_exists(persona):
@@ -109,9 +119,26 @@ def _fixture(user_id: str, name: str) -> Any:
 
 
 def current_user(
-    user_id: str, x_demo_session: Annotated[str | None, Header()] = None
+    user_id: str, x_demo_session: Annotated[str | None, Header()] = None,
+    authorization: Annotated[str | None, Header()] = None,
 ) -> str:
-    """Id nội bộ "<persona>:<session>" từ path + header X-Demo-Session (spec core-state)."""
+    """Id nội bộ từ path:
+    - "acct:<username>" (tài khoản thật): bắt buộc Bearer token của đúng tài khoản đó (401 thiếu /
+      hết hạn, 403 token người khác); X-Demo-Session bị bỏ qua.
+    - persona (khách / demo): "<persona>:<session>" từ path + header X-Demo-Session (core-state).
+    """
+    if identity.is_account(user_id):
+        username = auth.normalize_username(identity.username_of(user_id))
+        store = get_store()
+        try:
+            session = auth.session_for(store, authorization)
+        except auth.AuthError as exc:
+            raise HTTPException(status_code=exc.status, detail=exc.message) from exc
+        if session.username != username:
+            raise HTTPException(status_code=403, detail=auth.MSG_FORBIDDEN)
+        if store.get_account(username) is None:
+            raise HTTPException(status_code=401, detail=auth.MSG_EXPIRED)
+        return identity.account_user_id(username)
     try:
         return resolve_user_id(user_id, x_demo_session)
     except KeyError as exc:
@@ -143,6 +170,28 @@ def list_personas() -> list[dict]:
     return personas.list_personas()
 
 
+@router.get("/personas/{persona_id}")
+def get_persona(persona_id: str) -> dict:
+    """Một hồ sơ: có sẵn (sinhvien…) hoặc tự tạo (u_…)."""
+    try:
+        return personas.persona_summary(persona_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Không tìm thấy hồ sơ") from exc
+
+
+@router.post("/profiles", status_code=201)
+def create_profile(spec: ProfileSpec) -> dict:
+    """Tự tạo hồ sơ từ vài câu trả lời: sinh 6 tháng giao dịch giả lập theo đúng hoàn cảnh đó.
+    Không lưu gì, mã hồ sơ trả về chứa đủ tham số (dùng như id persona ở mọi endpoint khác).
+    Seed ngẫu nhiên nên hai người trả lời giống nhau vẫn có lịch sử khác nhau."""
+    spec = spec.model_copy(update={"seed": secrets.randbelow(1_000_000)})
+    if spec.custom_subscriptions:
+        raise HTTPException(
+            status_code=422,
+            detail="Hồ sơ dùng thử chưa lưu được khoản tự thêm, bạn tạo tài khoản nha")
+    return personas.persona_summary(encode_profile_id(spec))
+
+
 @router.get("/users/{user_id}/transactions")
 def get_transactions(uid: CurrentUser) -> list[Transaction]:
     """Lịch sử persona + giao dịch phát sinh trong phiên, chỉ tới "hôm nay" của user."""
@@ -169,7 +218,10 @@ def reset(uid: CurrentUser) -> UserState:
 def set_today(uid: CurrentUser, body: ClockRequest) -> UserState:
     """Đổi "hôm nay" (chỉ đổi ngày, không chạy quy tắc, không đổi số dư). Demo "Cần tiền gấp":
     sau /clock tới rescue_scenario.date trên phiên chưa đụng tới, POST /rescue tự nạp trạng thái
-    mẫu ngay trước sự cố (spec core-state giữ bất biến: /clock không đổi số dư)."""
+    mẫu ngay trước sự cố (spec core-state giữ bất biến: /clock không đổi số dư). Tài khoản thật
+    đi theo ngày thật: 403."""
+    if identity.is_account(uid):
+        raise HTTPException(status_code=403, detail="Tài khoản thật đi theo ngày thật nha.")
     try:
         return set_clock(get_store(), uid, body.date)
     except ValueError as exc:
@@ -210,7 +262,7 @@ def create_plan(uid: CurrentUser, body: PlanRequest | None = None) -> Plan:
         llm = None
     result = generate_plan(analysis, today, body.goal if body else None,
                            suggest_wallet_float(txs) if linked else None,
-                           persona=_persona_of(uid), llm=llm)
+                           persona=_persona_of(uid) or uid, llm=llm)
     trace.note(plan_source=result.source, plan_attempts=result.attempts,
                plan_errors=result.errors[-5:])
     return result.plan
@@ -225,7 +277,7 @@ def approve(uid: CurrentUser, body: PlanApproveRequest) -> UserState:
     nxt, _ = next_money(analyze(txs, state.today), state.today) if txs else (None, None)
     try:
         new_state, action = approve_plan(state, body.plan, _now(state.today), body.autonomy,
-                                         next_income=nxt)
+                                         next_income=nxt, transactions=txs)
     except PlanAlreadyApproved as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except PlanInvalid as exc:
@@ -243,7 +295,8 @@ def _plan_for_simulation(uid: str, state: UserState) -> Plan:
     if state.plan_approved and state.funds:
         return Plan(summary="Kế hoạch hiện tại", rules=state.rules, expected_monthly_income=0,
                     funds=[FundPlanItem(fund=f, reason="") for f in state.funds])
-    if (FIXTURE_DIR / _persona_of(uid) / "plan.json").exists():
+    persona = _persona_of(uid)
+    if persona is not None and (FIXTURE_DIR / persona / "plan.json").exists():
         return Plan.model_validate(_fixture(uid, "plan"))
     raise HTTPException(status_code=422, detail="Chưa có kế hoạch để mô phỏng, gửi kèm plan nhé")
 
@@ -303,7 +356,7 @@ def tick(uid: CurrentUser, body: TickRequest | None = None) -> TickResult:
 # ---------- Payment routing ----------
 
 
-VN_TZ = timezone(timedelta(hours=7))
+VN_TZ = identity.VN_TZ
 
 
 def _now(today: date) -> datetime:
@@ -325,8 +378,10 @@ def _classify(tx: Transaction, state: UserState, budget: LLMBudget | None) -> di
     return classify_unknown([tx], state.overrides, llm=client)
 
 
-def _route_and_apply(uid: str, tx: Transaction, budget: LLMBudget | None = None) -> RouteResult:
-    """Phân loại (từ khóa → LLM cho giao dịch lạ) → trừ đúng Quỹ theo quyền → lưu."""
+def _route_and_apply(uid: str, tx: Transaction, budget: LLMBudget | None = None,
+                     chosen_fund: str | None = None) -> RouteResult:
+    """Phân loại (từ khóa → LLM cho giao dịch lạ) → trừ đúng Quỹ theo quyền → lưu.
+    `chosen_fund`: Quỹ user tự chọn (đã kiểm tra hợp lệ) → không cần phân loại."""
     if tx.direction != Direction.OUT:
         raise HTTPException(status_code=422, detail="Chỉ định tuyến khoản chi")
     if tx.channel == PaymentChannel.CASH:
@@ -337,8 +392,9 @@ def _route_and_apply(uid: str, tx: Transaction, budget: LLMBudget | None = None)
     # Idempotent: kiểm tra trùng id TRƯỚC mọi tác dụng phụ (gọi LLM, ghi state / Lời dặn / Nhật ký).
     if any(t.id == tx.id for t in store.get_transactions(uid)):
         raise HTTPException(status_code=409, detail=f"Giao dịch {tx.id} đã có")
-    llm = _classify(tx, state, budget)
-    result = process_payment(state, tx, _now(state.today), llm.get(tx.id))
+    llm = {} if chosen_fund or tx.category else _classify(tx, state, budget)
+    result = process_payment(state, tx, _now(state.today), llm.get(tx.id),
+                             chosen_fund=chosen_fund)
     if result.transaction is not None:
         try:
             store.append_transaction(uid, result.transaction)
@@ -370,6 +426,136 @@ def simulate_payment(uid: CurrentUser, body: SimulatePaymentRequest) -> RouteRes
         channel=body.channel,
     )
     return _route_and_apply(uid, tx)
+
+
+def _money(v: int) -> str:
+    """5000000 → "5.000.000 đ"."""
+    return f"{v:,} đ".replace(",", ".")
+
+
+def _chosen_fund(state: UserState, fund_id: str | None):
+    """Quỹ user tự chọn cho khoản chi: phải có, chưa khóa với Momchi, không phải Quỹ Dự phòng."""
+    if fund_id is None:
+        return None
+    fund = next((f for f in state.funds if f.id == fund_id), None)
+    if fund is None:
+        raise HTTPException(status_code=422, detail=f"Không có Quỹ {fund_id}")
+    if fund.ai_locked:
+        raise HTTPException(status_code=422, detail=f"{fund.name} đang khóa với Momchi")
+    if fund.type == FundType.BUFFER:
+        raise HTTPException(status_code=422,
+                            detail="Quỹ Dự phòng chỉ dùng qua \"Cần tiền gấp\"")
+    return fund
+
+
+def _record_cash(uid: str, state: UserState, tx: Transaction, fund_id: str | None) -> RouteResult:
+    """Chi tiền mặt: chỉ ghi để thống kê (gắn danh mục + Quỹ theo dõi), không trừ tiền."""
+    overrides = state.overrides
+    if fund_id is not None:
+        forced = f"{tx.merchant} {tx.raw_desc}".lower().strip()
+        overrides = [RoutingOverride(match=forced, fund_id=fund_id), *overrides]
+    d = route_payment(tx, state.funds, overrides, None)
+    fund = next((f for f in state.funds if f.id == d.fund_id), None)
+    recorded = tx.model_copy(update={"category": d.category,
+                                     "fund_id": fund.id if fund else None})
+    try:
+        get_store().append_transaction(uid, recorded)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    where = f", tính vào {fund.name}" if fund else ""
+    return RouteResult(
+        status="applied", decision=d, transaction=recorded, state=state,
+        message=(f"Đã ghi {_money(tx.amount)} tiền mặt{where} để theo dõi chi tiêu. Tiền mặt nằm "
+                 "ngoài MoMo nên số dư ví và các Quỹ giữ nguyên."))
+
+
+def _income_message(tx: Transaction, state: UserState, actions: list[ActionLog],
+                    proposals: list[Proposal]) -> str:
+    """Câu báo sau khi ghi khoản thu, nói đúng việc Momchi đã làm: hoàn khoản ứng (repay_first)
+    và/hoặc chia vào các Quỹ (on_income_split); phần chờ duyệt luôn được nhắc."""
+    names = {f.id: f.name for f in state.funds}
+
+    def moves(payload: dict) -> list[dict]:
+        return payload.get("moves", [payload])
+
+    repaid = list(dict.fromkeys(
+        names.get(m["to_fund"], m["to_fund"]) for a in actions if a.rule_type == "repay_first"
+        for m in moves(a.payload) if m.get("to_fund")))
+    split = {m["to_fund"] for a in actions if a.rule_type != "repay_first"
+             for m in moves(a.payload) if m.get("to_fund")}
+    done = []
+    if repaid:
+        done.append(f"hoàn khoản ứng cho {', '.join(repaid)}")
+    if split:
+        done.append(f"chia vào {len(split)} Quỹ theo quy tắc")
+    asks = []
+    kinds = [p.payload.get("rule_type") for p in proposals]
+    if "repay_first" in kinds:
+        asks.append("hoàn khoản ứng")
+    if any(k != "repay_first" for k in kinds):
+        asks.append("chia vào các Quỹ")
+    message = f"Đã ghi +{_money(tx.amount)} vào ví"
+    if done:
+        message += ", Momchi " + " và ".join(done)
+    if asks:
+        lead = "; Momchi còn đề xuất " if done else ", Momchi đề xuất "
+        message += lead + " và ".join(asks) + ", chờ bạn duyệt trong Lời dặn"
+    return message + "."
+
+
+def _record_income(uid: str, state: UserState, tx: Transaction) -> RouteResult:
+    """Khoản thu: ví += amount; kế hoạch đã duyệt thì áp quy tắc khi có tiền về (hoàn khoản ứng,
+    chia vào các Quỹ) qua cổng quyền như engine. Tổng (ví + Quỹ) tăng đúng amount."""
+    store = get_store()
+    seen = {a.id for a in store.list_actions(uid)} | {p.id for p in store.list_proposals(uid)}
+    res = run_day(state, state.today, [tx], now=_now(state.today), seen=seen, phase="none")
+    try:
+        store.append_transaction(uid, tx)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    store.save_state(res.state)
+    for a in res.actions:
+        store.append_action(uid, a)
+    for p in res.proposals:
+        store.save_proposal(uid, p)
+    message = _income_message(tx, res.state, res.actions, res.proposals)
+    decision = RoutingDecision(tx_id=tx.id, category=tx.category or Category.INCOME, sources=[],
+                               confidence=1.0)
+    return RouteResult(status="pending" if res.proposals and not res.actions else "applied",
+                       decision=decision, transaction=tx, actions=res.actions,
+                       action=res.actions[0] if res.actions else None,
+                       proposals=res.proposals, state=res.state, message=message)
+
+
+@router.post("/users/{user_id}/transactions")
+def record_transaction(uid: CurrentUser, body: ManualTransaction) -> RouteResult:
+    """Người dùng tự ghi một khoản chi / thu thật hôm nay (mọi loại người dùng).
+    - chi qua MoMo: trừ đúng Quỹ như thanh toán thật (`fund_id` = Quỹ tự chọn, None = Momchi chọn);
+    - chi tiền mặt (`cash`): chỉ ghi để thống kê, không trừ tiền;
+    - thu: vào ví, rồi chạy quy tắc khi có tiền về (chia Quỹ / hoàn khoản ứng) theo quyền."""
+    merchant = body.merchant.strip()
+    note = body.note.strip()
+    if not merchant:
+        raise HTTPException(status_code=422,
+                            detail="Bạn ghi giúp Momchi tên nơi chi / người gửi nha")
+    store = get_store()
+    state = load_state(store, uid)
+    tx = Transaction(
+        id=f"m-{uuid.uuid4().hex[:12]}", date=state.today, amount=body.amount,
+        direction=body.direction, merchant=merchant, raw_desc=note or merchant,
+        channel=PaymentChannel.CONFIRM, category=body.category,
+    )
+    if body.direction == Direction.IN:
+        if body.fund_id is not None or body.cash:
+            raise HTTPException(status_code=422,
+                                detail="Khoản thu luôn vào ví, Momchi chia Quỹ theo quy tắc nha")
+        income = tx.model_copy(update={"channel": PaymentChannel.TRANSFER})
+        return _record_income(uid, state, income)
+    fund = _chosen_fund(state, body.fund_id)
+    if body.cash:
+        return _record_cash(uid, state, tx.model_copy(update={"channel": PaymentChannel.CASH}),
+                            body.fund_id)
+    return _route_and_apply(uid, tx, chosen_fund=fund.id if fund else None)
 
 
 @router.post("/users/{user_id}/routing-overrides")
@@ -412,7 +598,10 @@ def _rescue_inputs(uid: str, state: UserState, day: date):
 
 
 def _scenario_date(uid: str) -> date | None:
-    sc = personas.load_persona(_persona_of(uid)).get("rescue_scenario")
+    persona = _persona_of(uid)
+    if persona is None:  # tài khoản thật: không có tình huống mẫu
+        return None
+    sc = personas.load_persona(persona).get("rescue_scenario")
     return date.fromisoformat(sc["date"]) if sc and sc.get("date") else None
 
 
@@ -425,6 +614,10 @@ def _is_pristine(state: UserState) -> bool:
 def _load_scenario(uid: str, wipe: bool = True) -> UserState:
     """Nạp trạng thái mẫu ngay trước sự cố (fixtures/<persona>/state-rescue.json) vào phiên,
     "hôm nay" = rescue_scenario.date. `wipe`: xóa dữ liệu phát sinh của phiên trước."""
+    if _persona_of(uid) is None:
+        raise HTTPException(status_code=422,
+                            detail="Tài khoản thật không có tình huống mẫu, bạn nhập số tiền "
+                                   "cần gấp nha")
     day = _scenario_date(uid)
     data = _fixture(uid, "state-rescue")
     state = UserState.model_validate(data).model_copy(

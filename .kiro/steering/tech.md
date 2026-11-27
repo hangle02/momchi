@@ -43,7 +43,7 @@ inclusion: always
 - Test BE: `cd backend && uv run pytest -q && uv run ruff check .`
 - Frontend: `cd frontend && npm install && npm run dev` (port 5173, proxy /api → 8000)
 - Test FE: `cd frontend && npm test && npm run build`
-- Sinh lại dữ liệu persona: `python3 scripts/gen_synthetic.py` (kèm bộ eval phân loại `backend/data/eval/messy.json`)
+- Sinh lại dữ liệu persona: `cd backend && uv run python ../scripts/gen_synthetic.py` (kèm bộ eval phân loại `backend/data/eval/messy.json`)
 - Eval LLM: `cd backend && uv run python -m evals.run --provider mock` (miễn phí);
   Bedrock thật thêm `LLM_PROVIDER=bedrock … --yes` (tốn tiền, hỏi người phụ trách AI trước)
 - Deploy: `./scripts/deploy.sh`

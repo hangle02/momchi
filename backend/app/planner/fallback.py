@@ -201,8 +201,11 @@ def shares(ctx: PlanContext, funds: dict[str, list[Category]]) -> dict[str, int]
         pct["muc-tieu"] = GOAL_MIN_PCT
 
     over = sum(pct.values()) - 100
-    # Cắt theo thứ tự: "muốn" → chi tiêu hằng ngày → Mục tiêu → Dự phòng (giữ ≥ 1%).
-    for fid in ("vui-choi", "an-uong", "chi-tieu", "di-chuyen", "muc-tieu", "du-phong"):
+    # Cắt theo thứ tự: "muốn" → chi tiêu hằng ngày → Mục tiêu → Dự phòng (giữ ≥ 1%). Thu nhập
+    # quá thấp so với hóa đơn (VD tiền nhà gần bằng lương) thì cắt cả Đồ dùng rồi Nhà: tổng chia
+    # không bao giờ vượt 100%.
+    for fid in ("vui-choi", "an-uong", "chi-tieu", "di-chuyen", "muc-tieu", "du-phong",
+                "do-dung", "nha"):
         if over <= 0:
             break
         if fid in pct:

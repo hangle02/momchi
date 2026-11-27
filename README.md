@@ -13,11 +13,23 @@ Người dùng luôn là chủ: chọn mức tự động, khóa Quỹ, tạm d�
 > Đây là bản mô phỏng, không phải sản phẩm chính thức của MoMo. Không có tiền thật; dữ liệu giao dịch là dữ liệu giả lập (synthetic).
 
 - **Link dùng thử:** _(điền URL CloudFront sau khi deploy)_
-- **Tài khoản thử:** không cần đăng ký. Màn đầu tiên cho chọn 1 trong 3 hồ sơ demo: Bình (sinh viên), An (văn phòng), Chi (freelancer).
+- **Tài khoản thử:**
+  - **Dùng thử không cần đăng ký:** màn đầu tiên có 3 thẻ hồ sơ demo: Bình (sinh viên), An (văn phòng), Chi (freelancer).
+  - **Tài khoản demo** (đăng nhập được, mật khẩu chung `momchi2026`): `demo_an` (An, văn phòng) · `demo_binh` (Bình, sinh viên) · `demo_chi` (Chi, freelancer). Mỗi trình duyệt một phiên riêng nên nhiều người dùng chung tài khoản demo không đè dữ liệu của nhau; ngày "hôm nay" là ngày demo 2/11/2026 (đổi được).
+  - **Tạo tài khoản của bạn:** "Tạo tài khoản" (tên đăng nhập 3–24 ký tự `a-z 0-9 _ .`, mật khẩu 8–128 ký tự) → trả lời vài câu về thu nhập, tiền nhà, chi tiêu → Momchi dựng 6 tháng chi tiêu giả lập giống bạn làm điểm xuất phát (kết thúc hôm qua). Từ đó tài khoản đi theo **ngày thật** (giờ Việt Nam), bạn tự ghi khoản chi, khoản thu, tiền mặt; dữ liệu lưu lâu dài. Momchi không nối ví MoMo thật: số dư và Quỹ là sổ theo dõi bạn tự ghi.
 
 ## Chạy local
 
 Yêu cầu: [uv](https://docs.astral.sh/uv/) (tự cài Python 3.12) và Node.js 20+.
+
+```bash
+./scripts/bringup.sh            # bật backend :8000 + frontend :5173, LLM giả lập
+./scripts/bringup.sh --bedrock  # dùng AI thật trên Bedrock (tốn tiền, cần AWS credentials)
+```
+
+Lần đầu script tự chạy `uv sync`, `npm install` và tạo `backend/.env` từ `.env.example`. Khi sẵn sàng, script in link vào thẳng từng hồ sơ demo. Ctrl+C tắt cả hai server.
+
+<details><summary>Chạy tay từng phần</summary>
 
 ```bash
 # Backend: http://localhost:8000/docs
@@ -27,6 +39,7 @@ uv run uvicorn app.main:app --reload
 # Frontend: http://localhost:5173 (terminal khác)
 cd frontend && npm install && npm run dev
 ```
+</details>
 
 `.env` mặc định đặt `LLM_PROVIDER=mock`, chạy không cần AWS. Muốn dùng AI thật thì đặt `LLM_PROVIDER=bedrock`, cấu hình AWS credentials và chọn `BEDROCK_MODEL_ID` (xem `backend/.env.example`).
 
@@ -36,7 +49,7 @@ cd backend && uv run pytest -q && uv run ruff check .
 cd frontend && npm test && npm run build
 ```
 
-Sinh lại dữ liệu demo: `python3 scripts/gen_synthetic.py`
+Sinh lại dữ liệu demo: `cd backend && uv run python ../scripts/gen_synthetic.py`
 
 ## Deploy lên AWS
 

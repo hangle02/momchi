@@ -2,6 +2,7 @@
 // Màn nào nhận state mới (thanh toán, đặt lại demo) thì gọi `setUserState` để mọi nơi cập nhật.
 import { useCallback, useEffect, useState } from "react";
 import { api } from "./api";
+import { onSignOut } from "./auth";
 import type { UserState } from "./types";
 
 interface Entry {
@@ -22,6 +23,14 @@ export function getCachedState(user: string): UserState | null {
 }
 
 let inflight: { user: string; promise: Promise<UserState> } | null = null;
+
+/** Bỏ state đã nhớ (đăng xuất, đổi hồ sơ, gửi lại hồ sơ): lần sau tải lại từ backend. */
+export function resetUserStateCache(): void {
+  current = null;
+  inflight = null;
+}
+
+onSignOut(resetUserStateCache);
 
 /** Gộp các lần gọi `GET /state` cùng lúc (header + màn hình) thành một request. */
 function fetchState(user: string): Promise<UserState> {

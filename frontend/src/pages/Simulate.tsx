@@ -12,6 +12,7 @@ import {
   YAxis,
 } from "recharts";
 import ApproveStep from "../components/onboarding/ApproveStep";
+import RestartConfirm from "../components/layout/RestartConfirm";
 import FundMark from "../components/funds/FundMark";
 import Icon from "../components/ui/icons";
 import Money from "../components/ui/Money";
@@ -19,10 +20,12 @@ import { StepHeader } from "../components/onboarding/Onboarding";
 import StatusBadge from "../components/ui/StatusBadge";
 import { EmptyState, ErrorState, SkeletonCards } from "../components/ui/States";
 import { api } from "../lib/api";
+import { isRealUser } from "../lib/auth";
 import { approveFailure, friendlyError } from "../lib/errors";
 import type { ApproveFailure } from "../lib/errors";
 import { formatShortDate, formatShortVND, formatVND, getCurrentUser } from "../lib/format";
-import { buildAutonomy } from "../lib/onboarding";
+import { buildAutonomy, clearApproved } from "../lib/onboarding";
+import { RESTART_FAILED, restartAccount } from "../lib/restart";
 import { toneForId, toneLine, toneStyle } from "../lib/fundStyle";
 import { clearDraft, incomeSplit, loadDraft, newDraft, saveDraft } from "../lib/planDraft";
 import {
@@ -62,6 +65,9 @@ export default function Simulate() {
   const { data, error, loading, reload } = useAsync(() => loadSim(user), [user]);
   const [approving, setApproving] = useState(false);
   const [failure, setFailure] = useState<ApproveFailure | null>(null);
+  const [askRestart, setAskRestart] = useState(false);
+  const [restartBusy, setRestartBusy] = useState(false);
+  const [restartError, setRestartError] = useState<string | null>(null);
 
   if (loading) return <SkeletonCards count={3} label="Momchi đang chạy thử kế hoạch…" />;
   if (error || !data)
@@ -93,7 +99,7 @@ export default function Simulate() {
       navigate("/home");
     } catch (e) {
       setApproving(false);
-      setFailure(approveFailure(e));
+      setFailure(approveFailure(e, { real: isRealUser(user) }));
     }
   };
 
@@ -104,15 +110,28 @@ export default function Simulate() {
       setUserState(user, await api.reset(user));
       clearActivity(user);
       clearDraft(user);
+      clearApproved(user);
       navigate("/plan");
     } catch {
       setApproving(false);
-      setFailure({
-        kind: "other",
-        message: "Momchi chưa đặt lại được demo. Bạn thử lại giúp Momchi nha.",
-      });
+      setFailure({ kind: "other", message: "Momchi chưa đặt lại được demo. Bạn thử lại giúp Momchi nha." });
     }
   };
+
+  // Tài khoản thật: "Bắt đầu lại" xóa sổ thật nên phải xác nhận 2 bước như AccountBar, rồi về /start.
+  const restartReal = async () => {
+    setRestartBusy(true);
+    setRestartError(null);
+    try {
+      await restartAccount(user);
+      navigate("/start");
+    } catch {
+      setRestartBusy(false);
+      setRestartError(RESTART_FAILED);
+    }
+  };
+
+  const real = isRealUser(user);
 
   const back = (
     <button
@@ -151,9 +170,18 @@ export default function Simulate() {
         onApprove={(l, r) => void approve(l, r)}
         onBackToPlan={() => navigate("/plan")}
         onGoHome={() => navigate("/home")}
-        onReset={() => void resetDemo()}
+        onReset={() => (real ? setAskRestart(true) : void resetDemo())}
+        resetLabel={real ? "Bắt đầu lại" : "Đặt lại demo"}
         footer={back}
       />
+      {real && askRestart && (
+        <RestartConfirm
+          busy={restartBusy}
+          error={restartError}
+          onConfirm={() => void restartReal()}
+          onCancel={() => setAskRestart(false)}
+        />
+      )}
     </div>
   );
 }

@@ -8,6 +8,7 @@ import Icon from "../components/ui/icons";
 import Money from "../components/ui/Money";
 import MoneyCalendar from "../components/home/MoneyCalendar";
 import { ErrorState, Skeleton, SkeletonCards } from "../components/ui/States";
+import RecordTransaction from "../components/home/RecordTransaction";
 import TryPayment from "../components/home/TryPayment";
 import {
   addRecords,
@@ -19,6 +20,7 @@ import {
   saveActivity,
 } from "../lib/activity";
 import { api } from "../lib/api";
+import { isRealUser } from "../lib/auth";
 import { coverageMap, safeUntil } from "../lib/coverage";
 import { friendlyError } from "../lib/errors";
 import { formatShortDate, getCurrentUser, spokenVND } from "../lib/format";
@@ -59,11 +61,14 @@ export default function Home() {
             <StartOnboarding className="" />
           </div>
           <div className={RIGHT}>
-            <TryPayment
-              user={user}
-              state={state}
-              disabledReason="Duyệt kế hoạch Quỹ xong là bạn thử được: Momchi cần biết mỗi khoản chi thuộc Quỹ nào."
-            />
+            <RecordTransaction user={user} state={state} onResult={(res) => setUserState(user, res.state)} />
+            {!isRealUser(user) && (
+              <TryPayment
+                user={user}
+                state={state}
+                disabledReason="Duyệt kế hoạch Quỹ xong là bạn thử được: Momchi cần biết mỗi khoản chi thuộc Quỹ nào."
+              />
+            )}
           </div>
         </div>
       </>
@@ -199,7 +204,7 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
 
   const onResult = (res: RouteResult) => {
     setUserState(user, res.state);
-    saveActivity(user, addRecords(loadActivity(user), [res.action], res.proposals));
+    saveActivity(user, addRecords(loadActivity(user), [res.action, ...(res.actions ?? [])], res.proposals));
     setLastResult(res);
     refreshAct();
   };
@@ -290,7 +295,10 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
             />
           )}
 
-          <TryPayment user={user} state={view} onResult={onResult} onApproved={refreshAll} />
+          <RecordTransaction user={user} state={view} onResult={onResult} onApproved={refreshAll} />
+          {!isRealUser(user) && (
+            <TryPayment user={user} state={view} onResult={onResult} onApproved={refreshAll} />
+          )}
 
           <section aria-labelledby="home-log" className="card flex flex-col gap-2">
             <div className="flex min-h-10 items-center justify-between gap-3">

@@ -1,19 +1,32 @@
 """Interface store dùng chung cho memory.py (local, test) và dynamo.py (deploy).
 
-Mọi `user_id` là id nội bộ `<persona>:<session>` (xem app/state.py). Store không tự tạo
-trạng thái ban đầu: `get_state` trả None khi user chưa có gì, app/state.py lo phần khởi tạo.
-Giao dịch của user = lịch sử persona (file JSON, chỉ đọc) + giao dịch phát sinh trong phiên.
+Mọi `user_id` là id nội bộ `<persona>:<session>` hoặc `acct:<username>` (xem app/identity.py).
+Store không tự tạo trạng thái ban đầu: `get_state` trả None khi user chưa có gì, app/state.py lo
+phần khởi tạo. Giao dịch của user = lịch sử (`history`: file JSON persona, hoặc lịch sử giả lập
+của tài khoản thật sinh từ câu trả lời) + giao dịch phát sinh trong phiên.
 """
 
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from datetime import date
+from datetime import date, datetime, timedelta
 
 from pydantic import BaseModel
 
-from app.models import ActionLog, ChatMessage, Proposal, Transaction, UserState
+from app import identity
+from app.models import (
+    Account,
+    ActionLog,
+    AuthSession,
+    ChatMessage,
+    ProfileSpec,
+    Proposal,
+    Transaction,
+    UserState,
+)
 from app.store.personas import persona_transactions
+from app.store.personas import starting_balance as persona_starting_balance
+from app.store.synth import account_history
 
 
 class LLMUsage(BaseModel):
@@ -24,6 +37,7 @@ class LLMUsage(BaseModel):
 
 
 def persona_of(user_id: str) -> str:
+    """Persona của khách / demo. Tài khoản thật không có persona: dùng identity.persona_id."""
     return user_id.split(":", 1)[0]
 
 
@@ -44,12 +58,35 @@ class Store(ABC):
     @abstractmethod
     def _put_transaction(self, user_id: str, tx: Transaction) -> None: ...
 
+    # --- lịch sử & điểm xuất phát (một chỗ cho mọi loại user) ---
+    def history(self, user_id: str) -> list[Transaction]:
+        """Lịch sử chỉ đọc của user (bản sao).
+
+        - tài khoản thật: chưa trả lời câu hỏi → []; có → lịch sử giả lập 6 tháng kết thúc ở
+          `history_end` (id "h-…");
+        - khách / demo: lịch sử persona. KeyError nếu sai persona.
+        """
+        if identity.is_account(user_id):
+            account = self.get_account(identity.username_of(user_id))
+            if account is None or account.profile is None:
+                return []
+            end = account.history_end or identity.today_vn() - timedelta(days=1)
+            return account_history(account.profile, end)
+        return persona_transactions(persona_of(user_id))
+
+    def starting_balance(self, user_id: str) -> int:
+        """Tiền ở ví lúc bắt đầu: tài khoản thật = `profile.balance` (chưa có hồ sơ: 0)."""
+        if identity.is_account(user_id):
+            account = self.get_account(identity.username_of(user_id))
+            return account.profile.balance if account and account.profile else 0
+        return persona_starting_balance(persona_of(user_id))
+
     def get_transactions(self, user_id: str) -> list[Transaction]:
-        """Lịch sử persona + giao dịch phát sinh, sắp theo ngày (ổn định).
+        """Lịch sử + giao dịch phát sinh, sắp theo ngày (ổn định).
 
         KeyError nếu sai persona.
         """
-        history = persona_transactions(persona_of(user_id))
+        history = self.history(user_id)
         return sorted([*history, *self.list_appended_transactions(user_id)], key=lambda t: t.date)
 
     def append_transaction(self, user_id: str, tx: Transaction) -> Transaction:
@@ -101,6 +138,43 @@ class Store(ABC):
 
     @abstractmethod
     def add_llm_calls(self, user_id: str, day: date, n: int) -> None: ...
+
+    # --- tài khoản & phiên đăng nhập (spec accounts) ---
+    @abstractmethod
+    def create_account(self, account: Account) -> None:
+        """ValueError nếu username đã có."""
+
+    @abstractmethod
+    def get_account(self, username: str) -> Account | None: ...
+
+    @abstractmethod
+    def save_account(self, account: Account) -> None:
+        """Ghi đè tài khoản."""
+
+    @abstractmethod
+    def set_account_profile(self, username: str, profile: ProfileSpec | None,
+                            history_end: date | None) -> None:
+        """Chỉ ghi `profile` + `history_end` (không đụng bộ đếm đăng nhập)."""
+
+    @abstractmethod
+    def add_failed_login(self, username: str, max_failed: int, lock_until: datetime) -> bool:
+        """Cộng 1 lần sai mật khẩu một cách **nguyên tử** (nhiều request song song không mất lượt).
+        Tới `max_failed` thì đặt `locked_until = lock_until`, bộ đếm về 0 và trả True (khóa).
+        Chỉ đụng `failed_logins` / `locked_until`; tài khoản không có → False."""
+
+    @abstractmethod
+    def clear_failed_logins(self, username: str) -> None:
+        """Đăng nhập đúng: bộ đếm về 0, bỏ khóa. Chỉ đụng hai trường này."""
+
+    @abstractmethod
+    def save_auth_session(self, session: AuthSession) -> None: ...
+
+    @abstractmethod
+    def get_auth_session(self, token_hash: str) -> AuthSession | None:
+        """None nếu không có hoặc đã hết hạn."""
+
+    @abstractmethod
+    def delete_auth_session(self, token_hash: str) -> None: ...
 
     # --- phiên demo ---
     @abstractmethod

@@ -1,6 +1,6 @@
 """Sinh dữ liệu giao dịch synthetic cho 3 persona demo của Momchi (6 tháng, seed cố định).
 
-Chạy:  python3 scripts/gen_synthetic.py
+Chạy:  cd backend && uv run python ../scripts/gen_synthetic.py
 Output: backend/data/personas/<persona_id>.json
 
 Mỗi file gồm:
@@ -24,142 +24,22 @@ from __future__ import annotations
 
 import json
 import random
-from dataclasses import dataclass, field
-from datetime import date, timedelta
+import sys
+from datetime import date
 from pathlib import Path
 
-OUT_DIR = Path(__file__).resolve().parents[1] / "backend" / "data" / "personas"
-MONTHS = [(2026, 5), (2026, 6), (2026, 7), (2026, 8), (2026, 9), (2026, 10)]
-START, END = date(2026, 5, 1), date(2026, 10, 31)
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "backend"))
+from app.store.synth import (  # Builder dùng chung với hồ sơ tự tạo
+    MONTHS,
+    Builder,
+    days_in_month,
+    rnd_amount,
+)
+
+OUT_DIR = ROOT / "backend" / "data" / "personas"
 # Tổng tiền lúc bắt đầu demo ("hôm nay" 2/11/2026), nằm ở ví; plan/approve chia vào các Quỹ.
 STARTING_BALANCE = {"sinhvien": 1_200_000, "vanphong": 3_500_000, "freelancer": 9_000_000}
-
-# (merchant, raw_desc, channel)
-FOOD = [
-    ("Grab", "GrabFood - đơn đồ ăn", "linked"),
-    ("ShopeeFood", "Đơn ShopeeFood", "linked"),
-    ("Highlands Coffee", "Thanh toán QR Highlands Coffee", "confirm"),
-    ("Phúc Long", "Thanh toán QR Phúc Long", "confirm"),
-    ("Circle K", "Thanh toán QR Circle K", "confirm"),
-    ("Cơm tấm Cô Ba", "Chuyển khoản QR quán cơm", "confirm"),
-    ("Bánh mì Huỳnh Hoa", "Thanh toán QR bánh mì", "confirm"),
-    ("Phở Hòa", "Thanh toán QR Phở Hòa", "confirm"),
-    ("Katinat", "Thanh toán QR Katinat", "confirm"),
-]
-TRANSPORT = [
-    ("Grab", "GrabBike - chuyến xe", "linked"),
-    ("Grab", "GrabCar - chuyến xe", "linked"),
-    ("Be", "beBike - chuyến xe", "linked"),
-    ("Xanh SM", "Xanh SM Bike - chuyến xe", "linked"),
-]
-SHOPPING = [
-    ("Shopee", "Đơn hàng Shopee", "linked"),
-    ("Lazada", "Đơn hàng Lazada", "linked"),
-    ("Tiki", "Đơn hàng Tiki", "linked"),
-    ("Grab", "GrabMart - đơn tạp hóa", "linked"),  # mơ hồ: Ăn uống hay Mua sắm? → hỏi user
-    ("Uniqlo", "Thanh toán QR Uniqlo", "confirm"),
-]
-FUN = [
-    ("CGV Cinemas", "Vé xem phim CGV", "confirm"),
-    ("Galaxy Cinema", "Vé xem phim Galaxy", "confirm"),
-    ("Steam", "Steam Wallet", "linked"),
-    ("Karaoke Nice", "Thanh toán QR karaoke", "confirm"),
-]
-
-
-def days_in_month(y: int, m: int) -> int:
-    nxt = date(y + (m == 12), m % 12 + 1, 1)
-    return (nxt - timedelta(days=1)).day
-
-
-def rnd_amount(rng: random.Random, lo: int, hi: int, step: int = 1000) -> int:
-    return rng.randrange(lo // step, hi // step + 1) * step
-
-
-@dataclass
-class Builder:
-    pid: str
-    rng: random.Random
-    txs: list[dict] = field(default_factory=list)
-    labels: dict[str, dict] = field(default_factory=dict)
-    patterns: dict[str, list] = field(
-        default_factory=lambda: {"rhythms": [], "restock_cycles": []})
-
-    def add(self, d: date, amount: int, direction: str, merchant: str, desc: str,
-            category: str, channel: str = "confirm", recurring: bool = False,
-            unexpected: bool = False) -> None:
-        tx_id = f"{self.pid}-{len(self.txs) + 1:04d}"
-        self.txs.append({
-            "id": tx_id, "date": d.isoformat(), "amount": amount, "direction": direction,
-            "merchant": merchant, "raw_desc": desc, "channel": channel,
-            "category": None, "is_recurring": False, "is_unexpected": False, "fund_id": None,
-        })
-        self.labels[tx_id] = {"category": category, "is_recurring": recurring,
-                              "is_unexpected": unexpected}
-
-    def pick(self, d: date, options: list[tuple[str, str, str]], lo: int, hi: int,
-             category: str) -> None:
-        merchant, desc, channel = self.rng.choice(options)
-        self.add(d, rnd_amount(self.rng, lo, hi), "out", merchant, desc, category, channel)
-
-    def daily_spending(self, y: int, m: int, food_per_day: tuple[int, int],
-                       food_range: tuple[int, int], transport_p: float,
-                       shopping_p: float, fun_p: float) -> None:
-        rng = self.rng
-        for day in range(1, days_in_month(y, m) + 1):
-            d = date(y, m, day)
-            for _ in range(rng.randint(*food_per_day)):
-                self.pick(d, FOOD, *food_range, "an_uong")
-            if rng.random() < transport_p:
-                self.pick(d, TRANSPORT, 18_000, 75_000, "di_chuyen")
-            if rng.random() < shopping_p:
-                self.pick(d, SHOPPING, 89_000, 650_000, "mua_sam")
-            if d.weekday() >= 5 and rng.random() < fun_p:
-                self.pick(d, FUN, 90_000, 350_000, "giai_tri")
-
-    def weekly_grocery(self, weekday: int, lo: int, hi: int,
-                       stores: list[tuple[str, str, str]]) -> None:
-        """Đi chợ/siêu thị 1 lần mỗi tuần (khoản lớn), các ngày khác chi ít."""
-        rng = self.rng
-        d = START + timedelta(days=(weekday - START.weekday()) % 7)
-        amounts = []
-        while d <= END:
-            merchant, desc, channel = rng.choice(stores)
-            amount = rnd_amount(rng, lo, hi)
-            amounts.append(amount)
-            self.add(d, amount, "out", merchant, desc, "an_uong", channel)
-            d += timedelta(days=7)
-        self.patterns["rhythms"].append({
-            "category": "an_uong", "cadence": "weekly_lump", "lump_weekday": weekday,
-            "typical_lump": sorted(amounts)[len(amounts) // 2],
-        })
-
-    def restock_cycle(self, merchant: str, desc: str, channel: str, first: date,
-                      interval: tuple[int, int], amount: tuple[int, int]) -> None:
-        """Mua đồ dùng cá nhân theo chu kỳ (hết thì mua lại cả loạt)."""
-        rng = self.rng
-        d, dates, amounts = first, [], []
-        while d <= END:
-            a = rnd_amount(rng, *amount)
-            self.add(d, a, "out", merchant, desc, "cham_soc_ca_nhan", channel)
-            dates.append(d)
-            amounts.append(a)
-            d += timedelta(days=rng.randint(*interval))
-        mean_interval = round(sum(interval) / 2)
-        self.patterns["restock_cycles"].append({
-            "merchant": merchant, "interval_days": mean_interval,
-            "typical_amount": sorted(amounts)[len(amounts) // 2],
-            "dates": [x.isoformat() for x in dates],
-            "next_date": (dates[-1] + timedelta(days=mean_interval)).isoformat(),
-        })
-
-    def dump(self, name: str, bio: str, receivables: list[dict],
-             rescue_scenario: dict) -> dict:
-        self.txs.sort(key=lambda t: (t["date"], t["id"]))
-        return {"id": self.pid, "name": name, "bio": bio,
-                "starting_balance": STARTING_BALANCE[self.pid], "transactions": self.txs,
-                "labels": self.labels, "receivables": receivables,
-                "rescue_scenario": rescue_scenario, "patterns": self.patterns}
 
 
 def persona_sinh_vien(seed: int) -> dict:
@@ -224,7 +104,7 @@ def persona_sinh_vien(seed: int) -> dict:
     return b.dump("Bình — sinh viên năm 3",
                   "Thu nhập biến động (gia đình + gia sư + freelance), ở trọ, "
                   "không có tiền để dành.",
-                  receivables, rescue)
+                  STARTING_BALANCE[b.pid], receivables, rescue)
 
 
 def persona_van_phong(seed: int) -> dict:
@@ -265,7 +145,7 @@ def persona_van_phong(seed: int) -> dict:
     return b.dump("An — nhân viên văn phòng",
                   "Lương cố định 15tr ngày 5, tự nấu ăn (đi siêu thị mỗi chủ nhật), "
                   "tháng nào cũng gần hết lương.",
-                  [], rescue)
+                  STARTING_BALANCE[b.pid], [], rescue)
 
 
 def persona_freelancer(seed: int) -> dict:
@@ -302,7 +182,7 @@ def persona_freelancer(seed: int) -> dict:
     }
     return b.dump("Chi — freelancer thiết kế",
                   "Thu nhập dồn cục 2–3 khoản/tháng không cố định ngày, chi tiêu cao và biến động.",
-                  [], rescue)
+                  STARTING_BALANCE[b.pid], [], rescue)
 
 
 # ---------- Bộ eval "khó" cho phân loại (KHÔNG phải persona demo) ----------

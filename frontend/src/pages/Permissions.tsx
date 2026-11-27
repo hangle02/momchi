@@ -10,6 +10,7 @@ import Money from "../components/ui/Money";
 import ProposalList from "../components/rules/ProposalList";
 import { ErrorState, SkeletonCards } from "../components/ui/States";
 import { api } from "../lib/api";
+import { isRealUser } from "../lib/auth";
 import {
   ACTION_ROWS,
   FLOAT_CHOICES,
@@ -64,6 +65,15 @@ export default function Permissions() {
   if (!state) return <ErrorState {...friendlyError(error)} onRetry={reload} />;
   if (!data.data) return <ErrorState {...friendlyError(data.error)} onRetry={data.reload} />;
   return <PermissionsView user={user} state={state} data={data.data} reload={data.reload} />;
+}
+
+/** Câu nhắc chỗ bật / tạm dừng Momchi: khách và demo ở nhóm "Bản demo" (DemoBar), tài khoản thật ở
+ *  nhóm "Sổ của bạn" (AccountBar). */
+export function pauseHint(paused: boolean, real: boolean): string {
+  const where = real ? "phần Sổ của bạn" : "phần Bản demo";
+  return paused
+    ? `Momchi đang tạm dừng: mọi việc chỉ là gợi ý. Bạn bật lại Momchi ở ${where} để Momchi làm việc tiếp.`
+    : `Momchi đang hoạt động theo các mức bên dưới. Muốn nghỉ, bạn tạm dừng Momchi ở ${where}.`;
 }
 
 export function PermissionsView({
@@ -129,9 +139,7 @@ export function PermissionsView({
         }`}
       >
         <Icon name={saved.paused ? "pause" : "check"} size={16} className="mt-0.5" />
-        {saved.paused
-          ? "Momchi đang tạm dừng: mọi việc chỉ là gợi ý. Bạn bật lại Momchi ở phần Bản demo để Momchi làm việc tiếp."
-          : "Momchi đang hoạt động theo các mức bên dưới. Muốn nghỉ, bạn tạm dừng Momchi ở phần Bản demo."}
+        {pauseHint(saved.paused, isRealUser(user))}
       </p>
 
       {raise.length > 0 && (
@@ -386,7 +394,7 @@ function LockedFunds({ state }: { state: UserState }) {
   return (
     <SettingsRow
       title="Quỹ khóa với Momchi"
-      desc="Quỹ khóa thì Momchi không bao giờ chạm vào (VD Quỹ học phí). Bản demo chưa đổi khóa được ở đây."
+      desc="Quỹ khóa thì Momchi không bao giờ chạm vào (VD Quỹ học phí). Hiện bạn chưa đổi khóa được ở đây."
     >
       {state.funds.length === 0 ? (
         <p className="text-sm text-muted">Chưa có Quỹ nào.</p>
