@@ -185,7 +185,98 @@ def persona_freelancer(seed: int) -> dict:
                   STARTING_BALANCE[b.pid], [], rescue)
 
 
+# ---------- Bộ eval "khó" cho phân loại (KHÔNG phải persona demo) ----------
+# Giao dịch kiểu ngoài đời: chuyển khoản P2P kèm ghi chú, QR chung "MoMo QR" chỉ có tên quán trong
+# mô tả, gõ tắt/không dấu, merchant dùng chung. Viết KHÔNG nhìn bộ từ khóa của analyzer để giữ
+# vai trò tập kiểm tra độc lập (đo từ khóa vs từ khóa + LLM). Không chỉnh từ khóa theo tập này.
+EVAL_DIR = Path(__file__).resolve().parents[1] / "backend" / "data" / "eval"
+
+# (merchant, raw_desc, channel, category, (min, max))
+MESSY: list[tuple[str, str, str, str, tuple[int, int]]] = [
+    # Ăn uống
+    ("MoMo QR", "TT QR - Quan bun bo Hue Co Hanh", "confirm", "an_uong", (35_000, 60_000)),
+    ("MoMo QR", "thanh toan qr - tiem ga ran ong map", "confirm", "an_uong", (45_000, 120_000)),
+    ("Nguyễn Thị Lan", "ck tien an trua", "transfer", "an_uong", (40_000, 80_000)),
+    ("Trần Minh Khoa", "tra tien tra sua hom qua", "transfer", "an_uong", (30_000, 60_000)),
+    ("ShopeePay", "SPay*BUNCHAHN", "linked", "an_uong", (50_000, 90_000)),
+    ("MoMo QR", "QR - xe banh trang tron di 7", "confirm", "an_uong", (20_000, 35_000)),
+    ("VNPAY", "VNPAY*LAU DE 404", "confirm", "an_uong", (150_000, 400_000)),
+    ("Grab", "Grab* GF-8812", "linked", "an_uong", (60_000, 150_000)),
+    ("MoMo QR", "TT QR Bach hoa xanh q7", "confirm", "an_uong", (120_000, 450_000)),
+    ("MoMo QR", "ck cho Ba Chieu - rau cu", "confirm", "an_uong", (80_000, 250_000)),
+    # Di chuyển
+    ("Grab", "Grab* GB-2201", "linked", "di_chuyen", (18_000, 45_000)),
+    ("MoMo QR", "QR cay xang Petrolimex 24", "confirm", "di_chuyen", (60_000, 120_000)),
+    ("VETC", "nap tien ETC xe", "confirm", "di_chuyen", (100_000, 300_000)),
+    ("MoMo QR", "gui xe thang - toa nha Bitexco", "confirm", "di_chuyen", (150_000, 300_000)),
+    ("Lê Văn Tài", "ck xe om sang q1", "transfer", "di_chuyen", (30_000, 60_000)),
+    ("MoMo QR", "TT ve xe khach Phuong Trang", "confirm", "di_chuyen", (250_000, 450_000)),
+    # Nhà ở
+    ("Phạm Thị Hồng", "tra tien nha thang 10", "transfer", "nha_o", (2_500_000, 4_000_000)),
+    ("Phạm Thị Hồng", "dien nuoc phong 302 t10", "transfer", "nha_o", (250_000, 600_000)),
+    ("Hoàng Văn Nam", "chuyen tien coc phong", "transfer", "nha_o", (1_500_000, 3_000_000)),
+    ("MoMo QR", "TT QR - sua ong nuoc nha", "confirm", "nha_o", (150_000, 400_000)),
+    # Hóa đơn
+    ("EVNHCMC", "PE0400123456 KY 10/2026", "confirm", "hoa_don", (300_000, 900_000)),
+    ("SAWACO", "Ma KH 1234567 T10", "confirm", "hoa_don", (80_000, 200_000)),
+    ("Viettel", "nap DT 0987xxx", "confirm", "hoa_don", (50_000, 200_000)),
+    ("FPT Telecom", "SGH123456 cuoc thang 10", "confirm", "hoa_don", (180_000, 280_000)),
+    # Đăng ký
+    ("Apple", "APPLE.COM/BILL", "linked", "dang_ky", (19_000, 59_000)),
+    ("Google", "GOOGLE*YouTubePremium", "linked", "dang_ky", (79_000, 79_000)),
+    ("VNPAY", "VNPAY*FPTPLAY GOI VIP", "confirm", "dang_ky", (60_000, 90_000)),
+    ("ShopeePay", "SPay*CANVA PRO", "linked", "dang_ky", (110_000, 130_000)),
+    # Mua sắm
+    ("ShopeePay", "SPay*ORDER 260918XYZ", "linked", "mua_sam", (80_000, 600_000)),
+    ("MoMo QR", "TT QR - shop quan ao Ha Linh", "confirm", "mua_sam", (150_000, 500_000)),
+    ("MoMo QR", "hsk q10", "confirm", "mua_sam", (150_000, 400_000)),
+    ("Vũ Thị Mai", "ck tien order ao khoac", "transfer", "mua_sam", (200_000, 450_000)),
+    ("MoMo QR", "TT QR The Gioi Di Dong 1532", "confirm", "mua_sam", (300_000, 2_000_000)),
+    # Giải trí
+    ("MoMo QR", "QR - bida Phuong Nam", "confirm", "giai_tri", (60_000, 150_000)),
+    ("Đỗ Quang Huy", "gop tien di Vung Tau", "transfer", "giai_tri", (300_000, 800_000)),
+    ("VNPAY", "VNPAY*TICKETBOX CONCERT", "confirm", "giai_tri", (400_000, 1_200_000)),
+    ("Google", "GOOGLE*Garena Lien Quan", "linked", "giai_tri", (20_000, 100_000)),
+    # Học tập
+    ("MoMo QR", "TT QR nha sach Fahasa NVC", "confirm", "hoc_tap", (60_000, 300_000)),
+    ("Bùi Thanh Tâm", "hoc phi IELTS thang 11", "transfer", "hoc_tap", (1_500_000, 3_000_000)),
+    ("MoMo QR", "photo tai lieu tiem Thanh Tung", "confirm", "hoc_tap", (10_000, 50_000)),
+    # Sức khỏe
+    ("MoMo QR", "TT QR nha thuoc Long Chau 3/2", "confirm", "suc_khoe", (50_000, 400_000)),
+    ("VNPAY", "VNPAY*PHONGKHAM DA KHOA", "confirm", "suc_khoe", (200_000, 800_000)),
+    ("MoMo QR", "QR - nha khoa Kim", "confirm", "suc_khoe", (300_000, 1_500_000)),
+    # Chuyển tiền (cho/tặng/trả nợ người thân, không phải chi tiêu của danh mục khác)
+    ("Nguyễn Văn Bình", "gui me tien thang", "transfer", "chuyen_tien", (500_000, 2_000_000)),
+    ("Trần Thu Hà", "tra no hom truoc nha", "transfer", "chuyen_tien", (100_000, 500_000)),
+    ("Lý Gia Hân", "mung cuoi Hân", "transfer", "chuyen_tien", (300_000, 1_000_000)),
+]
+
+
+def messy_eval(seed: int = 4242, n: int = 150) -> dict:
+    rng = random.Random(seed)
+    txs, labels = [], {}
+    day0 = date(2026, 9, 1)
+    for i in range(n):
+        merchant, desc, channel, category, (lo, hi) = MESSY[i % len(MESSY)] if i < len(MESSY) \
+            else rng.choice(MESSY)
+        tx_id = f"messy-{i + 1:04d}"
+        txs.append({
+            "id": tx_id, "date": (day0 + timedelta(days=rng.randrange(60))).isoformat(),
+            "amount": rnd_amount(rng, lo, hi), "direction": "out", "merchant": merchant,
+            "raw_desc": desc, "channel": channel, "category": None, "is_recurring": False,
+            "is_unexpected": False, "fund_id": None,
+        })
+        labels[tx_id] = {"category": category}
+    return {"id": "messy", "note": "Bộ eval phân loại, không phải persona demo.",
+            "transactions": txs, "labels": labels}
+
+
 def main() -> None:
+    EVAL_DIR.mkdir(parents=True, exist_ok=True)
+    messy = messy_eval()
+    (EVAL_DIR / "messy.json").write_text(json.dumps(messy, ensure_ascii=False, indent=1),
+                                         encoding="utf-8")
+    print(f"backend/data/eval/messy.json: {len(messy['transactions'])} giao dịch")
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     for i, fn in enumerate([persona_sinh_vien, persona_van_phong, persona_freelancer]):
         data = fn(seed=2026 + i)

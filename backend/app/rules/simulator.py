@@ -34,8 +34,8 @@ from app.rules.engine import (
     category_daily_average,
     fund_coverage,
     next_due,
-    round_down,
     run_day,
+    split_income,
 )
 
 SIM_DAYS = 30
@@ -72,7 +72,7 @@ def initial_balances(total: int, plan: Plan, start: date | None = None,
     """Chia `total` lúc đầu kỳ như ngoài đời: ví đệm → Quỹ Nhà & Hóa đơn giữ trước các hóa đơn đến
     hạn TRƯỚC khoản thu đầu tiên trong cửa sổ [start, end] (không có khoản thu → mọi hóa đơn đến
     hạn trong cửa sổ; không có `start` → cả tháng) → phần còn lại chia theo `on_income_split` như
-    một khoản thu bình thường (không chuẩn hóa) → phần lẻ / phần không chia về ví.
+    một khoản thu bình thường (bù `fill_to` trước, không chuẩn hóa) → phần lẻ / không chia về ví.
     Tổng luôn bằng `total`."""
     bal = {item.fund.id: 0 for item in plan.funds}
     rest = total
@@ -96,12 +96,10 @@ def initial_balances(total: int, plan: Plan, start: date | None = None,
     split = next((r for r in plan.rules if isinstance(r, OnIncomeSplit) and r.expires_on is None),
                  next((r for r in plan.rules if isinstance(r, OnIncomeSplit)), None))
     if split and rest > 0:
-        base = rest
-        for fid, x in split.allocations.items():
-            f = funds.get(fid)
-            if f is None or f.ai_locked or x <= 0:
-                continue
-            part = min(rest, round_down(int(base * x)))
+        def usable(fid: str) -> bool:
+            return fid in funds and not funds[fid].ai_locked
+
+        for fid, part in split_income(rest, split, bal, usable).items():
             bal[fid] += part
             rest -= part
     bal[WALLET_ID] += rest

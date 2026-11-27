@@ -1,0 +1,2408 @@
+{
+ "id": "messy",
+ "note": "Bộ eval phân loại, không phải persona demo.",
+ "transactions": [
+  {
+   "id": "messy-0001",
+   "date": "2026-10-26",
+   "amount": 48000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "TT QR - Quan bun bo Hue Co Hanh",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0002",
+   "date": "2026-09-09",
+   "amount": 48000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "thanh toan qr - tiem ga ran ong map",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0003",
+   "date": "2026-10-10",
+   "amount": 64000,
+   "direction": "out",
+   "merchant": "Nguyễn Thị Lan",
+   "raw_desc": "ck tien an trua",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0004",
+   "date": "2026-09-25",
+   "amount": 40000,
+   "direction": "out",
+   "merchant": "Trần Minh Khoa",
+   "raw_desc": "tra tien tra sua hom qua",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0005",
+   "date": "2026-09-18",
+   "amount": 61000,
+   "direction": "out",
+   "merchant": "ShopeePay",
+   "raw_desc": "SPay*BUNCHAHN",
+   "channel": "linked",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0006",
+   "date": "2026-10-03",
+   "amount": 35000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "QR - xe banh trang tron di 7",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0007",
+   "date": "2026-09-02",
+   "amount": 358000,
+   "direction": "out",
+   "merchant": "VNPAY",
+   "raw_desc": "VNPAY*LAU DE 404",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0008",
+   "date": "2026-10-01",
+   "amount": 80000,
+   "direction": "out",
+   "merchant": "Grab",
+   "raw_desc": "Grab* GF-8812",
+   "channel": "linked",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0009",
+   "date": "2026-09-10",
+   "amount": 413000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "TT QR Bach hoa xanh q7",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0010",
+   "date": "2026-10-19",
+   "amount": 201000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "ck cho Ba Chieu - rau cu",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0011",
+   "date": "2026-09-08",
+   "amount": 18000,
+   "direction": "out",
+   "merchant": "Grab",
+   "raw_desc": "Grab* GB-2201",
+   "channel": "linked",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0012",
+   "date": "2026-09-09",
+   "amount": 92000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "QR cay xang Petrolimex 24",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0013",
+   "date": "2026-09-10",
+   "amount": 146000,
+   "direction": "out",
+   "merchant": "VETC",
+   "raw_desc": "nap tien ETC xe",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0014",
+   "date": "2026-09-22",
+   "amount": 181000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "gui xe thang - toa nha Bitexco",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0015",
+   "date": "2026-09-11",
+   "amount": 52000,
+   "direction": "out",
+   "merchant": "Lê Văn Tài",
+   "raw_desc": "ck xe om sang q1",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0016",
+   "date": "2026-09-16",
+   "amount": 426000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "TT ve xe khach Phuong Trang",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0017",
+   "date": "2026-10-07",
+   "amount": 3868000,
+   "direction": "out",
+   "merchant": "Phạm Thị Hồng",
+   "raw_desc": "tra tien nha thang 10",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0018",
+   "date": "2026-10-11",
+   "amount": 369000,
+   "direction": "out",
+   "merchant": "Phạm Thị Hồng",
+   "raw_desc": "dien nuoc phong 302 t10",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0019",
+   "date": "2026-10-29",
+   "amount": 2412000,
+   "direction": "out",
+   "merchant": "Hoàng Văn Nam",
+   "raw_desc": "chuyen tien coc phong",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0020",
+   "date": "2026-09-04",
+   "amount": 383000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "TT QR - sua ong nuoc nha",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0021",
+   "date": "2026-09-18",
+   "amount": 644000,
+   "direction": "out",
+   "merchant": "EVNHCMC",
+   "raw_desc": "PE0400123456 KY 10/2026",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0022",
+   "date": "2026-09-01",
+   "amount": 120000,
+   "direction": "out",
+   "merchant": "SAWACO",
+   "raw_desc": "Ma KH 1234567 T10",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0023",
+   "date": "2026-10-28",
+   "amount": 93000,
+   "direction": "out",
+   "merchant": "Viettel",
+   "raw_desc": "nap DT 0987xxx",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0024",
+   "date": "2026-10-04",
+   "amount": 223000,
+   "direction": "out",
+   "merchant": "FPT Telecom",
+   "raw_desc": "SGH123456 cuoc thang 10",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0025",
+   "date": "2026-10-14",
+   "amount": 41000,
+   "direction": "out",
+   "merchant": "Apple",
+   "raw_desc": "APPLE.COM/BILL",
+   "channel": "linked",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0026",
+   "date": "2026-10-09",
+   "amount": 79000,
+   "direction": "out",
+   "merchant": "Google",
+   "raw_desc": "GOOGLE*YouTubePremium",
+   "channel": "linked",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0027",
+   "date": "2026-09-26",
+   "amount": 70000,
+   "direction": "out",
+   "merchant": "VNPAY",
+   "raw_desc": "VNPAY*FPTPLAY GOI VIP",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0028",
+   "date": "2026-10-18",
+   "amount": 119000,
+   "direction": "out",
+   "merchant": "ShopeePay",
+   "raw_desc": "SPay*CANVA PRO",
+   "channel": "linked",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0029",
+   "date": "2026-10-21",
+   "amount": 251000,
+   "direction": "out",
+   "merchant": "ShopeePay",
+   "raw_desc": "SPay*ORDER 260918XYZ",
+   "channel": "linked",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0030",
+   "date": "2026-09-23",
+   "amount": 457000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "TT QR - shop quan ao Ha Linh",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0031",
+   "date": "2026-10-06",
+   "amount": 274000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "hsk q10",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0032",
+   "date": "2026-09-18",
+   "amount": 312000,
+   "direction": "out",
+   "merchant": "Vũ Thị Mai",
+   "raw_desc": "ck tien order ao khoac",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0033",
+   "date": "2026-09-06",
+   "amount": 1957000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "TT QR The Gioi Di Dong 1532",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0034",
+   "date": "2026-10-27",
+   "amount": 121000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "QR - bida Phuong Nam",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0035",
+   "date": "2026-09-17",
+   "amount": 385000,
+   "direction": "out",
+   "merchant": "Đỗ Quang Huy",
+   "raw_desc": "gop tien di Vung Tau",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0036",
+   "date": "2026-10-10",
+   "amount": 570000,
+   "direction": "out",
+   "merchant": "VNPAY",
+   "raw_desc": "VNPAY*TICKETBOX CONCERT",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0037",
+   "date": "2026-10-29",
+   "amount": 56000,
+   "direction": "out",
+   "merchant": "Google",
+   "raw_desc": "GOOGLE*Garena Lien Quan",
+   "channel": "linked",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0038",
+   "date": "2026-10-01",
+   "amount": 131000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "TT QR nha sach Fahasa NVC",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0039",
+   "date": "2026-10-29",
+   "amount": 1672000,
+   "direction": "out",
+   "merchant": "Bùi Thanh Tâm",
+   "raw_desc": "hoc phi IELTS thang 11",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0040",
+   "date": "2026-10-27",
+   "amount": 16000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "photo tai lieu tiem Thanh Tung",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0041",
+   "date": "2026-10-17",
+   "amount": 243000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "TT QR nha thuoc Long Chau 3/2",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0042",
+   "date": "2026-10-23",
+   "amount": 640000,
+   "direction": "out",
+   "merchant": "VNPAY",
+   "raw_desc": "VNPAY*PHONGKHAM DA KHOA",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0043",
+   "date": "2026-10-13",
+   "amount": 1255000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "QR - nha khoa Kim",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0044",
+   "date": "2026-10-01",
+   "amount": 968000,
+   "direction": "out",
+   "merchant": "Nguyễn Văn Bình",
+   "raw_desc": "gui me tien thang",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0045",
+   "date": "2026-10-02",
+   "amount": 214000,
+   "direction": "out",
+   "merchant": "Trần Thu Hà",
+   "raw_desc": "tra no hom truoc nha",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0046",
+   "date": "2026-09-07",
+   "amount": 935000,
+   "direction": "out",
+   "merchant": "Lý Gia Hân",
+   "raw_desc": "mung cuoi Hân",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0047",
+   "date": "2026-09-27",
+   "amount": 511000,
+   "direction": "out",
+   "merchant": "ShopeePay",
+   "raw_desc": "SPay*ORDER 260918XYZ",
+   "channel": "linked",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0048",
+   "date": "2026-10-26",
+   "amount": 37000,
+   "direction": "out",
+   "merchant": "Lê Văn Tài",
+   "raw_desc": "ck xe om sang q1",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0049",
+   "date": "2026-10-16",
+   "amount": 207000,
+   "direction": "out",
+   "merchant": "FPT Telecom",
+   "raw_desc": "SGH123456 cuoc thang 10",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0050",
+   "date": "2026-09-25",
+   "amount": 70000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "QR - bida Phuong Nam",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0051",
+   "date": "2026-10-28",
+   "amount": 351000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "TT QR - sua ong nuoc nha",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0052",
+   "date": "2026-10-05",
+   "amount": 36000,
+   "direction": "out",
+   "merchant": "Trần Minh Khoa",
+   "raw_desc": "tra tien tra sua hom qua",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0053",
+   "date": "2026-09-28",
+   "amount": 152000,
+   "direction": "out",
+   "merchant": "VNPAY",
+   "raw_desc": "VNPAY*LAU DE 404",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0054",
+   "date": "2026-10-18",
+   "amount": 116000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "thanh toan qr - tiem ga ran ong map",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0055",
+   "date": "2026-10-09",
+   "amount": 128000,
+   "direction": "out",
+   "merchant": "ShopeePay",
+   "raw_desc": "SPay*CANVA PRO",
+   "channel": "linked",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0056",
+   "date": "2026-10-21",
+   "amount": 214000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "gui xe thang - toa nha Bitexco",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0057",
+   "date": "2026-10-23",
+   "amount": 319000,
+   "direction": "out",
+   "merchant": "Trần Thu Hà",
+   "raw_desc": "tra no hom truoc nha",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0058",
+   "date": "2026-09-14",
+   "amount": 436000,
+   "direction": "out",
+   "merchant": "Vũ Thị Mai",
+   "raw_desc": "ck tien order ao khoac",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0059",
+   "date": "2026-09-23",
+   "amount": 117000,
+   "direction": "out",
+   "merchant": "ShopeePay",
+   "raw_desc": "SPay*CANVA PRO",
+   "channel": "linked",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0060",
+   "date": "2026-10-22",
+   "amount": 44000,
+   "direction": "out",
+   "merchant": "Grab",
+   "raw_desc": "Grab* GB-2201",
+   "channel": "linked",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0061",
+   "date": "2026-10-22",
+   "amount": 126000,
+   "direction": "out",
+   "merchant": "ShopeePay",
+   "raw_desc": "SPay*CANVA PRO",
+   "channel": "linked",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0062",
+   "date": "2026-10-03",
+   "amount": 47000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "TT QR - Quan bun bo Hue Co Hanh",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0063",
+   "date": "2026-09-08",
+   "amount": 298000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "TT QR nha thuoc Long Chau 3/2",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0064",
+   "date": "2026-09-15",
+   "amount": 39000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "photo tai lieu tiem Thanh Tung",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0065",
+   "date": "2026-10-13",
+   "amount": 217000,
+   "direction": "out",
+   "merchant": "FPT Telecom",
+   "raw_desc": "SGH123456 cuoc thang 10",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0066",
+   "date": "2026-10-05",
+   "amount": 129000,
+   "direction": "out",
+   "merchant": "Grab",
+   "raw_desc": "Grab* GF-8812",
+   "channel": "linked",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0067",
+   "date": "2026-09-10",
+   "amount": 112000,
+   "direction": "out",
+   "merchant": "Trần Thu Hà",
+   "raw_desc": "tra no hom truoc nha",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0068",
+   "date": "2026-10-28",
+   "amount": 68000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "thanh toan qr - tiem ga ran ong map",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0069",
+   "date": "2026-10-03",
+   "amount": 44000,
+   "direction": "out",
+   "merchant": "Trần Minh Khoa",
+   "raw_desc": "tra tien tra sua hom qua",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0070",
+   "date": "2026-09-14",
+   "amount": 234000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "TT QR Bach hoa xanh q7",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0071",
+   "date": "2026-09-24",
+   "amount": 445000,
+   "direction": "out",
+   "merchant": "EVNHCMC",
+   "raw_desc": "PE0400123456 KY 10/2026",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0072",
+   "date": "2026-09-07",
+   "amount": 508000,
+   "direction": "out",
+   "merchant": "EVNHCMC",
+   "raw_desc": "PE0400123456 KY 10/2026",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0073",
+   "date": "2026-09-30",
+   "amount": 465000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "TT QR - shop quan ao Ha Linh",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0074",
+   "date": "2026-10-28",
+   "amount": 81000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "thanh toan qr - tiem ga ran ong map",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0075",
+   "date": "2026-09-16",
+   "amount": 430000,
+   "direction": "out",
+   "merchant": "Phạm Thị Hồng",
+   "raw_desc": "dien nuoc phong 302 t10",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0076",
+   "date": "2026-10-24",
+   "amount": 321000,
+   "direction": "out",
+   "merchant": "VNPAY",
+   "raw_desc": "VNPAY*LAU DE 404",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0077",
+   "date": "2026-10-14",
+   "amount": 103000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "QR cay xang Petrolimex 24",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0078",
+   "date": "2026-09-09",
+   "amount": 95000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "TT QR nha sach Fahasa NVC",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0079",
+   "date": "2026-09-05",
+   "amount": 815000,
+   "direction": "out",
+   "merchant": "Nguyễn Văn Bình",
+   "raw_desc": "gui me tien thang",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0080",
+   "date": "2026-10-07",
+   "amount": 73000,
+   "direction": "out",
+   "merchant": "ShopeePay",
+   "raw_desc": "SPay*BUNCHAHN",
+   "channel": "linked",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0081",
+   "date": "2026-09-02",
+   "amount": 341000,
+   "direction": "out",
+   "merchant": "VNPAY",
+   "raw_desc": "VNPAY*LAU DE 404",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0082",
+   "date": "2026-10-26",
+   "amount": 270000,
+   "direction": "out",
+   "merchant": "ShopeePay",
+   "raw_desc": "SPay*ORDER 260918XYZ",
+   "channel": "linked",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0083",
+   "date": "2026-09-27",
+   "amount": 352000,
+   "direction": "out",
+   "merchant": "Phạm Thị Hồng",
+   "raw_desc": "dien nuoc phong 302 t10",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0084",
+   "date": "2026-10-06",
+   "amount": 187000,
+   "direction": "out",
+   "merchant": "Trần Thu Hà",
+   "raw_desc": "tra no hom truoc nha",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0085",
+   "date": "2026-10-24",
+   "amount": 237000,
+   "direction": "out",
+   "merchant": "VETC",
+   "raw_desc": "nap tien ETC xe",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0086",
+   "date": "2026-09-29",
+   "amount": 71000,
+   "direction": "out",
+   "merchant": "Google",
+   "raw_desc": "GOOGLE*Garena Lien Quan",
+   "channel": "linked",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0087",
+   "date": "2026-10-25",
+   "amount": 364000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "TT QR Bach hoa xanh q7",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0088",
+   "date": "2026-10-26",
+   "amount": 178000,
+   "direction": "out",
+   "merchant": "VNPAY",
+   "raw_desc": "VNPAY*LAU DE 404",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0089",
+   "date": "2026-10-28",
+   "amount": 317000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "TT ve xe khach Phuong Trang",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0090",
+   "date": "2026-09-26",
+   "amount": 1741000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "TT QR The Gioi Di Dong 1532",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0091",
+   "date": "2026-10-20",
+   "amount": 39000,
+   "direction": "out",
+   "merchant": "Trần Minh Khoa",
+   "raw_desc": "tra tien tra sua hom qua",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0092",
+   "date": "2026-10-10",
+   "amount": 46000,
+   "direction": "out",
+   "merchant": "Apple",
+   "raw_desc": "APPLE.COM/BILL",
+   "channel": "linked",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0093",
+   "date": "2026-10-26",
+   "amount": 108000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "QR cay xang Petrolimex 24",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0094",
+   "date": "2026-10-19",
+   "amount": 2765000,
+   "direction": "out",
+   "merchant": "Phạm Thị Hồng",
+   "raw_desc": "tra tien nha thang 10",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0095",
+   "date": "2026-10-21",
+   "amount": 108000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "thanh toan qr - tiem ga ran ong map",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0096",
+   "date": "2026-09-22",
+   "amount": 69000,
+   "direction": "out",
+   "merchant": "Nguyễn Thị Lan",
+   "raw_desc": "ck tien an trua",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0097",
+   "date": "2026-09-26",
+   "amount": 568000,
+   "direction": "out",
+   "merchant": "VNPAY",
+   "raw_desc": "VNPAY*TICKETBOX CONCERT",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0098",
+   "date": "2026-09-10",
+   "amount": 285000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "TT QR Bach hoa xanh q7",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0099",
+   "date": "2026-10-14",
+   "amount": 117000,
+   "direction": "out",
+   "merchant": "ShopeePay",
+   "raw_desc": "SPay*CANVA PRO",
+   "channel": "linked",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0100",
+   "date": "2026-09-15",
+   "amount": 1028000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "QR - nha khoa Kim",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0101",
+   "date": "2026-09-07",
+   "amount": 273000,
+   "direction": "out",
+   "merchant": "Vũ Thị Mai",
+   "raw_desc": "ck tien order ao khoac",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0102",
+   "date": "2026-10-14",
+   "amount": 90000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "QR - bida Phuong Nam",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0103",
+   "date": "2026-10-18",
+   "amount": 220000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "gui xe thang - toa nha Bitexco",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0104",
+   "date": "2026-09-20",
+   "amount": 615000,
+   "direction": "out",
+   "merchant": "Nguyễn Văn Bình",
+   "raw_desc": "gui me tien thang",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0105",
+   "date": "2026-09-29",
+   "amount": 113000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "QR cay xang Petrolimex 24",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0106",
+   "date": "2026-09-30",
+   "amount": 33000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "QR - xe banh trang tron di 7",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0107",
+   "date": "2026-10-16",
+   "amount": 283000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "TT QR Bach hoa xanh q7",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0108",
+   "date": "2026-10-30",
+   "amount": 55000,
+   "direction": "out",
+   "merchant": "ShopeePay",
+   "raw_desc": "SPay*BUNCHAHN",
+   "channel": "linked",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0109",
+   "date": "2026-10-12",
+   "amount": 175000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "TT QR Bach hoa xanh q7",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0110",
+   "date": "2026-09-15",
+   "amount": 285000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "TT ve xe khach Phuong Trang",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0111",
+   "date": "2026-10-27",
+   "amount": 10000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "photo tai lieu tiem Thanh Tung",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0112",
+   "date": "2026-10-07",
+   "amount": 892000,
+   "direction": "out",
+   "merchant": "EVNHCMC",
+   "raw_desc": "PE0400123456 KY 10/2026",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0113",
+   "date": "2026-09-02",
+   "amount": 304000,
+   "direction": "out",
+   "merchant": "Vũ Thị Mai",
+   "raw_desc": "ck tien order ao khoac",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0114",
+   "date": "2026-09-10",
+   "amount": 79000,
+   "direction": "out",
+   "merchant": "Google",
+   "raw_desc": "GOOGLE*YouTubePremium",
+   "channel": "linked",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0115",
+   "date": "2026-09-04",
+   "amount": 133000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "QR - bida Phuong Nam",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0116",
+   "date": "2026-10-14",
+   "amount": 554000,
+   "direction": "out",
+   "merchant": "ShopeePay",
+   "raw_desc": "SPay*ORDER 260918XYZ",
+   "channel": "linked",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0117",
+   "date": "2026-09-03",
+   "amount": 24000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "QR - xe banh trang tron di 7",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0118",
+   "date": "2026-09-13",
+   "amount": 307000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "TT QR - shop quan ao Ha Linh",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0119",
+   "date": "2026-09-18",
+   "amount": 2918000,
+   "direction": "out",
+   "merchant": "Phạm Thị Hồng",
+   "raw_desc": "tra tien nha thang 10",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0120",
+   "date": "2026-09-28",
+   "amount": 1389000,
+   "direction": "out",
+   "merchant": "Nguyễn Văn Bình",
+   "raw_desc": "gui me tien thang",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0121",
+   "date": "2026-10-03",
+   "amount": 152000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "TT QR - sua ong nuoc nha",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0122",
+   "date": "2026-09-18",
+   "amount": 361000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "TT ve xe khach Phuong Trang",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0123",
+   "date": "2026-09-08",
+   "amount": 792000,
+   "direction": "out",
+   "merchant": "VNPAY",
+   "raw_desc": "VNPAY*PHONGKHAM DA KHOA",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0124",
+   "date": "2026-10-14",
+   "amount": 342000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "hsk q10",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0125",
+   "date": "2026-09-02",
+   "amount": 427000,
+   "direction": "out",
+   "merchant": "ShopeePay",
+   "raw_desc": "SPay*ORDER 260918XYZ",
+   "channel": "linked",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0126",
+   "date": "2026-10-13",
+   "amount": 43000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "TT QR - Quan bun bo Hue Co Hanh",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0127",
+   "date": "2026-09-16",
+   "amount": 438000,
+   "direction": "out",
+   "merchant": "Phạm Thị Hồng",
+   "raw_desc": "dien nuoc phong 302 t10",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0128",
+   "date": "2026-09-29",
+   "amount": 134000,
+   "direction": "out",
+   "merchant": "ShopeePay",
+   "raw_desc": "SPay*ORDER 260918XYZ",
+   "channel": "linked",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0129",
+   "date": "2026-10-02",
+   "amount": 681000,
+   "direction": "out",
+   "merchant": "EVNHCMC",
+   "raw_desc": "PE0400123456 KY 10/2026",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0130",
+   "date": "2026-09-22",
+   "amount": 420000,
+   "direction": "out",
+   "merchant": "Vũ Thị Mai",
+   "raw_desc": "ck tien order ao khoac",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0131",
+   "date": "2026-09-12",
+   "amount": 165000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "TT QR Bach hoa xanh q7",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0132",
+   "date": "2026-10-14",
+   "amount": 187000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "TT QR nha thuoc Long Chau 3/2",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0133",
+   "date": "2026-10-23",
+   "amount": 58000,
+   "direction": "out",
+   "merchant": "Google",
+   "raw_desc": "GOOGLE*Garena Lien Quan",
+   "channel": "linked",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0134",
+   "date": "2026-09-02",
+   "amount": 103000,
+   "direction": "out",
+   "merchant": "ShopeePay",
+   "raw_desc": "SPay*ORDER 260918XYZ",
+   "channel": "linked",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0135",
+   "date": "2026-10-08",
+   "amount": 289000,
+   "direction": "out",
+   "merchant": "Phạm Thị Hồng",
+   "raw_desc": "dien nuoc phong 302 t10",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0136",
+   "date": "2026-09-08",
+   "amount": 30000,
+   "direction": "out",
+   "merchant": "Apple",
+   "raw_desc": "APPLE.COM/BILL",
+   "channel": "linked",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0137",
+   "date": "2026-10-30",
+   "amount": 518000,
+   "direction": "out",
+   "merchant": "Phạm Thị Hồng",
+   "raw_desc": "dien nuoc phong 302 t10",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0138",
+   "date": "2026-10-07",
+   "amount": 202000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "TT QR Bach hoa xanh q7",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0139",
+   "date": "2026-10-26",
+   "amount": 23000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "QR - xe banh trang tron di 7",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0140",
+   "date": "2026-09-18",
+   "amount": 93000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "QR cay xang Petrolimex 24",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0141",
+   "date": "2026-10-11",
+   "amount": 1510000,
+   "direction": "out",
+   "merchant": "Hoàng Văn Nam",
+   "raw_desc": "chuyen tien coc phong",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0142",
+   "date": "2026-10-23",
+   "amount": 142000,
+   "direction": "out",
+   "merchant": "Trần Thu Hà",
+   "raw_desc": "tra no hom truoc nha",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0143",
+   "date": "2026-10-28",
+   "amount": 121000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "QR - bida Phuong Nam",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0144",
+   "date": "2026-09-07",
+   "amount": 362000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "hsk q10",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0145",
+   "date": "2026-10-05",
+   "amount": 338000,
+   "direction": "out",
+   "merchant": "Lý Gia Hân",
+   "raw_desc": "mung cuoi Hân",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0146",
+   "date": "2026-09-15",
+   "amount": 369000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "TT ve xe khach Phuong Trang",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0147",
+   "date": "2026-10-26",
+   "amount": 47000,
+   "direction": "out",
+   "merchant": "Lê Văn Tài",
+   "raw_desc": "ck xe om sang q1",
+   "channel": "transfer",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0148",
+   "date": "2026-10-29",
+   "amount": 293000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "TT QR - shop quan ao Ha Linh",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0149",
+   "date": "2026-09-20",
+   "amount": 79000,
+   "direction": "out",
+   "merchant": "Google",
+   "raw_desc": "GOOGLE*YouTubePremium",
+   "channel": "linked",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  },
+  {
+   "id": "messy-0150",
+   "date": "2026-09-13",
+   "amount": 129000,
+   "direction": "out",
+   "merchant": "MoMo QR",
+   "raw_desc": "QR - bida Phuong Nam",
+   "channel": "confirm",
+   "category": null,
+   "is_recurring": false,
+   "is_unexpected": false,
+   "fund_id": null
+  }
+ ],
+ "labels": {
+  "messy-0001": {
+   "category": "an_uong"
+  },
+  "messy-0002": {
+   "category": "an_uong"
+  },
+  "messy-0003": {
+   "category": "an_uong"
+  },
+  "messy-0004": {
+   "category": "an_uong"
+  },
+  "messy-0005": {
+   "category": "an_uong"
+  },
+  "messy-0006": {
+   "category": "an_uong"
+  },
+  "messy-0007": {
+   "category": "an_uong"
+  },
+  "messy-0008": {
+   "category": "an_uong"
+  },
+  "messy-0009": {
+   "category": "an_uong"
+  },
+  "messy-0010": {
+   "category": "an_uong"
+  },
+  "messy-0011": {
+   "category": "di_chuyen"
+  },
+  "messy-0012": {
+   "category": "di_chuyen"
+  },
+  "messy-0013": {
+   "category": "di_chuyen"
+  },
+  "messy-0014": {
+   "category": "di_chuyen"
+  },
+  "messy-0015": {
+   "category": "di_chuyen"
+  },
+  "messy-0016": {
+   "category": "di_chuyen"
+  },
+  "messy-0017": {
+   "category": "nha_o"
+  },
+  "messy-0018": {
+   "category": "nha_o"
+  },
+  "messy-0019": {
+   "category": "nha_o"
+  },
+  "messy-0020": {
+   "category": "nha_o"
+  },
+  "messy-0021": {
+   "category": "hoa_don"
+  },
+  "messy-0022": {
+   "category": "hoa_don"
+  },
+  "messy-0023": {
+   "category": "hoa_don"
+  },
+  "messy-0024": {
+   "category": "hoa_don"
+  },
+  "messy-0025": {
+   "category": "dang_ky"
+  },
+  "messy-0026": {
+   "category": "dang_ky"
+  },
+  "messy-0027": {
+   "category": "dang_ky"
+  },
+  "messy-0028": {
+   "category": "dang_ky"
+  },
+  "messy-0029": {
+   "category": "mua_sam"
+  },
+  "messy-0030": {
+   "category": "mua_sam"
+  },
+  "messy-0031": {
+   "category": "mua_sam"
+  },
+  "messy-0032": {
+   "category": "mua_sam"
+  },
+  "messy-0033": {
+   "category": "mua_sam"
+  },
+  "messy-0034": {
+   "category": "giai_tri"
+  },
+  "messy-0035": {
+   "category": "giai_tri"
+  },
+  "messy-0036": {
+   "category": "giai_tri"
+  },
+  "messy-0037": {
+   "category": "giai_tri"
+  },
+  "messy-0038": {
+   "category": "hoc_tap"
+  },
+  "messy-0039": {
+   "category": "hoc_tap"
+  },
+  "messy-0040": {
+   "category": "hoc_tap"
+  },
+  "messy-0041": {
+   "category": "suc_khoe"
+  },
+  "messy-0042": {
+   "category": "suc_khoe"
+  },
+  "messy-0043": {
+   "category": "suc_khoe"
+  },
+  "messy-0044": {
+   "category": "chuyen_tien"
+  },
+  "messy-0045": {
+   "category": "chuyen_tien"
+  },
+  "messy-0046": {
+   "category": "chuyen_tien"
+  },
+  "messy-0047": {
+   "category": "mua_sam"
+  },
+  "messy-0048": {
+   "category": "di_chuyen"
+  },
+  "messy-0049": {
+   "category": "hoa_don"
+  },
+  "messy-0050": {
+   "category": "giai_tri"
+  },
+  "messy-0051": {
+   "category": "nha_o"
+  },
+  "messy-0052": {
+   "category": "an_uong"
+  },
+  "messy-0053": {
+   "category": "an_uong"
+  },
+  "messy-0054": {
+   "category": "an_uong"
+  },
+  "messy-0055": {
+   "category": "dang_ky"
+  },
+  "messy-0056": {
+   "category": "di_chuyen"
+  },
+  "messy-0057": {
+   "category": "chuyen_tien"
+  },
+  "messy-0058": {
+   "category": "mua_sam"
+  },
+  "messy-0059": {
+   "category": "dang_ky"
+  },
+  "messy-0060": {
+   "category": "di_chuyen"
+  },
+  "messy-0061": {
+   "category": "dang_ky"
+  },
+  "messy-0062": {
+   "category": "an_uong"
+  },
+  "messy-0063": {
+   "category": "suc_khoe"
+  },
+  "messy-0064": {
+   "category": "hoc_tap"
+  },
+  "messy-0065": {
+   "category": "hoa_don"
+  },
+  "messy-0066": {
+   "category": "an_uong"
+  },
+  "messy-0067": {
+   "category": "chuyen_tien"
+  },
+  "messy-0068": {
+   "category": "an_uong"
+  },
+  "messy-0069": {
+   "category": "an_uong"
+  },
+  "messy-0070": {
+   "category": "an_uong"
+  },
+  "messy-0071": {
+   "category": "hoa_don"
+  },
+  "messy-0072": {
+   "category": "hoa_don"
+  },
+  "messy-0073": {
+   "category": "mua_sam"
+  },
+  "messy-0074": {
+   "category": "an_uong"
+  },
+  "messy-0075": {
+   "category": "nha_o"
+  },
+  "messy-0076": {
+   "category": "an_uong"
+  },
+  "messy-0077": {
+   "category": "di_chuyen"
+  },
+  "messy-0078": {
+   "category": "hoc_tap"
+  },
+  "messy-0079": {
+   "category": "chuyen_tien"
+  },
+  "messy-0080": {
+   "category": "an_uong"
+  },
+  "messy-0081": {
+   "category": "an_uong"
+  },
+  "messy-0082": {
+   "category": "mua_sam"
+  },
+  "messy-0083": {
+   "category": "nha_o"
+  },
+  "messy-0084": {
+   "category": "chuyen_tien"
+  },
+  "messy-0085": {
+   "category": "di_chuyen"
+  },
+  "messy-0086": {
+   "category": "giai_tri"
+  },
+  "messy-0087": {
+   "category": "an_uong"
+  },
+  "messy-0088": {
+   "category": "an_uong"
+  },
+  "messy-0089": {
+   "category": "di_chuyen"
+  },
+  "messy-0090": {
+   "category": "mua_sam"
+  },
+  "messy-0091": {
+   "category": "an_uong"
+  },
+  "messy-0092": {
+   "category": "dang_ky"
+  },
+  "messy-0093": {
+   "category": "di_chuyen"
+  },
+  "messy-0094": {
+   "category": "nha_o"
+  },
+  "messy-0095": {
+   "category": "an_uong"
+  },
+  "messy-0096": {
+   "category": "an_uong"
+  },
+  "messy-0097": {
+   "category": "giai_tri"
+  },
+  "messy-0098": {
+   "category": "an_uong"
+  },
+  "messy-0099": {
+   "category": "dang_ky"
+  },
+  "messy-0100": {
+   "category": "suc_khoe"
+  },
+  "messy-0101": {
+   "category": "mua_sam"
+  },
+  "messy-0102": {
+   "category": "giai_tri"
+  },
+  "messy-0103": {
+   "category": "di_chuyen"
+  },
+  "messy-0104": {
+   "category": "chuyen_tien"
+  },
+  "messy-0105": {
+   "category": "di_chuyen"
+  },
+  "messy-0106": {
+   "category": "an_uong"
+  },
+  "messy-0107": {
+   "category": "an_uong"
+  },
+  "messy-0108": {
+   "category": "an_uong"
+  },
+  "messy-0109": {
+   "category": "an_uong"
+  },
+  "messy-0110": {
+   "category": "di_chuyen"
+  },
+  "messy-0111": {
+   "category": "hoc_tap"
+  },
+  "messy-0112": {
+   "category": "hoa_don"
+  },
+  "messy-0113": {
+   "category": "mua_sam"
+  },
+  "messy-0114": {
+   "category": "dang_ky"
+  },
+  "messy-0115": {
+   "category": "giai_tri"
+  },
+  "messy-0116": {
+   "category": "mua_sam"
+  },
+  "messy-0117": {
+   "category": "an_uong"
+  },
+  "messy-0118": {
+   "category": "mua_sam"
+  },
+  "messy-0119": {
+   "category": "nha_o"
+  },
+  "messy-0120": {
+   "category": "chuyen_tien"
+  },
+  "messy-0121": {
+   "category": "nha_o"
+  },
+  "messy-0122": {
+   "category": "di_chuyen"
+  },
+  "messy-0123": {
+   "category": "suc_khoe"
+  },
+  "messy-0124": {
+   "category": "mua_sam"
+  },
+  "messy-0125": {
+   "category": "mua_sam"
+  },
+  "messy-0126": {
+   "category": "an_uong"
+  },
+  "messy-0127": {
+   "category": "nha_o"
+  },
+  "messy-0128": {
+   "category": "mua_sam"
+  },
+  "messy-0129": {
+   "category": "hoa_don"
+  },
+  "messy-0130": {
+   "category": "mua_sam"
+  },
+  "messy-0131": {
+   "category": "an_uong"
+  },
+  "messy-0132": {
+   "category": "suc_khoe"
+  },
+  "messy-0133": {
+   "category": "giai_tri"
+  },
+  "messy-0134": {
+   "category": "mua_sam"
+  },
+  "messy-0135": {
+   "category": "nha_o"
+  },
+  "messy-0136": {
+   "category": "dang_ky"
+  },
+  "messy-0137": {
+   "category": "nha_o"
+  },
+  "messy-0138": {
+   "category": "an_uong"
+  },
+  "messy-0139": {
+   "category": "an_uong"
+  },
+  "messy-0140": {
+   "category": "di_chuyen"
+  },
+  "messy-0141": {
+   "category": "nha_o"
+  },
+  "messy-0142": {
+   "category": "chuyen_tien"
+  },
+  "messy-0143": {
+   "category": "giai_tri"
+  },
+  "messy-0144": {
+   "category": "mua_sam"
+  },
+  "messy-0145": {
+   "category": "chuyen_tien"
+  },
+  "messy-0146": {
+   "category": "di_chuyen"
+  },
+  "messy-0147": {
+   "category": "di_chuyen"
+  },
+  "messy-0148": {
+   "category": "mua_sam"
+  },
+  "messy-0149": {
+   "category": "dang_ky"
+  },
+  "messy-0150": {
+   "category": "giai_tri"
+  }
+ }
+}

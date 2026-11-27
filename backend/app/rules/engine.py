@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import calendar
 import re
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Literal, get_args
@@ -93,6 +93,27 @@ class DayResult:
 
 def round_down(amount: int, step: int = 1_000) -> int:
     return amount - amount % step
+
+
+def split_income(base: int, split: OnIncomeSplit, bal: dict[str, int],
+                 usable: Callable[[str], bool]) -> dict[str, int]:
+    """Phần của mỗi Quỹ từ khoản `base`: bù `fill_to` trước (theo thứ tự, tới mức sàn), phần còn
+    lại chia theo `allocations`. Làm tròn xuống bội 1.000đ; tổng ≤ `base` (phần lẻ ở lại ví).
+    `fill_to` rỗng → đúng như chia % cũ."""
+    out: dict[str, int] = {}
+    rest = base
+    for fid, floor in split.fill_to.items():
+        if not usable(fid):
+            continue
+        got = min(rest, round_down(max(0, floor - bal.get(fid, 0))))
+        if got > 0:
+            out[fid] = got
+            rest -= got
+    for fid, ratio in split.allocations.items():
+        part = round_down(int(rest * ratio)) if usable(fid) and ratio > 0 else 0
+        if part > 0:
+            out[fid] = out.get(fid, 0) + part
+    return out
 
 
 def is_active(rule: Rule, day: date) -> bool:
@@ -345,12 +366,14 @@ class _Run:
         idx, split = min(splits, key=lambda p: (p[1].expires_on is None, p[0]))
         base = min(left, max(0, self.wallet - self.reserved))
         # Làm tròn xuống bội 1.000đ; phần lẻ ở lại ví (cuối ngày sweep xử lý).
-        moves = [(WALLET_ID, fid, round_down(int(base * ratio)))
-                 for fid, ratio in split.allocations.items() if self.usable(fid)]
+        shares = split_income(base, split, self.bal, self.usable)
+        moves = [(WALLET_ID, fid, a) for fid, a in shares.items()]
         parts = ", ".join(f"{vnd(a)} vào {self.name(d)}" for _, d, a in moves if a > 0)
+        first = [self.name(f) for f in split.fill_to if f in shares]
+        lead = f"bù trước cho {', '.join(first)} đủ mức cần; " if first else ""
         self.gate(day, f"{tx.id}-{idx}-{split.type}", split.type, moves,
                   f"Chia {vnd(base)} từ {tx.merchant} vào các Quỹ",
-                  f"Theo kế hoạch: {parts}.",
+                  f"Theo kế hoạch: {lead}{parts}.",
                   "Nếu không chia, tiền nằm ở ví và cuối ngày có thể bị quét sang Quỹ khác.")
 
     def payment(self, tx: Transaction) -> None:
@@ -620,5 +643,6 @@ def fund_status(coverage: float) -> FundStatus:
 __all__ = [
     "FULL_AUTO", "NO_NEED_COVERAGE", "SET_ASIDE_TYPES", "DayResult", "category_daily_average",
     "coverage_end", "fund_coverage", "fund_need",
-    "fund_status", "is_active", "round_down", "next_due", "restock_cycle", "run_day", "tick",
+    "fund_status", "is_active", "round_down", "next_due", "restock_cycle", "run_day",
+    "split_income", "tick",
 ]

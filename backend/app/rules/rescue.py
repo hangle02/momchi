@@ -757,7 +757,9 @@ Nguyên tắc bắt buộc:
 - Chỉ dùng số liệu và ngày được cung cấp, viết số tiền đúng như chuỗi đã định dạng. Không bịa số.
 - Không tư vấn đầu tư. Không gợi ý vay hay trả sau, trừ khi có nguồn credit (khi đó chỉ nói đó là \
 phương án cuối).
-- Bản nháp đi kèm là câu mẫu; bạn có thể viết lại cho tự nhiên hơn nhưng giữ đúng ý và số liệu."""
+- Bản nháp đi kèm là câu mẫu cứng của code. Hãy VIẾT LẠI question và summary bằng lời của bạn, \
+gắn với lý do cụ thể (ly_do) và số liệu của người dùng; không chép nguyên câu nháp. Giữ đúng ý và \
+đúng số liệu."""
 
 
 def _tool() -> dict:
@@ -771,16 +773,16 @@ def _tool() -> dict:
 def _facts(plan: RescuePlan, state: UserState) -> dict[str, Any]:
     names = {f.id: f.name for f in state.funds} | {WALLET_ID: "Ví MoMo"}
     return {
-        "can_chi": vnd(plan.need), "ly_do": plan.reason,
+        "can_chi": money(plan.need), "ly_do": plan.reason,
         "loai": "cần" if plan.is_need else "muốn",
         "situation": "timing" if plan.layer == 1 and plan.advances else (
             "covered" if plan.layer == 1 else "shortage"),
-        "khoang_thieu": vnd(max(0, plan.gap)), "con_thieu_sau_lop_1": vnd(plan.shortfall),
+        "khoang_thieu": money(max(0, plan.gap)), "con_thieu_sau_lop_1": money(plan.shortfall),
         "lan_co_tien_ke_tiep": _d(plan.next_income) if plan.next_income else None,
         "thanh_toan_ngay": plan.pay_now,
-        "nguon": [{"loai": s.kind, "ten": s.label, "so_tien": vnd(s.amount),
+        "nguon": [{"loai": s.kind, "ten": s.label, "so_tien": money(s.amount),
                    "ngay": _d(s.available_on), "chac_chan": s.certainty} for s in plan.sources],
-        "khoan_ung": [{"tu_quy": names.get(a.from_fund, a.from_fund), "so_tien": vnd(a.amount),
+        "khoan_ung": [{"tu_quy": names.get(a.from_fund, a.from_fund), "so_tien": money(a.amount),
                        "han_hoan": _d(a.repay_by)} for a in plan.advances],
         "diem_kiem_tra": _d(plan.checkpoint) if plan.checkpoint else None,
         "chia_tam_quy_nha": _split_note(plan, state) or None,

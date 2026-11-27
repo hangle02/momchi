@@ -79,8 +79,14 @@ export function ruleSegments(rule: Rule, ctx: RuleContext = {}): RuleSegment[] {
           field: "min_income",
           ...(rule.min_income > 0 ? moneyField(rule.min_income) : {}),
         },
-        { text: ", chia " },
       ];
+      const fill = Object.entries(rule.fill_to ?? {}).filter(([, v]) => v > 0);
+      if (fill.length > 0) {
+        const parts = fill.map(([fid, v]) => `${fundName(fid, ctx, true)} đủ ${money(v)}`);
+        segs.push({ text: `, bù trước cho ${parts.join(", ")}, phần còn lại chia ` });
+      } else {
+        segs.push({ text: ", chia " });
+      }
       Object.entries(rule.allocations).forEach(([fid, ratio], i) => {
         if (i > 0) segs.push({ text: ", " });
         const pct = `${Math.round(ratio * 100)}%`;

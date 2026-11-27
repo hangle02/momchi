@@ -363,6 +363,7 @@ def test_structural_allows_user_deleting_cards():
     plan.funds = [i for i in plan.funds if i.fund.id != "do-dung"]
     plan.rules = [r for r in plan.rules if getattr(r, "fund_id", None) != "do-dung"]
     _rule(plan, OnIncomeSplit).allocations.pop("do-dung")
+    _rule(plan, OnIncomeSplit).fill_to.pop("do-dung")  # như removeFund ở frontend
     assert structural_errors(plan) == []
 
 

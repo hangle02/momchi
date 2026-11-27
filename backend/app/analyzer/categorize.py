@@ -56,10 +56,19 @@ SYSTEM_PROMPT = (
 
 
 def _tool() -> dict:
+    # Schema viết phẳng (không $defs/$ref): Nova hay trả sai khi schema lồng tham chiếu.
+    cats = [c.value for c in Category if c != Category.INCOME]
     return {"toolSpec": {
         "name": TOOL_NAME,
         "description": "Gán danh mục cho từng nhóm giao dịch theo key.",
-        "inputSchema": {"json": LLMBatch.model_json_schema()},
+        "inputSchema": {"json": {
+            "type": "object", "required": ["items"],
+            "properties": {"items": {"type": "array", "items": {
+                "type": "object", "required": ["key", "category"],
+                "properties": {"key": {"type": "integer"},
+                               "category": {"type": "string", "enum": cats}},
+            }}},
+        }},
     }}
 
 
@@ -98,7 +107,7 @@ def llm_classify(
         text = prompt if not error else f"{prompt}\n\nLần trước bị lỗi: {error}. Hãy gửi lại."
         try:
             resp = llm.converse(SYSTEM_PROMPT, [{"role": "user", "content": [{"text": text}]}],
-                                tools=[_tool()])
+                                tools=[_tool()], tool_choice=TOOL_NAME)
         except Exception as exc:  # noqa: BLE001 — mọi lỗi transport đều quay về từ khóa
             log.warning("llm_classify lỗi gọi LLM, dùng từ khóa: %s", exc)
             return None

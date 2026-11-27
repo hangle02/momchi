@@ -758,3 +758,43 @@ def test_dynamo_llm_counter_is_atomic(monkeypatch):
                                      "sk": f"usage#{TODAY.isoformat()}"})["Item"]
         assert int(item["calls"]) == 5 and int(item["ttl"]) > 0 and "data" not in item
         assert a.llm_calls("sinhvien:s", TODAY + timedelta(days=1)) == 0
+
+
+# ---------- Model nói "đã làm" mà không gọi tool (eval Nova Lite 27/11) ----------
+
+
+def test_claim_without_tool_gets_one_nudge_then_tool_runs(mock_llm):
+    from app.agent.loop import CLAIM_NUDGE
+
+    uid, h = seeded()
+    llm = mock_llm(
+        LLMResponse(text="Đã ghi nhận khoản chi 55k cho cơm trưa rồi nha."),
+        tool_use("log_cash_expense", {"description": "Cơm trưa", "amount": 55_000,
+                                      "category": "an_uong"}),
+        LLMResponse(text="Momchi ghi Cơm trưa 55k rồi nha."),
+    )
+    msg = chat("sinhvien", h, "Cơm trưa 55k")
+    assert llm.calls[1]["messages"][-1]["content"][0]["text"] == CLAIM_NUDGE
+    assert msg.text == "Momchi ghi Cơm trưa 55k rồi nha."
+    [tx] = get_store().list_appended_transactions(uid)
+    assert tx.amount == 55_000
+
+
+def test_repeated_false_claim_is_never_shown(mock_llm):
+    uid, h = seeded()
+    llm = mock_llm(LLMResponse(text="Đã ghi nhận rồi nha."),
+                   LLMResponse(text="Momchi đã ghi lại cho bạn."))
+    msg = chat("sinhvien", h, "Sao quỹ ăn uống hết nhanh vậy?")
+    assert len(llm.calls) == 2  # chỉ nhắc một lần
+    assert "đã ghi" not in msg.text.lower() and "ghi nhận rồi" not in msg.text.lower()
+    assert get_store().list_appended_transactions(uid) == []
+
+
+def test_claims_action_only_flags_momchi_claims():
+    from app.agent.loop import claims_action
+
+    assert claims_action("Đã ghi nhận khoản chi 55k rồi.")
+    assert claims_action("Momchi đã soạn Lời dặn, bạn duyệt nhé.")
+    assert claims_action("Ok bạn. Đã chuyển 2tr sang Quỹ Nhà.")
+    assert not claims_action("Tháng trước bạn đã chuyển 2tr vào Quỹ Nhà.")
+    assert not claims_action("Momchi soạn Lời dặn tạo Quỹ Đà Lạt, bạn duyệt nhé?")

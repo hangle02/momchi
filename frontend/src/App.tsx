@@ -6,6 +6,7 @@ import { SkeletonCards } from "./components/ui/States";
 import { getAuth, guardRedirect } from "./lib/auth";
 import { getCurrentUser } from "./lib/format";
 import Actions from "./pages/Actions";
+import AiLab from "./pages/AiLab";
 import Chat from "./pages/Chat";
 import FundDetail from "./pages/FundDetail";
 import Funds from "./pages/Funds";
@@ -77,6 +78,7 @@ export default function App() {
         }
       />
       {import.meta.env.DEV && <Route path="/ui" element={<UiGallery />} />}
+      {import.meta.env.DEV && <Route path="/ai-lab" element={<AiLab />} />}
       {[...ONBOARDING, ...MAIN, ...ASSISTANT].map((s) => (
         <Route
           key={s.path}

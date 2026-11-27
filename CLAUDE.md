@@ -14,6 +14,8 @@ File này chỉ thêm phần thực hành cho Claude Code.
 | Lint backend | `cd backend && uv run ruff check .` |
 | Test + typecheck frontend | `cd frontend && npx tsc -b --noEmit && npx vitest run` (~5s) |
 | Build production | `cd frontend && npx vite build` |
+| Eval LLM (miễn phí) | `cd backend && uv run python -m evals.run --provider mock` |
+| Eval LLM thật (**tốn tiền, hỏi trước**) | `cd backend && LLM_PROVIDER=bedrock uv run python -m evals.run --yes` |
 
 - `LLM_PROVIDER` mặc định là `mock` (`backend/app/config.py`). Chỉ đặt `bedrock` khi người dùng bảo, vì gọi Bedrock tốn tiền thật từ ngân sách 20$.
 - Skill dự án: `/run-demo` bật cả hai server, `/check` chạy toàn bộ kiểm tra rồi tóm tắt.

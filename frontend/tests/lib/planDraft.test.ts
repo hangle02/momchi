@@ -55,6 +55,19 @@ describe("lưu nháp", () => {
 });
 
 describe("xóa / đổi tên Quỹ", () => {
+  it("xóa Quỹ bỏ luôn mức sàn fill_to của Quỹ đó (không thì duyệt bị lỗi)", () => {
+    const withFill: Plan = {
+      ...plan,
+      rules: plan.rules.map((r) =>
+        r.type === "on_income_split"
+          ? { ...r, fill_to: { "chi-tieu": 1_400_000, nha: 3_300_000, "do-dung": 306_000 } }
+          : r,
+      ),
+    };
+    const p = removeFund(withFill, "do-dung");
+    expect(incomeSplit(p)!.fill_to).toEqual({ "chi-tieu": 1_400_000, nha: 3_300_000 });
+  });
+
   it("xóa Quỹ bỏ luôn quy tắc + phần chia của Quỹ đó, không đụng Quỹ khác", () => {
     const before = incomeSplit(plan)!.allocations;
     const p = removeFund(plan, "do-dung");

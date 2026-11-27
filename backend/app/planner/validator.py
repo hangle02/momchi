@@ -95,6 +95,10 @@ def structural_errors(plan: Plan, max_funds: int = MAX_FUNDS,
             need(fid, "on_income_split.allocations")
             if v < 0:
                 errors.append(f"on_income_split: tỉ lệ của '{fid}' không được âm.")
+        for fid, v in s.fill_to.items():
+            need(fid, "on_income_split.fill_to", {FundType.SPENDING, FundType.BILLS})
+            if v < 0:
+                errors.append(f"on_income_split: mức sàn của '{fid}' không được âm.")
     for r in _rules(plan, BillReserve):
         need(r.fund_id, f"bill_reserve '{r.name}'", {FundType.BILLS})
     for r in _rules(plan, GoalContribution):
