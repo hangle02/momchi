@@ -248,7 +248,16 @@ def get_analysis(ctx: AgentContext, args: dict) -> dict:
     a = ctx.analysis()
     months = sorted(a.spending_by_category)[-3:]
     unexpected = [t for t in a.unexpected]
+    this_month = ctx.today.strftime("%Y-%m")
+    latest = months[-1] if months else None
+    if latest == this_month:
+        note = (f"Tháng {this_month} mới có dữ liệu từ đầu tháng tới hôm nay "
+                f"({ctx.today.isoformat()}), chưa trọn tháng.")
+    else:
+        note = (f"Tháng {this_month} chưa có giao dịch nào; dữ liệu mới nhất là tháng {latest}. "
+                f"Người dùng hỏi 'tháng này' thì nói rõ đang dùng số của tháng {latest}.")
     return {
+        "months_note": note,
         "income_type": a.income_type,
         "income_by_month": {m: a.income_by_month[m] for m in sorted(a.income_by_month)[-3:]},
         "upcoming_income": [i.model_dump(mode="json") for i in a.upcoming_income[:3]],

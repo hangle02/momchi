@@ -165,6 +165,8 @@ export interface OnIncomeSplit {
   min_income: number;
   allocations: Record<string, number>; // fund_id -> tỉ lệ 0..1, tổng <= 1
   expires_on?: string | null;
+  /** Thu nhập không đều: fund_id -> mức sàn (VND) bù trước khi chia %, theo thứ tự ưu tiên. */
+  fill_to?: Record<string, number>;
 }
 
 export interface DailyAllowance {

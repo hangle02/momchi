@@ -61,6 +61,10 @@ def constraints(ctx: PlanContext) -> list[str]:
         "bill_reserve trỏ Quỹ bills; goal_contribution trỏ Quỹ goal; "
         "restock_reserve trỏ Quỹ spending.",
     ]
+    if ctx.income_type != "regular":
+        out.append("Thu nhập không đều: giữ on_income_split.fill_to của bản nháp (mức sàn bù trước "
+                   "khi chia %, thứ tự: chi thiết yếu → hóa đơn → đồ dùng); chỉ trỏ Quỹ "
+                   "spending/bills.")
     if ctx.cycles:
         out.append("Mỗi chu kỳ mua có restock_reserve với đúng expected_amount/next_date/"
                    "interval_days ở 'chu_ky_mua', fund_id là Quỹ chứa danh mục đó.")

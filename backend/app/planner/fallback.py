@@ -40,6 +40,8 @@ GOAL_MIN_PCT = 5
 BILL_RESERVE_MIN = 300_000  # chỉ đặt bill_reserve cho khoản cố định từ mức này
 MIN_INCOME_REGULAR = 500_000
 MIN_INCOME_VARIABLE = 200_000
+# Thu nhập không đều: mỗi khoản về bù trước cho Quỹ thiết yếu (on_income_split.fill_to).
+FILL_DAYS = 14  # chi ăn uống/di chuyển của ~2 tuần (khoảng cách thường gặp giữa hai khoản về)
 WANT_CATEGORIES = (Category.ENTERTAINMENT, Category.SHOPPING)
 WEEKDAYS = ["thứ 2", "thứ 3", "thứ 4", "thứ 5", "thứ 6", "thứ 7", "chủ nhật"]
 CATEGORY_NAMES = {
@@ -218,6 +220,24 @@ def shares(ctx: PlanContext, funds: dict[str, list[Category]]) -> dict[str, int]
     return {fid: p for fid, p in pct.items() if p > 0}
 
 
+def fill_floors(ctx: PlanContext, funds: dict[str, list[Category]]) -> dict[str, int]:
+    """Mức sàn bù trước khi chia % (chỉ cho thu nhập không đều), theo thứ tự ưu tiên:
+    chi thiết yếu ~FILL_DAYS ngày (giữ tiền ăn trước, như rescue) → hóa đơn cả tháng → đợt mua
+    đồ dùng kế tiếp. Đo bằng mô phỏng 30 ngày: thứ tự này ít ngày ví âm nhất mà không thiếu
+    hóa đơn (bù hóa đơn trước làm Quỹ Ăn uống cạn sớm hơn)."""
+    if ctx.income_type == "regular":
+        return {}
+    out: dict[str, int] = {}
+    for fid in ("chi-tieu", "an-uong", "di-chuyen"):
+        if fid in funds:
+            out[fid] = round(sum(ctx.spend_avg.get(c, 0) for c in funds[fid]) * FILL_DAYS / 30)
+    if "nha" in funds:
+        out["nha"] = sum(r.amount for r in bill_recurring(ctx, funds["nha"]))
+    if "do-dung" in funds:
+        out["do-dung"] = sum(c.typical_amount for c in ctx.cycles)
+    return {fid: -(-v // 1000) * 1000 for fid, v in out.items() if v > 0}
+
+
 # ---------- Lý do (giọng Momchi) ----------
 
 
@@ -317,7 +337,8 @@ def _summary(ctx: PlanContext, funds: dict[str, list[Category]], pct: dict[str, 
         text = f"Thu nhập của bạn khoảng {approx_vnd(ctx.income)}/tháng{when}."
     else:
         text = (f"Thu nhập của bạn lên xuống theo tháng (từ {approx_vnd(ctx.income_min)} đến "
-                f"{approx_vnd(ctx.income_max)}), nên Momchi chia theo % mỗi khoản tiền về.")
+                f"{approx_vnd(ctx.income_max)}), nên mỗi khoản tiền về Momchi bù trước cho tiền ăn "
+                f"và hóa đơn, phần còn lại mới chia theo %.")
     doing = []
     if "nha" in funds:
         doing.append("giữ trước tiền cho các khoản cố định")
@@ -372,6 +393,7 @@ def fallback_plan(ctx: PlanContext) -> Plan:
         OnIncomeSplit(
             min_income=MIN_INCOME_REGULAR if ctx.income_type == "regular" else MIN_INCOME_VARIABLE,
             allocations={fid: p / 100 for fid, p in pct.items()},
+            fill_to=fill_floors(ctx, funds),
         ),
     ]
     if "nha" in funds:

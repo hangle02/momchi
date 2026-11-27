@@ -27,7 +27,9 @@ from app.agent.proposals import reject_proposal as reject
 from app.agent.tools import AgentContext, BudgetedLLM, LLMBudget, ToolError
 from app.analyzer import analyze, label_transactions
 from app.analyzer.patterns import load_sale_calendar
+from app.api import devtrace
 from app.config import get_settings
+from app.llm import trace
 from app.llm.client import get_llm
 from app.models import (
     ActionLog,
@@ -209,6 +211,8 @@ def create_plan(uid: CurrentUser, body: PlanRequest | None = None) -> Plan:
     result = generate_plan(analysis, today, body.goal if body else None,
                            suggest_wallet_float(txs) if linked else None,
                            persona=_persona_of(uid), llm=llm)
+    trace.note(plan_source=result.source, plan_attempts=result.attempts,
+               plan_errors=result.errors[-5:])
     return result.plan
 
 
@@ -460,6 +464,7 @@ def rescue(uid: CurrentUser, body: RescueRequest) -> RescuePlan:
     day_real = datetime.now(VN_TZ).date()  # như /chat: đổi đồng hồ demo không reset giới hạn
     left = get_settings().llm_daily_limit_per_user - store.llm_calls(uid, day_real)
     plan, calls = write_texts(plan, state, max_calls=left)
+    trace.note(rescue_text_llm_calls=calls, rescue_layer=plan.layer)
     if calls:
         store.add_llm_calls(uid, day_real, calls)
     store.save_state(remember_plan(state, plan))
@@ -556,9 +561,27 @@ def chat(uid: CurrentUser, body: ChatRequest) -> ChatMessage:
     # Ghi lượt ngay sau mỗi lần gọi LLM: request lỗi / timeout giữa chừng vẫn bị tính.
     res = run_chat(ctx, text, history, llm, left,
                    on_llm_calls=lambda n: store.add_llm_calls(uid, day, n))
+    trace.note(chat_llm_calls=res.llm_calls,
+               chat_proposals=[p.kind for p in res.message.proposals])
     store.append_chat(uid, ChatMessage(role="user", text=text, at=now))
     store.append_chat(uid, res.message)
     return res.message
+
+
+@router.get("/users/{user_id}/dev/trace")
+def dev_trace(uid: CurrentUser) -> list[dict]:
+    """AI Lab: các request gần nhất có header X-Momchi-Trace (chỉ local, store memory)."""
+    if not devtrace.enabled():
+        raise HTTPException(status_code=404, detail="Chỉ có khi chạy local")
+    return devtrace.traces(uid)
+
+
+@router.delete("/users/{user_id}/dev/trace")
+def dev_trace_clear(uid: CurrentUser) -> dict:
+    if not devtrace.enabled():
+        raise HTTPException(status_code=404, detail="Chỉ có khi chạy local")
+    devtrace.clear(uid)
+    return {"ok": True}
 
 
 @router.get("/users/{user_id}/proposals")

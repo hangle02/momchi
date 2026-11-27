@@ -12,9 +12,10 @@ class Settings(BaseSettings):
 
     # "mock" khi dev/test (không tốn tiền), "bedrock" khi chạy thật.
     llm_provider: Literal["mock", "bedrock"] = "mock"
-    # Đổi model chỉ bằng env var. Claude trên Bedrock cần inference profile ID (vd "global.*"
-    # hoặc "apac.*"); fallback sang Amazon Nova nếu credit AWS không áp dụng cho Claude.
-    bedrock_model_id: str = "global.anthropic.claude-haiku-4-5-20251001-v1:0"
+    # Đổi model chỉ bằng env var. Mặc định Nova Lite: qua eval thật 27/11 (docs/eval/), rẻ nhất.
+    # Claude Haiku 4.5 ("global.anthropic.claude-haiku-4-5-20251001-v1:0") cần account được đăng
+    # ký AWS Marketplace; sandbox của đội chưa có quyền đó.
+    bedrock_model_id: str = "apac.amazon.nova-lite-v1:0"
     bedrock_region: str = "ap-southeast-1"
     llm_max_tokens: int = 2048
 

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import statistics
 import sys
 import time
@@ -26,6 +27,7 @@ from app.analyzer import analyze, label_transactions
 from app.config import get_settings
 from app.llm import client as llm_client
 from app.llm.client import BedrockLLM, LLMClient, LLMLimitReached, LLMResponse, MockLLM
+from app.llm.trace import call_label, prices_for
 from app.main import app
 from app.models import Direction, OnIncomeSplit, PaymentChannel, UserState
 from app.planner import planner
@@ -44,21 +46,12 @@ PERSONAS = ["sinhvien", "vanphong", "freelancer"]
 TODAY = get_settings().demo_today
 PLAN_LATENCY_LIMIT_S = 20.0
 
-# USD / 1M token: (input, output, cache read, cache write). Giá tham khảo — đối chiếu trang giá
-# Bedrock trước khi đưa số vào slide.
-PRICES: dict[str, tuple[float, float, float, float]] = {
-    "claude-haiku-4-5": (1.00, 5.00, 0.10, 1.25),
-    "nova-lite": (0.06, 0.24, 0.015, 0.06),
-    "nova-micro": (0.035, 0.14, 0.00875, 0.035),
-    "nova-pro": (0.80, 3.20, 0.20, 0.80),
-}
 # Chỉ dùng để ƯỚC TÍNH khi chạy mock (không có token thật): output trung bình theo loại lượt gọi.
 MOCK_OUT_TOKENS = {PLAN_TOOL: 1800, R.TOOL_NAME: 500, "chat": 250, "classify_transactions": 300}
 WORST_CALL_USD = 0.04  # trần mỗi lượt để in giới hạn trên trước khi chạy thật
 
 
-def price_for(model_id: str) -> tuple[float, float, float, float]:
-    return next((v for k, v in PRICES.items() if k in model_id), PRICES["claude-haiku-4-5"])
+price_for = prices_for  # giá chung với AI Lab (app/llm/trace.py)
 
 
 class Recorder:
@@ -72,8 +65,7 @@ class Recorder:
         self.records: list[dict[str, Any]] = []
 
     def converse(self, system, messages, tools=None, max_tokens=None, tool_choice=None):
-        names = [t["toolSpec"]["name"] for t in (tools or []) if "toolSpec" in t]
-        label = tool_choice or ("chat" if "get_state" in names else (names[0] if names else "text"))
+        label = call_label(tools, tool_choice)
         if len(self.records) >= self.max_calls:
             raise LLMLimitReached("evals: chạm --max-calls")
         rec: dict[str, Any] = {
@@ -263,17 +255,28 @@ def _balances(state: dict) -> dict:
             "rules": json.dumps(state["rules"], sort_keys=True)}
 
 
+class _NoLLM:
+    def converse(self, *a, **k) -> LLMResponse:
+        raise LLMLimitReached("eval setup: dùng kế hoạch mẫu")
+
+
 def _approved_session(api: TestClient, persona: str) -> dict[str, str]:
-    """Phiên mới đã duyệt kế hoạch mẫu (mock, không tốn lượt), để chat có Quỹ thật."""
+    """Phiên mới đã duyệt kế hoạch mẫu (code, không gọi LLM), để chat có Quỹ thật."""
     h = {"X-Demo-Session": f"eval-{uuid.uuid4().hex[:12]}"}
     saved = llm_client._client
-    llm_client._client = MockLLM()
+    llm_client._client = _NoLLM()  # planner lui ngay về kế hoạch mẫu, không retry, không log ồn
+    quiet = [logging.getLogger(n) for n in ("app.planner", "app.analyzer")]
+    levels = [q.level for q in quiet]
+    for q in quiet:
+        q.setLevel(logging.ERROR)
     try:
         plan = api.post(f"/api/users/{persona}/plan", json={"goal": None}, headers=h).json()
         r = api.post(f"/api/users/{persona}/plan/approve", json={"plan": plan}, headers=h)
         r.raise_for_status()
     finally:
         llm_client._client = saved
+        for q, lv in zip(quiet, levels, strict=True):
+            q.setLevel(lv)
         planner.clear_cache()  # bỏ kế hoạch mẫu vừa cache
     return h
 

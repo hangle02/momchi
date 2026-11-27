@@ -10,7 +10,8 @@ inclusion: always
   Màu dùng token trong `src/index.css` (theo design.md §3): chữ dùng `*-text` (`mint-text`, `amber-text`,
   `coral-text`), không dùng `mint`/`amber`/`coral` cho chữ nhỏ; trạng thái luôn có nhãn + icon, không chỉ màu.
 - **AI**: Amazon Bedrock qua **Converse API** (`boto3` `bedrock-runtime`). Model mặc định
-  Claude Haiku 4.5 (inference profile), fallback Amazon Nova — đổi bằng env `BEDROCK_MODEL_ID`.
+  Amazon Nova Lite (`apac.amazon.nova-lite-v1:0`, qua eval thật 27/11); Claude Haiku 4.5 khi account được
+  bật AWS Marketplace — đổi bằng env `BEDROCK_MODEL_ID`.
 - **Hạ tầng**: AWS SAM (`infra/template.yaml`): Lambda arm64 + HTTP API + DynamoDB on-demand +
   S3/CloudFront + AWS Budgets. Tổng ngân sách AWS: **20$**.
 

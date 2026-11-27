@@ -191,3 +191,43 @@ def test_bedrock_disables_cache_after_validation_error(monkeypatch):
     assert len(fake.calls) == 2 and "cachePoint" not in json.dumps(fake.calls[1])
     llm.converse("sys", [])
     assert "cachePoint" not in json.dumps(fake.calls[2])  # tắt hẳn cho instance
+
+
+# ---------- Nova: thẻ suy nghĩ + cachePoint trong tools (eval 27/11) ----------
+
+
+def test_clean_text_drops_thinking_and_unwraps_response():
+    from app.llm.client import clean_text
+
+    raw = ("<thinking>Bạn đã chi 55k.</thinking>\n\n<thinking>Không cần thao tác.</thinking>\n"
+           "<response>Đã ghi 55k rồi nha.</response>")
+    assert clean_text(raw) == "Đã ghi 55k rồi nha."
+    assert clean_text("Chào bạn <thinking>chưa đóng thẻ") == "Chào bạn"
+    assert clean_text("Quỹ Ăn uống còn 300k.") == "Quỹ Ăn uống còn 300k."
+    assert (clean_text("Đã ghi 55k vào Quỹ Ăn uống 🍜 để theo dõi. Xin chào 👋!")
+            == "Đã ghi 55k vào Quỹ Ăn uống để theo dõi. Xin chào!")
+
+
+def test_bedrock_strips_thinking_from_reply(monkeypatch):
+    class Thinky(_FakeBedrock):
+        def converse(self, **kwargs):
+            out = super().converse(**kwargs)
+            out["output"]["message"]["content"] = [
+                {"text": "<thinking>nội bộ</thinking><response>Chào bạn!</response>"}]
+            return out
+
+    assert _bedrock(monkeypatch, Thinky()).converse("sys", []).text == "Chào bạn!"
+
+
+def test_nova_gets_no_cache_point_in_tools(monkeypatch):
+    import boto3
+
+    from app.llm.client import BedrockLLM
+
+    fake = _FakeBedrock()
+    monkeypatch.setattr(boto3, "client", lambda *a, **k: fake)
+    BedrockLLM("apac.amazon.nova-lite-v1:0", "ap-southeast-1", 100,
+               prompt_cache=True).converse("sys", [], tools=[TOOL])
+    kw = fake.calls[0]
+    assert kw["toolConfig"]["tools"] == [TOOL]
+    assert kw["system"][-1] == {"cachePoint": {"type": "default"}}

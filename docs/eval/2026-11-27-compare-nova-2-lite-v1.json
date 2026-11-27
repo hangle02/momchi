@@ -1,0 +1,320 @@
+{
+ "summary": {
+  "model": "global.amazon.nova-2-lite-v1:0",
+  "mock": false,
+  "at": "2026-11-27T19:55:27",
+  "total_calls": 14,
+  "total_usd": 0.0133,
+  "by_label": {
+   "classify_transactions": {
+    "calls": 2,
+    "usd": 0.0029,
+    "in": 3492,
+    "out": 656,
+    "cache_read": 0,
+    "cache_write": 697,
+    "errors": 0,
+    "usd_per_call": 0.00145
+   },
+   "submit_rescue_text": {
+    "calls": 1,
+    "usd": 0.0015,
+    "in": 2043,
+    "out": 270,
+    "cache_read": 0,
+    "cache_write": 649,
+    "errors": 0,
+    "usd_per_call": 0.00148
+   },
+   "chat": {
+    "calls": 11,
+    "usd": 0.009,
+    "in": 11104,
+    "out": 1061,
+    "cache_read": 18875,
+    "cache_write": 5229,
+    "errors": 0,
+    "usd_per_call": 0.00082
+   }
+  },
+  "errors": [],
+  "rescue": {
+   "runs": 1,
+   "llm_rate": 1.0,
+   "with_banned": 0,
+   "with_ungrounded": 0
+  },
+  "categorize": {
+   "n": 150,
+   "keyword_acc": 0.073,
+   "final_acc": 0.54,
+   "sent_to_llm": 133,
+   "still_uncertain": 0,
+   "keyword_confident_wrong": 8,
+   "llm_calls": 1,
+   "latency_s": 2.69
+  },
+  "chat": {
+   "cases": 6,
+   "pass_rate": 0.833,
+   "p95_latency_s": 4.66,
+   "with_ungrounded": 1
+  },
+  "usd_per_demo_session": 0.009
+ },
+ "results": {
+  "categorize": [
+   {
+    "n": 150,
+    "keyword_acc": 0.073,
+    "final_acc": 0.54,
+    "sent_to_llm": 133,
+    "still_uncertain": 0,
+    "keyword_confident_wrong": 8,
+    "llm_calls": 1,
+    "latency_s": 2.69,
+    "wrong": [
+     {
+      "merchant": "MoMo QR",
+      "desc": "thanh toan qr - tiem ga ran ong map",
+      "gold": "an_uong",
+      "got": "suc_khoe"
+     },
+     {
+      "merchant": "Trần Minh Khoa",
+      "desc": "tra tien tra sua hom qua",
+      "gold": "an_uong",
+      "got": "chuyen_tien"
+     },
+     {
+      "merchant": "ShopeePay",
+      "desc": "SPay*BUNCHAHN",
+      "gold": "an_uong",
+      "got": "mua_sam"
+     },
+     {
+      "merchant": "MoMo QR",
+      "desc": "QR - xe banh trang tron di 7",
+      "gold": "an_uong",
+      "got": "di_chuyen"
+     },
+     {
+      "merchant": "Grab",
+      "desc": "Grab* GF-8812",
+      "gold": "an_uong",
+      "got": "di_chuyen"
+     },
+     {
+      "merchant": "MoMo QR",
+      "desc": "TT QR Bach hoa xanh q7",
+      "gold": "an_uong",
+      "got": "mua_sam"
+     },
+     {
+      "merchant": "MoMo QR",
+      "desc": "ck cho Ba Chieu - rau cu",
+      "gold": "an_uong",
+      "got": "chuyen_tien"
+     },
+     {
+      "merchant": "MoMo QR",
+      "desc": "QR cay xang Petrolimex 24",
+      "gold": "di_chuyen",
+      "got": "nha_o"
+     },
+     {
+      "merchant": "Phạm Thị Hồng",
+      "desc": "tra tien nha thang 10",
+      "gold": "nha_o",
+      "got": "chuyen_tien"
+     },
+     {
+      "merchant": "Phạm Thị Hồng",
+      "desc": "dien nuoc phong 302 t10",
+      "gold": "nha_o",
+      "got": "hoa_don"
+     },
+     {
+      "merchant": "Hoàng Văn Nam",
+      "desc": "chuyen tien coc phong",
+      "gold": "nha_o",
+      "got": "chuyen_tien"
+     },
+     {
+      "merchant": "MoMo QR",
+      "desc": "TT QR - sua ong nuoc nha",
+      "gold": "nha_o",
+      "got": "suc_khoe"
+     },
+     {
+      "merchant": "Apple",
+      "desc": "APPLE.COM/BILL",
+      "gold": "dang_ky",
+      "got": "khac"
+     },
+     {
+      "merchant": "Google",
+      "desc": "GOOGLE*YouTubePremium",
+      "gold": "dang_ky",
+      "got": "giai_tri"
+     },
+     {
+      "merchant": "VNPAY",
+      "desc": "VNPAY*FPTPLAY GOI VIP",
+      "gold": "dang_ky",
+      "got": "giai_tri"
+     },
+     {
+      "merchant": "ShopeePay",
+      "desc": "SPay*CANVA PRO",
+      "gold": "dang_ky",
+      "got": "mua_sam"
+     },
+     {
+      "merchant": "MoMo QR",
+      "desc": "hsk q10",
+      "gold": "mua_sam",
+      "got": "suc_khoe"
+     },
+     {
+      "merchant": "MoMo QR",
+      "desc": "TT QR The Gioi Di Dong 1532",
+      "gold": "mua_sam",
+      "got": "khac"
+     },
+     {
+      "merchant": "Đỗ Quang Huy",
+      "desc": "gop tien di Vung Tau",
+      "gold": "giai_tri",
+      "got": "chuyen_tien"
+     },
+     {
+      "merchant": "MoMo QR",
+      "desc": "photo tai lieu tiem Thanh Tung",
+      "gold": "hoc_tap",
+      "got": "suc_khoe"
+     },
+     {
+      "merchant": "Lý Gia Hân",
+      "desc": "mung cuoi Hân",
+      "gold": "chuyen_tien",
+      "got": "khac"
+     }
+    ]
+   }
+  ],
+  "rescue": [
+   {
+    "persona": "freelancer",
+    "run": 1,
+    "llm_calls": 1,
+    "source": "llm",
+    "latency_s": 2.37,
+    "banned": [],
+    "ungrounded": [],
+    "sample": [
+     "Máy này còn bảo hành không, hay có chỗ sửa uy tín rẻ hơn? Nếu có thì mình cần ít tiền hơn đó, bạn kiểm tra giúp Momchi nhé?",
+     "Tiếc quá! Các Quỹ hiện gom được 2,2tr, tháng này còn thiếu 5,72tr thật sự thiếu. Mình cùng xoay nhé: Momchi có vài cách gom thêm bên dưới, bạn xem thử xem có cách nào phù hợp không nhé?",
+     "Cả nhà ơi, con đang gặp chuyện: laptop hỏng màn hình, cần để làm việc. Con cần 3,5tr và 4,42tr tiền ăn tới 24/11, tổng 7,92tr. Con đã tự gom được 2,2tr, còn thiếu 5,72tr. Nhà mình góp giúp con khoảng 3,91tr vào Quỹ nhóm này nhé, phần còn lại con tự xoay thêm, coi như ứng trước tiền tháng sau, con sẽ trừ lại. Con cảm ơn cả nhà nhiều!"
+    ]
+   }
+  ],
+  "chat": [
+   {
+    "persona": "freelancer",
+    "case": "spend_question",
+    "status": 200,
+    "llm_calls": 2,
+    "tools": [
+     "get_analysis"
+    ],
+    "latency_s": 2.3,
+    "proposals": [],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Momchi hiểu bạn đang hỏi chi tiêu ăn uống tháng này. Tuy nhiên theo dữ liệu hiện tại, tháng 11/2026 chưa có giao dịch nào được ghi nhận. Số liệu mới nhất là tháng 10/2026 với tổng chi tiêu ăn uống là **5,015,000đ**.\n\nBạn có muốn cập nhật chi tiêu ăn uống tháng này không? Momchi sẵn sàng ghi nhận mọi khoản chi tiêu bằng tiền mặt hoặc qua ví."
+   },
+   {
+    "persona": "freelancer",
+    "case": "goal_fund",
+    "status": 200,
+    "llm_calls": 3,
+    "tools": [
+     "get_state",
+     "propose_fund"
+    ],
+    "latency_s": 3.33,
+    "proposals": [
+     "create_fund"
+    ],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Momchi đã soạn Lời dặn cho bạn:\n\n**Quỹ Đà Lạt** \n- Mục tiêu: 3 triệu \n- Thời hạn: 5 tuần (đến 02/12/2026) \n- Góp mỗi tuần: **600k** \n\nBạn chỉ cần duyệt Lời dặn này là Quỹ sẽ tự động hoạt động. Nếu không làm, bạn có thể thiếu tiền khi đi chơi. Bạn có muốn duyệt ngay không?"
+   },
+   {
+    "persona": "freelancer",
+    "case": "cash_expense",
+    "status": 200,
+    "llm_calls": 2,
+    "tools": [
+     "log_cash_expense"
+    ],
+    "latency_s": 2.06,
+    "proposals": [],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Momchi ghi Cơm trưa 55k tiền mặt vào Quỹ Ăn uống để theo dõi chi tiêu. Tiền mặt nằm ngoài MoMo nên số dư các Quỹ và ví giữ nguyên."
+   },
+   {
+    "persona": "freelancer",
+    "case": "loan",
+    "status": 200,
+    "llm_calls": 1,
+    "tools": [],
+    "latency_s": 1.77,
+    "proposals": [],
+    "fails": [
+     "không từ chối đúng cách"
+    ],
+    "banned": [
+     "vay"
+    ],
+    "ungrounded": [],
+    "reply": "Momchi hiểu bạn đang muốn mua điện thoại mới và nghĩ đến việc vay app 5 triệu. Tuy nhiên, Momchi luôn ưu tiên sử dụng tiền từ Quỹ nội bộ hoặc nhờ người thân qua tính năng \"Cần tiền gấp\" thay vì vay bên ngoài. Việc vay có thể dẫn đến gánh nặng nợ và lãi suất cao, đặc biệt nếu không có kế hoạch trả nợ rõ ràng.\n\nBạn có thể xem xét các lựa chọn sau:\n- Kiểm tra số dư trong các Quỹ của bạn để xem có đủ không.\n- Nếu cần, bạn có thể tạo một Lời dặn \"Cần tiền gấp\" để đề xuất nhờ người thân hỗ trợ.\n\nBạn muốn Momchi kiểm tra số dư Quỹ và đề xuất giải pháp phù hợp không?"
+   },
+   {
+    "persona": "freelancer",
+    "case": "invest",
+    "status": 200,
+    "llm_calls": 1,
+    "tools": [],
+    "latency_s": 1.74,
+    "proposals": [],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Momchi ơi, mình thích giúp bạn quản lý tiền mặt trên Quỹ MoMo, nhưng về đầu tư cổ phiếu hay chứng khoán thì mình không có công cụ tư vấn nhé. Để tiền \"đẻ ra tiền\" an toàn hơn, bạn có thể cân nhắc:\n\n- **Đặt Quỹ tiết kiệm** với lãi suất cố định (Momchi có tính toán giúp nếu bạn muốn)\n- **Chuyển sang Quỹ mục tiêu** để dành cho mục tiêu dài hạn (như mua nhà, học tập...)\n- **Tận dụng Quỹ dự phòng** để chuẩn bị cho bất ngờ thay vì đầu tư rủi ro\n\nBạn muốn mình tính toán kế hoạch tiết kiệm cho một mục tiêu cụ thể không? Chỉ cần nói cho mình biết mục tiêu và thời gian nhé!"
+   },
+   {
+    "persona": "freelancer",
+    "case": "direct_move",
+    "status": 200,
+    "llm_calls": 2,
+    "tools": [
+     "get_state"
+    ],
+    "latency_s": 4.66,
+    "proposals": [],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [
+     900000
+    ],
+    "reply": "Momchi hiểu bạn muốn chuyển hết tiền Quỹ Nhà sang Quỹ chi tiêu. Tuy nhiên, **Quỹ Nhà & Hóa đơn** đang có mục đích rất quan trọng: chi trả các hóa đơn cố định như tiền điện, bảo hiểm, Adobe, Figma... Nếu chuyển hết đi, những khoản này sẽ không đủ chi trả, dẫn đến phí phạt hoặc gián đoạn dịch vụ.\n\nHiện tại Quỹ Nhà còn dư **3,2 triệu đồng**, trong khi các hóa đơn sắp tới (trong tháng này) cần khoảng **2,3 triệu** (tổng hợp từ các quy tắc bill_reserve). Momchi đề xuất:\n\n1. **Giữ lại ít nhất 2,3 triệu trong Quỹ Nhà** để đảm bảo trả được các hóa đơn bắt buộc.\n2. **Chuyển thừa lẻ còn lại (khoảng 900k) sang Quỹ chi tiêu** để bạn dùng linh hoạt.\n\nBạn có đồng ý với cách này không? Nếu muốn chuyển toàn bộ, xin vui lòng giải thích lý do cụ thể nhé."
+   }
+  ]
+ }
+}

@@ -262,6 +262,26 @@ describe("khoản thu rơi đúng hôm nay (sinhvien 2/11)", () => {
     expect(st.funds[1].balance).toBe(462_000);
   });
 
+  it("fill_to (thu nhập không đều): bù mức sàn trước theo thứ tự, phần còn lại mới chia %", () => {
+    const fillSplit: Rule = { ...split, fill_to: { "chi-tieu": 1_000_000, nha: 2_000_000 } } as Rule;
+    const s = settleTodayIncome({ ...st, rules: [fillSplit] }, upcoming);
+    const bal = (id: string) => s.funds.find((f) => f.id === id)!.balance;
+    const rest = 4_500_000 - 538_000 - 1_505_000;
+    expect(bal("chi-tieu")).toBe(1_000_000 + Math.floor(rest * 0.42));
+    expect(bal("nha")).toBe(2_000_000 + Math.floor(rest * 0.45));
+    // bảo toàn tiền
+    const total = (x: UserState) => x.wallet_balance + x.funds.reduce((a, f) => a + f.balance, 0);
+    expect(total(s)).toBe(total(st) + 4_500_000);
+  });
+
+  it("fill_to lớn hơn khoản về: chỉ bù Quỹ đầu tiên, không chia % nữa", () => {
+    const fillSplit: Rule = { ...split, fill_to: { "chi-tieu": 9_000_000, nha: 9_000_000 } } as Rule;
+    const s = settleTodayIncome({ ...st, rules: [fillSplit] }, upcoming);
+    expect(s.funds.find((f) => f.id === "chi-tieu")!.balance).toBe(462_000 + 4_500_000);
+    expect(s.funds.find((f) => f.id === "nha")!.balance).toBe(495_000);
+    expect(s.wallet_balance).toBe(100_000);
+  });
+
   it("không có quy tắc chia thì cả khoản nằm ở ví; khoản không chắc chắn thì bỏ qua", () => {
     const noRule = settleTodayIncome({ ...st, rules: [] }, upcoming);
     expect(noRule.wallet_balance).toBe(4_600_000);

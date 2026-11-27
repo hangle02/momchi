@@ -102,6 +102,12 @@ class OnIncomeSplit(BaseModel):
     min_income: VND = 0  # chỉ áp dụng cho khoản thu >= ngưỡng này
     allocations: dict[str, float] = Field(description="fund_id -> tỉ lệ 0..1, tổng <= 1")
     expires_on: date | None = None  # quy tắc tạm thời (VD tăng % dự phòng sau sự cố)
+    # Thu nhập không đều: mỗi khoản về, trước hết bù cho Quỹ đủ mức sàn (theo thứ tự khai báo),
+    # phần còn lại mới chia theo `allocations`. Tháng ít tiền thì hóa đơn, ăn uống được lo trước,
+    # Dự phòng chỉ nhận phần dư. Rỗng = chia % như thường.
+    fill_to: dict[str, VND] = Field(
+        default_factory=dict,
+        description="fund_id -> mức sàn (VND) bù trước khi chia %, theo thứ tự ưu tiên")
 
 
 class DailyAllowance(BaseModel):

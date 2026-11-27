@@ -132,10 +132,14 @@ export function removeFund(plan: Plan, fundId: string): Plan {
     )
     .filter((r) => ruleFundId(r) !== fundId)
     .map((r): Rule => {
-      if (r.type !== "on_income_split" || !(fundId in r.allocations)) return r;
+      if (r.type !== "on_income_split") return r;
+      if (!(fundId in r.allocations) && !(fundId in (r.fill_to ?? {}))) return r;
       const allocations = { ...r.allocations };
       delete allocations[fundId];
-      return { ...r, allocations };
+      if (!r.fill_to) return { ...r, allocations };
+      const fill_to = { ...r.fill_to };
+      delete fill_to[fundId];
+      return { ...r, allocations, fill_to };
     });
   return { ...plan, funds: plan.funds.filter((f) => f.fund.id !== fundId), rules };
 }

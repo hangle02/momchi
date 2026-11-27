@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
@@ -24,6 +25,24 @@ GLOBAL_USAGE_ID = "__global__"  # id dành riêng trong store để đếm lư�
 
 class LLMLimitReached(RuntimeError):
     """Hết lượt LLM trong ngày: không gọi mạng."""
+
+
+_THINKING_RE = re.compile(r"<thinking>.*?(?:</thinking>|$)", re.DOTALL | re.IGNORECASE)
+_RESPONSE_RE = re.compile(r"</?response>", re.IGNORECASE)
+# UI không dùng emoji, nhưng tên Quỹ trong kết quả tool có emoji và model hay chép lại.
+_EMOJI_RE = re.compile(
+    "[\U0001F300-\U0001FAFF\U00002600-\U000027BF\U0001F000-\U0001F2FF️‍]")
+
+
+def clean_text(text: str) -> str:
+    """Bỏ phần suy nghĩ nội bộ mà một số model (Nova) viết ra: <thinking>…</thinking> (cả khi
+    thiếu thẻ đóng), gỡ thẻ <response>, bỏ emoji. Người dùng chỉ thấy câu trả lời."""
+    if "<" in text:
+        text = _RESPONSE_RE.sub("", _THINKING_RE.sub("", text))
+    if _EMOJI_RE.search(text):
+        text = re.sub(r"[ \t]{2,}", " ", _EMOJI_RE.sub("", text))
+        text = re.sub(r" +([.,!?])", r"\1", text)
+    return text.strip()
 
 
 @dataclass
@@ -81,7 +100,9 @@ class BedrockLLM:
             "inferenceConfig": {"maxTokens": max_tokens or self._max_tokens, "temperature": 0.2},
         }
         if tools:
-            kwargs["toolConfig"] = {"tools": [*tools, *cache]}
+            # Nova nhận cachePoint ở system nhưng báo lỗi nếu nằm trong toolConfig.tools.
+            tool_cache = [] if "nova" in self._model_id else cache
+            kwargs["toolConfig"] = {"tools": [*tools, *tool_cache]}
             if tool_choice:
                 kwargs["toolConfig"]["toolChoice"] = {"tool": {"name": tool_choice}}
         return kwargs
@@ -103,7 +124,7 @@ class BedrockLLM:
                 **self._kwargs(system, messages, tools, max_tokens, tool_choice))
 
         content = resp["output"]["message"]["content"]
-        text = "".join(block.get("text", "") for block in content)
+        text = clean_text("".join(block.get("text", "") for block in content))
         tool_calls = [block["toolUse"] for block in content if "toolUse" in block]
         usage = resp.get("usage", {})
         return LLMResponse(
@@ -188,4 +209,6 @@ def get_llm() -> LLMClient:
                 s.llm_global_daily_limit)
         else:
             _client = MockLLM()
-    return _client
+    from app.llm import trace  # import muộn: trace → client
+
+    return trace.TracedLLM(_client) if trace.active() else _client

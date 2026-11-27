@@ -66,20 +66,24 @@ API Gateway HTTP API ─► Lambda arm64 (FastAPI + Mangum, Python 3.12)
                           ├─ rules/rescue.py   (ứng cứu 2 lớp)
                           └─ agent/            (chat + tool use → Proposal)
         ▼
-DynamoDB on-demand   ·   Amazon Bedrock (Converse API): Claude Haiku 4.5 | fallback Amazon Nova
+DynamoDB on-demand   ·   Amazon Bedrock (Converse API): Amazon Nova Lite | Claude Haiku 4.5 khi được bật
 ```
 
-- **Chi phí LLM**: ước tính từ eval chạy mock (đếm ký tự, Haiku 4.5) ≈ 0,07$ một phiên demo
-  (1 kế hoạch + 1 rescue + 5 tin chat; planner ~5,7k token input/lượt). **Thay bằng số đo thật** sau
-  lần chạy `evals.run` trên Bedrock đầu tiên. Cách giữ chi phí:
+- **Chi phí LLM (đo thật 27/11, Nova Lite, ap-southeast-1)**: ≈ 0,0011$ một phiên demo
+  (1 kế hoạch + 1 rescue + 5 tin chat); 20$ đủ cho khoảng 18.000 phiên. So sánh trên cùng bộ eval:
+  Nova 2 Lite ≈ 5×, Nova Pro ≈ 11× chi phí Nova Lite mà không qua eval tốt hơn (báo cáo ở `docs/eval/`).
+  Cách giữ chi phí:
   - prompt caching (`LLM_PROMPT_CACHE`, cachePoint sau system prompt + tool schema);
   - kế hoạch LLM đã lưu cho persona demo (`backend/data/plan_cache/`, chỉ dùng khi còn qua validator);
   - 30 lượt gọi/user/ngày (kể cả `/plan`) **và** tổng 300 lượt/ngày cho mọi user (`LLM_GLOBAL_DAILY_LIMIT`):
     phiên do trình duyệt tự đặt nên giới hạn theo user không đủ; hết lượt thì dùng từ khóa / kế hoạch mẫu / câu mẫu;
   - AWS Budgets 25/50/75% (chỉ gửi email, không tự chặn);
   - dev luôn dùng `MockLLM`.
-- ⚠️ **Ngày 1**: kiểm tra credit AWS có áp dụng cho Claude trên Bedrock không (tính qua Marketplace).
-  Không áp dụng thì đổi env sang Nova.
+- **Model (27/11)**: sandbox của đội gọi được Nova Micro/Lite/Pro, Nova 2 Lite. Claude Haiku 4.5 bị chặn
+  vì IAM user không có quyền `aws-marketplace:Subscribe` (đã hỏi BTC). Mặc định `apac.amazon.nova-lite-v1:0`
+  (`BEDROCK_MODEL_ID`); đổi sang Haiku chỉ sau một lượt eval khi BTC bật.
+- **Khóa**: IAM user không tạo được access key; chạy local dùng Bedrock API key ngắn hạn (12 giờ) qua
+  `AWS_BEARER_TOKEN_BEDROCK`. Lambda cần execution role có `bedrock:InvokeModel` (BE kiểm tra `sam deploy`).
 
 ## 4. Nguyên tắc AI & quyền
 
