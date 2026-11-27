@@ -61,7 +61,8 @@ from app.models import (
 from app.rules.payment import UNDO_WINDOW, vnd
 from app.rules.routing import classify, route_payment
 
-Phase = Literal["morning", "evening", "all"]
+# "none": chỉ áp giao dịch truyền vào (VD người dùng tự ghi khoản thu), không chạy sáng / tối.
+Phase = Literal["morning", "evening", "all", "none"]
 FundStatus = Literal["ok", "watch", "tight"]
 
 SET_ASIDE_TYPES = frozenset({FundType.SAVING, FundType.BUFFER, FundType.GOAL})

@@ -1,0 +1,233 @@
+import { useState } from "react";
+import { stripEmoji } from "../../lib/activity";
+import { api } from "../../lib/api";
+import { decisionFailure } from "../../lib/errors";
+import { spendingCandidates } from "../../lib/payments";
+import {
+  EMPTY_RECORD,
+  MERCHANT_MAX,
+  NOTE_MAX,
+  buildManualTransaction,
+  validateRecord,
+  type RecordForm,
+} from "../../lib/record";
+import type { RouteResult, UserState } from "../../lib/types";
+import { refreshState } from "../../lib/userState";
+import { formatMoneyInput } from "../onboarding/CreateProfile";
+import { FIELD, FIELD_ERROR, FIELD_LABEL, FIELD_NOTE } from "../ui/fields";
+import Icon from "../ui/icons";
+import { PaymentResult } from "./TryPayment";
+
+interface RecordTransactionProps {
+  user: string;
+  state: UserState;
+  /** Màn cha lưu Nhật ký / Lời dặn mới và cập nhật state. */
+  onResult?: (res: RouteResult) => void;
+  onApproved?: () => void;
+  /** Mở sẵn form (test render tĩnh). */
+  initialOpen?: boolean;
+}
+
+const SEGMENTS: { id: RecordForm["direction"]; label: string }[] = [
+  { id: "out", label: "Chi" },
+  { id: "in", label: "Thu" },
+];
+
+/** "Ghi giao dịch" trên Tổng quan: tự ghi khoản chi, khoản thu thật của hôm nay. */
+export default function RecordTransaction({
+  user,
+  state,
+  onResult,
+  onApproved,
+  initialOpen = false,
+}: RecordTransactionProps) {
+  const [open, setOpen] = useState(initialOpen);
+  const [form, setForm] = useState<RecordForm>(EMPTY_RECORD);
+  const [touched, setTouched] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<{ res: RouteResult; spend: boolean } | null>(null);
+
+  const set = <K extends keyof RecordForm>(k: K, v: RecordForm[K]) => setForm((f) => ({ ...f, [k]: v }));
+  const errors = touched ? validateRecord(form) : {};
+  const out = form.direction === "out";
+  const funds = spendingCandidates(state.funds);
+
+  const start = () => {
+    setForm(EMPTY_RECORD);
+    setTouched(false);
+    setError(null);
+    setResult(null);
+    setOpen(true);
+  };
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setTouched(true);
+    if (Object.keys(validateRecord(form)).length > 0) return;
+    const body = buildManualTransaction(form);
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await api.recordTransaction(user, body);
+      setResult({ res, spend: body.direction === "out" && !body.cash });
+      setOpen(false);
+      onResult?.(res);
+      void refreshState(user);
+    } catch (err) {
+      setError(decisionFailure(err, "Momchi chưa ghi được khoản này, bạn thử lại giúp nha. Tiền chưa đổi.").message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section aria-labelledby="record-tx" className="card flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <h2 id="record-tx" className="card-title">
+          Tự ghi thu chi
+        </h2>
+        <p className="text-xs leading-5 text-muted">
+          Vừa chi hay vừa nhận tiền? Ghi lại để Momchi trừ đúng Quỹ và chia tiền về theo quy tắc.
+        </p>
+      </div>
+
+      {!open && (
+        <button type="button" onClick={start} className="btn btn-secondary min-h-11 w-full sm:w-fit">
+          <Icon name="plus" size={16} />
+          Ghi giao dịch
+        </button>
+      )}
+
+      {open && (
+        <form onSubmit={save} noValidate className="flex flex-col gap-4">
+          <div role="group" aria-label="Loại giao dịch" className="grid grid-cols-2 gap-1 rounded-full bg-raised p-1">
+            {SEGMENTS.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                aria-pressed={form.direction === s.id}
+                onClick={() => set("direction", s.id)}
+                className={`min-h-11 rounded-full text-sm font-semibold transition-colors lg:min-h-9 ${
+                  form.direction === s.id ? "bg-surface text-ink" : "text-muted hover:text-ink"
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+
+          <label className={FIELD_LABEL}>
+            Số tiền
+            <input
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder="0"
+              value={form.amount}
+              onChange={(e) => set("amount", formatMoneyInput(e.target.value))}
+              aria-invalid={errors.amount ? true : undefined}
+              className={`${FIELD} tabular`}
+            />
+            {errors.amount && (
+              <span role="alert" className={FIELD_ERROR}>
+                {errors.amount}
+              </span>
+            )}
+          </label>
+
+          <label className={FIELD_LABEL}>
+            {out ? "Chi cho" : "Nhận từ"}
+            <input
+              value={form.merchant}
+              maxLength={MERCHANT_MAX}
+              placeholder={out ? "VD: Cơm tấm, Grab, tiền điện" : "VD: Lương công ty, mẹ gửi"}
+              onChange={(e) => set("merchant", e.target.value)}
+              aria-invalid={errors.merchant ? true : undefined}
+              className={FIELD}
+            />
+            {errors.merchant && (
+              <span role="alert" className={FIELD_ERROR}>
+                {errors.merchant}
+              </span>
+            )}
+          </label>
+
+          <label className={FIELD_LABEL}>
+            Ghi chú (tùy chọn)
+            <input
+              value={form.note}
+              maxLength={NOTE_MAX}
+              onChange={(e) => set("note", e.target.value)}
+              aria-invalid={errors.note ? true : undefined}
+              className={FIELD}
+            />
+            {errors.note && (
+              <span role="alert" className={FIELD_ERROR}>
+                {errors.note}
+              </span>
+            )}
+          </label>
+
+          {out && (
+            <>
+              <label className={FIELD_LABEL}>
+                Trừ vào Quỹ
+                <select value={form.fund_id} onChange={(e) => set("fund_id", e.target.value)} className={FIELD}>
+                  <option value="">Momchi tự chọn</option>
+                  {funds.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.name}
+                    </option>
+                  ))}
+                </select>
+                {funds.length === 0 && (
+                  <span className={FIELD_NOTE}>Chưa có Quỹ chi tiêu: khoản chi trừ thẳng vào ví.</span>
+                )}
+              </label>
+              <label className="flex min-h-11 items-center gap-2 text-sm font-medium text-ink">
+                <input type="checkbox" checked={form.cash} onChange={(e) => set("cash", e.target.checked)} />
+                Trả bằng tiền mặt
+              </label>
+              {form.cash && (
+                <p className="-mt-3 text-xs text-muted">
+                  Tiền mặt không đi qua ví: Momchi chỉ ghi lại để tính chi tiêu của Quỹ.
+                </p>
+              )}
+            </>
+          )}
+
+          {error && (
+            <p role="alert" className="flex items-start gap-1.5 text-sm font-medium text-coral-text">
+              <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
+              {error}
+            </p>
+          )}
+
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <button type="submit" disabled={busy} className="btn btn-primary min-h-11 w-full sm:w-fit">
+              {busy ? "Momchi đang ghi…" : "Ghi lại"}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setOpen(false)}
+              className="btn btn-text min-h-11 w-full sm:w-fit"
+            >
+              Thôi
+            </button>
+          </div>
+        </form>
+      )}
+
+      {result &&
+        (result.spend ? (
+          <PaymentResult user={user} state={state} result={result.res} onApproved={onApproved} />
+        ) : (
+          <p aria-live="polite" className="well flex items-start gap-2 text-sm text-ink">
+            <Icon name="check" size={16} className="mt-0.5 shrink-0 text-mint-text" />
+            {stripEmoji(result.res.message)}
+          </p>
+        ))}
+    </section>
+  );
+}

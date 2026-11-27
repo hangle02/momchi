@@ -8,7 +8,7 @@ from datetime import date, datetime
 from enum import StrEnum
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 VND = Annotated[int, Field(description="Số tiền VND, số nguyên")]
 
@@ -547,6 +547,8 @@ class UserState(BaseModel):
     expected_monthly_income: VND = 0
     # Phương án "Cần tiền gấp" đã lập trong phiên (nháp gần nhất + đã xác nhận), để confirm theo id.
     rescue_plans: list[RescuePlan] = Field(default_factory=list)
+    # Tài khoản thật (ngày thật): ngày cuối engine đã chạy trọn khi bù ngày (spec accounts §2.6).
+    last_run: date | None = None
 
 
 class ChatMessage(BaseModel):
@@ -655,6 +657,8 @@ class RouteResult(BaseModel):
     rescue: RescueRequest | None = None  # điền sẵn cho màn "Cần tiền gấp"
     message: str = ""  # câu ngắn cho user, giọng Momchi
     state: UserState
+    # Tự ghi khoản thu (POST /transactions): các việc quy tắc khi có tiền về đã làm (có thể nhiều).
+    actions: list[ActionLog] = Field(default_factory=list)
 
 
 # ---------- Hợp đồng API: rule engine (POST /users/{id}/tick) ----------
@@ -690,3 +694,122 @@ class RescueConfirmResult(BaseModel):
     proposals: list[Proposal] = Field(default_factory=list)
     transaction: Transaction | None = None
     message: str = ""  # câu kết ấm áp (Peak-End): "Xong rồi! Quỹ Nhà sẽ đủ lại vào ngày 2/11"
+
+
+# ---------- Hồ sơ tự tạo & tài khoản (spec accounts) ----------
+
+# Khoản đăng ký hồ sơ tự tạo chọn được; thứ tự cố định (bit trong mã hồ sơ, xem store/synth.py).
+SUBSCRIPTION_KEYS = ("netflix", "spotify", "youtube", "icloud", "gym", "internet")
+
+IncomeKind = Literal["fixed", "variable", "lump"]
+
+
+CUSTOM_SUB_CATEGORIES = ("dang_ky", "hoa_don", "hoc_tap", "suc_khoe", "khac")
+MAX_CUSTOM_SUBSCRIPTIONS = 10
+
+
+class CustomSubscription(BaseModel):
+    """Khoản trả hằng tháng người dùng tự thêm (ngoài danh sách có sẵn), VD "Học tiếng Anh"."""
+
+    name: str = Field(min_length=1, max_length=40)
+    amount: int = Field(ge=1_000, le=50_000_000)
+    day: int = Field(1, ge=1, le=28, description="Ngày trả trong tháng")
+    category: Literal["dang_ky", "hoa_don", "hoc_tap", "suc_khoe", "khac"] = "dang_ky"
+
+    @model_validator(mode="after")
+    def _normalize(self) -> "CustomSubscription":
+        self.name = " ".join(self.name.split())
+        if not self.name:
+            raise ValueError("Tên khoản trả hằng tháng đang để trống")
+        self.amount = self.amount // 1000 * 1000
+        return self
+
+
+class ProfileSpec(BaseModel):
+    """Câu trả lời khi tự tạo hồ sơ (POST /api/profiles, PUT /auth/me/profile). Tiền VND, làm tròn
+    tới nghìn."""
+
+    income_kind: IncomeKind = "fixed"
+    monthly_income: int = Field(10_000_000, ge=1_000_000, le=200_000_000)
+    income_day: int = Field(5, ge=1, le=28, description="Ngày lương/tiền nhà gửi (fixed/variable)")
+    rent: int = Field(3_000_000, ge=0, le=100_000_000)
+    rent_day: int = Field(5, ge=1, le=28)
+    daily_spend: int = Field(120_000, ge=20_000, le=2_000_000)
+    subscriptions: list[str] = Field(default_factory=lambda: ["netflix"])
+    custom_subscriptions: list[CustomSubscription] = Field(
+        default_factory=list, max_length=MAX_CUSTOM_SUBSCRIPTIONS)
+    cooks: bool = False
+    balance: int = Field(3_000_000, ge=0, le=500_000_000, description="Tiền đang có (ở ví)")
+    seed: int = Field(0, ge=0, le=999_999)
+
+    @model_validator(mode="after")
+    def _normalize(self) -> "ProfileSpec":
+        unknown = [s for s in self.subscriptions if s not in SUBSCRIPTION_KEYS]
+        if unknown:
+            raise ValueError(f"Không có khoản đăng ký: {', '.join(unknown)}")
+        for name in ("monthly_income", "rent", "daily_spend", "balance"):
+            setattr(self, name, getattr(self, name) // 1000 * 1000)
+        self.subscriptions = [k for k in SUBSCRIPTION_KEYS if k in self.subscriptions]
+        return self
+
+
+class Account(BaseModel):
+    """Tài khoản thật (lưu lâu dài, không TTL). Không bao giờ trả ra API (có password_hash)."""
+
+    username: str  # đã chuẩn hóa chữ thường
+    display_name: str = Field(min_length=1, max_length=40)
+    password_hash: str  # scrypt$<n>$<r>$<p>$<salt_b64>$<hash_b64>
+    created_at: datetime
+    profile: ProfileSpec | None = None
+    history_end: date | None = None  # ngày cuối của lịch sử giả lập (hôm trước ngày trả lời)
+    failed_logins: int = 0
+    locked_until: datetime | None = None
+
+
+class AuthSession(BaseModel):
+    """Phiên đăng nhập. Store chỉ lưu sha256(token), không lưu token."""
+
+    token_hash: str
+    username: str
+    created_at: datetime
+    expires_at: datetime
+
+
+class AccountView(BaseModel):
+    """Thông tin tài khoản trả cho frontend (GET /auth/me…). `user_id` dùng cho /users/{id}:
+    "acct:<username>" (tài khoản thật) hoặc persona (tài khoản demo)."""
+
+    username: str
+    display_name: str
+    kind: Literal["real", "demo"]
+    persona: str | None = None
+    has_profile: bool = False
+    user_id: str
+
+
+class AuthResult(BaseModel):
+    token: str
+    account: AccountView
+
+
+class SignupRequest(BaseModel):
+    username: str
+    password: str
+    display_name: str | None = None
+
+
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+
+class ManualTransaction(BaseModel):
+    """POST /users/{id}/transactions: người dùng tự ghi một khoản chi / thu thật hôm nay."""
+
+    direction: Direction
+    amount: VND = Field(gt=0, le=1_000_000_000)
+    merchant: str = Field(min_length=1, max_length=60)
+    note: str = Field("", max_length=120)
+    category: Category | None = None
+    fund_id: str | None = None  # chỉ cho khoản chi: Quỹ người dùng chọn (None = Momchi tự chọn)
+    cash: bool = False  # trả bằng tiền mặt: chỉ ghi, không trừ tiền

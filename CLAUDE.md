@@ -7,6 +7,7 @@ File này chỉ thêm phần thực hành cho Claude Code.
 
 | Việc | Lệnh (từ gốc repo) |
 |---|---|
+| Bật cả app (cài đặt lần đầu, chờ sẵn sàng, in link) | `./scripts/bringup.sh` (`--bedrock` để dùng AI thật) |
 | Backend (LLM giả lập, không tốn tiền) | `cd backend && uv run uvicorn app.main:app --port 8000` |
 | Frontend dev | `cd frontend && npx vite --port 5173` (proxy `/api` → :8000) |
 | Test backend | `cd backend && uv run pytest -q` (~11s) |
@@ -26,6 +27,11 @@ File này chỉ thêm phần thực hành cho Claude Code.
 - Ba hồ sơ: `sinhvien` (Bình), `vanphong` (An), `freelancer` (Chi).
 - Deep link chọn sẵn hồ sơ: `http://localhost:5173/home?as=vanphong&session=<id>`; `session` tách dữ liệu giữa các phiên (dùng khi chụp màn hình).
 - Dữ liệu persona: `backend/data/personas/*.json`, sinh bằng `scripts/gen_synthetic.py`.
+- Ba loại người dùng (spec `docs/accounts-spec.md`, gom ở `backend/app/identity.py`):
+  - **Khách** ("Dùng thử"): user_id `<persona>:<X-Demo-Session>`, đường dẫn `/users/<persona>/…`, đồng hồ demo, TTL 30 ngày.
+  - **Tài khoản demo** `demo_an`/`demo_binh`/`demo_chi` (mật khẩu `momchi2026`, hằng trong code): như khách, persona `vanphong`/`sinhvien`/`freelancer`.
+  - **Tài khoản thật**: user_id `acct:<username>`, đường dẫn `/users/acct:<username>/…` + `Authorization: Bearer <token>`; ngày thật giờ VN (`identity.today_vn()`, test monkeypatch), mở lại sau vài ngày thì bù tối đa 7 ngày; `/clock` 403; không TTL. Lịch sử 6 tháng sinh từ câu trả lời (`synth.account_history`, id `h-…`).
+- Lịch sử / số dư ban đầu của mọi user đọc qua `Store.history(uid)` / `Store.starting_balance(uid)`, không gọi `persona_of` trực tiếp.
 
 ## Quy ước làm việc
 

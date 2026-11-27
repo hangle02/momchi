@@ -1,139 +1,121 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import type { FormEvent } from "react";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import Icon from "../components/ui/icons";
 import MomchiMark from "../components/ui/MomchiMark";
-import { Skeleton } from "../components/ui/States";
+import { PasswordField, TextField } from "../components/ui/TextField";
 import { api } from "../lib/api";
-import { setCurrentUser } from "../lib/format";
+import { getAuth, homePath, normalizeUsername, setAuth, validateLogin } from "../lib/auth";
+import type { LoginForm } from "../lib/auth";
+import { apiDetailLines, apiStatus } from "../lib/errors";
+import { getCurrentUser, setCurrentUser } from "../lib/format";
 import { clearDraft } from "../lib/planDraft";
-import type { Persona } from "../lib/types";
 
-/** Mỗi người một sắc (cách nhau ≥ 60°): nền nhạt, chữ là sắc đậm của chính nó. */
-const PEOPLE_TINTS = [
-  { bg: "#dcebff", ink: "#0b4a8f", bgDark: "#14263b" },
-  { bg: "#ffe8d6", ink: "#8a3c06", bgDark: "#33200f" },
-  { bg: "#e2f4dc", ink: "#2f5d14", bgDark: "#18281a" },
-];
+export const EXPIRED_TEXT = "Phiên đăng nhập đã hết, bạn đăng nhập lại nha.";
 
-/** Nên thử gì trước với từng hồ sơ (bản demo). */
-const TRY_FIRST: Record<string, string> = {
-  vanphong: "Duyệt kế hoạch Quỹ, rồi thử thanh toán đi chợ cuối tuần xem Momchi trừ đúng Quỹ.",
-  sinhvien: "Cuối tháng điện thoại vỡ màn hình: thử Cần tiền gấp với tình huống mẫu.",
-  freelancer: "Thu nhập dồn cục: xem Momchi chia khoản tiền về vào các Quỹ trong Mô phỏng 30 ngày.",
-};
-
-function splitName(full: string): { name: string; role: string } {
-  const [name, ...rest] = full.split(/\s+[—–-]\s+/);
-  const role = rest.join(" — ").trim();
-  return { name: name.trim(), role: role.charAt(0).toUpperCase() + role.slice(1) };
+/** Câu lỗi đăng nhập: 401 / 429 dùng đúng câu của backend. */
+export function loginErrorText(err: unknown): string {
+  const status = apiStatus(err);
+  if (status === 401 || status === 429 || status === 422) {
+    return apiDetailLines(err)[0] ?? "Tên đăng nhập hoặc mật khẩu chưa đúng.";
+  }
+  return "Momchi chưa kết nối được máy chủ, bạn thử lại sau ít phút nha.";
 }
 
-/** Chọn hồ sơ demo — giám khảo dùng các hồ sơ này, không cần đăng ký. Bắt đầu onboarding. */
+/** Màn đăng nhập (căn giữa): form + link tạo tài khoản. */
 export default function Login() {
-  const [personas, setPersonas] = useState<Persona[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [params] = useSearchParams();
   const navigate = useNavigate();
+  const [form, setForm] = useState<LoginForm>({ username: "", password: "" });
+  const [touched, setTouched] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const auth = getAuth();
 
-  useEffect(() => {
-    api
-      .personas()
-      .then(setPersonas)
-      .catch((e: Error) => setError(e.message));
-  }, []);
+  // Đã đăng nhập (token còn): vào thẳng app.
+  if (auth) {
+    if (getCurrentUser() !== auth.account.user_id) setCurrentUser(auth.account.user_id);
+    return <Navigate to={homePath(auth.account)} replace />;
+  }
 
-  const choose = (id: string) => {
-    setCurrentUser(id);
-    clearDraft(id);
-    navigate("/insights");
+  const expired = params.get("expired") === "1";
+  const errors = touched ? validateLogin(form) : {};
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setTouched(true);
+    if (Object.keys(validateLogin(form)).length > 0) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await api.login({ username: normalizeUsername(form.username), password: form.password });
+      setAuth(res);
+      setCurrentUser(res.account.user_id);
+      clearDraft(res.account.user_id);
+      navigate(homePath(res.account, true));
+    } catch (err) {
+      setError(loginErrorText(err));
+      setBusy(false);
+    }
   };
 
   return (
     <div className="min-h-dvh bg-ground">
-      <main className="mx-auto flex min-h-dvh w-full max-w-[960px] flex-col justify-center gap-10 px-4 py-10 lg:px-8">
-        <header className="flex flex-col gap-4">
-          <div className="flex items-center gap-3">
-            <MomchiMark size={48} className="max-sm:size-10" />
-            <h1 className="text-2xl font-semibold text-ink sm:text-[32px] sm:leading-10">Momchi</h1>
-          </div>
-          <div className="flex max-w-[640px] flex-col gap-2">
-            <p className="text-xl font-semibold leading-7 text-ink">Chi tiêu thông minh như mẹ</p>
-            <p className="text-base leading-6 text-muted">
-              Momchi đọc lịch sử thanh toán của bạn, chia tiền vào các Quỹ MoMo, gắn cho mỗi Quỹ một quy tắc
-              dễ hiểu và đỡ bạn khi cần tiền gấp. Bạn đặt luật chơi, Momchi giữ luật giúp bạn.
-            </p>
+      <main className="mx-auto flex min-h-dvh w-full max-w-[400px] flex-col justify-center gap-8 px-4 py-10">
+        <header className="flex flex-col items-center gap-3 text-center">
+          <MomchiMark size={56} />
+          <div className="flex flex-col gap-1">
+            <h1 className="text-2xl font-semibold text-ink">Momchi</h1>
+            <p className="text-base text-muted">Chi tiêu thông minh như mẹ</p>
           </div>
         </header>
 
-        <section aria-labelledby="persona-title" className="flex flex-col gap-4">
-          <h2 id="persona-title" className="text-base font-semibold text-ink">
-            Chọn một hồ sơ để trải nghiệm
+        <section aria-labelledby="login-title" className="card flex w-full flex-col gap-4">
+          <h2 id="login-title" className="card-title">
+            Đăng nhập
           </h2>
-          {error && (
-            <p
-              role="alert"
-              className="flex items-start gap-2 rounded-xl bg-coral-soft px-4 py-3 text-sm text-coral-text"
-            >
-              <Icon name="alert" size={16} className="mt-0.5" />
-              Momchi chưa kết nối được máy chủ: {error}
+          {expired && (
+            <p role="status" className="flex items-start gap-2 rounded-xl bg-amber-soft px-4 py-3 text-sm text-amber-text">
+              <Icon name="clock" size={16} className="mt-0.5 shrink-0" />
+              {EXPIRED_TEXT}
             </p>
           )}
-          <ul className="grid gap-4 md:grid-cols-3">
-            {personas === null && !error
-              ? [0, 1, 2].map((i) => (
-                  <li key={i} className="card flex flex-col gap-3" aria-hidden>
-                    <Skeleton className="size-10 rounded-full" />
-                    <Skeleton className="h-5 w-1/2" />
-                    <Skeleton className="h-4 w-full" />
-                    <Skeleton className="h-4 w-2/3" />
-                  </li>
-                ))
-              : (personas ?? []).map((p, i) => {
-                  const { name, role } = splitName(p.name);
-                  const t = PEOPLE_TINTS[i % PEOPLE_TINTS.length];
-                  return (
-                    <li key={p.id} className="flex">
-                      <button
-                        type="button"
-                        onClick={() => choose(p.id)}
-                        aria-label={`Trải nghiệm với hồ sơ ${p.name}`}
-                        className="card flex w-full flex-col items-start gap-4 text-left transition-colors hover:border-control"
-                      >
-                        <span className="flex items-center gap-3">
-                          <span
-                            aria-hidden
-                            className="flex size-10 shrink-0 items-center justify-center rounded-full text-base font-semibold"
-                            style={{
-                              background: `light-dark(${t.bg}, ${t.bgDark})`,
-                              color: `light-dark(${t.ink}, ${t.bg})`,
-                            }}
-                          >
-                            {name.charAt(0)}
-                          </span>
-                          <span className="flex flex-col">
-                            <span className="text-base font-semibold text-ink">{name}</span>
-                            {role && <span className="text-xs text-muted">{role}</span>}
-                          </span>
-                        </span>
-                        <span className="text-sm text-muted">{p.bio}</span>
-                        <span className="mt-auto flex w-full flex-col gap-1 border-t border-rule pt-3">
-                          <span className="text-xs text-muted">Nên thử trước</span>
-                          <span className="text-sm text-ink">
-                            {TRY_FIRST[p.id] ?? "Bắt đầu từ Momchi hiểu bạn, rồi xem kế hoạch Quỹ."}
-                          </span>
-                          <span className="mt-2 flex items-center gap-1 text-sm font-semibold text-brand-text">
-                            Bắt đầu với {name}
-                            <Icon name="arrow-right" size={16} />
-                          </span>
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-          </ul>
+          <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+            <TextField
+              label="Tên đăng nhập"
+              value={form.username}
+              onChange={(v) => setForm((f) => ({ ...f, username: v }))}
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              error={errors.username}
+            />
+            <PasswordField
+              label="Mật khẩu"
+              value={form.password}
+              onChange={(v) => setForm((f) => ({ ...f, password: v }))}
+              error={errors.password}
+            />
+            {error && (
+              <p role="alert" className="flex items-start gap-2 rounded-xl bg-coral-soft px-4 py-3 text-sm text-coral-text">
+                <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
+                {error}
+              </p>
+            )}
+            <button type="submit" disabled={busy} className="btn btn-primary min-h-11 w-full">
+              {busy ? "Đang đăng nhập…" : "Đăng nhập"}
+            </button>
+          </form>
+          <p className="text-center text-sm text-muted">
+            Chưa có tài khoản?{" "}
+            <Link to="/signup" className="btn-text inline-flex min-h-11 items-center">
+              Tạo tài khoản
+            </Link>
+          </p>
         </section>
 
-        <p className="text-xs text-muted">
-          Bản mô phỏng — không phải sản phẩm chính thức của MoMo. Dữ liệu giao dịch là giả lập.
+        <p className="text-center text-xs text-muted">
+          Bản mô phỏng — không phải sản phẩm chính thức của MoMo. Momchi chưa kết nối ví MoMo thật.
         </p>
       </main>
     </div>

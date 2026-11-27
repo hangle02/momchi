@@ -38,5 +38,5 @@ inclusion: always
 - Test BE: `cd backend && uv run pytest -q && uv run ruff check .`
 - Frontend: `cd frontend && npm install && npm run dev` (port 5173, proxy /api → 8000)
 - Test FE: `cd frontend && npm test && npm run build`
-- Sinh lại dữ liệu persona: `python3 scripts/gen_synthetic.py`
+- Sinh lại dữ liệu persona: `cd backend && uv run python ../scripts/gen_synthetic.py`
 - Deploy: `./scripts/deploy.sh`

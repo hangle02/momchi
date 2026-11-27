@@ -37,13 +37,14 @@ export type ApproveFailure =
   | { kind: "other"; message: string };
 
 /** Câu thân thiện khi "Duyệt kế hoạch" thất bại (POST /plan/approve: 409 đã duyệt, 422 sai). */
-export function approveFailure(err: unknown): ApproveFailure {
+export function approveFailure(err: unknown, opts: { real?: boolean } = {}): ApproveFailure {
   const status = apiStatus(err);
   if (status === 409) {
     return {
       kind: "already_approved",
-      message:
-        "Kế hoạch của hồ sơ này đã được duyệt rồi. Bạn xem các Quỹ ở Tổng quan, hoặc đặt lại demo để lập kế hoạch mới nha.",
+      message: opts.real
+        ? "Bạn đã có kế hoạch rồi. Bạn xem các Quỹ ở Tổng quan, hoặc Bắt đầu lại để lập kế hoạch mới nha."
+        : "Kế hoạch của hồ sơ này đã được duyệt rồi. Bạn xem các Quỹ ở Tổng quan, hoặc đặt lại demo để lập kế hoạch mới nha.",
     };
   }
   if (status === 422) {

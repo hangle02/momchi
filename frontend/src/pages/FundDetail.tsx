@@ -42,7 +42,7 @@ export default function FundDetail() {
       <EmptyState
         icon="funds"
         title="Momchi không tìm thấy Quỹ này"
-        message="Có thể Quỹ đã được đặt lại cùng bản demo. Bạn xem lại danh sách Quỹ nha."
+        message="Có thể Quỹ đã bị xóa khi bạn đặt lại hoặc bắt đầu lại. Bạn xem lại danh sách Quỹ nha."
         action={
           <Link to="/funds" className="btn btn-primary">
             Về danh sách Quỹ
@@ -98,7 +98,7 @@ function Detail({ user, state, fund }: { user: string; state: UserState; fund: F
     setAct(nextAct);
     setEditing(null);
     setRuleNote(
-      "Đã lưu câu mới trên máy này. Bản demo chưa gửi quy tắc đã sửa lên Momchi, nên các lượt chạy quy tắc vẫn theo bản đã duyệt.",
+      "Đã lưu câu mới trên máy này. Momchi chưa gửi quy tắc đã sửa lên máy chủ, nên các lượt chạy quy tắc vẫn theo bản đã duyệt.",
     );
   };
 

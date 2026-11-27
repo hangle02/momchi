@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../../lib/api";
+import { isRealUser } from "../../lib/auth";
 import { clearActivity } from "../../lib/activity";
 import { formatFullDate, formatShortDate, getCurrentUser } from "../../lib/format";
 import { clearApproved } from "../../lib/onboarding";
@@ -20,7 +21,8 @@ export default function DemoBar({ onDone }: { onDone?: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
 
-  if (!user) return null;
+  // Tài khoản thật đi theo ngày thật: không có đồng hồ demo (MobileShell dùng AccountBar).
+  if (!user || isRealUser(user)) return null;
 
   // The clock was moved (e.g. the rescue sample scenario): offer the way back to the demo day.
   const offDemoDay = !!state && state.today !== DEMO_TODAY;

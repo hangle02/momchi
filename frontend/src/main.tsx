@@ -5,7 +5,7 @@ import App from "./App";
 import "./index.css";
 
 // Deep link `?as=<hồ sơ>&session=<id>`: chọn sẵn hồ sơ demo (+ phiên). Dùng cho link trong hướng dẫn
-// giám khảo (vd. /rescue?as=sinhvien) và để chụp màn hình kiểm tra giao diện. Chỉ nhận 3 hồ sơ có sẵn.
+// giám khảo (vd. /rescue?as=sinhvien) và để chụp màn hình kiểm tra giao diện. Chỉ nhận 3 hồ sơ có sẵn (tài khoản thật phải đăng nhập).
 {
   const q = new URLSearchParams(window.location.search);
   try {

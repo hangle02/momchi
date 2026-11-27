@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import MobileShell from "./components/layout/MobileShell";
 import { SkeletonCards } from "./components/ui/States";
+import { getAuth, guardRedirect } from "./lib/auth";
 import { getCurrentUser } from "./lib/format";
 import Actions from "./pages/Actions";
 import Chat from "./pages/Chat";
@@ -14,10 +15,19 @@ import Login from "./pages/Login";
 import Permissions from "./pages/Permissions";
 import PlanPage from "./pages/Plan";
 import Rescue from "./pages/Rescue";
+import Signup from "./pages/Signup";
+import Start from "./pages/Start";
 import UiGallery from "./pages/UiGallery";
 
 function RequireUser({ children }: { children: ReactNode }) {
-  return getCurrentUser() ? <>{children}</> : <Navigate to="/" replace />;
+  const to = guardRedirect(getCurrentUser(), getAuth());
+  return to ? <Navigate to={to} replace /> : <>{children}</>;
+}
+
+/** /start: chỉ cho tài khoản thật đang đăng nhập. */
+function RequireRealAccount({ children }: { children: ReactNode }) {
+  const auth = getAuth();
+  return auth?.account.kind === "real" ? <>{children}</> : <Navigate to="/" replace />;
 }
 
 // Màn Mô phỏng kéo theo Recharts (~350 kB): tải riêng khi cần.
@@ -57,6 +67,15 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Login />} />
+      <Route path="/signup" element={<Signup />} />
+      <Route
+        path="/start"
+        element={
+          <RequireRealAccount>
+            <Start />
+          </RequireRealAccount>
+        }
+      />
       {import.meta.env.DEV && <Route path="/ui" element={<UiGallery />} />}
       {[...ONBOARDING, ...MAIN, ...ASSISTANT].map((s) => (
         <Route

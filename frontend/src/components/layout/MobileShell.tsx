@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../../lib/api";
-import { getCurrentUser } from "../../lib/format";
-import { useUserState } from "../../lib/userState";
-import type { Persona } from "../../lib/types";
+import { REAL_DISCLAIMER, getAuth, isRealUser, onSignOut, signOut, updateAccount } from "../../lib/auth";
+import { getCurrentUser, setCurrentUser } from "../../lib/format";
+import { resetUserStateCache, useUserState } from "../../lib/userState";
+import type { AccountView, Persona } from "../../lib/types";
+import AccountBar from "./AccountBar";
 import DemoBar from "./DemoBar";
 import Icon from "../ui/icons";
 import type { IconName } from "../ui/icons";
@@ -27,6 +29,13 @@ const NAV: { to: string; label: string; icon: IconName; count?: "proposals" }[] 
 ];
 
 let personasCache: Promise<Persona[]> | null = null;
+/** Lần tải trang này đã hỏi `/auth/me` chưa (kiểm tra token còn hạn, lấy has_profile mới). */
+let accountChecked = false;
+onSignOut(() => {
+  personasCache = null;
+  accountChecked = false;
+});
+
 function usePersona(id: string | null): Persona | null {
   const [p, setP] = useState<Persona | null>(null);
   useEffect(() => {
@@ -42,6 +51,42 @@ function usePersona(id: string | null): Persona | null {
     };
   }, [id]);
   return p;
+}
+
+/** Tài khoản thật: hỏi `/auth/me` một lần mỗi lần tải trang. 401 thì api.ts tự đưa về trang
+ *  đăng nhập; chưa có hồ sơ thì sang `/start`. */
+function useAccountCheck(account: AccountView | null) {
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (!account || accountChecked) return;
+    accountChecked = true;
+    api.me().then(
+      (me) => {
+        updateAccount(me);
+        if (me.kind === "real" && !me.has_profile) navigate("/start", { replace: true });
+      },
+      () => {
+        accountChecked = false;
+      },
+    );
+  }, [account, navigate]);
+}
+
+/** Ai đang dùng: tài khoản thật (`acct:`), tài khoản demo, hay khách chọn hồ sơ mẫu. */
+interface Who {
+  user: string | null;
+  /** Tài khoản thật đang đăng nhập đúng id `user`. */
+  real: AccountView | null;
+  /** Đăng nhập tài khoản demo (demo_an…). */
+  demo: AccountView | null;
+}
+
+function useWho(): Who {
+  const user = getCurrentUser();
+  const account = getAuth()?.account ?? null;
+  const real = account && account.kind === "real" && isRealUser(user) ? account : null;
+  const demo = account && account.kind === "demo" ? account : null;
+  return { user, real, demo };
 }
 
 /** Pending Lời dặn, refreshed on every navigation and whenever the user state changes. */
@@ -63,31 +108,90 @@ function usePendingCount(user: string | null): number {
   return n;
 }
 
-function ProfileRow({ persona }: { persona: Persona | null }) {
-  const name = persona?.name ?? "…";
-  const initial = name.trim().charAt(0) || "?";
+function Avatar({ name }: { name: string }) {
   return (
-    <Link
-      to="/"
-      className="flex min-h-11 items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-active"
-      aria-label={`Hồ sơ: ${name}. Đổi hồ sơ`}
+    <span
+      aria-hidden
+      className="flex size-8 shrink-0 items-center justify-center rounded-full bg-active text-sm font-semibold text-ink"
     >
-      <span
-        aria-hidden
-        className="flex size-8 shrink-0 items-center justify-center rounded-full bg-active text-sm font-semibold text-ink"
-      >
-        {initial}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium text-ink">{name}</span>
-        <span className="block text-xs text-muted">Đổi hồ sơ</span>
-      </span>
-      <Icon name="chevron-right" size={16} className="text-muted" />
-    </Link>
+      {name.trim().charAt(0).toUpperCase() || "?"}
+    </span>
   );
 }
 
-function Sidebar({ persona, pending }: { persona: Persona | null; pending: number }) {
+/** Hàng tài khoản (docs/accounts-spec.md §3.2). Tài khoản thật: tên gọi + @username + Đăng xuất.
+ *  Khách / demo: tên hồ sơ + "Đổi hồ sơ" + "Tạo tài khoản". */
+function ProfileRow({ who, persona }: { who: Who; persona: Persona | null }) {
+  const navigate = useNavigate();
+  if (who.real) {
+    const name = who.real.display_name || who.real.username;
+    return (
+      <div className="flex flex-col gap-1">
+        <div className="flex min-h-11 items-center gap-3 px-2 py-1.5">
+          <Avatar name={name} />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-medium text-ink">{name}</span>
+            <span className="block truncate text-xs text-muted">@{who.real.username}</span>
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => void signOut()}
+          className="btn-text inline-flex min-h-11 items-center gap-2 self-start px-2 text-sm"
+        >
+          Đăng xuất
+        </button>
+      </div>
+    );
+  }
+  const name = persona?.name ?? "…";
+  const change = () => {
+    // Tài khoản demo: đổi hồ sơ là đăng xuất. Khách: chỉ bỏ hồ sơ đang chọn.
+    if (who.demo) {
+      void signOut();
+      return;
+    }
+    setCurrentUser(null);
+    resetUserStateCache();
+    navigate("/");
+  };
+  return (
+    <div className="flex flex-col gap-1">
+      <button
+        type="button"
+        onClick={change}
+        className="flex min-h-11 w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-active"
+        aria-label={`Hồ sơ: ${name}. Đổi hồ sơ`}
+      >
+        <Avatar name={name} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium text-ink">{name}</span>
+          <span className="block truncate text-xs text-muted">
+            {who.demo ? `Tài khoản demo @${who.demo.username} · Đổi hồ sơ` : "Đổi hồ sơ"}
+          </span>
+        </span>
+        <Icon name="chevron-right" size={16} className="text-muted" />
+      </button>
+      <Link to="/signup" className="btn-text inline-flex min-h-11 items-center self-start px-2 text-sm">
+        Tạo tài khoản
+      </Link>
+    </div>
+  );
+}
+
+const DEMO_NOTE = "Bản mô phỏng, không phải sản phẩm chính thức của MoMo.";
+
+/** Chân sidebar / sheet: "Bản demo" cho khách và demo, "Sổ của bạn" cho tài khoản thật. */
+function ShellFoot({ who, onDone }: { who: Who; onDone?: () => void }) {
+  return (
+    <>
+      {who.real ? <AccountBar onDone={onDone} /> : <DemoBar onDone={onDone} />}
+      <p className="px-1 text-xs text-muted">{who.real ? REAL_DISCLAIMER : DEMO_NOTE}</p>
+    </>
+  );
+}
+
+function Sidebar({ who, persona, pending }: { who: Who; persona: Persona | null; pending: number }) {
   return (
     <aside className="sticky top-0 hidden h-dvh w-[240px] shrink-0 flex-col gap-6 overflow-y-auto px-4 py-6 lg:flex">
       <Link to="/home" className="flex items-center gap-2.5 px-2" aria-label="Momchi, về Tổng quan">
@@ -95,7 +199,7 @@ function Sidebar({ persona, pending }: { persona: Persona | null; pending: numbe
         <span className="text-base font-semibold text-ink">Momchi</span>
       </Link>
 
-      <ProfileRow persona={persona} />
+      <ProfileRow who={who} persona={persona} />
 
       <nav aria-label="Điều hướng chính" className="flex flex-col gap-0.5">
         {NAV.map((n) => (
@@ -125,14 +229,14 @@ function Sidebar({ persona, pending }: { persona: Persona | null; pending: numbe
       </NavLink>
 
       <div className="mt-auto flex flex-col gap-4">
-        <DemoBar />
-        <p className="px-1 text-xs text-muted">Bản mô phỏng, không phải sản phẩm chính thức của MoMo.</p>
+        <ShellFoot who={who} />
       </div>
     </aside>
   );
 }
 
-function MoreSheet({ persona, onClose }: { persona: Persona | null; onClose: () => void }) {
+function MoreSheet({ who, persona, onClose }: { who: Who; persona: Persona | null; onClose: () => void }) {
+  const title = who.real ? "Tài khoản" : "Hồ sơ và bản demo";
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     ref.current?.focus();
@@ -141,7 +245,7 @@ function MoreSheet({ persona, onClose }: { persona: Persona | null; onClose: () 
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Bản demo và hồ sơ">
+    <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label={title}>
       <button type="button" aria-label="Đóng" className="absolute inset-0 bg-black/30" onClick={onClose} />
       <div
         ref={ref}
@@ -149,7 +253,7 @@ function MoreSheet({ persona, onClose }: { persona: Persona | null; onClose: () 
         className="absolute inset-x-0 bottom-0 flex max-h-[85dvh] flex-col gap-4 overflow-y-auto rounded-t-[20px] bg-surface p-4 pb-[max(16px,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(0,0,0,0.12)] outline-none"
       >
         <div className="flex items-center justify-between">
-          <p className="text-base font-semibold text-ink">Hồ sơ và bản demo</p>
+          <p className="text-base font-semibold text-ink">{title}</p>
           <button
             type="button"
             onClick={onClose}
@@ -159,9 +263,8 @@ function MoreSheet({ persona, onClose }: { persona: Persona | null; onClose: () 
             <Icon name="close" size={20} />
           </button>
         </div>
-        <ProfileRow persona={persona} />
-        <DemoBar onDone={onClose} />
-        <p className="text-xs text-muted">Bản mô phỏng, không phải sản phẩm chính thức của MoMo.</p>
+        <ProfileRow who={who} persona={persona} />
+        <ShellFoot who={who} onDone={onClose} />
       </div>
     </div>
   );
@@ -206,8 +309,10 @@ function BottomNav() {
 
 /** The app frame. `title` becomes the screen's one h1. */
 export default function MobileShell({ title, children }: { title: string; children: ReactNode }) {
-  const user = getCurrentUser();
-  const persona = usePersona(user);
+  const who = useWho();
+  const user = who.user;
+  const persona = usePersona(who.real ? null : user);
+  useAccountCheck(who.real);
   const pending = usePendingCount(user);
   const [more, setMore] = useState(false);
   const { pathname } = useLocation();
@@ -215,7 +320,7 @@ export default function MobileShell({ title, children }: { title: string; childr
 
   return (
     <div className="flex min-h-dvh bg-ground">
-      <Sidebar persona={persona} pending={pending} />
+      <Sidebar who={who} persona={persona} pending={pending} />
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* phone / tablet top bar */}
@@ -240,7 +345,7 @@ export default function MobileShell({ title, children }: { title: string; childr
             type="button"
             onClick={() => setMore(true)}
             className="flex size-11 items-center justify-center rounded-full hover:bg-raised"
-            aria-label="Hồ sơ và bản demo"
+            aria-label={who.real ? "Tài khoản" : "Hồ sơ và bản demo"}
             aria-expanded={more}
           >
             <Icon name="more" size={20} />
@@ -255,7 +360,7 @@ export default function MobileShell({ title, children }: { title: string; childr
       </div>
 
       <BottomNav />
-      {more && <MoreSheet persona={persona} onClose={() => setMore(false)} />}
+      {more && <MoreSheet who={who} persona={persona} onClose={() => setMore(false)} />}
     </div>
   );
 }

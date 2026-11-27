@@ -1,13 +1,18 @@
 import type {
+  AccountView,
   ActionLog,
   Analysis,
+  AuthResult,
   AutonomySettings,
   ChatMessage,
   ClockRequest,
+  LoginRequest,
+  ManualTransaction,
   Persona,
   Plan,
   PlanApproveRequest,
   PlanRequest,
+  ProfileSpec,
   Proposal,
   ProposalDecision,
   ProposalStatus,
@@ -21,25 +26,50 @@ import type {
   SimulatePaymentRequest,
   SimulateRequest,
   SimulationResult,
+  SignupRequest,
   TickRequest,
   TickResult,
   Transaction,
   UserState,
 } from "./types";
+import { clearAuth, getToken } from "./auth";
 import { getDemoSession } from "./session";
 
 const BASE = import.meta.env.VITE_API_BASE ?? "";
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE}/api${path}`, {
-    ...init,
-    // Mỗi trình duyệt một phiên demo riêng: giám khảo dùng chung hồ sơ không đè dữ liệu nhau.
-    headers: { "Content-Type": "application/json", "X-Demo-Session": getDemoSession() },
-  });
+/** 401 trên dữ liệu tài khoản thật hoặc `/auth/me`: phiên đăng nhập đã hết. */
+export function isExpiredSession(path: string, status: number): boolean {
+  if (status !== 401) return false;
+  const p = path.replace(/%3A/gi, ":");
+  return p.startsWith("/users/acct:") || p.startsWith("/auth/me");
+}
+
+function onExpired(): void {
+  clearAuth();
+  try {
+    const user = localStorage.getItem("momchi:user");
+    if (user?.startsWith("acct:")) localStorage.removeItem("momchi:user");
+  } catch {
+    /* private mode */
+  }
+  if (typeof window !== "undefined" && window.location) window.location.replace("/?expired=1");
+}
+
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  // Mỗi trình duyệt một phiên demo riêng: giám khảo dùng chung hồ sơ không đè dữ liệu nhau.
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "X-Demo-Session": getDemoSession(),
+  };
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await fetch(`${BASE}/api${path}`, { ...init, headers });
   if (!res.ok) {
+    if (isExpiredSession(path, res.status)) onExpired();
     const detail = await res.text();
     throw new Error(`API ${res.status}: ${detail}`);
   }
+  if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
 
@@ -63,12 +93,29 @@ export type TransactionInput = Pick<
 > &
   Partial<Transaction>;
 
-// userId là id persona ("sinhvien"); backend ghép với header X-Demo-Session thành
+// userId là id persona ("sinhvien") hoặc tài khoản thật ("acct:<username>", cần Bearer token).
+// Persona: backend ghép với header X-Demo-Session thành
 // "<persona>:<session>". Endpoint đánh dấu STUB ở backend trả dữ liệu mẫu từ
 // backend/data/fixtures/<persona>/, chỉ có cho "sinhvien" và "vanphong" (persona khác trả 501).
 export const api = {
+  /** Tạo tài khoản thật (201). 409 tên đã có người dùng, 422 sai định dạng. */
+  signup: (body: SignupRequest) => post<AuthResult>("/auth/signup", body),
+  /** demo_an / demo_binh / demo_chi + mật khẩu demo cũng đăng nhập được (kind "demo"). */
+  login: (body: LoginRequest) => post<AuthResult>("/auth/login", body),
+  logout: () => post<void>("/auth/logout"),
+  me: () => request<AccountView>("/auth/me"),
+  /** Tài khoản thật kể về mình: backend dựng 6 tháng lịch sử tới hôm qua, đặt lại dữ liệu. */
+  setProfile: (spec: ProfileSpec) => put<AccountView>("/auth/me/profile", spec),
+  /** Tự ghi một khoản chi / thu hôm nay. */
+  recordTransaction: (userId: string, body: ManualTransaction) =>
+    post<RouteResult>(`${u(userId)}/transactions`, body),
+
   health: () => request<{ status: string; llm_provider: string }>("/health"),
   personas: () => request<Persona[]>("/personas"),
+  /** Một hồ sơ, kể cả hồ sơ tự tạo (404 nếu không có). */
+  persona: (id: string) => request<Persona>(`/personas/${encodeURIComponent(id)}`),
+  /** Tạo hồ sơ riêng: backend dựng 6 tháng giao dịch giả lập theo câu trả lời. */
+  createProfile: (spec: ProfileSpec) => post<Persona>("/profiles", spec),
   transactions: (userId: string) => request<Transaction[]>(`${u(userId)}/transactions`),
 
   state: (userId: string) => request<UserState>(`${u(userId)}/state`),

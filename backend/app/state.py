@@ -6,13 +6,17 @@
 - Trạng thái ban đầu: chưa có Quỹ, toàn bộ `starting_balance` nằm ở ví, "hôm nay" = DEMO_TODAY,
   chưa duyệt kế hoạch. plan/approve (spec planner) mới chia tiền vào các Quỹ.
 - Đổi "hôm nay" chỉ đổi ngày, không chạy quy tắc và không đổi số dư (không tạo/mất tiền).
+- Tài khoản thật ("acct:<username>", spec accounts §2.6): "hôm nay" là ngày thật giờ VN, không
+  đổi được. Mở app sau vài ngày thì `load_state` bù ngày (chạy engine cho tối đa 7 ngày bị lỡ),
+  chỉ chuyển tiền giữa ví và các Quỹ, chạy lại không làm hai lần.
 """
 
 from __future__ import annotations
 
 import re
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 
+from app import identity
 from app.config import get_settings
 from app.models import UserState
 from app.store.base import Store, persona_of
@@ -48,44 +52,112 @@ def resolve_user_id(path_id: str, session: str | None) -> str:
     return f"{persona}:{session}"
 
 
-def initial_state(user_id: str, today: date | None = None) -> UserState:
-    persona = persona_of(user_id)
+def initial_state(user_id: str, today: date | None = None,
+                  store: Store | None = None) -> UserState:
+    """Chưa có Quỹ, toàn bộ tiền ban đầu ở ví. Tài khoản thật: ví = profile.balance (cần
+    `store`), "hôm nay" = ngày thật; khách / demo: starting_balance của persona, DEMO_TODAY."""
+    if identity.is_account(user_id):
+        balance = store.starting_balance(user_id) if store is not None else 0
+        default_today = identity.today_vn()
+    else:
+        balance = (store.starting_balance(user_id) if store is not None
+                   else starting_balance(persona_of(user_id)))
+        default_today = get_settings().demo_today
     return UserState(
         user_id=user_id,
-        today=today or get_settings().demo_today,
+        today=today or default_today,
         funds=[],
-        wallet_balance=starting_balance(persona),
+        wallet_balance=balance,
         rules=[],
         plan_approved=False,
     )
 
 
 def load_state(store: Store, user_id: str) -> UserState:
-    """Trạng thái hiện tại; lần đầu thì tạo trạng thái ban đầu và lưu lại."""
+    """Trạng thái hiện tại; lần đầu thì tạo trạng thái ban đầu và lưu lại. Tài khoản thật: bù các
+    ngày đã qua tới hôm nay (catch_up)."""
     state = store.get_state(user_id)
     if state is None:
-        state = initial_state(user_id)
+        state = initial_state(user_id, store=store)
         store.save_state(state)
+        return state
+    if identity.is_account(user_id):
+        state = catch_up(store, state)
     return state
 
 
-def reset_state(store: Store, user_id: str) -> UserState:
-    store.reset(user_id)
-    state = initial_state(user_id)
+def catch_up(store: Store, state: UserState) -> UserState:
+    """Tài khoản thật: "hôm nay" theo ngày thật. Nếu `state.today` < hôm nay và kế hoạch đã duyệt,
+    chạy engine trọn ngày (sáng + tối, không phát lại giao dịch) cho từng ngày từ
+    max(state.today, hôm nay − 7) tới hôm qua, lưu việc đã làm / Lời dặn như POST /tick.
+
+    Idempotent: id việc / Lời dặn theo ngày + quy tắc nằm trong `seen` (store), `last_run` bỏ qua
+    ngày đã chạy trọn. Bảo toàn tiền: engine chỉ chuyển giữa ví và các Quỹ."""
+    from app.analyzer.patterns import load_sale_calendar  # tránh vòng import lúc khởi động
+    from app.rules.engine import run_day
+    from app.rules.payment import UNDO_WINDOW
+
+    today = identity.today_vn()
+    if state.today >= today:
+        return state
+    uid = state.user_id
+    last_run = state.last_run
+    if state.plan_approved:
+        start = max(state.today, today - timedelta(days=identity.CATCH_UP_DAYS))
+        if last_run is not None and last_run >= start:
+            start = last_run + timedelta(days=1)
+        seen = ({a.id for a in store.list_actions(uid)}
+                | {p.id for p in store.list_proposals(uid)})
+        txs = store.get_transactions(uid)
+        sales = load_sale_calendar()
+        # Việc bù cho ngày cũ vẫn hoàn tác được 24 giờ tính từ lúc thật sự chạy (lúc mở app),
+        # không phải từ 21:00 của ngày đã lỡ (khi đó hạn đã qua).
+        undo_until = datetime.combine(today, datetime.now(identity.VN_TZ).timetz()) + UNDO_WINDOW
+        day = start
+        while day < today:
+            res = run_day(state, day, [], now=datetime.combine(day, time(21, 0), identity.VN_TZ),
+                          seen=seen, sales=sales, phase="all",
+                          history=[t for t in txs if t.date <= day])
+            for a in res.actions:
+                if a.undo_until is not None:
+                    a = a.model_copy(update={"undo_until": undo_until})
+                store.append_action(uid, a)
+            for p in res.proposals:
+                store.save_proposal(uid, p)
+            seen |= {a.id for a in res.actions} | {p.id for p in res.proposals}
+            state = res.state
+            last_run = day
+            day += timedelta(days=1)
+    state = state.model_copy(update={"today": today, "last_run": last_run})
     store.save_state(state)
     return state
 
 
-def clock_range(user_id: str) -> tuple[date, date]:
-    """Khoảng ngày hợp lệ cho đồng hồ demo: từ ngày đầu lịch sử persona đến DEMO_TODAY + 1 năm."""
-    history = persona_transactions(persona_of(user_id))
-    first = min(t.date for t in history)
-    return first, get_settings().demo_today + timedelta(days=MAX_DAYS_AHEAD)
+def reset_state(store: Store, user_id: str) -> UserState:
+    """Xóa dữ liệu phiên, state mới. Tài khoản thật: giữ tài khoản + câu trả lời (ví =
+    profile.balance, hôm nay = ngày thật)."""
+    store.reset(user_id)
+    state = initial_state(user_id, store=store)
+    store.save_state(state)
+    return state
+
+
+def clock_range(user_id: str, store: Store | None = None) -> tuple[date, date]:
+    """Khoảng ngày hợp lệ cho đồng hồ demo: từ ngày đầu lịch sử persona đến DEMO_TODAY + 1 năm.
+    Lịch sử rỗng: bắt đầu từ DEMO_TODAY."""
+    demo_today = get_settings().demo_today
+    if store is not None:
+        history = store.history(user_id)
+    else:
+        pid = identity.persona_id(user_id)
+        history = persona_transactions(pid) if pid else []
+    first = min((t.date for t in history), default=demo_today)
+    return first, demo_today + timedelta(days=MAX_DAYS_AHEAD)
 
 
 def set_clock(store: Store, user_id: str, today: date) -> UserState:
     """Đổi "hôm nay" của user. ValueError nếu ngoài clock_range."""
-    lo, hi = clock_range(user_id)
+    lo, hi = clock_range(user_id, store)
     if not lo <= today <= hi:
         raise ValueError(f"Ngày phải trong khoảng {lo.isoformat()} … {hi.isoformat()}")
     state = load_state(store, user_id).model_copy(update={"today": today})
