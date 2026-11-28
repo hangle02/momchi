@@ -19,6 +19,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from app.agent.prompt import SYSTEM_PROMPT, TOOL_SPECS, today_note
+from app.agent.safety import safety_reply
 from app.agent.tools import CASH_MERCHANT, AgentContext, LLMBudget, parse_vnd, run_tool
 from app.llm.client import LLMClient
 from app.models import ChatMessage, Direction, Transaction
@@ -137,6 +138,11 @@ def run_chat(ctx: AgentContext, text: str, history: list[ChatMessage], llm: LLMC
              calls_left: int, on_llm_calls: Callable[[int], None] | None = None) -> ChatResult:
     """`llm=None` hoặc `calls_left <= 0` → không gọi LLM. `on_llm_calls(n)` được gọi ngay sau
     mỗi lần gọi LLM (kể cả LLM phân loại giao dịch lạ trong `log_cash_expense`)."""
+    # "Kiểm trước tin sau": dấu hiệu lừa đảo → trả lời bằng code, không gọi LLM, không tool nào.
+    warning = safety_reply(text)
+    if warning:
+        msg = ChatMessage(role="assistant", text=warning, proposals=[], at=ctx.now)
+        return ChatResult(message=msg, llm_calls=0)
     budget = LLMBudget(left=calls_left, on_use=on_llm_calls)
     ctx.llm_budget = budget
     if ctx.current_text is None:

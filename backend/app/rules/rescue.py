@@ -749,7 +749,8 @@ bạn là gọi tool {TOOL_NAME} đúng một lần với:
 (situation=shortage); nếu là khoản "muốn" thì nói Momchi không đụng Quỹ Dự phòng và Quỹ Nhà. \
 Kết bằng việc để người dùng quyết.
 - family_message: tin nhờ gia đình góp vào Quỹ nhóm tạm (chỉ khi có nguồn group_fund), xưng "con", \
-có thể ghi "ứng trước tiền tháng sau". Người dùng TỰ GỬI.
+có thể ghi "ứng trước tiền tháng sau". Người dùng TỰ GỬI. Không viết lời dặn gọi lại xác minh: \
+code tự gắn câu đó vào cuối tin.
 - receivable_messages: {{tên người nợ: tin nhắc nhẹ nhàng}} cho từng khoản collect_receivable. \
 Người dùng TỰ GỬI.
 
@@ -893,6 +894,21 @@ def family_numbers(plan: RescuePlan) -> tuple[int, int, int, int]:
     return plan.need, food, l1, plan.shortfall
 
 
+# "Kiểm trước tin sau" ngay trong lời nhờ thật: dạy người thân nhận ra lời nhờ giả. Code gắn vào
+# (kể cả khi LLM viết lại tin), không phụ thuộc LLM.
+VERIFY_LINE = ("Cả nhà gọi lại cho con trước khi góp nha, và chỉ góp vào Quỹ nhóm đứng tên con. "
+               "Ai nhắn xin tiền mà không gọi được cho con, hoặc bảo chuyển vào tài khoản lạ, "
+               "thì đừng chuyển nhé.")
+
+
+def with_verify_line(message: str) -> str:
+    """Thêm VERIFY_LINE vào cuối tin nhờ gia đình (một lần)."""
+    text = message.strip()
+    if not text or VERIFY_LINE in text:
+        return text
+    return f"{text} {VERIFY_LINE}"
+
+
 def family_message(plan: RescuePlan, group: RescueSource) -> str:
     need, food, l1, short = family_numbers(plan)
     nxt = _d(plan.next_income) if plan.next_income else "lần có tiền tới"
@@ -910,7 +926,7 @@ def _with_texts(plan: RescuePlan, texts: RescueTexts) -> RescuePlan:
     for s in plan.sources:
         msg = s.message
         if s.kind == "group_fund":
-            msg = texts.family_message or msg
+            msg = with_verify_line(texts.family_message or msg)
         elif s.kind == "collect_receivable":
             who = next((w for w in texts.receivable_messages if s.label.startswith(f"Nhắc {w} ")),
                        None)
@@ -964,7 +980,8 @@ def write_texts(plan: RescuePlan, state: UserState, llm: LLMClient | None = None
     facts = _facts(plan, state)
     draft = RescueTexts(
         question=plan.question, summary=plan.summary,
-        family_message=next((s.message for s in plan.sources if s.kind == "group_fund"), ""),
+        family_message=next((s.message.replace(VERIFY_LINE, "").strip()
+                             for s in plan.sources if s.kind == "group_fund"), ""),
         receivable_messages={s.label: s.message for s in plan.sources
                              if s.kind == "collect_receivable"})
     key = hashlib.sha256(json.dumps(facts, sort_keys=True, ensure_ascii=False).encode()).hexdigest()

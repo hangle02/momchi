@@ -59,6 +59,8 @@ from app.models import (
     TickRequest,
     TickResult,
     Transaction,
+    TransferCheck,
+    TransferCheckRequest,
     UserState,
 )
 from app.planner import PlanAlreadyApproved, PlanInvalid, approve_plan, generate_plan
@@ -81,6 +83,7 @@ from app.rules.routing import is_generic_keyword, suggest_wallet_float
 from app.rules.routing_llm import classify_unknown
 from app.rules.simulator import simulate as run_simulation
 from app.rules.simulator import simulation_window, start_total
+from app.rules.transfer_guard import check_transfer
 from app.state import InvalidSession, load_state, reset_state, resolve_user_id, set_clock
 from app.store import get_store, personas
 
@@ -312,7 +315,8 @@ def _classify(tx: Transaction, state: UserState, budget: LLMBudget | None) -> di
     return classify_unknown([tx], state.overrides, llm=client)
 
 
-def _route_and_apply(uid: str, tx: Transaction, budget: LLMBudget | None = None) -> RouteResult:
+def _route_and_apply(uid: str, tx: Transaction, budget: LLMBudget | None = None,
+                     chosen_fund: str | None = None) -> RouteResult:
     """Phân loại (từ khóa → LLM cho giao dịch lạ) → trừ đúng Quỹ theo quyền → lưu."""
     if tx.direction != Direction.OUT:
         raise HTTPException(status_code=422, detail="Chỉ định tuyến khoản chi")
@@ -325,7 +329,10 @@ def _route_and_apply(uid: str, tx: Transaction, budget: LLMBudget | None = None)
     if any(t.id == tx.id for t in store.get_transactions(uid)):
         raise HTTPException(status_code=409, detail=f"Giao dịch {tx.id} đã có")
     llm = _classify(tx, state, budget)
-    result = process_payment(state, tx, _now(state.today), llm.get(tx.id))
+    if chosen_fund is not None and not any(f.id == chosen_fund for f in state.funds):
+        raise HTTPException(status_code=422, detail=f"Không có Quỹ {chosen_fund}")
+    result = process_payment(state, tx, _now(state.today), llm.get(tx.id),
+                             chosen_fund=chosen_fund)
     if result.transaction is not None:
         try:
             store.append_transaction(uid, result.transaction)
@@ -356,7 +363,18 @@ def simulate_payment(uid: CurrentUser, body: SimulatePaymentRequest) -> RouteRes
         direction=Direction.OUT, merchant=body.merchant.strip(), raw_desc=body.raw_desc.strip(),
         channel=body.channel,
     )
-    return _route_and_apply(uid, tx)
+    return _route_and_apply(uid, tx, chosen_fund=body.fund_id)
+
+
+@router.post("/users/{user_id}/transfer-check")
+def transfer_check(uid: CurrentUser, body: TransferCheckRequest) -> TransferCheck:
+    """Chốt chặn chuyển tiền: chấm dấu hiệu trước khi tiền đi (không đổi state, không gọi LLM)."""
+    store = get_store()
+    state = load_state(store, uid)
+    if body.fund_id is not None and not any(f.id == body.fund_id for f in state.funds):
+        raise HTTPException(status_code=422, detail=f"Không có Quỹ {body.fund_id}")
+    return check_transfer(state, store.get_transactions(uid), body.recipient, body.amount,
+                          body.fund_id)
 
 
 @router.post("/users/{user_id}/routing-overrides")

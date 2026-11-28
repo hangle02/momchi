@@ -415,6 +415,13 @@ function PlanFundCard(p: PlanFundCardProps) {
     <FundCard fund={fund} amountLabel={amountLine(p.plan, fund)}>
       {p.rules.length > 0 && <div className="flex flex-col gap-1">{p.rules}</div>}
 
+      {fund.interest_on && (
+        <p className="flex items-center gap-1.5 text-xs font-medium text-mint-text">
+          <Icon name="sprout" size={14} />
+          {fund.type === "saving" ? "Bật Sinh lời" : "Sinh lời trong lúc chờ đến ngày dùng"}
+        </p>
+      )}
+
       <p
         id={whyId}
         className={`text-sm leading-6 text-muted ${p.whyOpen ? "" : "line-clamp-2"}`}

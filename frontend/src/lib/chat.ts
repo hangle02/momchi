@@ -6,6 +6,8 @@ export const CHAT_SUGGESTIONS = [
   "Tháng sau mình đi Đà Lạt 3 triệu",
   "Sao quỹ ăn uống hết nhanh vậy?",
   "Cơm trưa 55k",
+  // "Kiểm trước tin sau" (README §6): Momchi nhắc cách xác minh, trả lời bằng code.
+  "Có người nhắn Zalo mượn tiền gấp",
 ];
 
 /** Lời dặn trong lịch sử chat là bản chụp lúc Momchi trả lời; ghép với `GET /proposals` để hiện

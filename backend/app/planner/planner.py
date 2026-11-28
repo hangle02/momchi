@@ -22,6 +22,7 @@ from app.llm.client import LLMClient, LLMResponse, get_llm
 from app.models import Analysis, Plan
 from app.planner.context import PlanContext, build_context, clean_goal
 from app.planner.fallback import fallback_plan
+from app.planner.interest import apply_interest_policy
 from app.planner.prompt import SYSTEM_PROMPT, TOOL_NAME, plan_tool, retry_message, user_message
 from app.planner.validator import validate_plan
 
@@ -140,7 +141,7 @@ def generate_plan(
 
     started = _now()
     ctx = build_context(analysis, today, goal, wallet_float)
-    draft = fallback_plan(ctx)
+    draft = apply_interest_policy(fallback_plan(ctx))
     try:
         plan, attempts, errors = _call_llm(llm or get_llm(), ctx, draft, started)
     except Exception as exc:  # lỗi mạng/throttle: dùng bản mẫu, không cache để lần sau thử lại
@@ -149,7 +150,7 @@ def generate_plan(
 
     if plan is None and errors == [OUT_OF_TIME]:  # chậm do mạng: không cache, lần sau thử lại
         return PlanResult(draft, "fallback", attempts, errors)
-    result = (PlanResult(plan, "llm", attempts, []) if plan is not None
+    result = (PlanResult(apply_interest_policy(plan), "llm", attempts, []) if plan is not None
               else PlanResult(draft, "fallback", attempts, errors))
     _CACHE[key] = (result.plan.model_copy(deep=True), result.source)
     while len(_CACHE) > CACHE_SIZE:

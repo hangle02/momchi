@@ -53,6 +53,24 @@ export const DEMO_PAYMENTS: DemoPayment[] = [
   },
 ];
 
+/** Khoản chuyển tiền thử cho chốt chặn (README §6): người nhận mới, số tiền lớn bất thường. */
+export const DEMO_TRANSFER = {
+  recipient: "Nguyễn Văn Hùng",
+  amount: 1_500_000,
+} as const;
+
+/** Nguồn tiền chọn được cho khoản chuyển: các Quỹ trừ Dự phòng (Dự phòng chỉ dùng qua "Cần tiền
+ *  gấp"), Quỹ Nhà & Hóa đơn lên đầu vì đó là tình huống cần chốt chặn nhất. */
+export function transferSources(funds: Fund[]): Fund[] {
+  const rank = (f: Fund) => (f.type === "bills" ? 0 : 1);
+  return funds.filter((f) => f.type !== "buffer").sort((a, b) => rank(a) - rank(b));
+}
+
+/** Body thanh toán khi user xác nhận chuyển: kênh có màn xác nhận, trả thẳng từ Quỹ đã chọn. */
+export function transferPayment(recipient: string, amount: number, fundId: string): SimulatePaymentRequest {
+  return { merchant: recipient, raw_desc: "Chuyển tiền", amount, channel: "confirm", fund_id: fundId };
+}
+
 export interface TimingInfo {
   title: string;
   detail: string;
