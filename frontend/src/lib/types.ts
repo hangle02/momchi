@@ -600,6 +600,29 @@ export interface SimulatePaymentRequest {
   raw_desc?: string;
   amount: number;
   channel?: PaymentChannel;
+  /** Quỹ user tự chọn làm nguồn tiền (VD chuyển tiền sau chốt chặn); bỏ trống = Momchi trừ đúng Quỹ. */
+  fund_id?: string | null;
+}
+
+/** POST /users/{id}/transfer-check: chấm dấu hiệu trước khoản chuyển tiền (không đổi state). */
+export interface TransferCheckRequest {
+  recipient: string;
+  amount: number;
+  /** Quỹ định lấy tiền; null = ví. */
+  fund_id?: string | null;
+}
+
+export interface TransferSignal {
+  kind: "new_recipient" | "unusual_amount" | "protected_fund" | "plan_short";
+  text: string;
+}
+
+/** `caution` khi có từ 2 dấu hiệu: thẻ nhắc + `checklist`. Momchi không chặn, user quyết. */
+export interface TransferCheck {
+  level: "ok" | "caution";
+  signals: TransferSignal[];
+  checklist: string[];
+  message: string;
 }
 
 /** POST /users/{id}/clock: đổi "hôm nay" của demo (ISO date "YYYY-MM-DD"). */

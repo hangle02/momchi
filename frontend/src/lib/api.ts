@@ -24,6 +24,8 @@ import type {
   RouteResult,
   RoutingOverride,
   SimulatePaymentRequest,
+  TransferCheck,
+  TransferCheckRequest,
   SimulateRequest,
   SimulationResult,
   SignupRequest,
@@ -143,6 +145,9 @@ export const api = {
    *  amount: 85000, channel: "linked" }. */
   simulatePayment: (userId: string, body: SimulatePaymentRequest) =>
     post<RouteResult>(`${u(userId)}/simulate-payment`, body),
+  /** Chốt chặn chuyển tiền: chỉ chấm dấu hiệu, không chuyển tiền. */
+  transferCheck: (userId: string, body: TransferCheckRequest) =>
+    post<TransferCheck>(`${u(userId)}/transfer-check`, body),
   addRoutingOverride: (userId: string, override: RoutingOverride) =>
     post<RoutingOverride[]>(`${u(userId)}/routing-overrides`, override),
 

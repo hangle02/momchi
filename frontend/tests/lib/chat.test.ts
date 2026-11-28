@@ -25,11 +25,12 @@ const msgs: ChatMessage[] = [
 ];
 
 describe("chat", () => {
-  it("3 câu gợi ý theo design §7E", () => {
+  it("câu gợi ý theo design §7E + Kiểm trước tin sau", () => {
     expect(CHAT_SUGGESTIONS).toEqual([
       "Tháng sau mình đi Đà Lạt 3 triệu",
       "Sao quỹ ăn uống hết nhanh vậy?",
       "Cơm trưa 55k",
+      "Có người nhắn Zalo mượn tiền gấp",
     ]);
   });
 

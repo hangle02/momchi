@@ -66,6 +66,8 @@ from app.models import (
     TickRequest,
     TickResult,
     Transaction,
+    TransferCheck,
+    TransferCheckRequest,
     UserState,
 )
 from app.planner import PlanAlreadyApproved, PlanInvalid, approve_plan, generate_plan
@@ -88,6 +90,7 @@ from app.rules.routing import is_generic_keyword, route_payment, suggest_wallet_
 from app.rules.routing_llm import classify_unknown
 from app.rules.simulator import simulate as run_simulation
 from app.rules.simulator import simulation_window, start_total
+from app.rules.transfer_guard import check_transfer
 from app.state import InvalidSession, load_state, reset_state, resolve_user_id, set_clock
 from app.store import get_store, personas
 from app.store.synth import ProfileSpec, encode_profile_id
@@ -381,7 +384,7 @@ def _classify(tx: Transaction, state: UserState, budget: LLMBudget | None) -> di
 def _route_and_apply(uid: str, tx: Transaction, budget: LLMBudget | None = None,
                      chosen_fund: str | None = None) -> RouteResult:
     """Phân loại (từ khóa → LLM cho giao dịch lạ) → trừ đúng Quỹ theo quyền → lưu.
-    `chosen_fund`: Quỹ user tự chọn (đã kiểm tra hợp lệ) → không cần phân loại."""
+    `chosen_fund`: Quỹ user tự chọn (kiểm tra hợp lệ ở đây, 422 nếu sai) → không cần phân loại."""
     if tx.direction != Direction.OUT:
         raise HTTPException(status_code=422, detail="Chỉ định tuyến khoản chi")
     if tx.channel == PaymentChannel.CASH:
@@ -392,6 +395,9 @@ def _route_and_apply(uid: str, tx: Transaction, budget: LLMBudget | None = None,
     # Idempotent: kiểm tra trùng id TRƯỚC mọi tác dụng phụ (gọi LLM, ghi state / Lời dặn / Nhật ký).
     if any(t.id == tx.id for t in store.get_transactions(uid)):
         raise HTTPException(status_code=409, detail=f"Giao dịch {tx.id} đã có")
+    # simulate-payment truyền fund_id thẳng từ body: kiểm tra trước khi gọi LLM.
+    if chosen_fund is not None and not any(f.id == chosen_fund for f in state.funds):
+        raise HTTPException(status_code=422, detail=f"Không có Quỹ {chosen_fund}")
     llm = {} if chosen_fund or tx.category else _classify(tx, state, budget)
     result = process_payment(state, tx, _now(state.today), llm.get(tx.id),
                              chosen_fund=chosen_fund)
@@ -425,7 +431,18 @@ def simulate_payment(uid: CurrentUser, body: SimulatePaymentRequest) -> RouteRes
         direction=Direction.OUT, merchant=body.merchant.strip(), raw_desc=body.raw_desc.strip(),
         channel=body.channel,
     )
-    return _route_and_apply(uid, tx)
+    return _route_and_apply(uid, tx, chosen_fund=body.fund_id)
+
+
+@router.post("/users/{user_id}/transfer-check")
+def transfer_check(uid: CurrentUser, body: TransferCheckRequest) -> TransferCheck:
+    """Chốt chặn chuyển tiền: chấm dấu hiệu trước khi tiền đi (không đổi state, không gọi LLM)."""
+    store = get_store()
+    state = load_state(store, uid)
+    if body.fund_id is not None and not any(f.id == body.fund_id for f in state.funds):
+        raise HTTPException(status_code=422, detail=f"Không có Quỹ {body.fund_id}")
+    return check_transfer(state, store.get_transactions(uid), body.recipient, body.amount,
+                          body.fund_id)
 
 
 def _money(v: int) -> str:

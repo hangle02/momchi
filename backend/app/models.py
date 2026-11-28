@@ -633,6 +633,30 @@ class SimulatePaymentRequest(BaseModel):
     raw_desc: str = ""
     amount: VND = Field(gt=0)
     channel: PaymentChannel = PaymentChannel.LINKED
+    # Quỹ user tự chọn làm nguồn tiền (VD chuyển tiền sau chốt chặn); None = Momchi trừ đúng Quỹ.
+    fund_id: str | None = None
+
+
+class TransferCheckRequest(BaseModel):
+    """POST /users/{id}/transfer-check: chấm dấu hiệu trước khoản chuyển tiền (không đổi state)."""
+
+    recipient: str = Field(min_length=1, max_length=80)
+    amount: VND = Field(gt=0)
+    fund_id: str | None = None  # Quỹ định lấy tiền; None = ví
+
+
+class TransferSignal(BaseModel):
+    kind: Literal["new_recipient", "unusual_amount", "protected_fund", "plan_short"]
+    text: str
+
+
+class TransferCheck(BaseModel):
+    """`caution` khi có từ 2 dấu hiệu: thẻ nhắc + `checklist`. Momchi không chặn, user quyết."""
+
+    level: Literal["ok", "caution"]
+    signals: list[TransferSignal] = Field(default_factory=list)
+    checklist: list[str] = Field(default_factory=list)
+    message: str
 
 
 class ClockRequest(BaseModel):

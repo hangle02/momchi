@@ -233,7 +233,18 @@ def test_freelancer_uncertain_income_goes_to_layer2():
     assert sum(s.amount for s in extra) == sum(by_source.values())  # chỉ tính 50%
     group = next(s for s in plan.sources if s.kind == "group_fund")
     assert group.message  # tin nhờ gia đình, user tự gửi
+    assert group.message.endswith(R.VERIFY_LINE)  # "Kiểm trước tin sau" cho người thân
     assert l1_total(plan) + plan.shortfall == max(plan.need, plan.gap)
+
+
+def test_verify_line_added_once_even_when_llm_rewrites_family_message():
+    plan, _, _ = make_plan("freelancer")
+    rewritten = R.RescueTexts(question="Máy còn bảo hành không?", summary="x" * 30,
+                              family_message="Cả nhà ơi, con cần nhà mình góp giúp nha.")
+    group = next(s for s in R._with_texts(plan, rewritten).sources if s.kind == "group_fund")
+    assert group.message == f"Cả nhà ơi, con cần nhà mình góp giúp nha. {R.VERIFY_LINE}"
+    assert R.with_verify_line(group.message) == group.message  # không gắn hai lần
+    assert R.with_verify_line("") == ""
 
 
 def test_layer1_sources_never_exceed_balances_for_all_personas():
