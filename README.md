@@ -400,6 +400,8 @@ GrabFood → Quỹ Ăn uống, GrabBike → Quỹ Di chuyển.
 | | | **Mô phỏng** "nếu áp dụng từ tháng trước" |
 | | | **Lịch tiền tới ngày lương**: tiền về, hóa đơn, ngày mua đồ dùng, ngày sale trên một lịch |
 | | | **Hỏi Momchi**: chat tiếng Việt để chỉnh kế hoạch, ghi nhanh khoản tiền mặt ("Cơm trưa 55k") |
+| | | **Thanh toán** (nút giữa thanh điều hướng): quét mã QR mô phỏng hoặc nhập số tiền đã trả, trừ đúng Quỹ ngay; lối vào **Cần tiền gấp** khi không đủ tiền |
+| | | **Tiền mặt (chỉ theo dõi)**: ghi chi bằng quét QR, **chụp hóa đơn để AI đọc**, hoặc tự nhập; đếm lại cho khớp. Không tính vào kế hoạch Quỹ, khoản điều chỉnh không vào phân tích |
 | | | **Quyền của Momchi**: mức tự động, Quỹ khóa, hạn mức, Tạm dừng |
 
 ### Quyền của Momchi
@@ -446,7 +448,7 @@ và dùng tiền của chính họ trước.
 Người đang bị lừa thường **không biết mình đang bị lừa**, nên Momchi không chờ họ kể. Lớp an toàn đặt ở **đúng lúc tiền
 sắp rời đi**, và dùng thứ chỉ Momchi có: kế hoạch tiền của chính người dùng.
 
-**Chốt chặn chuyển tiền** (thử ở Tổng quan → Thử thanh toán → *Chuyển tiền cho Nguyễn Văn Hùng*). Trước khi tiền đi,
+**Chốt chặn chuyển tiền** (thử ở nút **Thanh toán** → Quét mã QR → *Nguyễn Văn Hùng*). Trước khi tiền đi,
 code chấm 4 dấu hiệu, không gọi AI và không di chuyển tiền:
 
 | Dấu hiệu | Ví dụ câu Momchi hiện |
@@ -499,7 +501,7 @@ Momchi **miễn phí cho người dùng**, là một lớp trợ lý trên Quỹ
 Đây là điều kiện để người dùng tin và trao quyền tự động. Mất niềm tin là mất cả mô hình.
 
 **Chi phí vận hành AI thấp:** phần lớn việc do code làm; AI chỉ chạy khi lập kế hoạch, chat, hoặc gặp giao dịch lạ (có cache).
-Ước tính trong bản demo khoảng 0,03–0,05 USD một phiên với Claude Haiku 4.5, giới hạn 30 lượt gọi AI/người/ngày.
+Đo thật trên Amazon Nova Lite (eval 27/11/2026, [docs/eval/](docs/eval/)): khoảng **0,0011 USD một phiên** (1 kế hoạch + 1 lần ứng cứu + 5 tin chat). Giới hạn cứng 30 lượt gọi AI/người/ngày và 300 lượt/ngày cho toàn hệ thống.
 
 **Đề xuất MoMo bổ sung một capability nền tảng:** *nạp tức thì từ đúng Quỹ ngay trước khi ví liên kết bị trừ*,
 cho đơn lớn hơn ví đệm. Lúc thanh toán MoMo đã biết merchant và nội dung đơn, nên đây là thay đổi nhỏ ở phía MoMo
@@ -601,15 +603,20 @@ Ngày demo mặc định là **thứ 2, 2/11/2026**. Mỗi người dùng thử 
 **Bình (sinh viên)**
 1. Chọn hồ sơ Bình. Xem "Momchi hiểu bạn": thu nhập biến động, đi chợ thứ 7, chu kỳ Hasaki ~42 ngày, 2 khoản bạn bè còn nợ.
 2. Xem Kế hoạch Quỹ → Mô phỏng → Duyệt.
-3. Ở Tổng quan → **Thử thanh toán**: GrabFood 85k, GrabBike 45k được trừ đúng Quỹ. GrabMart 156k: Momchi hỏi một lần, chọn "Lần sau cũng vậy".
-4. Bấm **Cần tiền gấp** → **Dùng tình huống mẫu** (vỡ màn hình 1,5tr) → Lập phương án → **Gom & thanh toán**.
+3. Bấm nút **Thanh toán** ở giữa thanh điều hướng → mục **Đơn trả bằng ví liên kết**: GrabFood 85k, GrabBike 45k được trừ đúng Quỹ.
+   GrabMart 156k: Momchi hỏi một lần, chọn "Lần sau cũng vậy". Hoặc **Quét mã QR** (Phở Thìn 60k) → chọn Quỹ → Thanh toán.
+4. Trong màn Thanh toán, bấm **Cần tiền gấp** → **Dùng tình huống mẫu** (vỡ màn hình 1,5tr) → Lập phương án → **Gom & thanh toán**.
 
 **An (văn phòng)**
 5. Quỹ Ăn uống thấp vào thứ 2 vẫn "Ổn" (nhịp đi chợ tuần). Lời dặn: đồ dùng ở Watsons sắp hết, gợi ý chờ Sale 11.11.
-6. **Thử thanh toán → Chuyển tiền cho Nguyễn Văn Hùng**, chọn "Lấy từ Quỹ Nhà & Hóa đơn" → thẻ "Kiểm trước, tin sau"
+6. **Thanh toán → Quét mã QR → Nguyễn Văn Hùng (1,5tr)**, chọn "Lấy từ Quỹ Nhà & Hóa đơn" → thẻ "Kiểm trước, tin sau"
    hiện 4 dấu hiệu → bấm **Để mai chuyển**.
 7. **Hỏi Momchi**: "Tháng sau mình đi Đà Lạt 3 triệu" → Lời dặn tạo Quỹ Đà Lạt → Duyệt.
 8. **Quyền của Momchi**: xem Nhật ký vun vén, **Hoàn tác** một lần trừ Quỹ, thử **Tạm dừng Momchi**.
+
+**Tiền mặt (bất kỳ hồ sơ nào)**
+9. **Quỹ → Tiền mặt** (hoặc Thanh toán → thẻ Tiền mặt): nhập số tiền đang cầm → **Chi ra → Chụp hóa đơn**, Momchi đọc
+   tên quán, số tiền, danh mục để bạn kiểm lại rồi ghi. Tab **Đếm lại** chỉnh số dư cho khớp tiền thật.
 
 Kịch bản đầy đủ: [docs/huong-dan-doi.md §7](docs/huong-dan-doi.md).
 
@@ -638,6 +645,7 @@ cd frontend && npm install && npm run dev
 ```
 </details>
 
+`bringup.sh` đặt `STORE_BACKEND=file`: dữ liệu lưu ở `backend/.local/store.json`, tắt bật lại server không mất phiên đăng nhập.
 `.env` mặc định đặt `LLM_PROVIDER=mock`, chạy không cần AWS. Muốn dùng AI thật thì đặt `LLM_PROVIDER=bedrock`,
 cấu hình AWS credentials và chọn `BEDROCK_MODEL_ID` (xem `backend/.env.example`).
 
@@ -664,23 +672,31 @@ AI gọi Amazon Bedrock qua Converse API. Ngân sách được giám sát bằng
 |---|---|
 | Frontend | React 18, TypeScript, Vite 5, Tailwind CSS 4, React Router 6, Recharts, font Be Vietnam Pro (Google Fonts) |
 | Backend | Python 3.12, FastAPI, Pydantic 2, pydantic-settings, Mangum, boto3 |
-| AI | Amazon Bedrock: Claude Haiku 4.5 (Anthropic), dự phòng Amazon Nova |
+| AI | Amazon Bedrock Converse API: **Amazon Nova Lite** (`apac.amazon.nova-lite-v1:0`, đọc được cả ảnh hóa đơn); Claude Haiku 4.5 chạy được nếu account bật AWS Marketplace |
 | Hạ tầng | AWS Lambda, API Gateway, DynamoDB, S3, CloudFront, AWS Budgets, AWS SAM |
-| Dev tools | uv, ruff, pytest, vitest |
+| Dev tools | uv, ruff, pytest, httpx, moto (giả lập DynamoDB khi test), vitest, Playwright (chụp màn hình kiểm tra UI) |
 
 ## Tài sản có sẵn và thư viện mã nguồn mở
 
 - Thư viện mã nguồn mở: các gói trong `backend/pyproject.toml` và `frontend/package.json` (bảng trên), dùng theo license MIT/BSD/Apache-2.0 của từng gói.
 - Dữ liệu giao dịch: do nhóm tự sinh bằng `scripts/gen_synthetic.py` (6 tháng × 3 hồ sơ). Không dùng dữ liệu thật của MoMo hay của người dùng.
 - Bối cảnh sản phẩm: tài liệu case "Quỹ MoMo" do MoMo cung cấp (chỉ dùng cho mục đích học tập).
-- _(Bổ sung: icon, font, ảnh, template… nếu có dùng.)_
+- Font: Be Vietnam Pro (Google Fonts, SIL Open Font License).
+- Icon: bộ icon nét SVG do nhóm tự vẽ (`frontend/src/components/ui/icons.tsx`), không dùng thư viện icon hay emoji.
+- Không dùng template giao diện, ảnh stock hay logo MoMo trong sản phẩm.
 
 ## Công cụ AI đã dùng
 
-- **Kiro** (AWS): IDE agentic dùng để viết code theo spec (`.kiro/specs/`) và steering (`.kiro/steering/`).
-- **Claude Code** (Anthropic): hỗ trợ lập kế hoạch, dựng khung repo, viết tài liệu.
-- **Amazon Bedrock (Claude Haiku 4.5 / Amazon Nova)**: mô hình AI chạy trong sản phẩm (phân tích, lập kế hoạch Quỹ, chat agent).
-- _(Bổ sung các công cụ khác nếu có, ví dụ thiết kế bằng Figma AI…)_
+Trong sản phẩm:
+- **Amazon Bedrock, Amazon Nova Lite**: lập kế hoạch Quỹ + quy tắc, phân loại giao dịch lạ, soạn lời ứng cứu,
+  chat "Hỏi Momchi" (tool use), đọc ảnh hóa đơn tiền mặt. Mọi output qua schema + validator bằng code.
+
+Khi làm sản phẩm:
+- **Kiro** (AWS, IDE và Kiro CLI): viết code theo spec (`.kiro/specs/`) và steering (`.kiro/steering/`).
+- **Claude Code** (Anthropic): lập kế hoạch, viết và review code, sửa UI theo góc nhìn người dùng, viết test, tài liệu.
+  Quy ước cho agent ở `CLAUDE.md` / `AGENTS.md`; việc cơ học giao subagent rẻ hơn (`.claude/agents/`).
+- **Bộ eval LLM** tự viết (`backend/evals/`): chạy kế hoạch, ứng cứu, chat trên Bedrock thật, đo tỷ lệ đạt validator,
+  số bịa, độ trễ, chi phí. Kết quả ở [docs/eval/](docs/eval/).
 
 ## Cấu trúc thư mục
 
@@ -696,4 +712,6 @@ Xem [.kiro/steering/structure.md](.kiro/steering/structure.md). Thiết kế UI/
 | Phân tích giao dịch, AI đề xuất Quỹ + quy tắc, validator, rule engine & mô phỏng, trừ đúng Quỹ (từ khóa + AI + quy tắc người dùng dạy), nhịp chi & chu kỳ mua, ứng cứu 2 lớp, chat agent, quyền + nhật ký + hoàn tác | Quỹ, số dư, thanh toán, chuyển tiền, Quỹ nhóm, gửi tin nhắn (không kết nối MoMo); capability "nạp tức thì trước khi ví liên kết bị trừ"; dữ liệu giao dịch synthetic; lịch sale chỉ là lịch tham khảo |
 
 **Giới hạn:** lịch sử thanh toán chỉ có tên cửa hàng + số tiền, không có từng món, nên chu kỳ mua đồ dùng được dự đoán
-theo cửa hàng. Ở chế độ `mock`, chat dùng câu trả lời dự phòng (vẫn ghi được khoản tiền mặt), còn đề xuất Quỹ mới cần AI thật.
+theo cửa hàng. Ở chế độ `mock`, chat dùng câu trả lời dự phòng (vẫn ghi được khoản tiền mặt), đọc hóa đơn trả một
+hóa đơn mẫu và nói rõ là bản demo; đề xuất Quỹ mới và đọc ảnh thật cần AI thật. Tiền mặt chỉ được theo dõi,
+không tham gia kế hoạch Quỹ. Lập kế hoạch bằng AI thật mất khoảng 10 giây (p95 9,65 giây).
