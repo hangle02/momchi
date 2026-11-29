@@ -1,4 +1,8 @@
-# CLAUDE.md — Momchi
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+# Momchi
 
 Luật dự án (sản phẩm, Quỹ, không web search về Momchi, thứ tự đọc steering) nằm ở **@AGENTS.md** — đọc trước.
 File này chỉ thêm phần thực hành cho Claude Code.
@@ -9,8 +13,10 @@ File này chỉ thêm phần thực hành cho Claude Code.
 |---|---|
 | Bật cả app (cài đặt lần đầu, chờ sẵn sàng, in link) | `./scripts/bringup.sh` (`--bedrock` để dùng AI thật) |
 | Backend (LLM giả lập, không tốn tiền) | `cd backend && uv run uvicorn app.main:app --port 8000` |
-| Frontend dev | `cd frontend && npx vite --port 5173` (proxy `/api` → :8000) |
-| Test backend | `cd backend && uv run pytest -q` (~11s) |
+| Frontend dev | `cd frontend && npx vite --port 5173` (proxy `/api` → :8000; cổng 8000 bận thì đặt `API_TARGET`) |
+| Test backend | `cd backend && uv run pytest -q` (~20s) |
+| Một test backend | `cd backend && uv run pytest tests/test_rescue.py -q -k <tên>` |
+| Một test frontend | `cd frontend && npx vitest run tests/components/HomeFunds.test.tsx` (test nằm ở `frontend/tests/`, không phải `src/`) |
 | Lint backend | `cd backend && uv run ruff check .` |
 | Test + typecheck frontend | `cd frontend && npx tsc -b --noEmit && npx vitest run` (~5s) |
 | Build production | `cd frontend && npx vite build` |
@@ -21,14 +27,30 @@ File này chỉ thêm phần thực hành cho Claude Code.
 - Skill dự án: `/run-demo` bật cả hai server, `/check` chạy toàn bộ kiểm tra rồi tóm tắt.
 - Hooks (`.claude/settings.json`):
   - Sửa `.py` trong `backend/` thì ruff chạy ngay; sửa `.ts/.tsx` trong `frontend/` thì tsc chạy ngay. Lỗi được trả về để sửa luôn.
-  - Trước khi dừng lượt, test của phần code đã đổi được chạy lại (có cache, code không đổi thì bỏ qua). Test đỏ thì sửa, không báo "xong".
+  - Trước khi dừng lượt, test của phần code đã đổi được chạy lại (có cache, code không đổi thì bỏ qua). Test đỏ thì sửa, không báo "xong". Hook chỉ theo dõi `backend/{app,tests,data}` và `frontend/src`: chỉ sửa `frontend/tests/` hay `backend/evals/` thì tự chạy test.
+- Đổi analyzer/planner có thể làm `backend/data/plan_cache/` hết hợp lệ (`test_committed_plan_cache_still_valid` đỏ). Ghi lại cache bằng `evals.run --parts plan --write-plan-cache --yes` với Bedrock thật: **tốn tiền, hỏi trước**.
+
+## Kiến trúc tổng quan
+
+Bản đồ module + bảng API: `.kiro/steering/structure.md` (chưa có các phần lớp an toàn, Sinh lời, `/profiles` bên dưới). Phần dưới là luồng chính, phải đọc nhiều file mới thấy:
+
+- **Đường đi của request**: `app/main.py` (FastAPI, Mangum `handler` cho Lambda) → `api/routes.py` / `api/auth_routes.py` (prefix `/api`) → `identity.py` xác định user_id → `store.get_store()` (`STORE_BACKEND`: `memory` local/test, `dynamodb` khi deploy).
+- **Tiền đi qua 4 lớp**: `analyzer` (đọc lịch sử, deterministic) → `planner` (LLM đề xuất Quỹ + quy tắc → `validator` → thử lại ≤2 → `fallback` bằng code; `approve` tạo Quỹ) → `rules` (`engine` chạy quy tắc theo ngày, `routing` + `payment` trừ đúng Quỹ khi thanh toán, `simulator` mô phỏng 30 ngày, `rescue` ứng cứu, `autonomy` cổng quyền + undo) → `agent` (chat tool-loop, chỉ tạo **Proposal**; tiền chỉ di chuyển khi user duyệt qua `agent/proposals.py`).
+- **Code quyết, không qua LLM** (lớp an toàn và chính sách):
+  - `agent/safety.py`: tin chat có dấu hiệu lừa đảo / định vay được `run_chat` trả câu soạn sẵn, không gọi LLM, không tạo Proposal.
+  - `rules/transfer_guard.py` (`POST /users/{id}/transfer-check`, UI `TransferTry.tsx`): chấm dấu hiệu trước khi chuyển tiền; chỉ cảnh báo, không chặn, không đổi state.
+  - `planner/interest.py`: quyết Quỹ nào bật Sinh lời, áp sau validator cho kế hoạch LLM, bản mẫu và plan cache.
+- **LLM luôn có đường lui bằng code**: `llm/client.py` chọn `BedrockLLM` hoặc `MockLLM` theo `LLM_PROVIDER`; mọi chỗ gọi LLM (planner, routing_llm, rescue, agent) đều có fallback, nên test chạy hết với mock.
+- **Frontend phản chiếu backend**: `src/lib/types.ts` ↔ `app/models.py`, `src/lib/coverage.ts` ↔ `rules/engine.py`; gọi API qua `src/lib/api.ts`. Đổi model thì đổi cả hai phía.
+- **AI Lab** (`api/devtrace.py`, `llm/trace.py`, trang `AiLab.tsx`): ghi vết lời gọi LLM, chỉ bật khi store là `memory`.
 
 ## Dữ liệu demo
 
 - Hôm nay của demo: **2/11/2026**. Mọi request gửi header `X-Demo-Session` (frontend tự gắn).
 - Ba hồ sơ: `sinhvien` (Bình), `vanphong` (An), `freelancer` (Chi).
 - Deep link chọn sẵn hồ sơ: `http://localhost:5173/home?as=vanphong&session=<id>`; `session` tách dữ liệu giữa các phiên (dùng khi chụp màn hình).
-- Dữ liệu persona: `backend/data/personas/*.json`, sinh bằng `scripts/gen_synthetic.py`.
+- Dữ liệu persona: `backend/data/personas/*.json`, sinh bằng `cd backend && uv run python ../scripts/gen_synthetic.py`.
+- Hồ sơ tự tạo cho khách (`POST /api/profiles`): không lưu gì, mã hồ sơ trả về chứa đủ tham số sinh dữ liệu và dùng như id persona.
 - Ba loại người dùng (spec `docs/accounts-spec.md`, gom ở `backend/app/identity.py`):
   - **Khách** ("Dùng thử"): user_id `<persona>:<X-Demo-Session>`, đường dẫn `/users/<persona>/…`, đồng hồ demo, TTL 30 ngày.
   - **Tài khoản demo** `demo_an`/`demo_binh`/`demo_chi` (mật khẩu `momchi2026`, hằng trong code): như khách, persona `vanphong`/`sinhvien`/`freelancer`.
@@ -42,6 +64,8 @@ File này chỉ thêm phần thực hành cho Claude Code.
 - **Không** đọc hay in `backend/.env` (chứa khóa); mẫu ở `backend/.env.example`.
 - Sửa logic tiền (`backend/app/{rules,planner,agent,analyzer}`) phải giữ **bảo toàn tiền** (tổng trước = tổng sau) và thêm test. Khi sửa backend, sửa luôn bản phản chiếu ở frontend (`frontend/src/lib/coverage.ts` ↔ `rules/engine.py`).
 - Giao diện theo `design.md` và `.taste-skill/app/momchi-ui-spec.md`. Không emoji trong UI, mỗi màn một nút chính màu hồng, câu chữ tiếng Việt thân thiện.
+
+- `docs/proposal/` là bản nháp đề xuất cho đội bàn, chưa quyết, chưa làm: không coi là spec.
 
 ## Giao việc cho model rẻ
 

@@ -28,3 +28,6 @@ infra/samconfig.toml
 .claude/settings.local.json
 .claude/.cache/
 
+
+# Khóa API để chạy local, không commit
+api_key.txt
