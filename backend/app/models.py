@@ -629,12 +629,17 @@ class ProposalDecision(BaseModel):
     remember: bool = True
 
 
+# Độ dài tối đa của merchant / mô tả do client gửi (chuỗi này đi vào prompt LLM).
+MERCHANT_MAX = 60
+RAW_DESC_MAX = 200
+
+
 class SimulatePaymentRequest(BaseModel):
     """POST /users/{id}/simulate-payment: giả lập một khoản thanh toán để demo
     (VD "Thử đặt GrabFood 85k"). Ngày = "hôm nay" của UserState, id do backend sinh."""
 
-    merchant: str = Field(min_length=1)
-    raw_desc: str = ""
+    merchant: str = Field(min_length=1, max_length=MERCHANT_MAX)
+    raw_desc: str = Field("", max_length=RAW_DESC_MAX)
     amount: VND = Field(gt=0)
     channel: PaymentChannel = PaymentChannel.LINKED
 

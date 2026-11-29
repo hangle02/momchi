@@ -34,6 +34,8 @@ from app.config import get_settings
 from app.llm import trace
 from app.llm.client import AI_STATUS, get_llm
 from app.models import (
+    MERCHANT_MAX,
+    RAW_DESC_MAX,
     ActionLog,
     Analysis,
     AutonomySettings,
@@ -367,11 +369,20 @@ def _now(today: date) -> datetime:
     return datetime.combine(today, datetime.now(VN_TZ).timetz())
 
 
+def _user_budget(uid: str) -> LLMBudget:
+    """Lượt LLM còn lại hôm nay (ngày thật) của user; mỗi lần dùng ghi store ngay."""
+    store = get_store()
+    day = datetime.now(VN_TZ).date()
+    left = get_settings().llm_daily_limit_per_user - store.llm_calls(uid, day)
+    return LLMBudget(left, on_use=lambda n: store.add_llm_calls(uid, day, n))
+
+
 def _classify(tx: Transaction, state: UserState, budget: LLMBudget | None) -> dict:
-    """LLM phân loại giao dịch lạ. `budget` (từ chat): còn lượt thì mỗi lần gọi trừ 1 lượt và
-    ghi store ngay; hết lượt thì bỏ LLM, dùng từ khóa."""
+    """LLM phân loại giao dịch lạ. `budget` (từ chat) hoặc lượt trong ngày của user
+    (/route, /simulate-payment, /transactions): còn lượt thì mỗi lần gọi trừ 1 lượt và ghi store
+    ngay; hết lượt thì bỏ LLM, dùng từ khóa."""
     if budget is None:
-        return classify_unknown([tx], state.overrides)
+        budget = _user_budget(state.user_id)
     if budget.left <= 0:
         return {}
     try:
@@ -416,6 +427,10 @@ def _route_and_apply(uid: str, tx: Transaction, budget: LLMBudget | None = None,
 @router.post("/users/{user_id}/route")
 def route(uid: CurrentUser, tx: Transaction) -> RouteResult:
     """Một khoản chi mới: trừ đúng Quỹ theo số dư ví thật và AutonomySettings (payment-routing)."""
+    # Merchant / mô tả đi vào prompt LLM: giới hạn như ManualTransaction / SimulatePaymentRequest.
+    if len(tx.merchant) > MERCHANT_MAX or len(tx.raw_desc) > RAW_DESC_MAX:
+        raise HTTPException(status_code=422, detail=f"Tên cửa hàng tối đa {MERCHANT_MAX} ký tự, "
+                                                    f"mô tả tối đa {RAW_DESC_MAX} ký tự.")
     return _route_and_apply(uid, tx)
 
 

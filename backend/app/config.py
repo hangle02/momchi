@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     # Tổng số lần gọi LLM mỗi ngày của MỌI user/phiên (chặn cứng, AWS Budgets chỉ gửi email).
     # Haiku 4.5 ≈ 0,01$/lượt (ước tính, đo lại bằng evals) → 300 lượt ≈ 3$/ngày.
     llm_global_daily_limit: int = 300
+    # Phần của khách / tài khoản demo trong trần tổng (phiên khách do trình duyệt tự đặt nên giới
+    # hạn theo user lách được): 200/300, luôn chừa ≥ 100 lượt/ngày cho tài khoản thật.
+    llm_guest_daily_limit: int = 200
     # Bedrock prompt caching: cachePoint sau system prompt + tool schema (model không nhận thì
     # BedrockLLM tự tắt và gọi lại).
     llm_prompt_cache: bool = True

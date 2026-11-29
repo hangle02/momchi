@@ -11,6 +11,7 @@ import json
 import logging
 import re
 from collections.abc import Callable
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Protocol
@@ -21,6 +22,10 @@ log = logging.getLogger(__name__)
 
 VN_TZ = timezone(timedelta(hours=7))
 GLOBAL_USAGE_ID = "__global__"  # id dành riêng trong store để đếm lượt LLM của mọi user
+GUEST_USAGE_ID = "__guest__"  # đếm chung lượt LLM của mọi khách / tài khoản demo
+# True khi request hiện tại không phải của tài khoản thật (đặt bởi CallerMiddleware, app.main).
+# Mặc định False: eval / script ngoài request chỉ chịu giới hạn tổng.
+GUEST_CALLER: ContextVar[bool] = ContextVar("llm_guest_caller", default=False)
 
 
 class LLMLimitReached(RuntimeError):
@@ -218,15 +223,17 @@ class MockLLM:
         return LLMResponse(text=json.dumps({"mock": True, "note": "LLM_PROVIDER=mock"}))
 
 
-def _store_counter() -> tuple[Callable[[date], int], Callable[[date], None]]:
-    """Bộ đếm lượt LLM toàn hệ thống trong store (memory/DynamoDB, ADD nguyên tử)."""
+def _store_counter(
+    usage_id: str = GLOBAL_USAGE_ID,
+) -> tuple[Callable[[date], int], Callable[[date], None]]:
+    """Bộ đếm lượt LLM `usage_id` trong store (memory/DynamoDB, ADD nguyên tử)."""
     from app.store import get_store  # import muộn: store → models, tránh vòng import
 
     def count(day: date) -> int:
-        return get_store().llm_calls(GLOBAL_USAGE_ID, day)
+        return get_store().llm_calls(usage_id, day)
 
     def add(day: date) -> None:
-        get_store().add_llm_calls(GLOBAL_USAGE_ID, day, 1)
+        get_store().add_llm_calls(usage_id, day, 1)
 
     return count, add
 
@@ -237,18 +244,33 @@ class GuardedLLM:
     Giới hạn theo user (`<persona>:<session>`) không đủ vì phiên do trình duyệt tự đặt. Hết lượt →
     `LLMLimitReached`; mọi nơi gọi LLM đều đã bắt lỗi và dùng từ khóa / kế hoạch mẫu / câu mẫu.
     Tăng trước rồi mới kiểm tra để nhiều Lambda song song không cùng lọt qua lượt cuối.
+
+    `guest_limit`: trần riêng cho mọi request của khách / demo (`GUEST_CALLER`), kiểm tra trước
+    trần tổng. Khách vô danh đổi X-Demo-Session để lách giới hạn theo user vẫn chỉ dùng hết phần
+    của khách; phần còn lại giữ cho tài khoản thật. None = không có trần riêng.
     """
 
     def __init__(self, inner: LLMClient, limit: int,
                  counter: tuple[Callable[[date], int], Callable[[date], None]] | None = None,
-                 today: Callable[[], date] | None = None) -> None:
+                 today: Callable[[], date] | None = None, guest_limit: int | None = None,
+                 guest_counter: tuple[Callable[[date], int], Callable[[date], None]] | None = None,
+                 ) -> None:
         self.inner = inner
         self.limit = limit
+        self.guest_limit = guest_limit
         self._count, self._add = counter or _store_counter()
+        self._guest_count, self._guest_add = guest_counter or _store_counter(GUEST_USAGE_ID)
         self._today = today or (lambda: datetime.now(VN_TZ).date())
 
     def converse(self, *args: Any, **kwargs: Any) -> LLMResponse:
         day = self._today()
+        if self.guest_limit is not None and GUEST_CALLER.get():
+            self._guest_add(day)
+            guest_used = self._guest_count(day)
+            if guest_used > self.guest_limit:
+                log.warning("LLM guest limit reached: %s/%s on %s", guest_used,
+                            self.guest_limit, day)
+                raise LLMLimitReached("Hết lượt LLM dành cho khách trong ngày")
         self._add(day)
         used = self._count(day)
         if used > self.limit:
@@ -268,7 +290,7 @@ def get_llm() -> LLMClient:
             _client = GuardedLLM(
                 BedrockLLM(s.bedrock_model_id, s.bedrock_region, s.llm_max_tokens,
                            prompt_cache=s.llm_prompt_cache),
-                s.llm_global_daily_limit)
+                s.llm_global_daily_limit, guest_limit=s.llm_guest_daily_limit)
         else:
             _client = MockLLM()
     from app.llm import trace  # import muộn: trace → client
