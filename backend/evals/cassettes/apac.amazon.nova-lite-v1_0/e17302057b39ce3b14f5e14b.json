@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Quy tắc chia tiền khi có lương hoạt động thế nào?",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 8
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1965,
+  "out": 217,
+  "cache_read": 3239,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Khi có tiền về ví (từ mức tối thiểu bạn đặt), Momchi chia vào các Quỹ theo tỉ lệ. Ví dụ, 60% vào Quỹ Chi tiêu, 20% vào Quỹ Dự phòng, 20% vào Quỹ Đà Lạt. Nếu thu nhập không đều, Momchi sẽ bù trước cho Quỹ thiết yếu đủ mức sàn rồi mới chia phần còn lại, nên tháng ít tiền thì Quỹ Dự phòng chỉ nhận phần dư. Số tiền được làm tròn xuống bội 1.000đ, phần lẻ sẽ ở lại ví."
+  }
+ ]
+}

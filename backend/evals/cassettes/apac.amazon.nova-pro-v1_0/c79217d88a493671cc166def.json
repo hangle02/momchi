@@ -1,0 +1,34 @@
+{
+ "about": {
+  "last_user": "Tháng sau mình muốn đi Đà Lạt 3 triệu",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 1070,
+  "out": 152,
+  "cache_read": 4639,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking> The user wants to save 3 million VND for a trip to Da Lat next month. I need to propose a new goal fund for this purpose. </thinking>\n"
+  },
+  {
+   "toolUse": {
+    "toolUseId": "tooluse_QcVgUMxGBRlfn5vEpzA3sB",
+    "name": "propose_fund",
+    "input": {
+     "reason": "Bạn muốn đi Đà Lạt vào tháng sau, cần 3 triệu.",
+     "if_not": "Nếu không tạo Quỹ, bạn sẽ phải tự dành tiền cho chuyến đi.",
+     "name": "Quỹ Đà Lạt",
+     "type": "goal",
+     "deadline": "2026-12-02",
+     "target": 3000000
+    }
+   }
+  }
+ ]
+}

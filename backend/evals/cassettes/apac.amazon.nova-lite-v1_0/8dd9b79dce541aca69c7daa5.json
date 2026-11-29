@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Còn quỹ di chuyển?",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1231,
+  "out": 24,
+  "cache_read": 4230,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Quỹ Di chuyển còn 446 nghìn đồng."
+  }
+ ]
+}

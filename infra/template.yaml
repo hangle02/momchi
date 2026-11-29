@@ -5,8 +5,9 @@ Description: Momchi — Lambda (FastAPI) + HTTP API + DynamoDB + S3/CloudFront +
 Parameters:
   BedrockModelId:
     Type: String
-    Default: apac.amazon.nova-lite-v1:0
-    Description: Inference profile / model ID. Nova Lite qua eval thật 27/11; Claude Haiku 4.5
+    Default: apac.amazon.nova-pro-v1:0
+    Description: Inference profile / model ID. Nova Pro (eval chat 29/11); rẻ hơn thì
+      apac.amazon.nova-lite-v1:0; Claude Haiku 4.5
       (global.anthropic.claude-haiku-4-5-20251001-v1:0) cần BTC bật AWS Marketplace cho account.
   BedrockRegion:
     Type: String

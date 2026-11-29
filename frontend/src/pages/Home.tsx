@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import ActionLogList from "../components/home/ActionLogList";
-import FundGrid, { StartOnboarding } from "../components/funds/FundGrid";
+import FundGrid, { StartOnboarding, pickFunds } from "../components/funds/FundGrid";
 import FundMark from "../components/funds/FundMark";
 import HomeProposals from "../components/home/HomeProposals";
 import Icon from "../components/ui/icons";
@@ -35,9 +35,10 @@ import { setUserState, useUserState } from "../lib/userState";
  * Desktop grid (canvas content 1120px, 12 cols, gap 16):
  *   column = (1120 − 11 × 16) / 12 = 78.67 · left 8 cols = 8 × 78.67 + 7 × 16 = 741.3
  *   right 4 cols = 4 × 78.67 + 3 × 16 = 362.7 · 741.3 + 16 + 362.7 = 1120.
- * Left: balance → Lịch tiền tới ngày lương → Quỹ. Right: Lời dặn → Thử thanh toán → Nhật ký.
- * Below 1024px the columns stack; a one-line Lời dặn summary moves up under the balance. */
-const LOG_ROWS = 5;
+ * Left: balance → (Lời dặn nếu có) → Lịch tiền tới ngày lương → Quỹ. Right: Lời dặn (khi không có gì chờ)
+ * → Ghi giao dịch → Thử thanh toán → Nhật ký. Below 1024px the columns stack. */
+const LOG_ROWS = 3;
+const HOME_FUNDS = 4;
 const GRID = "grid grid-cols-1 items-start gap-4 lg:grid-cols-12";
 const LEFT = "flex min-w-0 flex-col gap-4 lg:col-span-8";
 const RIGHT = "flex min-w-0 flex-col gap-4 lg:col-span-4";
@@ -144,6 +145,8 @@ function SafeLine({ state, analysis }: { state: UserState; analysis: Analysis })
 function HomeApproved({ user, state }: { user: string; state: UserState }) {
   const [act, setAct] = useState(() => loadActivity(user));
   const [lastResult, setLastResult] = useState<RouteResult | null>(null);
+  // Câu kết quả của thẻ hỏi Quỹ trong khối Lời dặn (giữ ở đây, xem proposalsOnTop).
+  const [proposalNote, setProposalNote] = useState("");
   const extra = useAsync(() => loadHomeData(user), [user]);
   const refreshAct = () => setAct(loadActivity(user));
   // Sau khi duyệt / bỏ qua Lời dặn hoặc hoàn tác: số dư đã đổi ở backend → tải lại state,
@@ -200,6 +203,8 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
   const pending = allProposals.filter((p) => p.status === "pending");
   const actions = mergeActions(extra.data?.actions ?? [], act);
   const totalFunds = state.funds.reduce((s, f) => s + f.balance, 0);
+  const hiddenFunds =
+    state.funds.length - pickFunds(state.funds, state.advances, coverage, HOME_FUNDS).length;
   const float = walletFloatTarget(rules);
 
   const onResult = (res: RouteResult) => {
@@ -210,6 +215,28 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
   };
 
   const sideLoading = extra.loading && !extra.data;
+  // Có Lời dặn chờ thì đưa lên trên Lịch tiền (cột trái, ngay dưới số dư); không thì để cột phải
+  // (trên điện thoại ẩn câu "không có Lời dặn" cho gọn). Vừa duyệt thẻ hỏi Quỹ cuối cùng thì
+  // giữ khối ở chỗ cũ, vẫn hiện trên điện thoại, để câu kết quả ("Lần sau … cũng tính vào đây")
+  // không biến mất.
+  const proposalsOnTop = !sideLoading && !extra.error && (pending.length > 0 || proposalNote !== "");
+  const proposalsBlock = sideLoading ? (
+    <SkeletonCards count={1} />
+  ) : extra.error ? (
+    <ErrorState {...friendlyError(extra.error)} onRetry={extra.reload} />
+  ) : (
+    <HomeProposals
+      user={user}
+      proposals={pendingProposals(allProposals, 3)}
+      total={pending.length}
+      funds={state.funds}
+      advances={state.advances}
+      today={state.today}
+      onDecided={refreshAll}
+      note={proposalNote}
+      onNote={setProposalNote}
+    />
+  );
 
   return (
     <>
@@ -243,47 +270,9 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
             ) : extra.loading ? (
               <Skeleton className="h-5 w-2/3" />
             ) : null}
-
-            {/* Lối tắt nhanh kiểu app */}
-            <nav
-              aria-label="Thao tác nhanh"
-              className="mt-1 grid grid-cols-4 gap-2 border-t border-line/70 pt-3"
-            >
-              {[
-                { to: "/chat", label: "Hỏi Momchi", icon: "chat" as const, badge: 0 },
-                { to: "/funds", label: "Quỹ", icon: "funds" as const, badge: 0 },
-                { to: "/actions", label: "Lời dặn", icon: "inbox" as const, badge: pending.length },
-                { to: "/rescue", label: "Tiền gấp", icon: "lifebuoy" as const, badge: 0 },
-              ].map((q) => (
-                <Link
-                  key={q.to}
-                  to={q.to}
-                  className="relative flex flex-col items-center gap-1 rounded-2xl py-2 text-center text-xs font-medium text-ink transition-colors hover:bg-surface/80"
-                >
-                  <span className="relative flex size-9 items-center justify-center rounded-xl bg-surface text-brand-text ring-1 ring-line">
-                    <Icon name={q.icon} size={17} />
-                    {q.badge > 0 && (
-                      <span className="tabular absolute -top-1 -right-1 rounded-full bg-brand px-1.5 text-[10px] font-bold leading-4 text-white">
-                        {q.badge}
-                      </span>
-                    )}
-                  </span>
-                  <span className="truncate">{q.label}</span>
-                </Link>
-              ))}
-            </nav>
           </section>
 
-          {pending.length > 0 && (
-            <a
-              href="#home-proposals"
-              className="flex min-h-10 items-center gap-2.5 rounded-2xl border border-line bg-surface px-3.5 py-2 text-sm lg:hidden"
-            >
-              <Icon name="inbox" size={16} className="shrink-0 text-brand-text" />
-              <span className="flex-1 font-medium text-ink">{pending.length} lời dặn chờ duyệt</span>
-              <span className="text-xs font-semibold text-brand-text">Xem</span>
-            </a>
-          )}
+          {proposalsOnTop && proposalsBlock}
 
           {sideLoading ? (
             <div className="card flex flex-col gap-3" aria-hidden>
@@ -291,7 +280,7 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
               <Skeleton className="h-24 w-full" />
             </div>
           ) : (
-            <MoneyCalendar state={view} analysis={analysis} proposals={pending as Proposal[]} />
+            <MoneyCalendar state={view} analysis={analysis} proposals={pending as Proposal[]} compact />
           )}
 
           <section aria-labelledby="funds-grid" className="flex flex-col gap-3">
@@ -300,7 +289,7 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
                 Các Quỹ của bạn
               </h2>
               <Link to="/funds" className="btn-text inline-flex items-center text-sm">
-                Xem tất cả
+                {hiddenFunds > 0 ? `Xem tất cả (${state.funds.length})` : "Xem tất cả"}
               </Link>
             </div>
             <FundGrid
@@ -309,26 +298,19 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
               advances={state.advances}
               coverage={coverage}
               today={state.today}
+              limit={HOME_FUNDS}
+              hideRule
             />
           </section>
         </div>
 
         <div className={RIGHT}>
-          {sideLoading ? (
-            <SkeletonCards count={1} />
-          ) : extra.error ? (
-            <ErrorState {...friendlyError(extra.error)} onRetry={extra.reload} />
-          ) : (
-            <HomeProposals
-              user={user}
-              proposals={pendingProposals(allProposals, 3)}
-              total={pending.length}
-              funds={state.funds}
-              advances={state.advances}
-              today={state.today}
-              onDecided={refreshAll}
-            />
-          )}
+          {!proposalsOnTop &&
+            (sideLoading || extra.error || pending.length > 0 ? (
+              proposalsBlock
+            ) : (
+              <div className="hidden lg:block">{proposalsBlock}</div>
+            ))}
 
           <RecordTransaction user={user} state={view} onResult={onResult} onApproved={refreshAll} />
           {!isRealUser(user) && (

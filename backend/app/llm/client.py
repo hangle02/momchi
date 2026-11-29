@@ -27,8 +27,36 @@ class LLMLimitReached(RuntimeError):
     """Hết lượt LLM trong ngày: không gọi mạng."""
 
 
+class LLMUnavailable(RuntimeError):
+    """Không gọi được LLM (khóa AWS hết hạn / thiếu quyền / mạng). `reason`: auth | network."""
+
+    def __init__(self, reason: str, detail: str = "") -> None:
+        self.reason = reason
+        super().__init__(f"{reason}: {detail}" if detail else reason)
+
+
+# Mã lỗi AWS nghĩa là khóa hết hạn / sai / thiếu quyền: đọc lại khóa (~/.aws/credentials) một lần.
+AUTH_ERROR_CODES = {"ExpiredToken", "ExpiredTokenException", "UnrecognizedClientException",
+                    "InvalidClientTokenId", "InvalidSignatureException", "AccessDeniedException"}
+
+# Lần gọi LLM gần nhất (cho /api/health): "unknown" khi chưa gọi lần nào.
+AI_STATUS: dict[str, Any] = {"status": "unknown", "reason": None, "at": None}
+
+
+def _mark(ok: bool, reason: str | None = None) -> None:
+    AI_STATUS.update(status="ok" if ok else "down", reason=reason,
+                     at=datetime.now(VN_TZ).isoformat(timespec="seconds"))
+
+
+def _error_code(exc: Exception) -> str | None:
+    if type(exc).__name__ in ("NoCredentialsError", "PartialCredentialsError",
+                              "CredentialRetrievalError"):
+        return "NoCredentials"
+    return getattr(exc, "response", {}).get("Error", {}).get("Code")
+
+
 _THINKING_RE = re.compile(r"<thinking>.*?(?:</thinking>|$)", re.DOTALL | re.IGNORECASE)
-_RESPONSE_RE = re.compile(r"</?response>", re.IGNORECASE)
+_RESPONSE_RE = re.compile(r"</?(?:response|thinking)>", re.IGNORECASE)  # cả thẻ lẻ
 # UI không dùng emoji, nhưng tên Quỹ trong kết quả tool có emoji và model hay chép lại.
 _EMOJI_RE = re.compile(
     "[\U0001F300-\U0001FAFF\U00002600-\U000027BF\U0001F000-\U0001F2FF️‍]")
@@ -77,16 +105,43 @@ READ_TIMEOUT_S = 15
 class BedrockLLM:
     def __init__(self, model_id: str, region: str, max_tokens: int,
                  prompt_cache: bool = False) -> None:
-        import boto3  # import muộn để test không cần AWS
         from botocore.config import Config
 
         # Lambda timeout 29s: timeout ngắn, không retry để lỗi rơi vào nhánh fallback của caller.
-        cfg = Config(connect_timeout=CONNECT_TIMEOUT_S, read_timeout=READ_TIMEOUT_S,
-                     retries={"max_attempts": 1, "mode": "standard"})
-        self._client = boto3.client("bedrock-runtime", region_name=region, config=cfg)
+        self._cfg = Config(connect_timeout=CONNECT_TIMEOUT_S, read_timeout=READ_TIMEOUT_S,
+                           retries={"max_attempts": 1, "mode": "standard"})
+        self._region = region
+        self._client = self._connect()
         self._model_id = model_id
         self._max_tokens = max_tokens
         self._prompt_cache = prompt_cache
+
+    def _connect(self) -> Any:
+        """Client mới với khóa đọc lại từ đầu (Session mới): khóa tạm thời hết hạn sau khoảng
+        1 giờ, dán khóa mới vào ~/.aws/credentials là dùng được, không phải khởi động lại."""
+        import boto3
+
+        boto3.DEFAULT_SESSION = None  # session mặc định giữ khóa cũ: bỏ để boto3 đọc lại
+        return boto3.client("bedrock-runtime", region_name=self._region, config=self._cfg)
+
+    def _call(self, kwargs: dict[str, Any]) -> dict[str, Any]:
+        """Gọi Converse; lỗi khóa thì kết nối lại một lần rồi thử lại. Vẫn lỗi → LLMUnavailable."""
+        try:
+            return self._client.converse(**kwargs)
+        except Exception as exc:
+            code = _error_code(exc)
+            if code not in AUTH_ERROR_CODES and code != "NoCredentials":
+                raise
+            log.warning("Bedrock từ chối khóa (%s), đọc lại khóa và thử lại một lần", code)
+            self._client = self._connect()
+            try:
+                return self._client.converse(**kwargs)
+            except Exception as exc2:
+                code2 = _error_code(exc2) or type(exc2).__name__
+                if code2 in AUTH_ERROR_CODES or code2 == "NoCredentials":
+                    _mark(False, f"auth:{code2}")
+                    raise LLMUnavailable("auth", code2) from exc2
+                raise
 
     def _kwargs(self, system, messages, tools, max_tokens, tool_choice) -> dict[str, Any]:
         # Prompt caching: system prompt + tool schema giống nhau giữa mọi user → đặt cachePoint
@@ -111,17 +166,24 @@ class BedrockLLM:
         self, system, messages, tools=None, max_tokens=None, tool_choice=None
     ) -> LLMResponse:
         try:
-            resp = self._client.converse(
-                **self._kwargs(system, messages, tools, max_tokens, tool_choice))
-        except Exception as exc:
-            code = getattr(exc, "response", {}).get("Error", {}).get("Code")
-            if not (self._prompt_cache and code == "ValidationException"):
+            try:
+                resp = self._call(self._kwargs(system, messages, tools, max_tokens, tool_choice))
+            except LLMUnavailable:
                 raise
-            # Model này không nhận cachePoint: tắt hẳn cho instance, gọi lại một lần.
-            log.warning("Bedrock từ chối cachePoint, tắt prompt caching: %s", exc)
-            self._prompt_cache = False
-            resp = self._client.converse(
-                **self._kwargs(system, messages, tools, max_tokens, tool_choice))
+            except Exception as exc:
+                code = _error_code(exc)
+                if not (self._prompt_cache and code == "ValidationException"):
+                    raise
+                # Model này không nhận cachePoint: tắt hẳn cho instance, gọi lại một lần.
+                log.warning("Bedrock từ chối cachePoint, tắt prompt caching: %s", exc)
+                self._prompt_cache = False
+                resp = self._call(self._kwargs(system, messages, tools, max_tokens, tool_choice))
+        except LLMUnavailable:
+            raise
+        except Exception as exc:
+            _mark(False, f"error:{_error_code(exc) or type(exc).__name__}")
+            raise
+        _mark(True)
 
         content = resp["output"]["message"]["content"]
         text = clean_text("".join(block.get("text", "") for block in content))

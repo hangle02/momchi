@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Bao giờ mình có tiền về?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1132,
+  "out": 70,
+  "cache_read": 4616,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Chưa thấy khoản tiền về chắc chắn trong 30 ngày tới. Bạn có thể xem lại các khoản chi cố định sắp tới để lên kế hoạch chi tiêu."
+  }
+ ]
+}

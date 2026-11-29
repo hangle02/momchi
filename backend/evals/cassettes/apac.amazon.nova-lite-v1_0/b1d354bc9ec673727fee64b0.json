@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "con bn tien v",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1144,
+  "out": 181,
+  "cache_read": 4255,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi về số liệu tài chính hiện tại của họ. Tôi sẽ cung cấp thông tin từ khối số liệu hiện tại đã cung cấp.</thinking>\nBạn có ví MoMo 104k. Còn lại phân phối trong các Quỹ: Nhà & Hóa đơn 1,44tr, Ăn uống 905k, Di chuyển 164k, Vui chơi tự do 133k, Đồ dùng cá nhân 619k, Dự phòng 133k."
+  }
+ ]
+}

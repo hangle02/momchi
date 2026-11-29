@@ -1,0 +1,27 @@
+{
+ "about": {
+  "last_user": "Bao giờ mình có lương vậy Momchi?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 1156,
+  "out": 43,
+  "cache_read": 4250,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Lương của bạn vào khoảng 15 triệu vào ngày 5/11, còn 3 ngày. "
+  },
+  {
+   "toolUse": {
+    "toolUseId": "tooluse_hYWxhPb4s9amyUItiACCC6",
+    "name": "get_state",
+    "input": {}
+   }
+  }
+ ]
+}

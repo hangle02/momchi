@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Bao giờ mình có tiền về?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 8
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1158,
+  "out": 129,
+  "cache_read": 3479,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi thời điểm có tiền về, nhưng không có thông tin khoản tiền về chắc chắn trong 30 ngày tới. Cần thông báo cho người dùng rằng hiện tại không có thông tin về khoản tiền về.</thinking>\nChưa thấy khoản tiền về chắc chắn trong 30 ngày tới, bạn."
+  }
+ ]
+}

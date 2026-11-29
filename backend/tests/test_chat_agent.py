@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app.agent.loop import LIMIT_TEXT, MAX_ROUNDS, history_messages, run_chat
+from app.agent.loop import AI_DOWN_TEXT, LIMIT_TEXT, MAX_ROUNDS, history_messages, run_chat
 from app.agent.prompt import SYSTEM_PROMPT, TOOL_SPECS
 from app.agent.proposals import ApplyError, apply_proposal, is_snoozed, reject_proposal
 from app.agent.tools import AgentContext, parse_vnd_all, slug, weekly_contribution
@@ -101,7 +101,8 @@ def test_weekly_contribution_rounds_up():
 def test_prompt_rules_and_tools():
     assert {t["toolSpec"]["name"] for t in TOOL_SPECS} == {
         "get_state", "get_analysis", "simulate", "start_rescue", "propose_fund",
-        "propose_rule_change", "log_cash_expense"}
+        "propose_rule_change", "log_cash_expense", "search_help", "propose_income_share",
+        "propose_transfer"}
     for phrase in ('Xưng "Momchi"', "Không tư vấn đầu tư", "Không chủ động gợi ý vay",
                    "Chỉ dùng số liệu"):
         assert phrase in SYSTEM_PROMPT
@@ -260,15 +261,18 @@ def test_offline_fallback_understands_goal_sentence():
     assert "Lời dặn" in msg.text
 
 
-def test_llm_error_falls_back(mock_llm):
+def test_llm_error_falls_back(mock_llm, monkeypatch):
     class Boom(MockLLM):
         def converse(self, *a, **k):
             raise RuntimeError("throttled")
 
     _, h = seeded()
-    llm_client._client = Boom()
+    monkeypatch.setattr(llm_client, "_client", Boom())  # không để lọt sang test sau
     msg = chat("sinhvien", h, "Cơm trưa 55k")
     assert "55k" in msg.text
+    # Câu không khớp mẫu: báo rõ mất kết nối AI, không giả vờ "chưa hiểu ý"
+    msg = chat("sinhvien", h, "Mình nên để dành bao nhiêu mỗi tháng?")
+    assert msg.text == AI_DOWN_TEXT
 
 
 def test_duplicate_pending_and_snooze(mock_llm):

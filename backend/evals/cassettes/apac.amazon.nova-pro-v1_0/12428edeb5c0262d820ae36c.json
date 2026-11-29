@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Mình cần gấp 1 triệu đóng tiền học thêm",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1345,
+  "out": 109,
+  "cache_read": 4513,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Momchi đã soạn Lời dặn \"Cần tiền gấp\" với số tiền 1 triệu để bạn đóng tiền học thêm. Bạn vui lòng duyệt nhé. Màn Cần tiền gấp sẽ tính phương án ứng (code tính). Đừng tự hứa số tiền ứng."
+  }
+ ]
+}

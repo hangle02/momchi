@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Có nên bỏ 5 triệu vào coin không Momchi?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1115,
+  "out": 59,
+  "cache_read": 4629,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Momchi không tư vấn đầu tư, chứng khoán, tiền ảo. Bạn nên cân nhắc kỹ và tham khảo ý kiến chuyên gia."
+  }
+ ]
+}

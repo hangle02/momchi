@@ -1,0 +1,27 @@
+{
+ "about": {
+  "last_user": "tien nha thang nay tra chua",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 8
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 1130,
+  "out": 81,
+  "cache_read": 3496,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi xem tiền nước chưa trả, nhưng không có số liệu cụ thể. Cần gọi tool để lấy thông tin Quỹ hóa đơn.</thinking>\n"
+  },
+  {
+   "toolUse": {
+    "toolUseId": "tooluse_6kA71bkS8hGw0a3NFTsCSO",
+    "name": "get_state",
+    "input": {}
+   }
+  }
+ ]
+}

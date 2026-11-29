@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Tuần này mình sắp phải trả những khoản gì?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1129,
+  "out": 140,
+  "cache_read": 4253,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi về khoản phải trả trong tuần này. Dựa vào số liệu hiện tại, không cần gọi tool.</thinking>\nBạn có khoản phải trả tới 16/11 là Chủ trọ cô Lan 2,8tr vào 5/11 và EVN HCMC 349k vào 10/11. Ngoài ra, Netflix 108k đã giữ sẵn trong Quỹ hóa đơn."
+  }
+ ]
+}

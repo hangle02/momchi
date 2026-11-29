@@ -1,0 +1,31 @@
+{
+ "about": {
+  "last_user": "Mình cần gấp 1 triệu đóng tiền học thêm",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 8
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 1107,
+  "out": 123,
+  "cache_read": 3500,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng cần tiền gấp cho học phí và hiện không có đủ tiền trong ví hoặc Quỹ. Momchi sẽ tạo Lời dặn mở \"Cần tiền gấp\" để xin tiền từ người thân.</thinking>\n"
+  },
+  {
+   "toolUse": {
+    "toolUseId": "tooluse_BDdlUvt6n6zPFVhMKZu4dB",
+    "name": "start_rescue",
+    "input": {
+     "reason": "tiền học thêm",
+     "amount": 1000000,
+     "is_need": true
+    }
+   }
+  }
+ ]
+}

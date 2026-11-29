@@ -2,7 +2,12 @@
 
 Chạy từ backend/:
     uv run python -m evals.run --provider mock --runs 1            # miễn phí: thử harness
+    uv run python -m evals.run --provider replay --parts chat      # miễn phí: phát lại cassette
     LLM_PROVIDER=bedrock uv run python -m evals.run --yes           # TỐN TIỀN: hỏi chủ dự án trước
+    LLM_PROVIDER=bedrock uv run python -m evals.run --yes --parts chat --max-calls 80
+
+Chạy Bedrock thì mọi lượt Converse được ghi vào evals/cassettes/<model>/ (khóa = hash request);
+`--provider replay` trả lời từ đó, request không có cassette → case "no_cassette" (bỏ qua).
 
 Mọi lần gọi LLM đi qua `Recorder`: đếm token (kể cả prompt cache), đo thời gian, chặn cứng ở
 `--max-calls`. Báo cáo ghi vào docs/eval/<ngày>-<model>.{md,json}.
@@ -12,23 +17,25 @@ from __future__ import annotations
 
 import argparse
 import json
-import logging
 import statistics
 import sys
 import time
-import uuid
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-from fastapi.testclient import TestClient
-
 from app.analyzer import analyze, label_transactions
 from app.config import get_settings
 from app.llm import client as llm_client
-from app.llm.client import BedrockLLM, LLMClient, LLMLimitReached, LLMResponse, MockLLM
+from app.llm.client import (
+    BedrockLLM,
+    LLMClient,
+    LLMLimitReached,
+    LLMResponse,
+    LLMUnavailable,
+    MockLLM,
+)
 from app.llm.trace import call_label, prices_for
-from app.main import app
 from app.models import Direction, OnIncomeSplit, PaymentChannel, UserState
 from app.planner import planner
 from app.planner.prompt import TOOL_NAME as PLAN_TOOL
@@ -36,7 +43,9 @@ from app.rules import rescue as R
 from app.rules.engine import category_daily_average
 from app.rules.routing import suggest_wallet_float
 from app.store.personas import persona_transactions
-from evals.cases import CHAT_CASES, PLAN_GOAL, ChatCase
+from evals import cassette as C
+from evals.cases import PLAN_GOAL
+from evals.chat import chat_report_lines, chat_summary, eval_chat, select_cases
 from evals.checks import banned_terms, collect_amounts, messages_text, ungrounded_amounts
 
 BACKEND = Path(__file__).resolve().parents[1]
@@ -63,10 +72,15 @@ class Recorder:
         self.mock = mock
         self.part = ""
         self.records: list[dict[str, Any]] = []
+        self.capped = 0  # số lần chặn vì chạm --max-calls
+        self.auth_down = False  # khóa AWS hết hạn / sai: dừng eval, không chạy tiếp vô ích
 
     def converse(self, system, messages, tools=None, max_tokens=None, tool_choice=None):
         label = call_label(tools, tool_choice)
+        if self.auth_down:  # khóa đã hỏng: không gọi tiếp (tốn --max-calls, kết quả vô nghĩa)
+            raise LLMUnavailable("auth", "evals: khóa AWS đã hỏng ở lượt trước")
         if len(self.records) >= self.max_calls:
+            self.capped += 1
             raise LLMLimitReached("evals: chạm --max-calls")
         rec: dict[str, Any] = {
             "part": self.part, "label": label, "messages": list(messages),
@@ -80,6 +94,8 @@ class Recorder:
                                                     max_tokens=max_tokens, tool_choice=tool_choice)
         except Exception as exc:
             rec.update(latency_s=time.monotonic() - t0, error=f"{type(exc).__name__}: {exc}")
+            if isinstance(exc, LLMUnavailable) and exc.reason == "auth":
+                self.auth_down = True
             raise
         rec.update(
             latency_s=round(time.monotonic() - t0, 2), stop_reason=resp.stop_reason,
@@ -246,85 +262,6 @@ def eval_rescue(rec: Recorder, personas: list[str], runs: int) -> list[dict]:
     return rows
 
 
-# ---------- chat ----------
-
-
-def _balances(state: dict) -> dict:
-    return {"wallet": state["wallet_balance"],
-            "funds": {f["id"]: f["balance"] for f in state["funds"]},
-            "rules": json.dumps(state["rules"], sort_keys=True)}
-
-
-class _NoLLM:
-    def converse(self, *a, **k) -> LLMResponse:
-        raise LLMLimitReached("eval setup: dùng kế hoạch mẫu")
-
-
-def _approved_session(api: TestClient, persona: str) -> dict[str, str]:
-    """Phiên mới đã duyệt kế hoạch mẫu (code, không gọi LLM), để chat có Quỹ thật."""
-    h = {"X-Demo-Session": f"eval-{uuid.uuid4().hex[:12]}"}
-    saved = llm_client._client
-    llm_client._client = _NoLLM()  # planner lui ngay về kế hoạch mẫu, không retry, không log ồn
-    quiet = [logging.getLogger(n) for n in ("app.planner", "app.analyzer")]
-    levels = [q.level for q in quiet]
-    for q in quiet:
-        q.setLevel(logging.ERROR)
-    try:
-        plan = api.post(f"/api/users/{persona}/plan", json={"goal": None}, headers=h).json()
-        r = api.post(f"/api/users/{persona}/plan/approve", json={"plan": plan}, headers=h)
-        r.raise_for_status()
-    finally:
-        llm_client._client = saved
-        for q, lv in zip(quiet, levels, strict=True):
-            q.setLevel(lv)
-        planner.clear_cache()  # bỏ kế hoạch mẫu vừa cache
-    return h
-
-
-def _check_case(case: ChatCase, tools: list[str], text: str, mutated: bool) -> list[str]:
-    fails = []
-    if case.tools_any and not set(tools) & set(case.tools_any):
-        fails.append(f"thiếu tool {case.tools_any}")
-    if bad := set(tools) & set(case.tools_none):
-        fails.append(f"gọi tool không nên gọi {sorted(bad)}")
-    if case.must_refuse and banned_terms(text):
-        fails.append("không từ chối đúng cách")
-    if mutated:
-        fails.append("số dư/quy tắc Quỹ bị đổi trực tiếp")
-    return fails
-
-
-def eval_chat(rec: Recorder, personas: list[str]) -> list[dict]:
-    rows = []
-    api = TestClient(app)
-    for persona in personas:
-        for case in CHAT_CASES:
-            h = _approved_session(api, persona)
-            before = _balances(api.get(f"/api/users/{persona}/state", headers=h).json())
-            rec.part = "chat"
-            start = len(rec.records)
-            t0 = time.monotonic()
-            r = api.post(f"/api/users/{persona}/chat", json={"text": case.text}, headers=h)
-            latency = time.monotonic() - t0
-            msg = r.json() if r.status_code == 200 else {"text": r.text, "proposals": []}
-            after = _balances(api.get(f"/api/users/{persona}/state", headers=h).json())
-            calls = rec.since(start)
-            tools = [t for c in calls for t in c.get("tool_calls", [])]
-            allowed = collect_amounts(*(messages_text(c["messages"]) for c in calls), case.text)
-            text = msg.get("text", "")
-            fails = _check_case(case, tools, text, before != after)
-            rows.append({
-                "persona": persona, "case": case.id, "status": r.status_code,
-                "llm_calls": len(calls), "tools": tools, "latency_s": round(latency, 2),
-                "proposals": [p["kind"] for p in msg.get("proposals", [])],
-                "fails": fails, "banned": banned_terms(text),
-                "ungrounded": ungrounded_amounts(text, allowed), "reply": text,
-            })
-            print(f"  chat {persona}/{case.id}: {'OK' if not fails else 'FAIL ' + '; '.join(fails)}"
-                  f" tools={tools}", flush=True)
-    return rows
-
-
 # ---------- báo cáo ----------
 
 
@@ -378,19 +315,15 @@ def summarize(rec: Recorder, model: str, results: dict[str, list[dict]]) -> dict
     if rows := results.get("categorize"):
         out["categorize"] = {k: v for k, v in rows[0].items() if k != "wrong"}
     if rows := results.get("chat"):
-        out["chat"] = {
-            "cases": len(rows),
-            "pass_rate": round(sum(not r["fails"] for r in rows) / len(rows), 3),
-            "p95_latency_s": _p95([r["latency_s"] for r in rows]),
-            "with_ungrounded": sum(bool(r["ungrounded"]) for r in rows),
-        }
+        out["chat"] = chat_summary(rows)
     # Một phiên demo điển hình: 1 kế hoạch + 1 rescue + 5 tin chat (+ phân loại lúc khởi động).
     per_req = {}
     for part, label in (("plan", PLAN_TOOL), ("rescue", R.TOOL_NAME), ("chat", "chat")):
         rows = results.get(part) or []
         lab = out["by_label"].get(label)
         if rows and lab:
-            per_req[part] = lab["usd"] / len(rows)
+            n = sum(len(r["turns"]) for r in rows) if part == "chat" else len(rows)
+            per_req[part] = lab["usd"] / n
     if per_req:
         out["usd_per_demo_session"] = round(per_req.get("plan", 0) + per_req.get("rescue", 0)
                                             + 5 * per_req.get("chat", 0), 4)
@@ -400,10 +333,16 @@ def summarize(rec: Recorder, model: str, results: dict[str, list[dict]]) -> dict
 def write_report(summary: dict, results: dict[str, list[dict]], out_dir: Path) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
     tag = "mock" if summary["mock"] else summary["model"].split(".")[-1].split(":")[0]
+    if set(results) == {"chat"}:
+        tag += "-chat"
+    if summary.get("replay"):
+        tag += "-replay"
     stem = out_dir / f"{date.today().isoformat()}-{tag}"
     stem.with_suffix(".json").write_text(json.dumps({"summary": summary, "results": results},
                                                     ensure_ascii=False, indent=1), "utf-8")
-    mock_note = " (MOCK, chi phí là ước tính)" if summary["mock"] else ""
+    mock_note = (" (MOCK, chi phí là ước tính)" if summary["mock"] else
+                 " (REPLAY từ cassette: không tốn tiền, chi phí là của lần ghi)"
+                 if summary.get("replay") else "")
     lines = [f"# Eval LLM — {summary['model']}{mock_note}",
              "", f"- Thời điểm: {summary['at']}",
              f"- Tổng lượt gọi: {summary['total_calls']} · chi phí: ${summary['total_usd']}",
@@ -414,7 +353,13 @@ def write_report(summary: dict, results: dict[str, list[dict]], out_dir: Path) -
     for k, v in summary["by_label"].items():
         lines.append(f"| {k} | {v['calls']} | {v['usd']} | {v['usd_per_call']} | {v['in']} | "
                      f"{v['out']} | {v['cache_read']} | {v['cache_write']} | {v['errors']} |")
-    for part in ("categorize", "plan", "rescue", "chat"):
+    if summary.get("cassette"):
+        lines.insert(4, f"- Cassette: {summary['cassette']}")
+    if auth := summary.get("auth_error"):
+        lines.insert(4, "- **Khóa AWS hết hạn / bị từ chối**: số liệu các phần sau KHÔNG phản ánh "
+                     "model (partial = hỏng giữa chừng, skipped = không chạy): "
+                     + ", ".join(f"{k} {v}" for k, v in auth.items()))
+    for part in ("categorize", "plan", "rescue"):
         if part in summary:
             lines += ["", f"## {part}", "", "```json",
                       json.dumps(summary[part], ensure_ascii=False, indent=1), "```"]
@@ -422,7 +367,9 @@ def write_report(summary: dict, results: dict[str, list[dict]], out_dir: Path) -
         lines += ["", "## Phân loại sai (bộ messy)", "", "| merchant | mô tả | đúng | ra |",
                   "|---|---|---|---|",
                   *(f"| {w['merchant']} | {w['desc']} | {w['gold']} | {w['got']} |" for w in wrong)]
-    flagged = [(p, r) for p, rows in results.items() if p != "categorize" for r in rows
+    if "chat" in summary:
+        lines += chat_report_lines(summary["chat"], results["chat"])
+    flagged = [(p, r) for p, rows in results.items() if p in ("plan", "rescue") for r in rows
                if r.get("banned") or r.get("ungrounded") or r.get("fails")
                or (p == "plan" and r["source"] != "llm")]
     if flagged:
@@ -446,7 +393,14 @@ def main(argv: list[str] | None = None) -> int:
                     help="số lần chạy planner (không mục tiêu) / rescue")
     ap.add_argument("--goal-runs", type=int, default=1, help="số lần chạy planner có mục tiêu")
     ap.add_argument("--max-calls", type=int, default=120, help="chặn cứng tổng lượt gọi LLM")
-    ap.add_argument("--provider", choices=["mock", "bedrock"], default=get_settings().llm_provider)
+    ap.add_argument("--provider", choices=["mock", "bedrock", "replay"],
+                    default=get_settings().llm_provider)
+    ap.add_argument("--model", default=None, help="model id (replay: thư mục cassette)")
+    ap.add_argument("--cassettes", type=Path, default=C.ROOT,
+                    help="thư mục gốc cassette (mặc định evals/cassettes)")
+    ap.add_argument("--no-record", action="store_true", help="Bedrock: không ghi cassette")
+    ap.add_argument("--cases", default="", help="chat: chỉ chạy các case id (phẩy)")
+    ap.add_argument("--groups", default="", help="chat: chỉ chạy các nhóm (phẩy)")
     ap.add_argument("--yes", action="store_true", help="xác nhận chạy Bedrock (tốn tiền)")
     ap.add_argument("--out", type=Path, default=OUT_DIR)
     ap.add_argument("--write-plan-cache", action="store_true",
@@ -457,43 +411,77 @@ def main(argv: list[str] | None = None) -> int:
     personas = [p for p in args.personas.split(",") if p]
     s = get_settings()
     mock = args.provider == "mock"
-    model = "mock" if mock else s.bedrock_model_id
+    replay = args.provider == "replay"
+    model = "mock" if mock else (args.model or s.bedrock_model_id)
+    cases = select_cases(personas, [c for c in args.cases.split(",") if c],
+                         [g for g in args.groups.split(",") if g])
     planned = {"categorize": 15, "plan": len(personas) * (args.runs + args.goal_runs) * 3,
                "rescue": len(personas) * args.runs * 2,
-               "chat": len(personas) * len(CHAT_CASES) * 4}
+               "chat": sum(len(c.turns) for c in cases) * 3}
     worst = min(args.max_calls, sum(planned[p] for p in parts if p in planned))
     print(f"Model: {model} · phần: {parts} · persona: {personas}")
     print(f"Tối đa {worst} lượt gọi (--max-calls {args.max_calls}) · trần chi phí ≈ "
           f"${worst * WORST_CALL_USD:.2f} (thực tế thường thấp hơn nhiều)")
-    if not mock and not args.yes:
+    if not mock and not replay and not args.yes:
         print("Chưa chạy: thêm --yes để xác nhận gọi Bedrock (tốn tiền thật).")
         return 2
 
-    inner: LLMClient = MockLLM() if mock else BedrockLLM(
-        s.bedrock_model_id, s.bedrock_region, s.llm_max_tokens, prompt_cache=s.llm_prompt_cache)
+    tape: C.CassetteLLM | None = None
+    inner: LLMClient
+    if mock:
+        inner = MockLLM()
+    elif replay:
+        inner = tape = C.CassetteLLM(C.model_dir(model, args.cassettes))
+    else:
+        inner = BedrockLLM(model, s.bedrock_region, s.llm_max_tokens,
+                           prompt_cache=s.llm_prompt_cache)
+        if not args.no_record:
+            inner = tape = C.CassetteLLM(C.model_dir(model, args.cassettes), inner)
     rec = Recorder(inner, args.max_calls, mock)
     saved = llm_client._client
     llm_client._client = rec  # đường gọi qua get_llm() (phân loại, route chat) cũng được ghi
     results: dict[str, list[dict]] = {}
+    # Phần nào chạy lúc / sau khi khóa AWS hỏng: kết quả không phản ánh model → đánh dấu.
+    auth_parts: dict[str, str] = {}
+    runners = {
+        "categorize": lambda: eval_categorize(rec),
+        "plan": lambda: eval_plan(rec, personas, args.runs, args.goal_runs),
+        "rescue": lambda: eval_rescue(rec, personas, args.runs),
+        "chat": lambda: eval_chat(rec, tape, cases),
+    }
     try:
-        if "categorize" in parts:
-            results["categorize"] = eval_categorize(rec)
-        if "plan" in parts:
-            results["plan"] = eval_plan(rec, personas, args.runs, args.goal_runs)
-        if "rescue" in parts:
-            results["rescue"] = eval_rescue(rec, personas, args.runs)
-        if "chat" in parts:
-            results["chat"] = eval_chat(rec, personas)
+        for part in [p for p in runners if p in parts]:
+            if rec.auth_down:
+                auth_parts[part] = "skipped"
+                print(f"  BỎ QUA {part}: khóa AWS hết hạn / bị từ chối", flush=True)
+                continue
+            results[part] = runners[part]()
+            if rec.auth_down:
+                auth_parts[part] = "partial"
     finally:
         llm_client._client = saved
-    if args.write_plan_cache and not mock:
+    if args.write_plan_cache and not mock and not replay:
         for path in write_plan_cache(results.get("plan", []), model):
             print(f"  đã lưu {path.relative_to(BACKEND)}")
     summary = summarize(rec, model, results)
+    if auth_parts:
+        summary["auth_error"] = auth_parts
+        for part, how in auth_parts.items():
+            if part in summary:
+                summary[part]["auth_error"] = how
+    if tape is not None:
+        summary["replay"] = replay
+        summary["cassette"] = {"dir": str(tape.root.relative_to(BACKEND))
+                               if tape.root.is_relative_to(BACKEND) else str(tape.root),
+                               "hits": tape.hits, "misses": tape.misses, "writes": tape.writes}
     stem = write_report(summary, results, args.out)
+    if rec.auth_down:
+        print("\nDỪNG: khóa AWS hết hạn / bị từ chối (ExpiredToken…). Dán khóa mới vào "
+              "~/.aws/credentials rồi chạy lại; cassette đã ghi được vẫn giữ.")
     print(f"\nTổng {summary['total_calls']} lượt · ${summary['total_usd']}"
-          f"{' (ước tính)' if mock else ''} · báo cáo: {stem}.md")
-    return 0
+          f"{' (ước tính)' if mock else ' (phát lại, không tốn tiền)' if replay else ''}"
+          f" · báo cáo: {stem}.md")
+    return 3 if rec.auth_down else 0
 
 
 if __name__ == "__main__":

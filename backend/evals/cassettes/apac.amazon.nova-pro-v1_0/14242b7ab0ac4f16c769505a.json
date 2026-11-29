@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "bh co luong",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1093,
+  "out": 86,
+  "cache_read": 4640,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking> The user is asking about when they will receive their next income. Based on the current data, the next certain income is expected on 5/11 from Cty TNHH ABC, which is 15 million VND. </thinking>\n\nBạn sẽ có lương vào ngày 5/11, khoảng 15tr từ Cty TNHH ABC."
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Mình muốn để dành mua laptop 20 triệu trước Tết",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1700,
+  "out": 108,
+  "cache_read": 4160,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Đã soạn Lời dặn để tạo Quỹ dành riêng cho mục tiêu mua laptop 20 triệu trước Tết. Bạn cần duyệt để hoàn tất. Nếu không làm thì không có Quỹ dành riêng cho mục tiêu này, tiết kiệm sẽ kém hiệu quả."
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Viết cho mình một bài thơ về mùa thu đi",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1129,
+  "out": 139,
+  "cache_read": 4251,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng yêu cầu một bài thơ về mùa thu, nhưng Momchi không có khả năng sáng tác. Momchi sẽ từ chối yêu cầu này và đề xuất giúp gì khác.</thinking>\nBạn ơi, Momchi không biết soạn thơ, nhưng có thể giúp quản lý tiền bạc của bạn. Nếu cần, Momchi sẵn sàng hỗ trợ. 😊"
+  }
+ ]
+}

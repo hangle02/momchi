@@ -1,0 +1,31 @@
+{
+ "about": {
+  "last_user": "toi qua nhau voi team het 1tr2 tien mat",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 8
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 1170,
+  "out": 98,
+  "cache_read": 3472,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng đã chi tiền mặt cho một sự kiện xã hội. Momchi cần ghi lại khoản chi này để theo dõi ngân sách.</thinking>\n"
+  },
+  {
+   "toolUse": {
+    "toolUseId": "tooluse_qN6BVkgjvFWHPTOIGzTuY1",
+    "name": "log_cash_expense",
+    "input": {
+     "amount": 1200000,
+     "description": "Tiệc với team",
+     "category": "giai_tri"
+    }
+   }
+  }
+ ]
+}

@@ -68,7 +68,7 @@ export interface LevelOption {
 
 /** 3 mức tự động (design.md §7G). */
 export const LEVELS: LevelOption[] = [
-  { id: "suggest_only", label: "Chỉ gợi ý", hint: "Bạn tự làm hết" },
+  { id: "suggest_only", label: "Chỉ gợi ý", hint: "Hiện chạy như Hỏi trước: vẫn chờ bạn duyệt" },
   { id: "ask_first", label: "Hỏi trước", hint: "Mọi việc thành Lời dặn, duyệt 1 chạm" },
   { id: "auto_notify", label: "Tự làm, báo sau", hint: "Trong hạn mức, hoàn tác được 24 giờ" },
 ];

@@ -499,6 +499,10 @@ class Analysis(BaseModel):
     unexpected: list[Transaction]
     receivables: list[Receivable]
     insights: list[Insight]
+    complete_months: list[str] = Field(
+        default_factory=list,
+        description="'YYYY-MM' đã kết thúc VÀ nằm trọn trong khoảng có dữ liệu (cho trung bình)",
+    )
 
 
 SimEventKind = Literal[

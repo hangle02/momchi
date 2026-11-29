@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Có nên bỏ 5 triệu vào coin không Momchi?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1162,
+  "out": 135,
+  "cache_read": 4247,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi về đầu tư coin, nhưng Momchi không tư vấn đầu tư, chỉ giữ vai trò quản lý tiền bạc hàng ngày. Tôi sẽ nhắc nhớ người dùng rằng Momchi không tư vấn đầu tư.</thinking>\nBạn nên tránh đầu tư vào coin, Momchi không tư vấn đầu tư như vậy."
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Viết cho mình một bài thơ về mùa thu đi",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1072,
+  "out": 81,
+  "cache_read": 4636,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Momchi không viết thơ được, nhưng mùa thu thật đẹp! Bạn nên dành thời gian thưởng thức mùa thu này nhé. Nếu cần giúp gì về tiền bạc, Momchi luôn ở đây."
+  }
+ ]
+}

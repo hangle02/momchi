@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Tháng sau mình muốn đi Đà Lạt 3 triệu",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1642,
+  "out": 105,
+  "cache_read": 4202,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Đã soạn Lời dặn để tạo Quỹ Đà Lạt, mục tiêu 3 triệu, đến hạn 1/1/2027. Mỗi tuần bạn cần để riêng 340k để đạt mục tiêu. Nếu bạn đồng ý, hãy duyệt Lời dặn này nhé."
+  }
+ ]
+}

@@ -50,13 +50,13 @@ CHANGE_MIN_AMOUNT = 200_000
 
 
 def label_transactions(
-    txs: list[Transaction], today, llm: LLMClient | None = None
+    txs: list[Transaction], today, llm: LLMClient | None = None, allow_llm: bool = True
 ) -> tuple[list[Transaction], dict]:
     """Bản sao giao dịch (≤ today) đã gán category / is_recurring / is_unexpected + kết quả trung
     gian dùng cho Analysis."""
     txs = sorted((t for t in txs if t.date <= today), key=lambda t: (t.date, t.id))
     groups = find_group_payments(txs)
-    labeled, uncertain = categorize(txs, repayment_ids(groups), llm)
+    labeled, uncertain = categorize(txs, repayment_ids(groups), llm, allow_llm=allow_llm)
 
     cycles = detect_restock_cycles(labeled)
     rec_groups = find_recurring(labeled, exclude_merchants={c.merchant for c in cycles})
@@ -208,8 +208,9 @@ def build_insights(
     return candidates[:MAX_INSIGHTS]
 
 
-def analyze(transactions: list[Transaction], today, llm: LLMClient | None = None) -> Analysis:
-    labeled, parts = label_transactions(transactions, today, llm)
+def analyze(transactions: list[Transaction], today, llm: LLMClient | None = None,
+            allow_llm: bool = True) -> Analysis:
+    labeled, parts = label_transactions(transactions, today, llm, allow_llm=allow_llm)
     by_month = income_by_month(labeled)
     months = complete_months(labeled, today)
     itype = income_type(by_month, months)
@@ -232,4 +233,5 @@ def analyze(transactions: list[Transaction], today, llm: LLMClient | None = None
             recurring=recurring, rhythms=parts["rhythms"], cycles=parts["cycles"],
             unexpected=unexpected, recv=recv,
         ),
+        complete_months=months,
     )

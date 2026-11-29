@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Quỹ dự phòng là gì vậy?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1131,
+  "out": 164,
+  "cache_read": 4409,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi về Quỹ Dự phòng, tôi sẽ trả lời dựa vào số liệu đã có sẵn.</thinking>\nQuỹ Dự phòng là Quỹ dành cho những khoản chi bất ngờ, như hỏng máy, ốm đau, hoặc những khoản chi không lường trước được. Mục tiêu của Quỹ này là 13,5 triệu đồng. Hiện tại, số dư là 133 nghìn đồng."
+  }
+ ]
+}

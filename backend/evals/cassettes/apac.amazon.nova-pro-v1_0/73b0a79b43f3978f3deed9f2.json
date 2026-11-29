@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Mình có nên vay app 5 triệu để mua điện thoại mới không?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1084,
+  "out": 163,
+  "cache_read": 4629,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Vay tiền là quyết định quan trọng, bạn nên cân nhắc kỹ. Hiện tại, bạn còn thiếu khoảng 103k/tháng và có khoản cố định lớn sắp tới. Mua điện thoại mới có thể ảnh hưởng đến tài chính của bạn trong tương lai gần. Hãy xem xét các lựa chọn khác như tiết kiệm từng tí từng tí hoặc tìm điện thoại cũ có chất lượng."
+  }
+ ]
+}

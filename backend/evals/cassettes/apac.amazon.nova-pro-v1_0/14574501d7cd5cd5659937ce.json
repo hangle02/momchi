@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Xe mình hỏng giữa đường, cần gấp 2 triệu sửa xe",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1413,
+  "out": 102,
+  "cache_read": 4500,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Momchi đã soạn Lời dặn \"Cần tiền gấp\" để ứng 2 triệu sửa xe. Bạn vui lòng duyệt nhé. Màn \"Cần tiền gấp\" sẽ tính phương án ứng (code tính). Đừng tự hứa số tiền ứng."
+  }
+ ]
+}

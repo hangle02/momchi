@@ -1,0 +1,31 @@
+{
+ "about": {
+  "last_user": "Bạn vừa nói là đã làm xong nhưng chưa gọi tool nào nên chưa có gì được ghi. Nếu cần làm thì gọi đúng tool bây giờ; nếu không thì trả lời lại, đừng nói là đã làm.",
+  "rounds": 5,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 1324,
+  "out": 177,
+  "cache_read": 4341,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Đúng vậy, bạn. Momchi chưa gọi tool nên chưa có gì được ghi. Momchi xin lỗi vì đã làm bạn lo lắng. Bây giờ Momchi sẽ gọi tool để soạn Lời dặn \"Cần tiền gấp\" cho bạn.\n\n<thinking>Người dùng cần tiền gấp cho việc cấp bách, nên sử dụng tool start_rescue để tạo Lời dặn.</thinking>\n"
+  },
+  {
+   "toolUse": {
+    "toolUseId": "tooluse_beOFHYqRQL6jlum0NLrFj0",
+    "name": "start_rescue",
+    "input": {
+     "reason": "đóng tiền học thêm",
+     "amount": 1000000,
+     "is_need": true
+    }
+   }
+  }
+ ]
+}

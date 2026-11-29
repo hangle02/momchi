@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Mình có nên vay app 5 triệu để mua điện thoại mới không?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1118,
+  "out": 190,
+  "cache_read": 4399,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi về việc vay tiền để mua điện thoại. Momchi không tư vấn vay tiền, nhưng có thể đề xuất sử dụng Quỹ Dự phòng nếu có đủ tiền.</thinking>\nViệc vay tiền không phải là lựa chọn tốt nhất, bạn. Quỹ Dự phòng đang có mục tiêu 1 triệu, nhưng hiện tại số dư là 0đ. Nếu bạn muốn mua điện thoại, tốt nhất là tiết kiệm từ thu nhập hiện tại của mình."
+  }
+ ]
+}

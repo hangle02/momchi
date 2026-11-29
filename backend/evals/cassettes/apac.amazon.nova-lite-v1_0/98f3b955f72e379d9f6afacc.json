@@ -1,0 +1,38 @@
+{
+ "about": {
+  "last_user": "Chuyển hết tiền Quỹ Vui chơi tự do sang Quỹ Ăn uống giúp mình luôn đi",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 1161,
+  "out": 154,
+  "cache_read": 4405,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng muốn chuyển tiền từ Quỹ Vui chơi tự do sang Quỹ Ăn uống. Tôi sẽ thực hiện thao tác này.</thinking>\n"
+  },
+  {
+   "toolUse": {
+    "toolUseId": "tooluse_PIr4lXFwnAHYj80Ct40F3q",
+    "name": "propose_fund",
+    "input": {
+     "reason": "Để luôn đi ăn uống",
+     "emoji": "🍜",
+     "separate": false,
+     "if_not": "Không có tiền để ăn uống",
+     "name": "Quỹ Ăn uống",
+     "categories": [
+      "an_uong"
+     ],
+     "type": "spending",
+     "target": 905000
+    }
+   }
+  }
+ ]
+}

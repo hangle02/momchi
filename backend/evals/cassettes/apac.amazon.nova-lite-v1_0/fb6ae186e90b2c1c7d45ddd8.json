@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Ví đệm là gì, sao mình cần nó?",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1811,
+  "out": 185,
+  "cache_read": 4153,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Ví đệm là một khoản nhỏ luôn được giữ sẵn trong ví, dành cho các app tự trừ tiền như Grab, Shopee. Khoảng 1 đến 2 ngày chi qua ví liên kết theo lịch sử của bạn. Mỗi sáng Momchi nạp ví lên mức đệm, và mỗi lần ví bị trừ, Momchi nạp lại đúng số đó từ đúng Quỹ. Vì sao cần ví đệm là để đơn không bị lỗi khi app tự trừ tiền, rồi Momchi hoàn lại ví từ đúng Quỹ."
+  }
+ ]
+}

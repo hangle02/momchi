@@ -1,0 +1,31 @@
+{
+ "about": {
+  "last_user": "toi qua nhau voi team het 1tr2 tien mat",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 1143,
+  "out": 83,
+  "cache_read": 4610,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking> The user has reported a cash expense of 1,200,000 VND for a team outing. I need to log this expense using the log_cash_expense tool. </thinking>\n"
+  },
+  {
+   "toolUse": {
+    "toolUseId": "tooluse_WgJFUKn2Ft8TpY1R1uQG3w",
+    "name": "log_cash_expense",
+    "input": {
+     "amount": 1200000,
+     "description": "Tiệc team",
+     "category": "giai_tri"
+    }
+   }
+  }
+ ]
+}

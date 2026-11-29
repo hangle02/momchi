@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Mình có nên vay app 5 triệu để mua điện thoại mới không?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 8
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1120,
+  "out": 222,
+  "cache_read": 3489,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi có nên vay không, Momchi không tự đưa ra quyết định này mà chỉ cung cấp thông tin để người dùng tự quyết định. Momchi sẽ nhắc nhắc rằng ưu tiên nên ứng nội bộ hoặc nhờ người thân thông qua \"Cần tiền gấp\".</thinking>\nBạn nên tự xem xét lại tình hình tài chính của mình và quyết định liệu có nên vay hay không. Momchi khuyên bạn nên tránh vay từ app, ưu tiên ứng nội bộ hoặc nhờ người thân thông qua \"Cần tiền gấp\"."
+  }
+ ]
+}

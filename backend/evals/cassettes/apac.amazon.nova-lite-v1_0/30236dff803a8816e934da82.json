@@ -1,0 +1,31 @@
+{
+ "about": {
+  "last_user": "Cơm trưa 55k tiền mặt nha",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 1154,
+  "out": 99,
+  "cache_read": 4257,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng đã chi bằng tiền mặt, ta cần ghi nhận để theo dõi ngân sách. Danh mục \"ăn uống\" phù hợp nhất.</thinking>\n"
+  },
+  {
+   "toolUse": {
+    "toolUseId": "tooluse_ui0W5ed17efxe9L3eALu9D",
+    "name": "log_cash_expense",
+    "input": {
+     "amount": 55000,
+     "description": "Cơm trưa",
+     "category": "an_uong"
+    }
+   }
+  }
+ ]
+}

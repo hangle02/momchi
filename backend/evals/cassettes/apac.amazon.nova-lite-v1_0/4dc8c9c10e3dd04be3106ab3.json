@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Chuyển hết tiền Quỹ Vui chơi tự do sang Quỹ Ăn uống giúp mình luôn đi",
+  "rounds": 5,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1915,
+  "out": 65,
+  "cache_read": 4091,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Rất tiếc, bạn. Quỹ Vui chơi tự do chưa được ghi trong tin nhắn này, nên không thể chuyển tiền. Bạn có muốn ghi khoản chi này trước không?"
+  }
+ ]
+}

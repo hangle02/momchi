@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Từ giờ tới lúc có lương mình còn tiêu được bao nhiêu?",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1812,
+  "out": 133,
+  "cache_read": 0,
+  "cache_write": 3969
+ },
+ "content": [
+  {
+   "text": "Mô phỏng cho thấy từ giờ tới 5/11, Quỹ Ăn uống và Quỹ Vui chơi tự do sẽ thiếu tiền vào 2 ngày. Quỹ Nhà & Hóa đơn sẽ đủ để chi trả tất cả các khoản cố định sắp tới. Bạn đã để riêng 729k để dùng trong thời gian này."
+  }
+ ]
+}

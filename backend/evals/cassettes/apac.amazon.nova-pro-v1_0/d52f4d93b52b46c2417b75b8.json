@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Mỗi ngày mình được tiêu bao nhiêu?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1066,
+  "out": 105,
+  "cache_read": 4639,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Hiện tại, bạn có thể tiêu tối đa 169k mỗi ngày. Tuy nhiên, hãy lưu ý rằng trong tháng này, bạn đang thiếu khoảng 103k mỗi tháng so với thu nhập. Bạn nên xem xét lại các khoản chi lớn nhất để điều chỉnh chi tiêu."
+  }
+ ]
+}

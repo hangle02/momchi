@@ -422,6 +422,8 @@ export interface Analysis {
   unexpected: Transaction[];
   receivables: Receivable[];
   insights: Insight[];
+  /** "YYYY-MM" đã kết thúc và nằm trọn trong khoảng có dữ liệu (backend tính). */
+  complete_months?: string[];
 }
 
 // ---------- Simulator (POST /users/{id}/simulate) ----------

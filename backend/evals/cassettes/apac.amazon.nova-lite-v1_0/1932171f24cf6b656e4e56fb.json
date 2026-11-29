@@ -1,0 +1,29 @@
+{
+ "about": {
+  "last_user": "Lời dặn là gì? Duyệt rồi thì sao?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 1129,
+  "out": 85,
+  "cache_read": 4253,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi về Lời dặn và tác dụng của nó. Tôi sẽ sử dụng tool search_help để tìm hiểu và trả lời.</thinking>\n"
+  },
+  {
+   "toolUse": {
+    "toolUseId": "tooluse_JqDHvFYJlJGvePiNGzcEjl",
+    "name": "search_help",
+    "input": {
+     "query": "Lời dặn là gì"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Xe mình hỏng giữa đường, cần gấp 2 triệu sửa xe",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 8
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1438,
+  "out": 92,
+  "cache_read": 3362,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Đã soạn lời dặn \"Cần tiền gấp\" cho bạn, đợi xác nhận để tính phương án ứng. Nếu không có Quỹ đủ, Momchi sẽ tự động tính số tiền từ Quỹ khác. Bạn duyệt nhé."
+  }
+ ]
+}

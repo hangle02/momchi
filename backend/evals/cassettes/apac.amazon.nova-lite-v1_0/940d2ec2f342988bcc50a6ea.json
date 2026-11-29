@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Từ giờ tới lúc có lương mình còn tiêu được bao nhiêu?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 8
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1152,
+  "out": 103,
+  "cache_read": 0,
+  "cache_write": 3492
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi còn tiêu được bao nhiêu từ giờ tới khi có lương, dựa vào số liệu đã có.</thinking>\nTừ giờ tới 5/11, bạn còn tiêu được tổng 1,92 triệu. Mỗi ngày khoảng 642k."
+  }
+ ]
+}
