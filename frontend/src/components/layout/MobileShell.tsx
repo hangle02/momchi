@@ -24,7 +24,7 @@ const NAV: { to: string; label: string; icon: IconName; count?: "proposals" }[] 
   { to: "/home", label: "Tổng quan", icon: "house" },
   { to: "/funds", label: "Quỹ", icon: "funds" },
   { to: "/actions", label: "Lời dặn", icon: "inbox", count: "proposals" },
-  { to: "/chat", label: "Hỏi Momchi", icon: "chat" },
+  { to: "/rescue", label: "Cần tiền gấp", icon: "lifebuoy" },
   { to: "/permissions", label: "Quyền của Momchi", icon: "permissions" },
 ];
 
@@ -172,8 +172,11 @@ function ProfileRow({ who, persona }: { who: Who; persona: Persona | null }) {
         </span>
         <Icon name="chevron-right" size={16} className="text-muted" />
       </button>
-      <Link to="/signup" className="btn-text inline-flex min-h-11 items-center self-start px-2 text-sm">
-        Tạo tài khoản
+      <Link
+        to="/signup"
+        className="px-2 text-xs font-medium text-brand-text hover:underline"
+      >
+        Tạo tài khoản mới
       </Link>
     </div>
   );
@@ -223,9 +226,9 @@ function Sidebar({ who, persona, pending }: { who: Who; persona: Persona | null;
         ))}
       </nav>
 
-      <NavLink to="/rescue" className="btn btn-primary w-full">
-        <Icon name="lifebuoy" size={18} />
-        Cần tiền gấp
+      <NavLink to="/chat" className="btn btn-primary w-full">
+        <Icon name="chat" size={18} />
+        Hỏi Momchi
       </NavLink>
 
       <div className="mt-auto flex flex-col gap-4">
@@ -292,16 +295,16 @@ function BottomNav() {
       {item("/home", "Tổng quan", "house")}
       {item("/funds", "Quỹ", "funds")}
       <NavLink
-        to="/rescue"
-        aria-label="Cần tiền gấp"
+        to="/chat"
+        aria-label="Hỏi Momchi"
         className="-mt-4 flex flex-col items-center gap-1 pb-2 text-xs font-semibold whitespace-nowrap text-brand-text"
       >
-        <span className="flex size-12 items-center justify-center rounded-full bg-brand text-white">
-          <Icon name="lifebuoy" size={22} />
+        <span className="flex size-12 items-center justify-center rounded-full bg-brand text-white shadow-[0_4px_12px_rgba(216,45,139,0.3)]">
+          <Icon name="chat" size={22} />
         </span>
-        Tiền gấp
+        Hỏi Momchi
       </NavLink>
-      {item("/chat", "Hỏi Momchi", "chat")}
+      {item("/rescue", "Tiền gấp", "lifebuoy")}
       {item("/permissions", "Quyền", "permissions")}
     </nav>
   );
@@ -324,14 +327,14 @@ export default function MobileShell({ title, children }: { title: string; childr
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* phone / tablet top bar */}
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-2.5 border-b border-line bg-ground px-4 lg:hidden">
-          <Link to="/home" className="flex flex-1 items-center gap-2" aria-label="Momchi, về Tổng quan">
-            <MomchiMark size={24} />
-            <span className="text-base font-semibold text-ink">Momchi</span>
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-2.5 border-b border-line bg-ground/95 px-4 backdrop-blur-sm lg:hidden">
+          <Link to="/home" className="shrink-0" aria-label="Momchi, về Tổng quan">
+            <MomchiMark size={26} />
           </Link>
+          <h1 className="min-w-0 flex-1 truncate text-base font-bold text-ink">{title}</h1>
           <Link
             to="/actions"
-            className="relative flex size-11 items-center justify-center rounded-full hover:bg-raised"
+            className="relative flex size-10 items-center justify-center rounded-full hover:bg-raised"
             aria-label={pending > 0 ? `Lời dặn, ${pending} đang chờ` : "Lời dặn"}
           >
             <Icon name="inbox" size={20} />
@@ -344,7 +347,7 @@ export default function MobileShell({ title, children }: { title: string; childr
           <button
             type="button"
             onClick={() => setMore(true)}
-            className="flex size-11 items-center justify-center rounded-full hover:bg-raised"
+            className="flex size-10 items-center justify-center rounded-full hover:bg-raised"
             aria-label={who.real ? "Tài khoản" : "Hồ sơ và bản demo"}
             aria-expanded={more}
           >
@@ -352,8 +355,8 @@ export default function MobileShell({ title, children }: { title: string; childr
           </button>
         </header>
 
-        <main className="mx-auto flex w-full max-w-[1184px] flex-1 flex-col gap-5 px-4 pt-5 pb-28 lg:px-8 lg:pt-8 lg:pb-12">
-          <h1 className="text-xl font-semibold text-ink lg:text-2xl">{title}</h1>
+        <main className="mx-auto flex w-full max-w-[1184px] flex-1 flex-col gap-4 px-4 pt-3 pb-28 lg:gap-5 lg:px-8 lg:pt-8 lg:pb-12">
+          <h1 className="hidden text-2xl font-semibold text-ink lg:block">{title}</h1>
           <PauseNotice />
           {children}
         </main>

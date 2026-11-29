@@ -21,6 +21,8 @@ interface FundCardProps {
   onClick?: () => void;
   /** Replaces the balance line (e.g. the plan: "~2,8tr/tháng" while the fund is still empty). */
   amountLabel?: ReactNode;
+  /** Clamp rule sentence to 1 line on dense overview grids. */
+  compactRule?: boolean;
   /** Extra content at the foot of the card (e.g. "Vì sao?", Giữ / Sửa / Xóa). */
   children?: ReactNode;
 }
@@ -40,6 +42,7 @@ export default function FundCard({
   today,
   onClick,
   amountLabel,
+  compactRule = false,
   children,
 }: FundCardProps) {
   const status = statusOf(fund, coverage);
@@ -87,7 +90,7 @@ export default function FundCard({
           funds={funds}
           advances={advances}
           today={today}
-          className="text-muted"
+          className={compactRule ? "line-clamp-1 !text-xs !leading-5 text-muted" : "text-muted"}
         />
       )}
 
