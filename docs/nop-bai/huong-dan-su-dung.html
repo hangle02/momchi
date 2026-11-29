@@ -18,7 +18,7 @@
   h1 { font-size: 22pt; line-height: 1.1; font-weight: 700; }
   h1 span { color: #D82D8B; }
   .tag { color: #7A6B72; font-size: 10pt; margin-top: 1mm; }
-  .theme { text-align: right; font-size: 8.8pt; color: #7A6B72; max-width: 70mm; }
+  .theme { text-align: right; font-size: 8.8pt; color: #7A6B72; white-space: nowrap; }
   .theme b { color: #2B2126; }
   p.lead { font-size: 10.4pt; }
   .access { display: grid; grid-template-columns: 1.25fr 1fr; gap: 4mm; }
@@ -29,6 +29,7 @@
   table.acc { border-collapse: collapse; width: 100%; font-size: 9.6pt; }
   table.acc td { padding: .7mm 0; }
   table.acc td:first-child { font-family: ui-monospace, Menlo, monospace; font-weight: 600; width: 27mm; }
+  h2 code { text-transform: none; letter-spacing: 0; font-size: 9pt; color: #2B2126; }
   code { font-family: ui-monospace, Menlo, monospace; font-weight: 600; background: #fff; border: 1px solid #FCE7F0; border-radius: 1mm; padding: 0 1mm; }
   ol.steps { list-style: none; counter-reset: s; display: flex; flex-direction: column; gap: 2.3mm; }
   ol.steps li { counter-increment: s; display: grid; grid-template-columns: 7mm 1fr; column-gap: 2mm; }
@@ -46,7 +47,7 @@
 <header>
   <div>
     <h1>Mom<span>chi</span></h1>
-    <div class="tag">Chi tiêu thông minh như mẹ. Bạn đặt luật chơi, Momchi giữ luật giúp bạn.</div>
+    <div class="tag">Chi tiêu thông minh như mẹ.<br>Bạn đặt luật chơi, Momchi giữ luật giúp bạn.</div>
   </div>
   <div class="theme">Chủ đề: <b>Trợ lý AI</b> (tài chính, thanh toán)<br>kèm lớp <b>Chống lừa đảo</b> khi chuyển tiền</div>
 </header>
@@ -64,27 +65,33 @@ và <b>đỡ bạn khi cần tiền gấp</b>. Momchi chỉ đề xuất; mọi 
   <div class="box">
     <h2>Tài khoản dùng thử · mật khẩu <code>momchi2026</code></h2>
     <table class="acc">
-      <tr><td>demo_binh</td><td>Bình, sinh viên (dùng cho kịch bản bên dưới)</td></tr>
-      <tr><td>demo_an</td><td>An, nhân viên văn phòng</td></tr>
+      <tr><td>demo_an</td><td>An, văn phòng (phần A)</td></tr>
+      <tr><td>demo_binh</td><td>Bình, sinh viên (phần B)</td></tr>
       <tr><td>demo_chi</td><td>Chi, freelancer</td></tr>
     </table>
   </div>
 </div>
 
 <section>
-  <h2>Thử trong 5 phút, đăng nhập <code>demo_binh</code></h2>
+  <h2>A · Tiền đi đúng chỗ, đăng nhập <code>demo_an</code></h2>
   <ol class="steps">
-    <li><div><span class="t">Momchi hiểu bạn.</span> <span class="path">Màn đầu tiên tóm tắt 6 tháng chi tiêu của Bình → <b>Xem kế hoạch</b> → <b>Mô phỏng</b> → <b>Duyệt kế hoạch</b>.</span>
-      <span class="see">Thấy: AI đề xuất 6 Quỹ, mỗi quy tắc có nút “Vì sao?” dẫn số liệu thật; mô phỏng 30 ngày tiền trọ luôn đủ trước hạn.</span></div></li>
-    <li><div><span class="t">Trừ đúng Quỹ khi thanh toán.</span> <span class="path">Nút <b>Thanh toán</b> ở giữa thanh dưới → bấm <b>GrabFood 85k</b>, rồi <b>GrabMart 156k</b>.</span>
-      <span class="see">Thấy: GrabFood tự vào Quỹ Chi tiêu; GrabMart không rõ loại nên Momchi hỏi một lần và nhớ cho lần sau.</span></div></li>
-    <li><div><span class="t">Kiểm trước, tin sau.</span> <span class="path"><b>Thanh toán</b> → <b>Quét mã QR</b> → <b>Nguyễn Văn Hùng 1,5tr</b> → Lấy từ <b>Nhà &amp; Hóa đơn</b> → <b>Thử</b>.</span>
-      <span class="see">Thấy: trước khi tiền đi, Momchi nêu các dấu hiệu (người nhận mới, số tiền lớn, lấy từ Quỹ tiền nhà, làm hụt hóa đơn) và gợi ý “Để mai chuyển”.</span></div></li>
-    <li><div><span class="t">Cần tiền gấp.</span> <span class="path"><b>Thanh toán</b> → <b>Cần tiền gấp</b> → <b>Dùng tình huống mẫu</b> (vỡ màn hình 1,5tr) → <b>Momchi tìm cách giúp</b> → <b>Gom &amp; thanh toán</b>.</span>
-      <span class="see">Thấy: ứng tạm từ chính các Quỹ của Bình, có lịch hoàn trả, tiền trọ ngày 5 vẫn đủ; tin nhắn nhờ bạn bè soạn sẵn để Bình tự gửi.</span></div></li>
-    <li><div><span class="t">Hỏi Momchi.</span> <span class="path">Gõ “Tháng sau mình đi Đà Lạt 3 triệu” hoặc “Cơm trưa 55k”.</span>
-      <span class="see">Thấy: Momchi soạn Lời dặn (tạo Quỹ, sửa quy tắc) chờ bạn duyệt, hoặc ghi ngay khoản chi vào đúng Quỹ.</span></div></li>
-    <li><div><span class="t">Bạn luôn là chủ.</span> <span class="path"><b>Quyền của Momchi</b> → Nhật ký → <b>Hoàn tác</b> một lần trừ Quỹ; thử <b>Tạm dừng Momchi</b>.</span></div></li>
+    <li><div><span class="t">Momchi hiểu bạn.</span> <span class="path">Màn đầu tóm tắt 6 tháng chi tiêu của An → <b>Xem kế hoạch</b> → <b>Mô phỏng</b> → <b>Duyệt kế hoạch</b>.</span>
+      <span class="see">Thấy: AI đề xuất các Quỹ, mỗi quy tắc có nút “Vì sao?” dẫn số liệu thật; mô phỏng cho thấy tiền nhà luôn đủ trước hạn, tổng tiền trước bằng sau.</span></div></li>
+    <li><div><span class="t">Trừ đúng Quỹ khi thanh toán.</span> <span class="path">Nút <b>Thanh toán</b> giữa thanh dưới → <b>GrabFood 85k</b>, rồi <b>GrabMart 156k</b>.</span>
+      <span class="see">Thấy: GrabFood tự trừ Quỹ Ăn uống; GrabMart không rõ loại nên Momchi hỏi một lần, chọn “Lần sau GrabMart cũng vậy”.</span></div></li>
+    <li><div><span class="t">Kiểm trước, tin sau.</span> <span class="path"><b>Quét mã QR</b> → <b>Nguyễn Văn Hùng 1,5tr</b> → Lấy từ <b>Quỹ Nhà &amp; Hóa đơn</b> → <b>Thử</b>.</span>
+      <span class="see">Thấy: trước khi tiền đi, Momchi nêu 4 dấu hiệu (người nhận mới, số tiền lớn, lấy từ Quỹ tiền nhà, làm hụt hóa đơn) và 3 câu tự hỏi. Bạn vẫn quyết: “Để mai chuyển”.</span></div></li>
+    <li><div><span class="t">Hỏi Momchi.</span> <span class="path">Gõ “Cơm trưa 55k” hoặc “Tháng sau mình đi Đà Lạt 3 triệu”.</span>
+      <span class="see">Thấy: Momchi ghi khoản chi vào đúng Quỹ, hoặc soạn Lời dặn (tạo Quỹ, sửa quy tắc) chờ bạn duyệt.</span></div></li>
+    <li><div><span class="t">Bạn luôn là chủ.</span> <span class="path"><b>Quyền</b> → Nhật ký → <b>Hoàn tác</b> một lần trừ Quỹ; thử <b>Tạm dừng Momchi</b>.</span></div></li>
+  </ol>
+</section>
+
+<section>
+  <h2>B · Khi kẹt tiền, đăng nhập <code>demo_binh</code></h2>
+  <ol class="steps" style="counter-reset: s 5">
+    <li><div><span class="t">Cần tiền gấp.</span> <span class="path">Biểu tượng hồ sơ góc trên → <b>Đổi hồ sơ</b> → đăng nhập <code>demo_binh</code> → duyệt kế hoạch như bước 1 → <b>Thanh toán</b> → <b>Cần tiền gấp</b> → <b>Dùng tình huống mẫu</b> (vỡ màn hình 1,5tr) → <b>Momchi tìm cách giúp</b> → <b>Gom &amp; thanh toán</b>.</span>
+      <span class="see">Thấy: Momchi hỏi lại “còn bảo hành không?”, ứng tạm từ chính các Quỹ của Bình (không vay), tự hoàn Quỹ Nhà khi mẹ chuyển tiền 2/11, tiền trọ ngày 5 vẫn đủ.</span></div></li>
   </ol>
 </section>
 
@@ -92,8 +99,8 @@ và <b>đỡ bạn khi cần tiền gấp</b>. Momchi chỉ đề xuất; mọi 
   <h2>Lưu ý</h2>
   <div class="notes">
     <div>Mỗi trình duyệt là một phiên riêng: nhiều người dùng chung tài khoản demo không đè dữ liệu của nhau.</div>
-    <div>“Hôm nay” của tài khoản demo là thứ 2, 2/11/2026. Nút <b>Đặt lại demo</b> ở thanh bên đưa về từ đầu.</div>
-    <div>Bước dùng AI (lập kế hoạch, Hỏi Momchi) mất khoảng 5–10 giây.</div>
+    <div>“Hôm nay” của tài khoản demo là thứ 2, 2/11/2026. <b>Đặt lại demo</b> (trong menu hồ sơ) đưa về từ đầu.</div>
+    <div>Bước dùng AI (lập kế hoạch, Hỏi Momchi) mất khoảng 5–10 giây. Đang chờ là AI đang làm, chưa phải lỗi.</div>
     <div>Muốn thử với số liệu của mình: <b>Tạo tài khoản</b>, trả lời vài câu, Momchi dựng lịch sử chi tiêu tương tự.</div>
   </div>
 </section>
