@@ -174,6 +174,14 @@ hai trục:
 nên Momchi không phải dạy hành vi mới, chỉ làm thay phần việc tay họ đang làm mỗi ngày. Bước tiếp theo là **nhóm B**
 (người dùng Quỹ chung), mời đúng lúc họ góp tiền vào một Quỹ chung.
 
+**Nghịch lý của nhóm ra mắt, nói thẳng.** Nhóm A là những người giống B nhất, tức là thích tự làm tay để giữ quyền kiểm
+soát. Họ có thể là nhóm *ít* muốn giao việc cho AI nhất. Cách Momchi vào mà không đòi họ bỏ thói quen:
+- **Bắt đầu ở mức "Chỉ gợi ý".** Người dùng giữ nguyên cách làm, Momchi chỉ bớt phần tính toán và nhắc đúng lúc.
+- **Giá trị đầu tiên là những việc họ không làm tay được:** trừ đúng Quỹ khi thanh toán qua ví liên kết, và có phương án
+  ngay khi cần tiền gấp. Không bắt đầu bằng việc tự động chuyển tiền.
+- **Nâng mức tự động do người dùng chọn:** Momchi chỉ hỏi sau nhiều lần họ duyệt cùng một việc, không bao giờ tự nâng.
+- **Phải kiểm chứng:** người dùng đa Quỹ chọn mức tự động nào, và có nâng mức sau vài tuần không (xem kịch bản test).
+
 ## 3. Giải pháp và định vị
 
 **Value proposition:** *Vẫn thoải mái sống, vẫn dư dả tương lai.* Momchi biến các Quỹ rời rạc thành **một kế hoạch
@@ -364,6 +372,8 @@ GrabFood → Quỹ Ăn uống, GrabBike → Quỹ Di chuyển.
 - **Lớp 2, gom từ bên ngoài** (mở ở D-3 nếu chưa hoàn đủ): nhắc bạn bè trả nợ, Quỹ nhóm tạm nhờ gia đình,
   tằn tiện tạm thời, dừng gói đăng ký. Momchi soạn tin, **người dùng tự gửi**. Vay chỉ là phương án cuối, Momchi không chủ động mời.
 - Phân biệt **"cần"** (hỏng máy) và **"muốn"** (du lịch tùy hứng). Không dùng Quỹ Dự phòng cho "muốn".
+- **Ứng nội bộ không phải cho vay:** đây là tiền của chính người dùng, chuyển giữa các Quỹ của chính họ, không có lãi,
+  không có bên cho vay, không đánh giá tín dụng. Momchi chỉ sắp xếp lại thời điểm dùng tiền.
 
 **3. Nhịp chi thật, không chia đều theo ngày**
 - Người tự nấu ăn đi chợ chủ nhật ~600k, trong tuần chỉ ~50k/ngày. Thứ 2 Quỹ Ăn uống thấp vẫn **"Ổn"**, vì chia đều
@@ -400,6 +410,9 @@ GrabFood → Quỹ Ăn uống, GrabBike → Quỹ Di chuyển.
 - Mức chọn riêng cho **từng loại việc**. Sau nhiều lần bạn duyệt cùng một việc, Momchi chỉ **hỏi** có nâng mức không, không bao giờ tự nâng.
 - **Momchi không bao giờ tự làm, ở mọi mức:** chi tiền ra ngoài các Quỹ của bạn, ứng từ Quỹ Nhà & Hóa đơn,
   tạo hoặc đóng Quỹ, gửi tin cho người khác, bất cứ việc gì liên quan đến vay.
+- **Quyền riêng tư:** người dùng bật Momchi mới được đọc lịch sử thanh toán; màn "Momchi hiểu bạn" cho thấy Momchi đọc được
+  gì; tắt Momchi bất cứ lúc nào. AI chỉ nhận bản tóm tắt do code tính, không nhận nguyên danh sách giao dịch.
+  *(Bản demo dùng dữ liệu giả lập nên chưa có bước xin đồng ý; bản thật cần có.)*
 
 ## 5. AI trong Momchi
 
@@ -489,6 +502,45 @@ Momchi **miễn phí cho người dùng**, là một lớp trợ lý trên Quỹ
 cho đơn lớn hơn ví đệm. Lúc thanh toán MoMo đã biết merchant và nội dung đơn, nên đây là thay đổi nhỏ ở phía MoMo
 nhưng giúp mọi người dùng đa Quỹ (kể cả không dùng Momchi). MVP mô phỏng tính năng này.
 
+### Quy mô: phép tính sơ bộ
+
+> Đây là phép tính **để phản biện**, không phải dự báo. Mỗi con số in nghiêng là một giả định cần kiểm chứng. Chỉ tính nhóm
+> ra mắt đầu tiên (chủ Quỹ đa ngăn); nhóm người dùng Quỹ chung là phần tăng thêm, chưa tính.
+
+**Neo từ dữ liệu:**
+- Nhóm ra mắt: khoảng **103 nghìn** chủ Quỹ có từ hai ngăn trở lên (case Quỹ MoMo, 9/2026).
+- Chi cố định của 3 persona: **3,3–8,3tr/tháng** (tiền nhà, hóa đơn, gói đăng ký).
+- Giao dịch chi qua MoMo của 3 persona: **61–89 giao dịch/tháng** (dữ liệu giả lập).
+- Khoản chi bất ngờ: mỗi persona **1 khoản trong 6 tháng**, tức khoảng 2 khoản/năm.
+- Chi phí AI: ước tính **0,03–0,05 USD một phiên** (kế hoạch dự án).
+
+**Một điểm dễ tính nhầm:** khi duyệt kế hoạch, Momchi đưa 1,1tr (Bình), 3,4tr (An), 8,8tr (Chi) từ ví vào Quỹ. Số tiền
+này **vốn đã ở trong MoMo**, nên không phải giá trị tăng thêm. Giá trị thật là phần tiền **lẽ ra nằm ở ngân hàng** mà nay
+nằm trong Quỹ, chủ yếu là tiền nhà, hóa đơn được giữ trong Quỹ Nhà đến ngày trả.
+
+| Đại lượng | Thận trọng | Cơ sở | Lạc quan | Giả định |
+|---|---|---|---|---|
+| Tỉ lệ kích hoạt Momchi trong nhóm ra mắt | *5%* | *10%* | *20%* | Người duyệt kế hoạch và giữ ít nhất một quy tắc chạy |
+| Người dùng Momchi hoạt động | 5.150 | 10.300 | 20.600 | 103.000 × tỉ lệ kích hoạt |
+| Số dư giữ thêm trong MoMo mỗi người | *0,5tr* | *1tr* | *2tr* | Khoảng 6–25% chi cố định của An, tiền lẽ ra nằm ở ngân hàng |
+| **Tổng số dư giữ thêm trong Quỹ** | **~2,6 tỷ đồng** | **~10,3 tỷ đồng** | **~41,2 tỷ đồng** | Người hoạt động × số dư giữ thêm |
+| Giao dịch qua MoMo tăng thêm mỗi người mỗi tháng | *2* | *5* | *10* | Khoảng 3–15% số giao dịch hiện có |
+| **Giao dịch tăng thêm mỗi tháng** | **~10 nghìn** | **~52 nghìn** | **~206 nghìn** | Người hoạt động × giao dịch tăng thêm |
+| Tỉ lệ khoản chi bất ngờ cần nhờ gia đình (lớp 2) | *20%* | *30%* | *40%* | Phần còn lại lớp 1 tự xử lý |
+| **Lượt người thân được mời vào Quỹ nhóm tạm mỗi năm** | **~4 nghìn** | **~12 nghìn** | **~33 nghìn** | Người hoạt động × 2 khoản/năm × tỉ lệ lớp 2 × *2 người được mời* |
+| Chi phí AI mỗi người hoạt động mỗi tháng | *0,10 USD* | *0,12 USD* | *0,15 USD* | *Khoảng 3 phiên/tháng*: kế hoạch có cache, chat, giao dịch lạ |
+| **Chi phí AI mỗi tháng** | **~515 USD** | **~1.240 USD** | **~3.090 USD** | Người hoạt động × chi phí mỗi người |
+
+**Đọc bảng thế nào:**
+- Ở kịch bản cơ sở, MoMo giữ thêm **khoảng 10 tỷ đồng** số dư trong Quỹ và **khoảng 50 nghìn giao dịch mỗi tháng**, với
+  chi phí AI **khoảng 1.200 USD mỗi tháng**. Chi phí AI nhỏ so với dòng tiền giữ lại; rủi ro nằm ở tỉ lệ kích hoạt, không nằm ở chi phí.
+- **Giả định nhạy nhất là tỉ lệ kích hoạt.** Từ 5% lên 20% thì mọi con số nhân 4 lần. Đây là chỉ số phải đo đầu tiên khi
+  thử nghiệm với chủ Quỹ đa ngăn.
+- Bảng **không quy ra doanh thu**: phí giao dịch, lãi trên số dư và giá trị một người dùng mới là số liệu nội bộ của MoMo
+  mà đội không có. MoMo tự nhân với số của mình được.
+- **Chưa tính:** nhóm người dùng Quỹ chung (hơn nửa triệu Quỹ nhiều người hoạt động mỗi tháng), và phần người thân mời vào
+  là người mới của MoMo.
+
 ## 8. Ra mắt (go-to-market)
 
 - **Nhóm đầu tiên:** chủ Quỹ đã có ≥ 2 ngăn (~103 nghìn người theo case).
@@ -518,6 +570,11 @@ nhưng giúp mọi người dùng đa Quỹ (kể cả không dùng Momchi). MVP
 - Trừ đúng Quỹ đoán sai bao nhiêu lần (tỉ lệ bấm "Đổi Quỹ")? Mức ví đệm bao nhiêu là thoải mái?
 
 ## 10. Đo lường
+
+**Chỉ số North Star: % chi tiêu qua MoMo được trừ đúng Quỹ mà người dùng không phải sửa.**
+Một con số đo cùng lúc ba điều: người dùng có thật sự chi tiêu qua Momchi không (dùng thật), Momchi đoán có đúng không
+(chất lượng AI và quy tắc), và dòng tiền chi tiêu có ở lại MoMo không (giá trị cho MoMo). Mọi chỉ số dưới đây là chỉ số phụ,
+giải thích vì sao North Star lên hay xuống.
 
 **Trong thử nghiệm người dùng:** % chấp nhận kế hoạch không sửa · thời gian thiết lập so với tự tạo Quỹ ·
 % người hiểu và tin việc ứng từ Quỹ Nhà · tỉ lệ "Đổi Quỹ" · mức tự động được chọn ·

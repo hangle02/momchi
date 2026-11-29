@@ -131,25 +131,23 @@ gia đình giúp."
 
 ---
 
-## Slide 8. Code tính, AI diễn giải: không bịa số
+## Slide 8. Quy mô cho MoMo: kịch bản cơ sở giữ thêm ~10 tỷ đồng trong Quỹ
 
-**Mục tiêu:** cho giám khảo kỹ thuật thấy AI là lõi nhưng an toàn.
+**Mục tiêu:** cho giám khảo business thấy thứ tự độ lớn, với giả định để phản biện.
 
-- **AI làm:** thiết kế bộ Quỹ và quy tắc, phân loại giao dịch lạ, hỏi lại ngữ cảnh, viết lời giải thích và tin nhắn, chat.
-- **Code làm:** mọi con số, trừ đúng Quỹ, rule engine, mô phỏng, chọn nguồn ứng cứu, **validator** kiểm tra mọi kế hoạch AI đề xuất
-  (sai thì AI sửa, tối đa 2 lần, rồi dùng kế hoạch dự phòng).
-- **Bằng chứng:** 566 test backend + 270 test frontend, có test bảo toàn tiền (tổng trước = tổng sau). Amazon Bedrock
-  (Claude Haiku 4.5), AI chỉ nhận bản tóm tắt, ước tính 0,03–0,05 USD một phiên.
+- Bảng 3 kịch bản (thận trọng / cơ sở / lạc quan), chỉ tính ~103 nghìn chủ Quỹ đa ngăn: tỉ lệ kích hoạt 5/10/20%,
+  số dư giữ thêm ~2,6 / ~10,3 / ~41,2 tỷ đồng, giao dịch tăng thêm ~10 / ~52 / ~206 nghìn mỗi tháng, chi phí AI ~515 / ~1.240 / ~3.090 USD mỗi tháng.
+- **North Star:** % chi tiêu qua MoMo được trừ đúng Quỹ mà người dùng không phải sửa.
+- Giả định nhạy nhất là tỉ lệ kích hoạt; chưa quy ra doanh thu (số liệu nội bộ của MoMo).
 
-**Hình:** sơ đồ 2 cột "Code tính | AI diễn giải", mũi tên qua validator. Kiến trúc AWS thu nhỏ ở góc.
-
-**Lời nói:** một ví dụ cụ thể: AI muốn chia 110% thu nhập thì validator bắt lại và trả lỗi cho AI sửa.
-
-**Lưu ý:** cập nhật số test ngay trước khi xuất PDF (chạy `/check`).
+**Lời nói:** nhấn điểm dễ tính nhầm: tiền chuyển từ ví vào Quỹ vốn đã ở MoMo, không tính. Chi tiết ở README mục 7.
+Phần "Code tính, AI diễn giải" đã gộp vào slide 7.
 
 ---
 
 ## Slide 9. Chúng mình đã kiểm chứng gì, và điểm yếu ở đâu
+
+> Cách lấy số: [kich-ban-test.md](kich-ban-test.md).
 
 **Mục tiêu:** bằng chứng người dùng thật + thành thật về điểm yếu. Đây là slide dễ bị hỏi nhất.
 
@@ -166,27 +164,13 @@ gia đình giúp."
 
 ---
 
-## Slide 10. Giá trị cho MoMo và bước tiếp theo
+## Slide 10. Ra mắt: mời đúng lúc người dùng đang nghĩ về tiền
 
-**Mục tiêu:** vì sao MoMo nên làm, và đội đề xuất gì cụ thể.
+**Mục tiêu:** go-to-market theo yêu cầu đề case, và một đề xuất cụ thể cho MoMo.
 
-- **Giá trị cho MoMo:**
-  - giữ dòng tiền chi tiêu trong MoMo lâu hơn;
-  - thêm lý do trả bằng MoMo ở mỗi lần thanh toán;
-  - tăng số dư Sinh lời;
-  - Quỹ nhóm tạm kéo gia đình, bạn bè vào MoMo.
-
-  Không kiếm tiền từ mời vay hay bán dữ liệu.
-- **Đề xuất MoMo một capability:** *nạp tức thì từ đúng Quỹ ngay trước khi ví liên kết bị trừ*.
-- **Lộ trình:**
-  - thử nghiệm với chủ Quỹ đa ngăn, nối Quỹ thật;
-  - đưa quy tắc vào Quỹ cặp đôi, Quỹ gia đình;
-  - mở rộng sang người có thu nhập theo ngày.
-- Link dùng thử + QR + hồ sơ demo (Bình, An, Chi).
-
-**Hình:** bảng "Cơ chế → chỉ số đo" (số dư giữ trong Quỹ, giao dịch qua MoMo/người, giữ chân D90), lộ trình 3 bước.
-
-**Lời nói:** kết bằng câu mở đầu: *"Bạn đặt luật chơi, Momchi giữ luật giúp bạn."*
+- 4 điểm chạm: tạo Quỹ thứ 2, tiền về, Moni cuối tháng, góp Quỹ chung (mỗi điểm một câu mời).
+- Kích hoạt 4 bước, khoảnh khắc à ha là mô phỏng "nếu áp dụng từ tháng trước"; nhóm thích tự làm tay chọn mức "Chỉ gợi ý".
+- Đề xuất capability "nạp tức thì từ đúng Quỹ" + lộ trình 3 bước + câu kết "Bạn đặt luật chơi, Momchi giữ luật giúp bạn."
 
 ---
 
