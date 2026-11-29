@@ -59,7 +59,7 @@ from app.models import (
     Transaction,
     UserState,
 )
-from app.rules.engine import FULL_AUTO, next_due, round_down, run_day
+from app.rules.engine import FULL_AUTO, next_due, round_down, run_day, split_income
 from app.rules.payment import vnd
 
 log = logging.getLogger(__name__)
@@ -600,17 +600,28 @@ def bills_split(state: UserState, analysis: Analysis, advances: list[InternalAdv
     total_in = sum(i.amount for i in incomes)
     owed = sum(a.amount - a.repaid for a in state.advances) + sum(a.amount for a in advances)
     ratio = base_split.allocations.get(adv.from_fund, 0.0) if base_split else 0.0
-    estimate = (funds[adv.from_fund].balance - adv.amount + min(adv.amount, total_in)
-                + int(ratio * max(0, total_in - owed)))
+    # Số dư dự kiến của Quỹ sau khoản thu: hoàn ứng trước, rồi phần chia như engine (bù
+    # `fill_to` tới mức rồi mới chia %). Quỹ khác coi như 0đ (tới ngày tiền về chúng đã tiêu
+    # gần hết, engine bù chúng nhiều hơn) để không đánh giá cao phần còn lại cho Quỹ Nhà.
+    bal = {f.id: 0 for f in state.funds}
+    bal[adv.from_fund] = funds[adv.from_fund].balance - adv.amount + min(adv.amount, total_in)
+    share = (split_income(max(0, total_in - owed), base_split, bal, lambda _fid: True)
+             .get(adv.from_fund, 0) if base_split else 0)
+    estimate = bal[adv.from_fund] + share
+    # Hóa đơn đến hạn hôm nay coi như đã trả / đã tính trong số dư (như project_detail).
     need = sum(r.amount for r in state.rules
                if isinstance(r, BillReserve) and r.fund_id == adv.from_fund
-               and next_due(day, r.day_of_month, strictly_after=False) <= due)
+               and next_due(day, r.day_of_month) <= due)
     delta = _ceil_k(max(0, need - estimate)) + max(0, extra)
     if delta <= 0:
         return None, 0
     if base_split is None or not incomes:
         return None, delta
-    base = incomes[0].amount - owed
+    # Phần chia theo %: khoản thu đầu tiên trừ hoàn ứng và phần bù `fill_to` (engine bù trước).
+    first = max(0, incomes[0].amount - owed)
+    filled = split_income(first, base_split.model_copy(update={"allocations": {}}), bal,
+                          lambda _fid: True)
+    base = first - sum(filled.values())
     spend = {fid: r for fid, r in base_split.allocations.items()
              if fid in funds and funds[fid].type == FundType.SPENDING and not funds[fid].ai_locked
              and r > 0}
@@ -626,7 +637,7 @@ def bills_split(state: UserState, analysis: Analysis, advances: list[InternalAdv
     alloc[adv.from_fund] = round(ratio + sum(spend.values()) - sum(alloc[f] for f in spend), 6)
     uncovered = 0 if moved >= want else _ceil_k(int((want - moved) * base))
     rule = OnIncomeSplit(min_income=max(min_income, round_down(incomes[0].amount // 2)),
-                         allocations=alloc, expires_on=due)
+                         allocations=alloc, fill_to=dict(base_split.fill_to), expires_on=due)
     return rule, uncovered
 
 
@@ -673,6 +684,7 @@ def plan_rescue(
     bills_cap: int | None = None
     extra = 0
     projected = False
+    last_uncovered: int | None = None
     for _ in range(MAX_FIX_ROUNDS):
         projected = False
         l1 = layer1(state, analysis, gap, is_need, reason, plan_id, bills_cap)
@@ -691,7 +703,11 @@ def plan_rescue(
             on_date=day, gap=gap.gap, next_income=gap.next_income, pay_now=l1.total >= amount,
             income_split=split, payment=payment,
         )
-        if adv is not None and uncovered > 0:  # chia tạm không đủ bù: ứng Quỹ Nhà ít lại
+        # Chia tạm không đủ bù: ứng Quỹ Nhà ít lại — chỉ khi lần giảm trước có làm phần thiếu nhỏ
+        # đi (phần thiếu không do khoản ứng gây ra thì giảm ứng mãi cũng vô ích).
+        if adv is not None and uncovered > 0 and (last_uncovered is None
+                                                  or uncovered < last_uncovered):
+            last_uncovered = uncovered
             bills_cap = adv.amount - _advance_cut(state, adv, uncovered)
             extra = 0
             continue
@@ -706,6 +722,15 @@ def plan_rescue(
         bill_short = sum(r.amount for r in risks if r.kind == "bill" and r.fund_id == adv.from_fund)
         if bill_short > 0 and split is not None:
             extra += bill_short  # chia tạm thêm cho đủ (làm tròn, ví đệm…)
+            continue
+        if bill_short > 0:
+            # Không chia tạm được (VD Quỹ Nhà bù tới mức, khoản thu không đủ): ứng Quỹ Nhà ít lại
+            # kể cả khi đang ở lớp 2, không để phương án biết trước là thiếu tiền hóa đơn.
+            cap = max(0, adv.amount - _advance_cut(state, adv, bill_short))
+            if cap == bills_cap:  # không giảm thêm được
+                break
+            bills_cap = cap
+            extra = 0
             continue
         if shortfall > 0:
             # Thiếu thật (lớp 2): ví âm vì tiền ăn còn thiếu, giảm ứng Quỹ Nhà chỉ làm thiếu thêm.
@@ -828,6 +853,11 @@ def _split_note(plan: RescuePlan, state: UserState) -> str:
         return ""
     fid, old, new = info
     name = next((f.name for f in state.funds if f.id == fid), fid)
+    fill = plan.income_split.fill_to.get(fid, 0)
+    if fill > 0 and old <= 0:  # Quỹ Nhà bình thường chỉ được bù tới mức, không nhận %
+        return (f"Lần có tiền này, ngoài phần bù cho đủ {money(fill)}, Momchi chia thêm "
+                f"{new * 100:.0f}% cho {name} để đủ tiền hóa đơn ngày "
+                f"{_d(plan.income_split.expires_on)}. ")
     return (f"Lần có tiền này, Momchi chia cho {name} {new * 100:.0f}% thay vì {old * 100:.0f}% "
             f"để đủ tiền hóa đơn ngày {_d(plan.income_split.expires_on)}. ")
 

@@ -1,7 +1,7 @@
 /** Ô nhập dùng chung (CreateProfile, Đăng nhập, Tạo tài khoản, Ghi giao dịch): cao 44px trên điện
  *  thoại, 40px trên desktop. */
 export const FIELD =
-  "h-11 w-full rounded-xl border border-control bg-surface px-3 text-base font-normal text-ink placeholder:text-faint lg:h-10 lg:text-sm";
+  "h-11 w-full appearance-none rounded-xl border border-control bg-surface px-3 text-base font-normal text-ink placeholder:text-faint lg:h-10 lg:text-sm";
 
 /** Nhãn + ô xếp dọc. */
 export const FIELD_LABEL = "flex flex-col gap-2 text-sm font-medium text-ink";

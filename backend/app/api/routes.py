@@ -97,7 +97,15 @@ from app.rules.routing_llm import classify_unknown
 from app.rules.simulator import simulate as run_simulation
 from app.rules.simulator import simulation_window, start_total
 from app.rules.transfer_guard import check_transfer
-from app.state import InvalidSession, load_state, reset_state, resolve_user_id, set_clock
+from app.state import (
+    InvalidSession,
+    expire_bill_proposals,
+    load_state,
+    reset_state,
+    resolve_user_id,
+    set_clock,
+    upcoming_incomes,
+)
 from app.store import get_store, personas
 from app.store.synth import ProfileSpec, encode_profile_id
 
@@ -205,11 +213,17 @@ def create_profile(spec: ProfileSpec) -> dict:
 
 
 @router.get("/users/{user_id}/transactions")
-def get_transactions(uid: CurrentUser) -> list[Transaction]:
-    """Lịch sử persona + giao dịch phát sinh trong phiên, chỉ tới "hôm nay" của user."""
+def get_transactions(uid: CurrentUser, labeled: bool = False) -> list[Transaction]:
+    """Lịch sử persona + giao dịch phát sinh trong phiên, chỉ tới "hôm nay" của user.
+
+    `labeled=1` (màn Lịch sử giao dịch): gán sẵn category / is_recurring / is_unexpected bằng từ
+    khóa + kết quả LLM đã cache (không gọi LLM mới); giao dịch đã có category giữ nguyên."""
     store = get_store()
     today = load_state(store, uid).today
-    return [t for t in store.get_transactions(uid) if t.date <= today]
+    txs = [t for t in store.get_transactions(uid) if t.date <= today]
+    if labeled:
+        txs, _ = label_transactions(txs, today, allow_llm=False)
+    return txs
 
 
 # ---------- Trạng thái & đồng hồ demo (spec core-state) ----------
@@ -352,15 +366,21 @@ def tick(uid: CurrentUser, body: TickRequest | None = None) -> TickResult:
     state = load_state(store, uid)
     actions = store.list_actions(uid)
     proposals = store.list_proposals(uid)
-    seen = {a.id for a in actions} | {p.id for p in proposals}
+    # Lời dặn đã hết hạn (Momchi tự đóng) không chặn việc nhắc lại nếu lại thiếu tiền.
+    seen = ({a.id for a in actions}
+            | {p.id for p in proposals if p.status != ProposalStatus.EXPIRED})
     history = [t for t in store.get_transactions(uid) if t.date <= state.today]
+    phase = (body or TickRequest()).phase
+    pending = [p for p in proposals if p.status == ProposalStatus.PENDING]
+    incomes = upcoming_incomes(history, state.today) if phase in ("evening", "all") else []
     res = run_tick(state, _now(state.today), seen=seen, sales=load_sale_calendar(),
-                   phase=(body or TickRequest()).phase, history=history)
+                   phase=phase, history=history, pending=pending, incomes=incomes)
     store.save_state(res.state)
     for a in res.actions:
         store.append_action(uid, a)
     for p in res.proposals:
         store.save_proposal(uid, p)
+    expire_bill_proposals(store, uid, res.bill_active, state.today)
     return TickResult(state=res.state, actions=res.actions, proposals=res.proposals,
                       events=res.events)
 
@@ -560,8 +580,10 @@ def _record_income(uid: str, state: UserState, tx: Transaction) -> RouteResult:
     """Khoản thu: ví += amount; kế hoạch đã duyệt thì áp quy tắc khi có tiền về (hoàn khoản ứng,
     chia vào các Quỹ) qua cổng quyền như engine. Tổng (ví + Quỹ) tăng đúng amount."""
     store = get_store()
-    seen = {a.id for a in store.list_actions(uid)} | {p.id for p in store.list_proposals(uid)}
-    res = run_day(state, state.today, [tx], now=_now(state.today), seen=seen, phase="none")
+    proposals = store.list_proposals(uid)
+    seen = {a.id for a in store.list_actions(uid)} | {p.id for p in proposals}
+    res = run_day(state, state.today, [tx], now=_now(state.today), seen=seen, phase="none",
+                  pending=[p for p in proposals if p.status == ProposalStatus.PENDING])
     try:
         store.append_transaction(uid, tx)
     except ValueError as exc:

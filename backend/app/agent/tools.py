@@ -628,6 +628,11 @@ def propose_income_share(ctx: AgentContext, args: dict) -> dict:
     fund = _find_fund(ctx, _require_text(args, "fund"))
     if fund.ai_locked:
         raise ToolError(f"{fund.name} đang khóa với Momchi, không đổi tỉ lệ được.")
+    if fund.type == FundType.BILLS:
+        # Quỹ hóa đơn được bù tới mức dự đoán (fill_to), thêm % sẽ làm Quỹ dồn thừa mỗi tháng.
+        raise ToolError(f"{fund.name} không nhận % tiền về: mỗi lần có tiền, Momchi chỉ bù cho đủ "
+                        "tiền nhà + hóa đơn dự đoán của một tháng. Nói với người dùng điều đó; "
+                        "nếu tiền nhà/hóa đơn đổi, Momchi sẽ tính lại mức bù khi lập lại kế hoạch.")
     try:
         pct = float(args.get("percent"))
     except (TypeError, ValueError) as exc:

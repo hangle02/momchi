@@ -142,7 +142,8 @@ TOOL_SPECS: list[dict] = [
     _tool("propose_income_share", "Tạo Lời dặn đổi phần trăm một Quỹ nhận mỗi khi có tiền về "
           "(VD 'để riêng thêm 10% cho Quỹ Dự phòng'). Code tự sửa quy tắc chia tiền đang chạy, "
           "các Quỹ khác giảm theo tỉ lệ để tổng không đổi. Dùng tool này thay cho "
-          "propose_rule_change khi người dùng nói về % tiền về.", {
+          "propose_rule_change khi người dùng nói về % tiền về. Quỹ Nhà & Hóa đơn không nhận "
+          "%: nó được bù cho đủ một tháng tiền nhà + hóa đơn mỗi lần có tiền về.", {
         "fund": {"type": "string", "description": "Tên hoặc id Quỹ, VD 'Quỹ Dự phòng'"},
         "percent": {"type": "number", "description": "Số phần trăm người dùng nói, VD 10"},
         "mode": {"type": "string", "enum": ["set", "add"],

@@ -24,7 +24,7 @@ const TYPE_LABEL: Record<FundType, string> = {
 };
 
 export interface SplitView {
-  /** Bù trước, theo thứ tự ưu tiên (thu nhập không đều). */
+  /** Bù trước, theo thứ tự ưu tiên (Quỹ hóa đơn luôn có; Quỹ chi tiêu khi thu nhập không đều). */
   fill: { fund: Fund; floor: number }[];
   /** Phần còn lại chia %, theo thứ tự Quỹ trong kế hoạch. */
   shares: { fund: Fund; pct: number }[];
@@ -76,7 +76,7 @@ export default function PlanBoard({ plan }: { plan: Plan }) {
             Thu nhập dự kiến <Money amount={plan.expected_monthly_income} format="short" />
             /tháng
           </Chip>
-          {fill.length > 0 && <Chip>Thu nhập không đều</Chip>}
+          {fill.some((f) => f.fund.type !== "bills") && <Chip>Thu nhập không đều</Chip>}
         </div>
         <p className="text-sm leading-relaxed text-muted">{plan.summary}</p>
       </header>

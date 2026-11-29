@@ -17,7 +17,7 @@ const KIND_LABEL: Record<ProposalKind, string> = {
   restock_reminder: "Đồ dùng sắp hết",
 };
 
-const STATUS_LABEL = { approved: "Đã duyệt", rejected: "Đã bỏ qua" } as const;
+const STATUS_LABEL = { approved: "Đã duyệt", rejected: "Đã bỏ qua", expired: "Không còn cần" } as const;
 
 function isRule(x: unknown): x is Rule {
   return typeof x === "object" && x !== null && typeof (x as { type?: unknown }).type === "string";

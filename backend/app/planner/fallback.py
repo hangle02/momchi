@@ -42,6 +42,7 @@ MIN_INCOME_REGULAR = 500_000
 MIN_INCOME_VARIABLE = 200_000
 # Thu nhập không đều: mỗi khoản về bù trước cho Quỹ thiết yếu (on_income_split.fill_to).
 FILL_DAYS = 14  # chi ăn uống/di chuyển của ~2 tuần (khoảng cách thường gặp giữa hai khoản về)
+PEAK_MAX_RATIO = 1.15  # cận trên hóa đơn/tháng không vượt quá 115% mức trung bình
 WANT_CATEGORIES = (Category.ENTERTAINMENT, Category.SHOPPING)
 WEEKDAYS = ["thứ 2", "thứ 3", "thứ 4", "thứ 5", "thứ 6", "thứ 7", "chủ nhật"]
 CATEGORY_NAMES = {
@@ -170,6 +171,32 @@ def bills_monthly(ctx: PlanContext, bill_cats: list[Category]) -> int:
     return max(fixed, actual)
 
 
+def bills_peak(ctx: PlanContext, bill_cats: list[Category]) -> int:
+    """Cận trên tiền nhà + hóa đơn một tháng: tháng cao nhất đã trọn (bỏ khoản bất thường), không
+    thấp hơn `bills_monthly`. VD An: TB 8.019k nhưng tháng 8 là 8.132k (tiền điện cao)."""
+    peak = max((sum(m.get(c, 0) for c in bill_cats) for m in ctx.spend_months), default=0)
+    avg = bills_monthly(ctx, bill_cats)
+    # Chặn trên: một tháng lỡ trả 2 kỳ (VD trả tiền nhà sớm 1 ngày sang tháng trước) không được
+    # đẩy mức bù lên gấp rưỡi.
+    return max(avg, min(peak, round(avg * PEAK_MAX_RATIO)))
+
+
+def bills_forecast(ctx: PlanContext, bill_cats: list[Category]) -> int:
+    """Tiền nhà + hóa đơn dự đoán cho một tháng: cận trên của khoảng các tháng qua (`bills_peak`,
+    tháng hóa đơn cao nhất) làm tròn lên 100k. Quỹ hóa đơn được bù tới đúng mức này mỗi lần có
+    tiền về (`on_income_split.fill_to`), không chia theo %, nên không dồn thừa qua các tháng."""
+    need = bills_peak(ctx, bill_cats)
+    return math.ceil(need / 100_000) * 100_000 if need > 0 else 0
+
+
+def split_base(ctx: PlanContext, funds: dict[str, list[Category]] | None = None) -> int:
+    """Phần thu nhập/tháng được chia theo %: thu nhập trừ mọi phần bù trước (`fill_floors`), đúng
+    như `split_income` bù fill_to rồi mới chia % phần còn lại."""
+    funds = layout(ctx) if funds is None else funds
+    filled = sum(fill_floors(ctx, funds).values())  # Quỹ Nhà (+ chi thiết yếu khi không đều)
+    return max(1, ctx.income - filled)
+
+
 def restock_weekly(c) -> int:
     """Mức góp đều mỗi tuần để đủ tiền cho đợt mua kế tiếp của chu kỳ `c`."""
     return math.ceil(c.typical_amount * 7 / c.interval_days)
@@ -183,16 +210,18 @@ def restock_monthly(ctx: PlanContext) -> int:
 
 
 def shares(ctx: PlanContext, funds: dict[str, list[Category]]) -> dict[str, int]:
-    """Điểm % cho mỗi Quỹ, tổng đúng 100."""
-    inc = ctx.income
+    """Điểm % cho mỗi Quỹ, tổng đúng 100. Quỹ Nhà không có %: nó được bù tới `bills_forecast`
+    trước (fill_to), các Quỹ còn lại chia % trên phần còn lại của thu nhập. Quỹ đã có mức bù
+    (thu nhập không đều) chỉ cần % cho phần chi vượt mức bù."""
+    inc = split_base(ctx, funds)
+    floors = fill_floors(ctx, funds)
     pct: dict[str, int] = {}
-    if "nha" in funds:
-        pct["nha"] = _pct_ceil(bills_monthly(ctx, funds["nha"]), inc)
     if "do-dung" in funds:
-        pct["do-dung"] = _pct_ceil(restock_monthly(ctx), inc)
+        pct["do-dung"] = _pct_ceil(max(0, restock_monthly(ctx) - floors.get("do-dung", 0)), inc)
     for fid in ("chi-tieu", "an-uong", "di-chuyen"):
         if fid in funds:
-            pct[fid] = max(1, _pct_round(sum(ctx.spend_avg.get(c, 0) for c in funds[fid]), inc))
+            spend = sum(ctx.spend_avg.get(c, 0) for c in funds[fid])
+            pct[fid] = max(1, _pct_round(max(0, spend - floors.get(fid, 0)), inc))
     if "vui-choi" in funds:
         wants = sum(ctx.spend_avg.get(c, 0) for c in funds["vui-choi"])
         pct["vui-choi"] = min(WANTS_MAX_PCT, max(1, _pct_round(wants, inc)))
@@ -204,8 +233,9 @@ def shares(ctx: PlanContext, funds: dict[str, list[Category]]) -> dict[str, int]
     # Cắt theo thứ tự: "muốn" → chi tiêu hằng ngày → Mục tiêu → Dự phòng (giữ ≥ 1%). Thu nhập
     # quá thấp so với hóa đơn (VD tiền nhà gần bằng lương) thì cắt cả Đồ dùng rồi Nhà: tổng chia
     # không bao giờ vượt 100%.
-    for fid in ("vui-choi", "an-uong", "chi-tieu", "di-chuyen", "muc-tieu", "du-phong",
-                "do-dung", "nha"):
+    # Đồ dùng cắt trước chi hằng ngày: thu nhập gần bằng tiền nhà thì tiền ăn được ưu tiên.
+    for fid in ("vui-choi", "do-dung", "an-uong", "chi-tieu", "di-chuyen", "muc-tieu",
+                "du-phong"):
         if over <= 0:
             break
         if fid in pct:
@@ -224,18 +254,21 @@ def shares(ctx: PlanContext, funds: dict[str, list[Category]]) -> dict[str, int]
 
 
 def fill_floors(ctx: PlanContext, funds: dict[str, list[Category]]) -> dict[str, int]:
-    """Mức sàn bù trước khi chia % (chỉ cho thu nhập không đều), theo thứ tự ưu tiên:
-    chi thiết yếu ~FILL_DAYS ngày (giữ tiền ăn trước, như rescue) → hóa đơn cả tháng → đợt mua
-    đồ dùng kế tiếp. Đo bằng mô phỏng 30 ngày: thứ tự này ít ngày ví âm nhất mà không thiếu
-    hóa đơn (bù hóa đơn trước làm Quỹ Ăn uống cạn sớm hơn)."""
+    """Mức sàn bù trước khi chia %, theo thứ tự ưu tiên.
+
+    Thu nhập đều: chỉ Quỹ Nhà, bù tới tiền nhà + hóa đơn dự đoán của một tháng.
+    Thu nhập không đều: chi thiết yếu ~FILL_DAYS ngày (giữ tiền ăn trước, như rescue) → hóa đơn
+    cả tháng → đợt mua đồ dùng kế tiếp. Đo bằng mô phỏng 30 ngày: thứ tự này ít ngày ví âm nhất
+    mà không thiếu hóa đơn (bù hóa đơn trước làm Quỹ Ăn uống cạn sớm hơn)."""
     if ctx.income_type == "regular":
-        return {}
+        bills = bills_forecast(ctx, funds["nha"]) if "nha" in funds else 0
+        return {"nha": bills} if bills > 0 else {}
     out: dict[str, int] = {}
     for fid in ("chi-tieu", "an-uong", "di-chuyen"):
         if fid in funds:
             out[fid] = round(sum(ctx.spend_avg.get(c, 0) for c in funds[fid]) * FILL_DAYS / 30)
     if "nha" in funds:
-        out["nha"] = sum(r.amount for r in bill_recurring(ctx, funds["nha"]))
+        out["nha"] = bills_forecast(ctx, funds["nha"])
     if "do-dung" in funds:
         out["do-dung"] = sum(c.typical_amount for c in ctx.cycles)
     return {fid: -(-v // 1000) * 1000 for fid, v in out.items() if v > 0}
@@ -262,8 +295,25 @@ def _rhythm_text(ctx: PlanContext, cat: Category) -> str:
     return ""
 
 
+def _of_income(pct: int, ctx: PlanContext) -> int:
+    """Điểm % chia (trên phần còn lại sau khi bù Quỹ Nhà) đổi ra % của cả thu nhập, để câu chữ
+    khớp với số tiền người dùng thấy (VD 61% phần còn lại = 28% lương)."""
+    return max(1, round(pct * split_base(ctx) / max(1, ctx.income))) if pct > 0 else 0
+
+
+def bills_reason(ctx: PlanContext, cats: list[Category]) -> str:
+    """Lý do của Quỹ Nhà & Hóa đơn: các khoản cố định chính + mức bù mỗi lần có tiền về."""
+    items = bill_recurring(ctx, cats)
+    need = bills_monthly(ctx, cats)
+    head = (f"{_fixed_list(items)}. Tổng khoảng {approx_vnd(need)}/tháng" if items
+            else f"Nhà ở, hóa đơn khoảng {approx_vnd(need)}/tháng")
+    return (f"{head}. Mỗi lần có tiền về, Momchi chỉ bù Quỹ này cho đủ "
+            f"{approx_vnd(bills_forecast(ctx, cats))} (tháng hóa đơn cao nhất), vừa một tháng tiền "
+            "nhà và hóa đơn, không để dồn thừa.")
+
+
 def _monthly(pct: int, ctx: PlanContext) -> str:
-    return approx_vnd(round(ctx.income * pct / 100))
+    return approx_vnd(round(split_base(ctx) * pct / 100))
 
 
 def _reason(fid: str, cats: list[Category], pct: dict[str, int], ctx: PlanContext) -> str:
@@ -271,11 +321,7 @@ def _reason(fid: str, cats: list[Category], pct: dict[str, int], ctx: PlanContex
     avg = ctx.spend_avg
     months = f"{ctx.months} tháng qua" if ctx.months > 1 else "Tháng qua"
     if fid == "nha":
-        items = bill_recurring(ctx, cats)
-        need = bills_monthly(ctx, cats)
-        head = (f"{_fixed_list(items)}. Tổng khoảng {approx_vnd(need)}/tháng" if items
-                else f"Nhà ở, hóa đơn khoảng {approx_vnd(need)}/tháng")
-        return f"{head}. Quỹ này nhận {p}% mỗi khoản tiền về để luôn đủ trước hạn."
+        return bills_reason(ctx, cats)
     if fid in ("chi-tieu", "an-uong", "di-chuyen"):
         parts = [f"{CATEGORY_NAMES[c]} khoảng {approx_vnd(avg[c])}/tháng"
                  for c in cats if avg.get(c, 0) > 0]
@@ -285,11 +331,12 @@ def _reason(fid: str, cats: list[Category], pct: dict[str, int], ctx: PlanContex
         wants = sum(avg.get(c, 0) for c in cats)
         names = ", ".join(CATEGORY_NAMES[c] for c in cats)
         text = f"{names.capitalize()} khoảng {approx_vnd(wants)}/tháng."
-        if round(ctx.income * p / 100) < wants * 0.9:
+        if round(split_base(ctx) * p / 100) < wants * 0.9:
             text += (f" Momchi đề xuất ~{_monthly(p, ctx)} để dành chỗ cho các Quỹ cần thiết hơn "
                      "như Nhà & Hóa đơn, Dự phòng.")
         else:
-            text += (f" Quỹ này nhận {p}% (~{_monthly(p, ctx)}/tháng), tiêu thoải mái mà "
+            text += (f" Quỹ này nhận khoảng {_of_income(p, ctx)}% thu nhập "
+                     f"(~{_monthly(p, ctx)}/tháng), tiêu thoải mái mà "
                      "không đụng tiền ăn.")
         return text
     if fid == "do-dung":
@@ -315,21 +362,26 @@ def _reason(fid: str, cats: list[Category], pct: dict[str, int], ctx: PlanContex
         else:
             head = ("Chưa thấy khoản ngoài dự kiến nào, nhưng có sẵn dự phòng thì lúc hỏng máy, "
                     "ốm đau bạn đỡ phải xoay.")
-        return (f"{head} Momchi đề xuất dự phòng {approx_vnd(ctx.buffer_target)}, góp {p}% mỗi "
-                "khoản tiền về. Quỹ này chỉ dùng khi bạn bấm \"Cần tiền gấp\" cho việc cần.")
+        return (f"{head} Momchi đề xuất dự phòng {approx_vnd(ctx.buffer_target)}, góp khoảng "
+                f"{_of_income(p, ctx)}% thu nhập. Quỹ này chỉ dùng khi bạn bấm \"Cần tiền gấp\" "
+                "cho việc cần.")
     if fid == "muc-tieu":
-        return (f"Cho mục tiêu của bạn: \"{ctx.goal}\". Quỹ nhận {p}% mỗi khoản tiền về "
-                f"(~{_monthly(p, ctx)}/tháng). Bạn sửa tên, số tiền và hạn cho đúng ý nhé.")
+        return (f"Cho mục tiêu của bạn: \"{ctx.goal}\". Quỹ nhận khoảng {_of_income(p, ctx)}% "
+                f"thu nhập (~{_monthly(p, ctx)}/tháng). Bạn sửa tên, số tiền và hạn cho đúng ý "
+                "nhé.")
     if fid == "sinh-loi":
-        extra = f" Quỹ cũng nhận {p}% mỗi khoản tiền về." if p else ""
+        extra = f" Quỹ cũng nhận khoảng {_of_income(p, ctx)}% thu nhập." if p else ""
         return (f"Phần dư cuối ngày trong ví (giữ lại {approx_vnd(ctx.wallet_float)} cho Grab, "
                 f"Shopee…) được chuyển sang đây để sinh lời.{extra}")
     return ""
 
 
 def daily_allowance_amount(ctx: PlanContext, pct: dict[str, int], daily_fund: str) -> int:
-    """Dùng đúng số user nói; chỉ hạ xuống mức trần khi vượt phần thu chia cho Quỹ (× 30 ngày)."""
-    cap = ctx.income * pct.get(daily_fund, 0) // 100 // 30 // 10_000 * 10_000
+    """Dùng đúng số user nói; chỉ hạ xuống mức trần khi vượt phần thu vào Quỹ (mức bù + % phần
+    còn lại, × 30 ngày)."""
+    floor = fill_floors(ctx, layout(ctx)).get(daily_fund, 0)
+    monthly = floor + split_base(ctx) * pct.get(daily_fund, 0) // 100
+    cap = monthly // 30 // 10_000 * 10_000
     return min(ctx.daily_amount, cap) if ctx.daily_amount else cap
 
 
@@ -349,7 +401,7 @@ def _summary(ctx: PlanContext, funds: dict[str, list[Category]], pct: dict[str, 
         doing.append(f"để dành sẵn cho đợt mua ở {ctx.cycles[0].merchant}")
     if "muc-tieu" in funds:
         doing.append("góp dần cho mục tiêu của bạn")
-    doing.append(f"góp {pct['du-phong']}% vào Quỹ Dự phòng")
+    doing.append(f"góp khoảng {_of_income(pct['du-phong'], ctx)}% thu nhập vào Quỹ Dự phòng")
     head = ", ".join(doing[:-1])
     tail = f"{head} và {doing[-1]}" if head else doing[-1]
     text = f"{text} Momchi {tail}. Bạn xem và sửa từng thẻ nhé."
@@ -372,9 +424,8 @@ def _fund(fid: str, cats: list[Category], ctx: PlanContext) -> Fund:
     fund = Fund(id=fid, name=name, emoji=emoji, type=ftype, categories=cats,
                 interest_on=ftype == FundType.SAVING)
     if fid == "nha":
-        need = bills_monthly(ctx, cats)
         dues = [next_due(r.day_of_month, ctx.today) for r in bill_recurring(ctx, cats)]
-        fund.target = math.ceil(need / 100_000) * 100_000
+        fund.target = bills_forecast(ctx, cats) or None
         fund.needed_by = min(dues) if dues else None
     elif fid == "do-dung":
         mine = [c for c in ctx.cycles if c.category in cats]

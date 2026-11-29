@@ -21,6 +21,7 @@ import {
   incomeSplit,
   loadDraft,
   MAX_FUND_NAME,
+  fillAmount,
   monthlyAmount,
   newDraft,
   removalImpact,
@@ -393,6 +394,18 @@ function desktopOrder(plan: Plan): Map<string, number> {
 function amountLine(plan: Plan, fund: Fund) {
   const monthly = monthlyAmount(plan, fund.id);
   const share = incomeSplit(plan)?.allocations[fund.id];
+  const fill = fillAmount(plan, fund.id);
+  if (fill != null && !share) {
+    // Quỹ hóa đơn: không chia %, mỗi khoản tiền về chỉ bù cho đủ một tháng tiền nhà + hóa đơn.
+    return (
+      <p className="flex flex-wrap items-baseline gap-x-1.5 text-ink">
+        <span className="text-xl font-semibold">
+          ~<Money amount={fill} format="short" />
+        </span>
+        <span className="text-sm text-muted">/tháng · bù cho đủ mỗi lần tiền về</span>
+      </p>
+    );
+  }
   if (monthly != null && share != null) {
     return (
       <p className="flex flex-wrap items-baseline gap-x-1.5 text-ink">
@@ -400,7 +413,12 @@ function amountLine(plan: Plan, fund: Fund) {
           ~<Money amount={monthly} format="short" />
         </span>
         <span className="text-sm text-muted">
-          /tháng · <span className="tabular">{Math.round(share * 100)}%</span> mỗi khoản tiền về
+          {/* % của cả thu nhập (tỉ lệ chia tính trên phần còn lại sau khi bù Quỹ Nhà). */}
+          /tháng · khoảng{" "}
+          <span className="tabular">
+            {Math.max(1, Math.round((monthly / plan.expected_monthly_income) * 100))}%
+          </span>{" "}
+          thu nhập
         </span>
       </p>
     );

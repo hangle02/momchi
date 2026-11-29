@@ -90,10 +90,14 @@ def test_fallback_sets_fill_to_for_variable_income(persona):
     assert structural_errors(plan) == []
 
 
-def test_fallback_regular_income_keeps_plain_split():
+def test_fallback_regular_income_fills_only_bills_fund():
+    """Thu nhập đều: Quỹ Nhà không nhận %, chỉ được bù tới tiền nhà + hóa đơn dự đoán/tháng
+    (An: tháng hóa đơn cao nhất 8.132k → 8,2tr); các Quỹ khác chia % phần còn lại."""
     split = next(r for r in fallback_plan(_ctx("vanphong")).rules
                  if isinstance(r, OnIncomeSplit))
-    assert split.fill_to == {}
+    assert split.fill_to == {"nha": 8_200_000}
+    assert "nha" not in split.allocations
+    assert abs(sum(split.allocations.values()) - 1) < 1e-9
 
 
 def test_validator_rejects_fill_to_on_buffer_or_unknown_fund():

@@ -460,6 +460,9 @@ def test_income_share_errors():
     ctx3, _ = _share_ctx(rules=[r for r in ctx.state.rules if r.type != "on_income_split"])
     out, ok = run_tool(ctx3, "propose_income_share", {**base, "fund": buffer.id})
     assert not ok and "Chưa có quy tắc chia tiền" in out["errors"][0]
+    bills = next(f for f in ctx.state.funds if f.type == "bills")
+    out, ok = run_tool(ctx, "propose_income_share", {**base, "fund": bills.id, "mode": "add"})
+    assert not ok and "không nhận %" in out["errors"][0]  # Quỹ Nhà bù tới mức, không chia %
 
 
 def test_income_share_end_to_end_approve_updates_rule_and_conserves_money(mock_llm):
@@ -647,6 +650,7 @@ def test_transfer_proposal_amount_and_checks():
     assert not ok and "Cần tiền gấp" in out["errors"][0]
     bills = _fund(ctx.state, "bills")
     ctx2, saved2, _, _ = _transfer_ctx(text="chuyển 100k từ Quỹ Nhà sang Ăn uống")
+    _fund(ctx2.state, "bills").balance = 500_000  # Quỹ Nhà có tiền (VD sau ngày lương)
     out, ok = run_tool(ctx2, "propose_transfer", {**base, "from_fund": bills.name,
                                                   "amount": 100_000})
     assert ok and "warning" in out
@@ -686,3 +690,15 @@ def test_transfer_end_to_end_approve_conserves_money(mock_llm, all_):
     assert bal[fun.id] == fun.balance - moved and bal[food.id] == food.balance + moved
     total = lambda s: s.wallet_balance + sum(f.balance for f in s.funds)  # noqa: E731
     assert total(after) == total(before)
+
+
+def test_transactions_labeled_has_categories_without_llm(mock_llm):
+    _, h = _approved("vanphong")
+    llm = mock_llm()
+    raw = client.get("/api/users/vanphong/transactions", headers=h).json()
+    lab = client.get("/api/users/vanphong/transactions?labeled=1", headers=h).json()
+    assert len(raw) == len(lab) and {t["id"] for t in raw} == {t["id"] for t in lab}
+    assert any(t["category"] is None for t in raw)
+    assert all(t["category"] for t in lab)
+    assert any(t["is_recurring"] for t in lab)
+    assert llm.calls == []

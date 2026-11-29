@@ -59,6 +59,9 @@ export function ChatView({
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const end = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const composingRef = useRef(false);
+  const justSentRef = useRef(false);
 
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: "end" });
@@ -67,12 +70,17 @@ export function ChatView({
   const send = async (raw: string) => {
     if (sending || !canSend(raw)) return;
     const sent = raw.trim();
+    justSentRef.current = true;
+    setTimeout(() => {
+      justSentRef.current = false;
+    }, 50);
     setSending(true);
     setError("");
     setNote("");
     const mine = pendingUserMessage(sent);
     setMessages((m) => [...m, mine]);
     setText("");
+    if (textareaRef.current) textareaRef.current.value = "";
     try {
       const reply = await api.chat(user, sent);
       setMessages((m) => [...m, reply]);
@@ -80,6 +88,7 @@ export function ChatView({
       await refreshState(user);
     } catch (e) {
       // Không mất câu đã gõ: bỏ bong bóng tạm, trả chữ về ô nhập.
+      justSentRef.current = false;
       setMessages((m) => m.filter((x) => x !== mine));
       setText(sent);
       setError(
@@ -95,7 +104,7 @@ export function ChatView({
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    void send(text);
+    void send(textareaRef.current?.value ?? text);
   };
 
   const onDecided = (next: Proposal, msg: string) => {
@@ -198,23 +207,48 @@ export function ChatView({
             )}
             <form
               onSubmit={onSubmit}
-              className="flex min-h-12 items-center gap-2 rounded-3xl border border-control bg-surface py-0.5 pr-0.5 pl-4 lg:py-1 lg:pr-1 focus-within:border-muted"
+              className="flex min-h-12 items-center gap-2 rounded-3xl border border-control bg-surface py-0.5 pr-0.5 pl-4 transition-shadow lg:py-1 lg:pr-1 focus-within:border-muted focus-within:ring-2 focus-within:ring-brand/15"
             >
               <label className="flex min-w-0 flex-1">
                 <span className="sr-only">Nhắn cho Momchi</span>
                 <textarea
+                  ref={textareaRef}
                   value={text}
                   rows={1}
                   maxLength={CHAT_MAX_LENGTH}
-                  onChange={(e) => setText(e.target.value)}
+                  onCompositionStart={() => {
+                    composingRef.current = true;
+                  }}
+                  onCompositionEnd={(e) => {
+                    composingRef.current = false;
+                    if (justSentRef.current) {
+                      e.currentTarget.value = "";
+                      setText("");
+                    }
+                  }}
+                  onChange={(e) => {
+                    if (justSentRef.current) {
+                      e.currentTarget.value = "";
+                      setText("");
+                      return;
+                    }
+                    setText(e.target.value);
+                  }}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
+                    if (e.nativeEvent.isComposing || composingRef.current || e.keyCode === 229) {
+                      return;
+                    }
+                    if (e.key !== "Enter") {
+                      justSentRef.current = false;
+                      return;
+                    }
+                    if (!e.shiftKey) {
                       e.preventDefault();
-                      void send(text);
+                      void send(e.currentTarget.value);
                     }
                   }}
                   placeholder="VD: Cơm trưa 55k"
-                  className="max-h-32 min-h-10 w-full resize-none bg-transparent py-2 text-base leading-6 text-ink outline-none placeholder:text-faint [field-sizing:content] lg:text-sm"
+                  className="max-h-32 min-h-10 w-full resize-none bg-transparent py-2 text-base leading-6 text-ink outline-none focus-visible:outline-none placeholder:text-faint [field-sizing:content] lg:text-sm"
                 />
               </label>
               <button

@@ -18,7 +18,7 @@ from datetime import date, datetime, time, timedelta
 
 from app import identity
 from app.config import get_settings
-from app.models import UserState
+from app.models import Proposal, ProposalStatus, Transaction, UserState
 from app.store.base import Store, persona_of
 from app.store.personas import persona_exists, persona_transactions, starting_balance
 
@@ -86,6 +86,37 @@ def load_state(store: Store, user_id: str) -> UserState:
     return state
 
 
+def upcoming_incomes(transactions: list[Transaction], day: date) -> list[tuple[date, int]]:
+    """Khoản thu chắc chắn sắp về (ngày, số tiền) theo analyzer, cho engine tính hóa đơn."""
+    from app.planner.approve import history_inputs  # tránh vòng import lúc khởi động
+
+    try:
+        return history_inputs(transactions, day)[1]
+    except Exception:  # noqa: BLE001 — thiếu dự báo chỉ làm engine thận trọng hơn (báo thiếu)
+        return []
+
+
+def pending_proposals(store: Store, user_id: str) -> list[Proposal]:
+    return [p for p in store.list_proposals(user_id) if p.status == ProposalStatus.PENDING]
+
+
+def expire_bill_proposals(store: Store, user_id: str, active: set[str] | None,
+                          today: date) -> set[str]:
+    """Lời dặn hóa đơn (p-bill-…) đang chờ mà lượt kiểm tra tối nay không còn thấy cần (đủ tiền,
+    lương về trước hạn sẽ bù, hóa đơn đã trả, đã qua hạn) → hết hạn, không treo chờ duyệt mãi.
+    `active` None = lượt này chưa kiểm tra hóa đơn (VD chỉ chạy buổi sáng): không đổi gì.
+    Trả các id vừa hết hạn (để lượt sau có thể nhắc lại nếu lại thiếu)."""
+    if active is None:
+        return set()
+    out = set()
+    for p in pending_proposals(store, user_id):
+        if p.id.startswith("p-bill-") and p.id not in active:
+            store.save_proposal(user_id, p.model_copy(update={
+                "status": ProposalStatus.EXPIRED, "decided_on": today}))
+            out.add(p.id)
+    return out
+
+
 def catch_up(store: Store, state: UserState) -> UserState:
     """Tài khoản thật: "hôm nay" theo ngày thật. Nếu `state.today` < hôm nay và kế hoạch đã duyệt,
     chạy engine trọn ngày (sáng + tối, không phát lại giao dịch) cho từng ngày từ
@@ -107,7 +138,8 @@ def catch_up(store: Store, state: UserState) -> UserState:
         if last_run is not None and last_run >= start:
             start = last_run + timedelta(days=1)
         seen = ({a.id for a in store.list_actions(uid)}
-                | {p.id for p in store.list_proposals(uid)})
+                | {p.id for p in store.list_proposals(uid)
+                   if p.status != ProposalStatus.EXPIRED})
         txs = store.get_transactions(uid)
         sales = load_sale_calendar()
         # Việc bù cho ngày cũ vẫn hoàn tác được 24 giờ tính từ lúc thật sự chạy (lúc mở app),
@@ -115,9 +147,11 @@ def catch_up(store: Store, state: UserState) -> UserState:
         undo_until = datetime.combine(today, datetime.now(identity.VN_TZ).timetz()) + UNDO_WINDOW
         day = start
         while day < today:
+            history = [t for t in txs if t.date <= day]
             res = run_day(state, day, [], now=datetime.combine(day, time(21, 0), identity.VN_TZ),
-                          seen=seen, sales=sales, phase="all",
-                          history=[t for t in txs if t.date <= day])
+                          seen=seen, sales=sales, phase="all", history=history,
+                          pending=pending_proposals(store, uid),
+                          incomes=upcoming_incomes(history, day))
             for a in res.actions:
                 if a.undo_until is not None:
                     a = a.model_copy(update={"undo_until": undo_until})
@@ -125,6 +159,7 @@ def catch_up(store: Store, state: UserState) -> UserState:
             for p in res.proposals:
                 store.save_proposal(uid, p)
             seen |= {a.id for a in res.actions} | {p.id for p in res.proposals}
+            seen -= expire_bill_proposals(store, uid, res.bill_active, day)
             state = res.state
             last_run = day
             day += timedelta(days=1)
