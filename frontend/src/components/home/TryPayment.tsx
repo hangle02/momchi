@@ -65,33 +65,28 @@ export default function TryPayment({ user, state, onResult, onApproved, disabled
   };
 
   return (
-    <section aria-labelledby="try-pay" className="card flex flex-col gap-3">
-      <div className="flex flex-col gap-1">
-        <h2 id="try-pay" className="card-title">
+    <section aria-labelledby="try-pay" className="card flex flex-col gap-3 !p-4">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 id="try-pay" className="text-sm font-semibold text-ink">
           Thử thanh toán
         </h2>
-        <p className="text-xs leading-5 text-muted">
-          {disabledReason ?? "Giả lập một khoản chi hôm nay."}
-        </p>
+        <span className="text-xs text-muted">{disabledReason ? "Chưa bật" : "Mô phỏng nhanh"}</span>
       </div>
-      <ul className="flex flex-col">
+      {disabledReason && <p className="text-xs leading-5 text-muted">{disabledReason}</p>}
+      <ul className="grid grid-cols-2 gap-2">
         {DEMO_PAYMENTS.map((p) => (
-          <li key={p.id} className="flex min-h-12 items-center gap-3 border-b border-rule last:border-b-0">
-            <span className="flex min-w-0 flex-1 flex-col py-1.5">
-              <span className="truncate text-sm font-medium leading-5 text-ink">{p.name}</span>
-              <span className="truncate text-xs leading-4 text-muted">
-                {p.body.channel === "confirm" ? "Quét QR" : "Ví liên kết"}
-              </span>
-            </span>
-            <Money amount={p.body.amount} format="short" className="text-sm font-semibold text-ink" />
+          <li key={p.id}>
             <button
               type="button"
               disabled={busy !== null || !!disabledReason}
               onClick={() => pay(p.id)}
               aria-label={`Thử thanh toán ${p.label}`}
-              className="btn-text min-h-11 w-[4.5rem] text-right text-sm disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-line bg-raised/70 px-3 py-2 text-left text-xs transition-colors hover:border-control hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {busy === p.id ? "Đang trả…" : "Thử"}
+              <span className="min-w-0 truncate font-semibold text-ink">{p.name}</span>
+              <span className="shrink-0 font-semibold text-brand-text">
+                {busy === p.id ? "…" : <Money amount={p.body.amount} format="short" />}
+              </span>
             </button>
           </li>
         ))}

@@ -27,6 +27,7 @@ export default function FundGrid({ funds, rules, advances, coverage, today }: Fu
           advances={advances}
           funds={funds}
           today={today}
+          compactRule
           onClick={() => navigate(`/funds/${encodeURIComponent(f.id)}`)}
         />
       ))}

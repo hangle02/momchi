@@ -2,7 +2,6 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import Icon from "../components/ui/icons";
-import type { IconName } from "../components/ui/icons";
 import ProposalList from "../components/rules/ProposalList";
 import { EmptyState, ErrorState, SkeletonCards } from "../components/ui/States";
 import { Link } from "react-router-dom";
@@ -59,9 +58,6 @@ export function ActionsView({
   // "Duyệt / Sửa / Bỏ qua làm gì" (1120 = 784 + 16 + 320); dưới 1280 cột này nằm dưới danh sách.
   return (
     <div className="flex flex-col gap-4">
-      <p className="-mt-2 text-sm text-muted">
-        Momchi đề nghị, bạn quyết. Mỗi Lời dặn có làm gì, vì sao và nếu không làm thì sao.
-      </p>
       <div
         role="tablist"
         aria-label="Lọc Lời dặn"
@@ -115,59 +111,25 @@ export function ActionsView({
   );
 }
 
-/** Cột phải: mỗi nút làm gì, mức tự động hiện tại, lối sang Quyền của Momchi. */
+/** Cột phải: mức tự động hiện tại và lối sang Quyền của Momchi. */
 function HowItWorks({ state }: { state: UserState }) {
-  const days = state.autonomy.snooze_days;
-  const rows: { icon: IconName; title: string; text: string }[] = [
-    {
-      icon: "check",
-      title: "Duyệt",
-      text: "Momchi làm ngay. Việc chuyển tiền hoàn tác được trong Nhật ký 24 giờ.",
-    },
-    {
-      icon: "swap",
-      title: "Sửa",
-      text: "Chọn Quỹ khác ngay trên thẻ, hoặc nhờ Momchi soạn lại trong Hỏi Momchi.",
-    },
-    {
-      icon: "clock",
-      title: "Bỏ qua",
-      text: days > 0 ? `Momchi không hỏi lại việc này trong ${days} ngày.` : "Momchi bỏ qua việc này.",
-    },
-  ];
   return (
     <aside
       aria-labelledby="how-title"
-      className="flex w-full max-w-[760px] flex-col gap-4 border-t border-line pt-6 xl:sticky xl:top-8 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-6"
+      className="flex w-full max-w-[760px] flex-col gap-3 border-t border-line pt-5 xl:sticky xl:top-8 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-6"
     >
-      <h2 id="how-title" className="card-title">
-        Mỗi nút làm gì
+      <h2 id="how-title" className="text-sm font-semibold text-ink">
+        Mức mặc định: {levelLabel(state.autonomy.default_level)}
       </h2>
-      <ul className="flex flex-col gap-3">
-        {rows.map((r) => (
-          <li key={r.title} className="flex items-start gap-3">
-            <Icon name={r.icon} size={16} className="mt-0.5 text-muted" />
-            <span className="flex flex-col">
-              <span className="text-sm font-medium text-ink">{r.title}</span>
-              <span className="text-xs text-muted">{r.text}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-      <div className="flex flex-col gap-1 border-t border-rule pt-4">
-        <p className="text-sm text-ink">
-          Mức mặc định: <span className="font-semibold">{levelLabel(state.autonomy.default_level)}</span>
-        </p>
-        <p className="text-xs text-muted">
-          {state.autonomy.paused
-            ? "Momchi đang tạm dừng: mọi việc chỉ là gợi ý."
-            : "Việc nào bạn chưa cho phép thì Momchi chỉ hỏi ở đây."}
-        </p>
-        <Link to="/permissions" className="btn-text flex min-h-11 items-center gap-1 self-start text-sm">
-          Đổi ở Quyền của Momchi
-          <Icon name="arrow-right" size={16} />
-        </Link>
-      </div>
+      <p className="text-xs text-muted">
+        {state.autonomy.paused
+          ? "Momchi đang tạm dừng: mọi việc chỉ là gợi ý."
+          : "Việc chưa cho phép sẽ hỏi ở đây trước khi chạy."}
+      </p>
+      <Link to="/permissions" className="btn-text flex min-h-10 items-center gap-1 self-start text-sm">
+        Đổi ở Quyền của Momchi
+        <Icon name="arrow-right" size={16} />
+      </Link>
     </aside>
   );
 }

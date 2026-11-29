@@ -82,22 +82,21 @@ export default function RecordTransaction({
   };
 
   return (
-    <section aria-labelledby="record-tx" className="card flex flex-col gap-3">
-      <div className="flex flex-col gap-1">
-        <h2 id="record-tx" className="card-title">
-          Tự ghi thu chi
-        </h2>
-        <p className="text-xs leading-5 text-muted">
-          Vừa chi hay vừa nhận tiền? Ghi lại để Momchi trừ đúng Quỹ và chia tiền về theo quy tắc.
-        </p>
+    <section aria-labelledby="record-tx" className="card flex flex-col gap-3 !p-4">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id="record-tx" className="text-sm font-semibold text-ink">
+            Tự ghi thu chi
+          </h2>
+          <p className="text-xs text-muted">Chi / Thu hôm nay</p>
+        </div>
+        {!open && (
+          <button type="button" onClick={start} className="btn btn-secondary min-h-9 shrink-0 px-3.5 text-xs">
+            <Icon name="plus" size={14} />
+            Ghi giao dịch
+          </button>
+        )}
       </div>
-
-      {!open && (
-        <button type="button" onClick={start} className="btn btn-secondary min-h-11 w-full sm:w-fit">
-          <Icon name="plus" size={16} />
-          Ghi giao dịch
-        </button>
-      )}
 
       {open && (
         <form onSubmit={save} noValidate className="flex flex-col gap-4">

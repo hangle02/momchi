@@ -250,9 +250,7 @@ function RescueFlow({ user, state }: { user: string; state: UserState }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="-mt-2 text-sm text-muted">
-        Momchi xoay từ các Quỹ của bạn trước, chưa chuyển đồng nào khi bạn chưa bấm.
-      </p>
+      <p className="-mt-2 text-sm text-muted">Xoay từ các Quỹ của bạn trước.</p>
 
       {/* 5fr + 7fr, gap 16. Cột trái ẩn trên điện thoại khi đã có phương án ("Sửa yêu cầu" quay lại). */}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">

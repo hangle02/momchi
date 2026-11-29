@@ -68,19 +68,21 @@ export default function ProposalCard({
     ));
 
   return (
-    <article className="card flex flex-col gap-3">
-      <p className="text-xs font-medium text-muted">{KIND_LABEL[proposal.kind]}</p>
-      <div className="text-base font-semibold leading-6 text-ink [&_p]:text-base [&_p]:font-semibold">
+    <article className="card flex flex-col gap-2.5 !p-4">
+      <p className="text-[11px] font-semibold tracking-wide text-muted uppercase">
+        {KIND_LABEL[proposal.kind]}
+      </p>
+      <div className="text-sm font-semibold leading-5 text-ink [&_p]:text-sm [&_p]:font-semibold">
         {body}
       </div>
       {proposal.reason && (
-        <p className="text-sm leading-6 text-muted">
+        <p className="line-clamp-2 text-xs leading-5 text-muted">
           <span className="sr-only">Vì sao: </span>
           {proposal.reason}
         </p>
       )}
       {proposal.if_not && (
-        <p className="text-xs leading-5 text-muted">
+        <p className="line-clamp-1 text-xs leading-4 text-muted">
           <span className="font-medium text-ink">Nếu không làm: </span>
           {proposal.if_not}
         </p>
@@ -88,15 +90,30 @@ export default function ProposalCard({
 
       {proposal.status === "pending" ? (
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          <button type="button" disabled={busy} onClick={onApprove} className="btn bg-ink text-surface hover:opacity-90">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onApprove}
+            className="btn min-h-9 bg-ink px-4 text-xs text-surface hover:opacity-90"
+          >
             Duyệt
           </button>
           {onEdit && (
-            <button type="button" disabled={busy} onClick={onEdit} className="btn btn-secondary">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onEdit}
+              className="btn btn-secondary min-h-9 px-3.5 text-xs"
+            >
               Sửa
             </button>
           )}
-          <button type="button" disabled={busy} onClick={onReject} className="btn btn-text text-muted">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onReject}
+            className="btn btn-text min-h-9 text-xs text-muted"
+          >
             Bỏ qua
           </button>
         </div>
