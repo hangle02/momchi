@@ -6,6 +6,7 @@ Hợp đồng API (B0): endpoint chưa có logic trả dữ liệu mẫu từ
 POST/PUT chỉ trả lại kết quả "như thể" đã làm.
 """
 
+import base64
 import json
 import secrets
 import uuid
@@ -34,6 +35,7 @@ from app.config import get_settings
 from app.llm import trace
 from app.llm.client import AI_STATUS, get_llm
 from app.models import (
+    CASH_ADJUST_MERCHANT,
     MERCHANT_MAX,
     RAW_DESC_MAX,
     ActionLog,
@@ -68,10 +70,14 @@ from app.models import (
     TickRequest,
     TickResult,
     Transaction,
+    TransferCheck,
+    TransferCheckRequest,
     UserState,
 )
 from app.planner import PlanAlreadyApproved, PlanInvalid, approve_plan, generate_plan
 from app.planner.validator import structural_errors
+from app.receipt import MAX_IMAGE_BYTES as RECEIPT_MAX_BYTES
+from app.receipt import ReceiptRead, ReceiptRequest, read_receipt
 from app.rules.autonomy import UndoError, raise_autonomy_proposals, undo, validate_settings
 from app.rules.engine import category_daily_average, run_day
 from app.rules.engine import tick as run_tick
@@ -90,6 +96,7 @@ from app.rules.routing import is_generic_keyword, route_payment, suggest_wallet_
 from app.rules.routing_llm import classify_unknown
 from app.rules.simulator import simulate as run_simulation
 from app.rules.simulator import simulation_window, start_total
+from app.rules.transfer_guard import check_transfer
 from app.state import InvalidSession, load_state, reset_state, resolve_user_id, set_clock
 from app.store import get_store, personas
 from app.store.synth import ProfileSpec, encode_profile_id
@@ -406,6 +413,8 @@ def _route_and_apply(uid: str, tx: Transaction, budget: LLMBudget | None = None,
     # Idempotent: kiểm tra trùng id TRƯỚC mọi tác dụng phụ (gọi LLM, ghi state / Lời dặn / Nhật ký).
     if any(t.id == tx.id for t in store.get_transactions(uid)):
         raise HTTPException(status_code=409, detail=f"Giao dịch {tx.id} đã có")
+    if chosen_fund is not None and not any(f.id == chosen_fund for f in state.funds):
+        raise HTTPException(status_code=422, detail=f"Không có Quỹ {chosen_fund}")
     llm = {} if chosen_fund or tx.category else _classify(tx, state, budget)
     result = process_payment(state, tx, _now(state.today), llm.get(tx.id),
                              chosen_fund=chosen_fund)
@@ -443,7 +452,18 @@ def simulate_payment(uid: CurrentUser, body: SimulatePaymentRequest) -> RouteRes
         direction=Direction.OUT, merchant=body.merchant.strip(), raw_desc=body.raw_desc.strip(),
         channel=body.channel,
     )
-    return _route_and_apply(uid, tx)
+    return _route_and_apply(uid, tx, chosen_fund=body.fund_id)
+
+
+@router.post("/users/{user_id}/transfer-check")
+def transfer_check(uid: CurrentUser, body: TransferCheckRequest) -> TransferCheck:
+    """Chốt chặn chuyển tiền: chấm dấu hiệu trước khi tiền đi (không đổi state, không gọi LLM)."""
+    store = get_store()
+    state = load_state(store, uid)
+    if body.fund_id is not None and not any(f.id == body.fund_id for f in state.funds):
+        raise HTTPException(status_code=422, detail=f"Không có Quỹ {body.fund_id}")
+    return check_transfer(state, store.get_transactions(uid), body.recipient, body.amount,
+                          body.fund_id)
 
 
 def _money(v: int) -> str:
@@ -485,6 +505,21 @@ def _record_cash(uid: str, state: UserState, tx: Transaction, fund_id: str | Non
         status="applied", decision=d, transaction=recorded, state=state,
         message=(f"Đã ghi {_money(tx.amount)} tiền mặt{where} để theo dõi chi tiêu. Tiền mặt nằm "
                  "ngoài MoMo nên số dư ví và các Quỹ giữ nguyên."))
+
+
+def _record_cash_in(uid: str, state: UserState, tx: Transaction) -> RouteResult:
+    """Tiền mặt nhận vào (rút ATM, được cho): chỉ ghi để theo dõi số dư tiền mặt. Không vào ví,
+    không chạy quy tắc chia Quỹ, không tính là thu nhập của kế hoạch (analyzer bỏ qua)."""
+    recorded = tx.model_copy(update={"channel": PaymentChannel.CASH, "category": Category.INCOME})
+    try:
+        get_store().append_transaction(uid, recorded)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    decision = RoutingDecision(tx_id=tx.id, category=Category.INCOME, sources=[], confidence=1.0)
+    return RouteResult(
+        status="applied", decision=decision, transaction=recorded, state=state,
+        message=(f"Đã ghi +{_money(tx.amount)} tiền mặt. Momchi chỉ theo dõi tiền mặt riêng, "
+                 "số dư ví và các Quỹ giữ nguyên."))
 
 
 def _income_message(tx: Transaction, state: UserState, actions: list[ActionLog],
@@ -556,6 +591,10 @@ def record_transaction(uid: CurrentUser, body: ManualTransaction) -> RouteResult
     if not merchant:
         raise HTTPException(status_code=422,
                             detail="Bạn ghi giúp Momchi tên nơi chi / người gửi nha")
+    if body.adjust:
+        if not body.cash:
+            raise HTTPException(status_code=422, detail="Chỉ đếm lại được tiền mặt nha")
+        merchant, note = CASH_ADJUST_MERCHANT, ""
     store = get_store()
     state = load_state(store, uid)
     tx = Transaction(
@@ -564,9 +603,11 @@ def record_transaction(uid: CurrentUser, body: ManualTransaction) -> RouteResult
         channel=PaymentChannel.CONFIRM, category=body.category,
     )
     if body.direction == Direction.IN:
-        if body.fund_id is not None or body.cash:
+        if body.fund_id is not None:
             raise HTTPException(status_code=422,
                                 detail="Khoản thu luôn vào ví, Momchi chia Quỹ theo quy tắc nha")
+        if body.cash:
+            return _record_cash_in(uid, state, tx)
         income = tx.model_copy(update={"channel": PaymentChannel.TRANSFER})
         return _record_income(uid, state, income)
     fund = _chosen_fund(state, body.fund_id)
@@ -574,6 +615,27 @@ def record_transaction(uid: CurrentUser, body: ManualTransaction) -> RouteResult
         return _record_cash(uid, state, tx.model_copy(update={"channel": PaymentChannel.CASH}),
                             body.fund_id)
     return _route_and_apply(uid, tx, chosen_fund=fund.id if fund else None)
+
+
+@router.post("/users/{user_id}/receipt")
+def read_receipt_image(uid: CurrentUser, body: ReceiptRequest) -> ReceiptRead:
+    """Đọc ảnh hóa đơn để điền sẵn một khoản chi. Không lưu ảnh, không đổi state; người dùng xem
+    lại rồi mới ghi. Tính vào giới hạn lượt AI/ngày của user như /chat."""
+    try:
+        image = base64.b64decode(body.image_base64, validate=True)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="Ảnh không hợp lệ, bạn chụp lại nha") from exc
+    if len(image) > RECEIPT_MAX_BYTES:
+        raise HTTPException(status_code=413, detail="Ảnh lớn quá, bạn chụp lại gần hơn nha")
+    store = get_store()
+    day_real = datetime.now(VN_TZ).date()
+    left = get_settings().llm_daily_limit_per_user - store.llm_calls(uid, day_real)
+    budget = LLMBudget(left, on_use=lambda n: store.add_llm_calls(uid, day_real, n))
+    try:
+        llm = BudgetedLLM(get_llm(), budget)
+    except Exception:  # noqa: BLE001 — VD thiếu quyền Bedrock: nhập tay
+        llm = None
+    return read_receipt(image, body.media_type, llm)
 
 
 @router.post("/users/{user_id}/routing-overrides")

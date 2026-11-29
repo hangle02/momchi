@@ -22,8 +22,11 @@ import type {
   RescuePlan,
   RescueRequest,
   RouteResult,
+  ReceiptRead,
   RoutingOverride,
   SimulatePaymentRequest,
+  TransferCheck,
+  TransferCheckRequest,
   SimulateRequest,
   SimulationResult,
   SignupRequest,
@@ -117,6 +120,8 @@ export const api = {
   /** Tạo hồ sơ riêng: backend dựng 6 tháng giao dịch giả lập theo câu trả lời. */
   createProfile: (spec: ProfileSpec) => post<Persona>("/profiles", spec),
   transactions: (userId: string) => request<Transaction[]>(`${u(userId)}/transactions`),
+  readReceipt: (userId: string, body: { image_base64: string; media_type: string }) =>
+    post<ReceiptRead>(`${u(userId)}/receipt`, body),
 
   state: (userId: string) => request<UserState>(`${u(userId)}/state`),
   /** "Đặt lại demo": về trạng thái ban đầu (tiền ở ví, chưa có Quỹ, hôm nay = 2/11/2026). */
@@ -143,6 +148,9 @@ export const api = {
    *  amount: 85000, channel: "linked" }. */
   simulatePayment: (userId: string, body: SimulatePaymentRequest) =>
     post<RouteResult>(`${u(userId)}/simulate-payment`, body),
+  /** Chốt chặn chuyển tiền: chỉ chấm dấu hiệu, không chuyển tiền. */
+  transferCheck: (userId: string, body: TransferCheckRequest) =>
+    post<TransferCheck>(`${u(userId)}/transfer-check`, body),
   addRoutingOverride: (userId: string, override: RoutingOverride) =>
     post<RoutingOverride[]>(`${u(userId)}/routing-overrides`, override),
 

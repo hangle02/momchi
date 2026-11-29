@@ -556,6 +556,8 @@ export interface ManualTransaction {
   category?: Category | null;
   /** Chỉ cho khoản chi; null = Momchi tự chọn Quỹ. */
   fund_id?: string | null;
+  /** Tiền mặt: khoản đếm lại cho khớp (backend tự đặt tên, không tính vào phân tích). */
+  adjust?: boolean;
   /** Khoản chi trả bằng tiền mặt: chỉ ghi lại, không trừ ví / Quỹ. */
   cash?: boolean;
 }
@@ -602,6 +604,29 @@ export interface SimulatePaymentRequest {
   raw_desc?: string;
   amount: number;
   channel?: PaymentChannel;
+  /** Quỹ user tự chọn làm nguồn tiền (VD chuyển tiền sau chốt chặn); bỏ trống = Momchi trừ đúng Quỹ. */
+  fund_id?: string | null;
+}
+
+/** POST /users/{id}/transfer-check: chấm dấu hiệu trước khoản chuyển tiền (không đổi state). */
+export interface TransferCheckRequest {
+  recipient: string;
+  amount: number;
+  /** Quỹ định lấy tiền; null = ví. */
+  fund_id?: string | null;
+}
+
+export interface TransferSignal {
+  kind: "new_recipient" | "unusual_amount" | "protected_fund" | "plan_short";
+  text: string;
+}
+
+/** `caution` khi có từ 2 dấu hiệu: thẻ nhắc + `checklist`. Momchi không chặn, user quyết. */
+export interface TransferCheck {
+  level: "ok" | "caution";
+  signals: TransferSignal[];
+  checklist: string[];
+  message: string;
 }
 
 /** POST /users/{id}/clock: đổi "hôm nay" của demo (ISO date "YYYY-MM-DD"). */
@@ -630,4 +655,14 @@ export function fundStatus(coverage: number): FundStatus {
   if (coverage >= 1) return "ok";
   if (coverage >= 0.75) return "watch";
   return "tight";
+}
+
+/** POST /users/{id}/receipt: đọc ảnh hóa đơn để điền sẵn một khoản chi (không đổi state). */
+export interface ReceiptRead {
+  merchant: string | null;
+  amount: number | null;
+  category: Category | null;
+  /** ai = đọc bằng AI; demo = AI giả lập (số mẫu); none = không đọc được, nhập tay. */
+  source: "ai" | "demo" | "none";
+  note: string;
 }

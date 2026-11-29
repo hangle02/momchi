@@ -7,12 +7,14 @@ import { getAuth, guardRedirect } from "./lib/auth";
 import { getCurrentUser } from "./lib/format";
 import Actions from "./pages/Actions";
 import AiLab from "./pages/AiLab";
+import Cash from "./pages/Cash";
 import Chat from "./pages/Chat";
 import FundDetail from "./pages/FundDetail";
 import Funds from "./pages/Funds";
 import Home from "./pages/Home";
 import Insights from "./pages/Insights";
 import Login from "./pages/Login";
+import Pay from "./pages/Pay";
 import Permissions from "./pages/Permissions";
 import PlanPage from "./pages/Plan";
 import Rescue from "./pages/Rescue";
@@ -58,6 +60,8 @@ const MAIN: { path: string; title: string; element: ReactNode }[] = [
 
 // Cần tiền gấp, Hỏi Momchi, Lời dặn, Quyền của Momchi (spec rescue-chat-permissions, design.md §7D, §7E, §7G).
 const ASSISTANT: { path: string; title: string; element: ReactNode }[] = [
+  { path: "/pay", title: "Thanh toán", element: <Pay /> },
+  { path: "/cash", title: "Tiền mặt", element: <Cash /> },
   { path: "/rescue", title: "Cần tiền gấp", element: <Rescue /> },
   { path: "/chat", title: "Hỏi Momchi", element: <Chat /> },
   { path: "/actions", title: "Lời dặn của Momchi", element: <Actions /> },

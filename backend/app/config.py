@@ -21,8 +21,10 @@ class Settings(BaseSettings):
     bedrock_region: str = "ap-southeast-1"
     llm_max_tokens: int = 2048
 
-    # "memory" khi dev local, "dynamodb" khi deploy.
-    store_backend: Literal["memory", "dynamodb"] = "memory"
+    # "memory" khi test, "file" khi chạy local (giữ dữ liệu qua lần tắt / --reload),
+    # "dynamodb" khi deploy.
+    store_backend: Literal["memory", "file", "dynamodb"] = "memory"
+    store_file: str = ".local/store.json"  # chỉ với store_backend="file", tính từ thư mục backend
     dynamodb_table: str = "momchi"
     # DynamoDB TTL: dữ liệu một phiên demo tự xóa sau N ngày kể từ lần ghi cuối.
     session_ttl_days: int = 30

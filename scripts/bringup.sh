@@ -3,10 +3,11 @@
 #
 #   ./scripts/bringup.sh            # LLM giả lập (mock), không tốn tiền
 #   ./scripts/bringup.sh --bedrock  # gọi Bedrock thật (tốn tiền, cần AWS credentials)
-#   ./scripts/bringup.sh --reload   # backend tự nạp lại khi sửa code (store memory bị xóa mỗi lần)
+#   ./scripts/bringup.sh --reload   # backend tự nạp lại khi sửa code (dữ liệu vẫn giữ)
 #
 # Lần đầu tự cài thư viện (uv sync, npm install) và tạo backend/.env từ .env.example.
-# Store mặc định là memory: tài khoản tự tạo mất khi backend tắt / nạp lại. Ctrl+C để tắt cả hai.
+# Dữ liệu (tài khoản, phiên đăng nhập, kế hoạch, giao dịch) lưu ở backend/.local/store.json nên còn
+# nguyên khi tắt / nạp lại backend. Xóa file đó để làm lại từ đầu. Ctrl+C để tắt cả hai.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -78,7 +79,7 @@ if [ "$PROVIDER" = bedrock ]; then
   say "LLM_PROVIDER=bedrock: mỗi lượt gọi AI tốn tiền thật."
 fi
 say "Bật backend :$BE_PORT (LLM_PROVIDER=$PROVIDER)"
-(cd "$ROOT/backend" && LLM_PROVIDER="$PROVIDER" uv run uvicorn app.main:app --port "$BE_PORT" ${RELOAD[@]+"${RELOAD[@]}"} 2>&1 | prefix 36 be) &
+(cd "$ROOT/backend" && LLM_PROVIDER="$PROVIDER" STORE_BACKEND=file uv run uvicorn app.main:app --port "$BE_PORT" ${RELOAD[@]+"${RELOAD[@]}"} 2>&1 | prefix 36 be) &
 PIDS+=($!)
 
 say "Bật frontend :$FE_PORT"
@@ -111,7 +112,7 @@ $(printf '\033[1;32m✓ Momchi đã chạy\033[0m')  (hôm nay của demo: 2/11/
   API docs:            http://localhost:$BE_PORT/docs
 
   Thêm &session=<tên> để có dữ liệu riêng. Nút "Đặt lại demo" ở thanh bên.
-  Store local là memory: tài khoản tự tạo mất khi tắt backend$([ ${#RELOAD[@]} -gt 0 ] && printf ' hoặc khi --reload nạp lại code').
+  Dữ liệu lưu ở backend/.local/store.json: tắt / nạp lại backend vẫn còn. Xóa file để làm lại từ đầu.
   Ctrl+C để tắt.
 
 EOF

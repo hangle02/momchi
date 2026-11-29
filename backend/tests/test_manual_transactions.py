@@ -82,6 +82,56 @@ def test_cash_only_records():
                for t in get_store().list_appended_transactions(uid))
 
 
+def test_cash_in_only_records_and_is_not_plan_income():
+    """Tiền mặt nhận vào: chỉ ghi để theo dõi (ví, Quỹ giữ nguyên), không thành thu nhập của kế
+    hoạch (analysis không đổi)."""
+    uid, h = _guest()
+    before = client.get(f"/api/users/{PERSONA}/state", headers=h).json()
+    analysis_before = client.get(f"/api/users/{PERSONA}/analysis", headers=h).json()
+    r = _post(h, {"direction": "in", "amount": 500_000, "merchant": "Rút ATM", "cash": True})
+    assert r.status_code == 200, r.text
+    res = r.json()
+    tx = res["transaction"]
+    assert tx["channel"] == "cash" and tx["direction"] == "in" and tx["category"] == "thu_nhap"
+    assert res["state"] == before and res["actions"] == [] and res["proposals"] == []
+    assert client.get(f"/api/users/{PERSONA}/state", headers=h).json() == before
+    assert "tiền mặt" in res["message"]
+    assert any(t.id == tx["id"] for t in get_store().list_appended_transactions(uid))
+    analysis_after = client.get(f"/api/users/{PERSONA}/analysis", headers=h).json()
+    assert analysis_after["income_by_month"] == analysis_before["income_by_month"]
+    assert analysis_after["upcoming_income"] == analysis_before["upcoming_income"]
+
+
+def test_cash_adjust_is_named_by_server_and_not_analyzed():
+    """Đếm lại tiền mặt: backend đặt tên cố định, khoản thiếu không thành chi tiêu "Khác"."""
+    _, h = _guest()
+    before = client.get(f"/api/users/{PERSONA}/analysis", headers=h).json()
+    r = _post(h, {"direction": "out", "amount": 70_000, "merchant": "gì cũng được",
+                  "note": "x", "category": "khac", "cash": True, "adjust": True})
+    assert r.status_code == 200, r.text
+    tx = r.json()["transaction"]
+    assert tx["merchant"] == "Điều chỉnh sau khi đếm" and tx["channel"] == "cash"
+    after = client.get(f"/api/users/{PERSONA}/analysis", headers=h).json()
+    assert after["spending_by_category"] == before["spending_by_category"]
+    assert after["unexpected"] == before["unexpected"]
+
+
+def test_adjust_requires_cash():
+    _, h = _guest()
+    r = _post(h, {"direction": "out", "amount": 1_000, "merchant": "A", "adjust": True})
+    assert r.status_code == 422
+
+
+def test_cash_in_with_plan_runs_no_rules():
+    _, h = _guest()
+    _approved(h)
+    before = client.get(f"/api/users/{PERSONA}/state", headers=h).json()
+    r = _post(h, {"direction": "in", "amount": 3_000_000, "merchant": "Thưởng", "cash": True})
+    assert r.status_code == 200, r.text
+    assert r.json()["actions"] == [] and r.json()["proposals"] == []
+    assert client.get(f"/api/users/{PERSONA}/state", headers=h).json() == before
+
+
 @pytest.mark.parametrize("body", [
     {"direction": "out", "amount": 0, "merchant": "A"},
     {"direction": "out", "amount": -5, "merchant": "A"},
@@ -93,7 +143,6 @@ def test_cash_only_records():
     {"direction": "out", "amount": 10_000, "merchant": "A", "category": "la_lam"},
     {"direction": "sideways", "amount": 10_000, "merchant": "A"},
     {"direction": "in", "amount": 10_000, "merchant": "A", "fund_id": "an-uong"},
-    {"direction": "in", "amount": 10_000, "merchant": "A", "cash": True},
     {"direction": "out", "amount": 10_000, "merchant": "A", "fund_id": "khong-co"},
 ])
 def test_validation_422(body):

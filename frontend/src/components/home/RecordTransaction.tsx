@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { stripEmoji } from "../../lib/activity";
 import { api } from "../../lib/api";
 import { decisionFailure } from "../../lib/errors";
@@ -26,6 +26,11 @@ interface RecordTransactionProps {
   onApproved?: () => void;
   /** Mở sẵn form (test render tĩnh). */
   initialOpen?: boolean;
+  /** Giá trị mở form (VD Thanh toán > Tiền mặt: chọn sẵn "tiền mặt"). */
+  preset?: Partial<RecordForm>;
+  /** Tiêu đề thẻ (mặc định "Tự ghi thu chi"). */
+  title?: string;
+  subtitle?: string;
 }
 
 const SEGMENTS: { id: RecordForm["direction"]; label: string }[] = [
@@ -40,9 +45,14 @@ export default function RecordTransaction({
   onResult,
   onApproved,
   initialOpen = false,
+  preset,
+  title = "Tự ghi thu chi",
+  subtitle = "Chi / Thu hôm nay",
 }: RecordTransactionProps) {
+  const fresh = { ...EMPTY_RECORD, ...preset };
+  const headId = useId();
   const [open, setOpen] = useState(initialOpen);
-  const [form, setForm] = useState<RecordForm>(EMPTY_RECORD);
+  const [form, setForm] = useState<RecordForm>(fresh);
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,7 +64,7 @@ export default function RecordTransaction({
   const funds = spendingCandidates(state.funds);
 
   const start = () => {
-    setForm(EMPTY_RECORD);
+    setForm(fresh);
     setTouched(false);
     setError(null);
     setResult(null);
@@ -82,13 +92,13 @@ export default function RecordTransaction({
   };
 
   return (
-    <section aria-labelledby="record-tx" className="card flex flex-col gap-3 !p-4">
+    <section aria-labelledby={headId} className="card flex flex-col gap-3 !p-4">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 id="record-tx" className="text-sm font-semibold text-ink">
-            Tự ghi thu chi
+          <h2 id={headId} className="text-sm font-semibold text-ink">
+            {title}
           </h2>
-          <p className="text-xs text-muted">Chi / Thu hôm nay</p>
+          <p className="text-xs text-muted">{subtitle}</p>
         </div>
         {!open && (
           <button type="button" onClick={start} className="btn btn-secondary min-h-9 shrink-0 px-3.5 text-xs">
@@ -183,16 +193,18 @@ export default function RecordTransaction({
                   <span className={FIELD_NOTE}>Chưa có Quỹ chi tiêu: khoản chi trừ thẳng vào ví.</span>
                 )}
               </label>
-              <label className="flex min-h-11 items-center gap-2 text-sm font-medium text-ink">
-                <input type="checkbox" checked={form.cash} onChange={(e) => set("cash", e.target.checked)} />
-                Trả bằng tiền mặt
-              </label>
-              {form.cash && (
-                <p className="-mt-3 text-xs text-muted">
-                  Tiền mặt không đi qua ví: Momchi chỉ ghi lại để tính chi tiêu của Quỹ.
-                </p>
-              )}
             </>
+          )}
+          <label className="flex min-h-11 items-center gap-2 text-sm font-medium text-ink">
+            <input type="checkbox" checked={form.cash} onChange={(e) => set("cash", e.target.checked)} />
+            {out ? "Trả bằng tiền mặt" : "Nhận tiền mặt (rút ATM, được cho…)"}
+          </label>
+          {form.cash && (
+            <p className="-mt-3 text-xs text-muted">
+              {out
+                ? "Tiền mặt không đi qua ví: Momchi trừ vào số dư tiền mặt và ghi vào chi tiêu của Quỹ."
+                : "Momchi cộng vào số dư tiền mặt để bạn theo dõi, không chia vào Quỹ."}
+            </p>
           )}
 
           {error && (

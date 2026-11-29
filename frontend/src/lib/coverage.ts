@@ -230,7 +230,7 @@ export function fundCoverageInfo(
   state: UserState,
   analysis: Analysis,
   fundId: string,
-): { coverage: number; info: NeedInfo } | null {
+): { coverage: number; info: NeedInfo; balance: number } | null {
   const fund = settleTodayIncome(state, analysis.upcoming_income).funds.find((f) => f.id === fundId);
   if (!fund) return null;
   const next = nextIncomeDate(analysis.upcoming_income, state.today);
@@ -238,6 +238,8 @@ export function fundCoverageInfo(
   return {
     coverage: fundCoverage(fund, state.rules, analysis.rhythms, state.today, next, avg),
     info: fundNeedInfo(fund, state.rules, analysis.rhythms, state.today, next, avg),
+    // Số dư đã tính phần chia từ khoản thu chắc chắn của hôm nay (cùng số dùng cho độ phủ).
+    balance: fund.balance,
   };
 }
 

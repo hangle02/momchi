@@ -15,7 +15,7 @@ import { api } from "../lib/api";
 import { fundCoverageInfo, NO_NEED_COVERAGE } from "../lib/coverage";
 import { categoryLabel } from "../lib/categories";
 import { friendlyError } from "../lib/errors";
-import { formatShortDate, getCurrentUser, spokenVND } from "../lib/format";
+import { formatShortDate, formatShortVND, getCurrentUser, spokenVND } from "../lib/format";
 import { coverStyleVars, coverThemeFor } from "../lib/fundCovers";
 import { CATEGORY_GLYPH, fundTone, toneLine } from "../lib/fundStyle";
 import { needBreakdown, openAdvances, rulesOfFund, statusSentence } from "../lib/fundView";
@@ -343,10 +343,16 @@ function Detail({ user, state, fund }: { user: string; state: UserState; fund: F
               )
             ) : info.need > 0 && fund.type !== "saving" ? (
               <CoverageBar
-                balance={fund.balance}
+                balance={cov?.balance ?? fund.balance}
                 need={info.need}
                 colour={toneLine(tone)}
-                note={needText}
+                note={
+                  cov && cov.balance > fund.balance
+                    ? [needText, `Đã tính cả ${formatShortVND(cov.balance - fund.balance)} sẽ chia vào từ khoản tiền về hôm nay`]
+                        .filter(Boolean)
+                        .join(". ")
+                    : needText
+                }
                 rows={analysis ? needBreakdown(fund, state.rules, analysis, state.today, info) : []}
               />
             ) : (

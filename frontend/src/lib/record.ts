@@ -58,6 +58,7 @@ export function buildManualTransaction(f: RecordForm): ManualTransaction {
     merchant: f.merchant.trim().replace(/\s+/g, " "),
     note: f.note.trim(),
   };
-  if (f.direction === "in") return { ...base, fund_id: null, cash: false };
+  // Khoản thu không có Quỹ (tiền về ví, Momchi chia theo quy tắc); tiền mặt nhận vào chỉ để theo dõi.
+  if (f.direction === "in") return { ...base, fund_id: null, cash: f.cash };
   return { ...base, fund_id: f.fund_id || null, cash: f.cash };
 }

@@ -8,7 +8,7 @@ File này chỉ thêm phần thực hành cho Claude Code.
 | Việc | Lệnh (từ gốc repo) |
 |---|---|
 | Bật cả app (cài đặt lần đầu, chờ sẵn sàng, in link) | `./scripts/bringup.sh` (`--bedrock` để dùng AI thật) |
-| Backend (LLM giả lập, không tốn tiền) | `cd backend && uv run uvicorn app.main:app --port 8000` |
+| Backend (LLM giả lập, không tốn tiền) | `cd backend && STORE_BACKEND=file uv run uvicorn app.main:app --port 8000 --reload` (dữ liệu lưu ở `backend/.local/store.json`, không mất khi nạp lại) |
 | Frontend dev | `cd frontend && npx vite --port 5173` (proxy `/api` → :8000) |
 | Test backend | `cd backend && uv run pytest -q` (~11s) |
 | Lint backend | `cd backend && uv run ruff check .` |

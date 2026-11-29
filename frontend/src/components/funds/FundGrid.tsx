@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import { mainRuleFor } from "../../lib/ruleSentence";
 import { fundStatus } from "../../lib/types";
+import type { NeedInfo } from "../../lib/coverage";
 import type { Fund, InternalAdvance, Rule } from "../../lib/types";
 import FundCard from "./FundCard";
 
@@ -14,6 +15,8 @@ interface FundGridProps {
   limit?: number;
   /** Ẩn câu quy tắc, chỉ còn tên, số tiền, nhãn trạng thái (Tổng quan). */
   hideRule?: boolean;
+  /** Need per fund (see FundCard `need`). */
+  needs?: Record<string, NeedInfo & { balance: number }>;
 }
 
 /** Quỹ cần để mắt: đang cho ứng chưa hoàn đủ, hoặc độ phủ dưới 100% ("Cần lưu ý" / "Cần vun vén";
@@ -44,7 +47,7 @@ export function pickFunds(
 /** Lưới thẻ Quỹ: 1 cột trên điện thoại, 2 từ 640px. Ở cột trái 741px của Tổng quan, 3 thẻ một hàng
  *  chỉ còn 236px: FundCard xếp dấu Quỹ + tên + nhãn trạng thái trên một dòng nên tên vỡ thành 4 dòng;
  *  2 thẻ (362px) giữ tên trên một dòng. Chạm thẻ để xem chi tiết. */
-export default function FundGrid({ funds, rules, advances, coverage, today, limit, hideRule = false }: FundGridProps) {
+export default function FundGrid({ funds, rules, advances, coverage, today, limit, hideRule = false, needs }: FundGridProps) {
   const navigate = useNavigate();
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -53,6 +56,7 @@ export default function FundGrid({ funds, rules, advances, coverage, today, limi
           key={f.id}
           fund={f}
           coverage={coverage[f.id]}
+          need={needs?.[f.id]}
           rule={hideRule ? undefined : mainRuleFor(f.id, rules)}
           advances={advances}
           funds={funds}

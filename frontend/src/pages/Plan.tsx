@@ -71,6 +71,7 @@ function PlanEditor({ user, initial, today }: { user: string; initial: PlanDraft
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   const [openWhy, setOpenWhy] = useState<string[]>([]);
   const [goal, setGoal] = useState(initial.goal ?? "");
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const [regen, setRegen] = useState<RegenState>(REGEN_IDLE);
 
   const plan = draft.plan;
@@ -163,7 +164,10 @@ function PlanEditor({ user, initial, today }: { user: string; initial: PlanDraft
           <MomchiMark size={24} className="mt-0.5" />
           <div className="flex min-w-0 flex-col gap-1">
             <p className="sr-only">Momchi nói:</p>
-            <p className="text-sm leading-6 text-ink">
+            <p
+              id="plan-summary"
+              className={`text-sm leading-6 text-ink ${summaryOpen ? "" : "line-clamp-3 lg:line-clamp-none"}`}
+            >
               {plan.summary}
               {plan.expected_monthly_income > 0 && (
                 <>
@@ -173,6 +177,19 @@ function PlanEditor({ user, initial, today }: { user: string; initial: PlanDraft
                 </>
               )}
             </p>
+            {/* Phone: lời tóm tắt dài 7–8 dòng đẩy thẻ Quỹ đầu tiên xuống dưới màn hình; giữ 3 dòng. */}
+            {!summaryOpen && (
+              <button
+                type="button"
+                aria-expanded={false}
+                aria-controls="plan-summary"
+                onClick={() => setSummaryOpen(true)}
+                className="btn-text inline-flex min-h-11 items-center gap-1 self-start text-sm lg:hidden"
+              >
+                Đọc thêm
+                <Icon name="chevron-down" size={16} />
+              </button>
+            )}
             <p className="text-xs text-muted">
               Momchi chỉ viết nháp. Bạn chạm vào phần gạch chân để sửa, bấm Giữ / Sửa / Xóa từng Quỹ.
             </p>
@@ -414,6 +431,13 @@ function PlanFundCard(p: PlanFundCardProps) {
   return (
     <FundCard fund={fund} amountLabel={amountLine(p.plan, fund)}>
       {p.rules.length > 0 && <div className="flex flex-col gap-1">{p.rules}</div>}
+
+      {fund.interest_on && (
+        <p className="flex items-center gap-1.5 text-xs font-medium text-mint-text">
+          <Icon name="sprout" size={14} />
+          {fund.type === "saving" ? "Bật Sinh lời" : "Sinh lời trong lúc chờ đến ngày dùng"}
+        </p>
+      )}
 
       <p
         id={whyId}

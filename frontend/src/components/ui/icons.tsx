@@ -54,7 +54,9 @@ export type IconName =
   | "image"
   | "sliders"
   | "plus-circle"
-  | "star";
+  | "star"
+  | "qr"
+  | "cash";
 
 const PATHS: Record<IconName, string> = {
   house: "M4 11.5 12 5l8 6.5M6.5 10v9h11v-9M10 19v-5h4v5",
@@ -111,6 +113,8 @@ const PATHS: Record<IconName, string> = {
   sliders: "M4 7h10M18 7h2M14 5v4M4 12h4M12 12h8M8 10v4M4 17h12M20 17h0M16 15v4",
   "plus-circle": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 8v8M8 12h8",
   star: "M12 3.5l2.5 5.1 5.6.8-4.1 4 1 5.6-5-2.6-5 2.6 1-5.6-4.1-4 5.6-.8Z",
+  qr: "M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h2.5v2.5H14ZM17.5 17.5H20V20h-2.5ZM14 20h1.5M20 14v1.5",
+  cash: "M3 7h18v10H3ZM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM6.5 10v4M17.5 10v4",
 };
 
 export interface IconProps extends Omit<SVGProps<SVGSVGElement>, "name"> {

@@ -23,6 +23,7 @@ import FundPicker from "../funds/FundPicker";
 import Icon from "../ui/icons";
 import type { IconName } from "../ui/icons";
 import Money from "../ui/Money";
+import TransferTry from "./TransferTry";
 
 const STATUS = {
   applied: { icon: "check", label: "Đã thanh toán", box: "bg-mint-soft text-mint-text" },
@@ -90,6 +91,16 @@ export default function TryPayment({ user, state, onResult, onApproved, disabled
           </li>
         ))}
       </ul>
+      <TransferTry
+        user={user}
+        state={state}
+        disabled={busy !== null || !!disabledReason}
+        onPaid={(res) => {
+          setPaidId(null);
+          setResult(res);
+          onResult?.(res);
+        }}
+      />
       {error && (
         <p role="alert" className="flex items-start gap-1.5 text-sm font-medium text-coral-text">
           <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
@@ -129,6 +140,7 @@ export function PaymentResult({
   onApproved?: () => void;
 }) {
   const d = result.decision;
+  const rescue = result.rescue;
   const st = STATUS[result.status];
   const applied = result.status === "applied";
   const t = timingInfo(d);
@@ -257,7 +269,7 @@ export function PaymentResult({
         />
       )}
 
-      {(result.status === "failed" && !confirm && onRetry) || result.rescue ? (
+      {(result.status === "failed" && !confirm && onRetry) || rescue ? (
         <div className="flex flex-wrap gap-2">
           {result.status === "failed" && !confirm && onRetry && (
             <button type="button" disabled={retrying} onClick={onRetry} className="btn btn-secondary">
@@ -265,9 +277,9 @@ export function PaymentResult({
               {retrying ? "Đang thanh toán…" : "Thử lại thanh toán"}
             </button>
           )}
-          {result.rescue && (
+          {rescue && (
             <Link
-              to={`/rescue?amount=${result.rescue.amount}&reason=${encodeURIComponent(result.rescue.reason)}`}
+              to={`/rescue?amount=${rescue.amount}&reason=${encodeURIComponent(rescue.reason)}`}
               className="btn btn-secondary"
             >
               <Icon name="lifebuoy" size={16} />

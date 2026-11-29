@@ -4,6 +4,7 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../../lib/api";
 import { REAL_DISCLAIMER, getAuth, isRealUser, onSignOut, signOut, updateAccount } from "../../lib/auth";
 import { getCurrentUser, setCurrentUser } from "../../lib/format";
+import { useBottomNavHidden } from "../../lib/shell";
 import { resetUserStateCache, useUserState } from "../../lib/userState";
 import type { AccountView, Persona } from "../../lib/types";
 import AccountBar from "./AccountBar";
@@ -24,6 +25,7 @@ const NAV: { to: string; label: string; icon: IconName; count?: "proposals" }[] 
   { to: "/home", label: "Tổng quan", icon: "house" },
   { to: "/funds", label: "Quỹ", icon: "funds" },
   { to: "/actions", label: "Lời dặn", icon: "inbox", count: "proposals" },
+  { to: "/chat", label: "Hỏi Momchi", icon: "chat" },
   { to: "/rescue", label: "Cần tiền gấp", icon: "lifebuoy" },
   { to: "/permissions", label: "Quyền của Momchi", icon: "permissions" },
 ];
@@ -226,9 +228,9 @@ function Sidebar({ who, persona, pending }: { who: Who; persona: Persona | null;
         ))}
       </nav>
 
-      <NavLink to="/chat" className="btn btn-primary w-full">
-        <Icon name="chat" size={18} />
-        Hỏi Momchi
+      <NavLink to="/pay" className="btn btn-primary w-full">
+        <Icon name="qr" size={18} />
+        Thanh toán
       </NavLink>
 
       <div className="mt-auto flex flex-col gap-4">
@@ -295,16 +297,16 @@ function BottomNav() {
       {item("/home", "Tổng quan", "house")}
       {item("/funds", "Quỹ", "funds")}
       <NavLink
-        to="/chat"
-        aria-label="Hỏi Momchi"
+        to="/pay"
+        aria-label="Thanh toán"
         className="-mt-4 flex flex-col items-center gap-1 pb-2 text-xs font-semibold whitespace-nowrap text-brand-text"
       >
         <span className="flex size-12 items-center justify-center rounded-full bg-brand text-white shadow-[0_4px_12px_rgba(216,45,139,0.3)]">
-          <Icon name="chat" size={22} />
+          <Icon name="qr" size={22} />
         </span>
-        Hỏi Momchi
+        Thanh toán
       </NavLink>
-      {item("/rescue", "Tiền gấp", "lifebuoy")}
+      {item("/chat", "Hỏi Momchi", "chat")}
       {item("/permissions", "Quyền", "permissions")}
     </nav>
   );
@@ -320,6 +322,7 @@ export default function MobileShell({ title, children }: { title: string; childr
   const [more, setMore] = useState(false);
   const { pathname } = useLocation();
   useEffect(() => setMore(false), [pathname]);
+  const onboarding = useBottomNavHidden();
 
   return (
     <div className="flex min-h-dvh bg-ground">
@@ -355,14 +358,18 @@ export default function MobileShell({ title, children }: { title: string; childr
           </button>
         </header>
 
-        <main className="mx-auto flex w-full max-w-[1184px] flex-1 flex-col gap-4 px-4 pt-3 pb-28 lg:gap-5 lg:px-8 lg:pt-8 lg:pb-12">
+        <main
+          className={`mx-auto flex w-full max-w-[1184px] flex-1 flex-col gap-4 px-4 pt-3 lg:gap-5 lg:px-8 lg:pt-8 lg:pb-12 ${
+            onboarding ? "pb-4" : "pb-28"
+          }`}
+        >
           <h1 className="hidden text-2xl font-semibold text-ink lg:block">{title}</h1>
           <PauseNotice />
           {children}
         </main>
       </div>
 
-      <BottomNav />
+      {!onboarding && <BottomNav />}
       {more && <MoreSheet who={who} persona={persona} onClose={() => setMore(false)} />}
     </div>
   );

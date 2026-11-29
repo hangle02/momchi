@@ -40,6 +40,7 @@ from app.planner.context import (
     wants_goal_fund,
 )
 from app.planner.fallback import approx_vnd, fallback_plan, next_due
+from app.planner.interest import REASON_NOTE, apply_interest_policy
 from app.planner.prompt import TOOL_NAME, facts
 from app.planner.validator import structural_errors, validate_plan
 from app.rules.routing import suggest_wallet_float
@@ -231,7 +232,7 @@ def test_llm_still_broken_falls_back():
     llm = MockLLM([_tool(bad), _tool(schema_bad), LLMResponse(text="")])
     result = _gen("sinhvien", llm)
     assert result.source == "fallback" and result.attempts == 3 and len(llm.calls) == 3
-    assert result.plan == fallback_plan(_ctx("sinhvien"))
+    assert result.plan == apply_interest_policy(fallback_plan(_ctx("sinhvien")))
     assert result.errors
 
 
@@ -595,3 +596,35 @@ def test_bedrock_client_has_short_timeouts_and_no_retries(monkeypatch):
     cfg = seen["config"]
     assert cfg.connect_timeout == 3 and cfg.read_timeout == 15
     assert cfg.retries["max_attempts"] == 1
+
+
+# ---------- Sinh lời cho phần tiền đang chờ (planner/interest.py) ----------
+
+
+@pytest.mark.parametrize("persona", ["sinhvien", "vanphong", "freelancer"])
+def test_interest_on_for_waiting_money_only(persona):
+    from app.models import FundType, RestockReserve
+
+    result = _gen(persona, MockLLM())  # MockLLM không kịch bản → bản mẫu, vẫn qua chính sách
+    plan = result.plan
+    restock = {r.fund_id for r in plan.rules if isinstance(r, RestockReserve)}
+    for item in plan.funds:
+        f = item.fund
+        waiting = f.type in (FundType.SAVING, FundType.BILLS, FundType.BUFFER, FundType.GOAL)
+        expected = waiting or f.id in restock
+        assert f.interest_on == expected, (persona, f.id)
+        assert (REASON_NOTE in item.reason) == (expected and f.type != FundType.SAVING), f.id
+    assert any(i.fund.type == FundType.BILLS and i.fund.interest_on for i in plan.funds)
+    assert not validate_plan(plan, _ctx(persona))  # vẫn hợp lệ
+
+
+def test_interest_policy_overrides_llm_and_is_idempotent():
+    raw = Plan.model_validate(_fixture_plan("vanphong"))
+    for item in raw.funds:  # LLM bật bừa cho mọi Quỹ
+        item.fund.interest_on = True
+    once = apply_interest_policy(raw)
+    assert not next(i for i in once.funds if i.fund.id == "an-uong").fund.interest_on
+    assert next(i for i in once.funds if i.fund.id == "nha").fund.interest_on
+    twice = apply_interest_policy(once)
+    assert twice == once  # không gắn câu giải thích hai lần
+    assert sum(i.fund.balance for i in once.funds) == sum(i.fund.balance for i in raw.funds)

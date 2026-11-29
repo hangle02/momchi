@@ -642,6 +642,30 @@ class SimulatePaymentRequest(BaseModel):
     raw_desc: str = Field("", max_length=RAW_DESC_MAX)
     amount: VND = Field(gt=0)
     channel: PaymentChannel = PaymentChannel.LINKED
+    # Quỹ user tự chọn làm nguồn tiền (VD chuyển tiền sau chốt chặn); None = Momchi trừ đúng Quỹ.
+    fund_id: str | None = None
+
+
+class TransferCheckRequest(BaseModel):
+    """POST /users/{id}/transfer-check: chấm dấu hiệu trước khoản chuyển tiền (không đổi state)."""
+
+    recipient: str = Field(min_length=1, max_length=80)
+    amount: VND = Field(gt=0)
+    fund_id: str | None = None  # Quỹ định lấy tiền; None = ví
+
+
+class TransferSignal(BaseModel):
+    kind: Literal["new_recipient", "unusual_amount", "protected_fund", "plan_short"]
+    text: str
+
+
+class TransferCheck(BaseModel):
+    """`caution` khi có từ 2 dấu hiệu: thẻ nhắc + `checklist`. Momchi không chặn, user quyết."""
+
+    level: Literal["ok", "caution"]
+    signals: list[TransferSignal] = Field(default_factory=list)
+    checklist: list[str] = Field(default_factory=list)
+    message: str
 
 
 class ClockRequest(BaseModel):
@@ -818,6 +842,10 @@ class LoginRequest(BaseModel):
     password: str
 
 
+# Khoản "đếm lại tiền mặt cho khớp": không phải một lần chi / thu thật → analyzer bỏ qua.
+CASH_ADJUST_MERCHANT = "Điều chỉnh sau khi đếm"
+
+
 class ManualTransaction(BaseModel):
     """POST /users/{id}/transactions: người dùng tự ghi một khoản chi / thu thật hôm nay."""
 
@@ -827,4 +855,5 @@ class ManualTransaction(BaseModel):
     note: str = Field("", max_length=120)
     category: Category | None = None
     fund_id: str | None = None  # chỉ cho khoản chi: Quỹ người dùng chọn (None = Momchi tự chọn)
-    cash: bool = False  # trả bằng tiền mặt: chỉ ghi, không trừ tiền
+    cash: bool = False  # tiền mặt: chỉ ghi để theo dõi, không đổi ví / Quỹ (cả chi lẫn thu)
+    adjust: bool = False  # chỉ với cash: khoản đếm lại cho khớp (không tính vào phân tích)
