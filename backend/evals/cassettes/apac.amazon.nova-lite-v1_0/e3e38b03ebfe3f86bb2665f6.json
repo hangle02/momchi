@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Bao giờ mình có lương vậy Momchi?",
+  "rounds": 5,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 4535,
+  "out": 32,
+  "cache_read": 3184,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Bạn có lương vào khoảng 15 triệu vào ngày 5/11, còn 3 ngày."
+  }
+ ]
+}

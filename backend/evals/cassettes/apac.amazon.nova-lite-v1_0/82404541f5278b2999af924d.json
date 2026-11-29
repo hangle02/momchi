@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Tuần này mình sắp phải trả những khoản gì?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 8
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1109,
+  "out": 102,
+  "cache_read": 3497,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi về khoản phải trả sắp tới. Dựa vào số liệu hiện tại, tôi sẽ liệu ra khoản tiền cần trả.</thinking>\nTuần này bạn sắp phải trả Chủ trọ cô Lan 2,8tr vào 5/11."
+  }
+ ]
+}

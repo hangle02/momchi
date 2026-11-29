@@ -6,6 +6,7 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api import routes
 from app.llm.client import LLMResponse, MockLLM
 from app.main import app
 from app.models import (
@@ -466,7 +467,7 @@ def test_initial_state_without_funds_wallet_pays():
 
 def test_unknown_merchant_goes_through_llm(monkeypatch):
     llm = MockLLM([_reply([{"key": 0, "category": "an_uong"}])])
-    monkeypatch.setattr(routing_llm, "get_llm", lambda: llm)
+    monkeypatch.setattr(routes, "get_llm", lambda: llm)  # /route: BudgetedLLM(routes.get_llm())
     h, uid = _seed()
     body = {"merchant": "Tiệm Cô Ba", "raw_desc": "thanh toan", "amount": 40_000,
             "channel": "confirm"}
@@ -608,7 +609,7 @@ def test_route_duplicate_does_not_call_llm(monkeypatch):
     h, uid = _seed()
     body = {**tx("thanh toan", 40_000, merchant="Tiệm Cô Ba").model_dump(mode="json")}
     llm = MockLLM([_reply([{"key": 0, "category": "an_uong"}])])
-    monkeypatch.setattr(routing_llm, "get_llm", lambda: llm)
+    monkeypatch.setattr(routes, "get_llm", lambda: llm)  # /route: BudgetedLLM(routes.get_llm())
     assert client.post("/api/users/sinhvien/route", json=body, headers=h).status_code == 200
     routing_llm.clear_cache()
     assert client.post("/api/users/sinhvien/route", json=body, headers=h).status_code == 409

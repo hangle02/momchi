@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "tien nha thang nay tra chua",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1128,
+  "out": 98,
+  "cache_read": 4407,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi về việc đã trả tiền nhà chưa. Theo số liệu, hiện tại chưa có khoản chi nào cho tiền nhà trong tháng này.</thinking>\nBạn chưa trả tiền nhà tháng này, mẹ ghi lại để nhắc nhở bạn sau này."
+  }
+ ]
+}

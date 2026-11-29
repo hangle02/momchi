@@ -261,6 +261,12 @@ def _transfer(state: UserState, p: Proposal, now: datetime, decision: ProposalDe
         moves = clamped
 
     w = _Wallet(state)
+    if pl.get("all") and len(moves) == 1 and moves[0][0] is not None:
+        # "Chuyển hết" (chat): lấy số dư lúc duyệt, không phải lúc soạn.
+        src0 = w.check(moves[0][0])
+        if w.bal[src0] <= 0:
+            raise ApplyError(409, f"{w.name(src0)} đã hết tiền nên không còn gì để chuyển.")
+        moves = [(src0, moves[0][1], w.bal[src0])]
     resolved = []
     for src, dst, amount in moves:
         if src is None:  # VD Quỹ Nhà còn thiếu: "Bạn muốn chuyển từ Quỹ nào?"

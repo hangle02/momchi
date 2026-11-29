@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "cf 29k tm",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 8
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1090,
+  "out": 88,
+  "cache_read": 3502,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi về số dư ví và Quỹ hôm nay. Dựa vào số liệu hiện tại, trả lời ngay.</thinking>\nBạn có 100k trong ví MoMo và tổng số dư Quỹ là 1,03tr."
+  }
+ ]
+}

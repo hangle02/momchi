@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Bao giờ có lương?",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 8
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 3612,
+  "out": 89,
+  "cache_read": 2728,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi thời gian có lương, tôi sẽ dùng số liệu hiện tại để trả lời.</thinking>\nLương của bạn sẽ đến vào ngày 5/11, khoảng 15 triệu đồng từ Cty TNHH ABC."
+  }
+ ]
+}

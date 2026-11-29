@@ -1,0 +1,29 @@
+{
+ "about": {
+  "last_user": "Quy tắc chia tiền khi có lương hoạt động thế nào?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 1170,
+  "out": 95,
+  "cache_read": 4249,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi về quy tắc chia tiền khi có lương. Tôi sẽ sử dụng tool search_help để tìm hiểu thông tin này.</thinking>\n"
+  },
+  {
+   "toolUse": {
+    "toolUseId": "tooluse_mIPW40NUQR9Z4oswtsUYyy",
+    "name": "search_help",
+    "input": {
+     "query": "Quy tắc chia tiền khi có lương"
+    }
+   }
+  }
+ ]
+}

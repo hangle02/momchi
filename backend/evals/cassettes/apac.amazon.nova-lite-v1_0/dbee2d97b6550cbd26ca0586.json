@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Mình cần gấp 1 triệu đóng tiền học thêm",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 8
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1379,
+  "out": 55,
+  "cache_read": 3373,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Đã soạn lời dặn \"Cần tiền gấp\" cho bạn, mã lời dặn là p-chat-f381a95b2a. Bạn duyệt nhé."
+  }
+ ]
+}

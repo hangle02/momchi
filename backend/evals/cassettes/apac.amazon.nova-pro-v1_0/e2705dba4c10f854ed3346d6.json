@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Mỗi lần có tiền về thì để riêng thêm 10% cho Quỹ Dự phòng được không?",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1807,
+  "out": 92,
+  "cache_read": 4387,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Momchi đã soạn Lời dặn, bạn duyệt nhé. Quỹ Dự phòng sẽ nhận thêm 10% tiền về, từ 33% lên 43%. Các Quỹ khác sẽ giảm theo tỉ lệ để tổng không đổi."
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Bao giờ có lương?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1146,
+  "out": 102,
+  "cache_read": 4253,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi khi nào có lương. Theo số liệu hiện tại, lần có tiền chắc chắn tiếp theo là ngày 5/11 từ Cty TNHH ABC, khoảng 15tr.</thinking>\nBạn sẽ nhận được khoản tiền này vào ngày 5/11."
+  }
+ ]
+}

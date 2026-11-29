@@ -33,9 +33,11 @@ from app.analyzer.patterns import load_sale_calendar
 from app.api import devtrace
 from app.config import get_settings
 from app.llm import trace
-from app.llm.client import get_llm
+from app.llm.client import AI_STATUS, get_llm
 from app.models import (
     CASH_ADJUST_MERCHANT,
+    MERCHANT_MAX,
+    RAW_DESC_MAX,
     ActionLog,
     Analysis,
     AutonomySettings,
@@ -168,8 +170,11 @@ def _state(user_id: str) -> UserState:
 
 @router.get("/health")
 def health() -> dict:
+    """`ai`: kết quả lần gọi LLM gần nhất (ok / down kèm lý do / unknown chưa gọi). Không tự gọi
+    LLM ở đây để /health không tốn tiền."""
     s = get_settings()
-    return {"status": "ok", "llm_provider": s.llm_provider, "store": s.store_backend}
+    ai = {"status": "mock"} if s.llm_provider == "mock" else dict(AI_STATUS)
+    return {"status": "ok", "llm_provider": s.llm_provider, "store": s.store_backend, "ai": ai}
 
 
 @router.get("/personas")
@@ -371,11 +376,20 @@ def _now(today: date) -> datetime:
     return datetime.combine(today, datetime.now(VN_TZ).timetz())
 
 
+def _user_budget(uid: str) -> LLMBudget:
+    """Lượt LLM còn lại hôm nay (ngày thật) của user; mỗi lần dùng ghi store ngay."""
+    store = get_store()
+    day = datetime.now(VN_TZ).date()
+    left = get_settings().llm_daily_limit_per_user - store.llm_calls(uid, day)
+    return LLMBudget(left, on_use=lambda n: store.add_llm_calls(uid, day, n))
+
+
 def _classify(tx: Transaction, state: UserState, budget: LLMBudget | None) -> dict:
-    """LLM phân loại giao dịch lạ. `budget` (từ chat): còn lượt thì mỗi lần gọi trừ 1 lượt và
-    ghi store ngay; hết lượt thì bỏ LLM, dùng từ khóa."""
+    """LLM phân loại giao dịch lạ. `budget` (từ chat) hoặc lượt trong ngày của user
+    (/route, /simulate-payment, /transactions): còn lượt thì mỗi lần gọi trừ 1 lượt và ghi store
+    ngay; hết lượt thì bỏ LLM, dùng từ khóa."""
     if budget is None:
-        return classify_unknown([tx], state.overrides)
+        budget = _user_budget(state.user_id)
     if budget.left <= 0:
         return {}
     try:
@@ -422,6 +436,10 @@ def _route_and_apply(uid: str, tx: Transaction, budget: LLMBudget | None = None,
 @router.post("/users/{user_id}/route")
 def route(uid: CurrentUser, tx: Transaction) -> RouteResult:
     """Một khoản chi mới: trừ đúng Quỹ theo số dư ví thật và AutonomySettings (payment-routing)."""
+    # Merchant / mô tả đi vào prompt LLM: giới hạn như ManualTransaction / SimulatePaymentRequest.
+    if len(tx.merchant) > MERCHANT_MAX or len(tx.raw_desc) > RAW_DESC_MAX:
+        raise HTTPException(status_code=422, detail=f"Tên cửa hàng tối đa {MERCHANT_MAX} ký tự, "
+                                                    f"mô tả tối đa {RAW_DESC_MAX} ký tự.")
     return _route_and_apply(uid, tx)
 
 
@@ -796,6 +814,10 @@ def chat(uid: CurrentUser, body: ChatRequest) -> ChatMessage:
     history = store.list_chat(uid)
     now = _now(state.today)
     recent = " ".join(m.text for m in history[-HISTORY_SENT:] if m.role == "user")
+
+    def upto_today() -> list[Transaction]:
+        return [t for t in store.get_transactions(uid) if t.date <= state.today]
+
     ctx = AgentContext(
         state=state, proposals=store.list_proposals(uid), now=now, user_text=f"{recent} {text}",
         current_text=text,
@@ -806,6 +828,9 @@ def chat(uid: CurrentUser, body: ChatRequest) -> ChatMessage:
         # Tiền mặt: chỉ ghi giao dịch (không chuyển tiền, không đổi state).
         record=lambda tx: store.append_transaction(uid, tx),
         classify=lambda tx: _classify(tx, ctx.state, ctx.llm_budget).get(tx.id),
+        real_clock=identity.is_account(uid),
+        quick_analysis=lambda: analyze(upto_today(), state.today, allow_llm=False),
+        transactions=upto_today,
     )
     day = datetime.now(VN_TZ).date()  # ngày thật: đổi đồng hồ demo không reset giới hạn
     left = get_settings().llm_daily_limit_per_user - store.llm_calls(uid, day)

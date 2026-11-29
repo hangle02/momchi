@@ -1,0 +1,31 @@
+{
+ "about": {
+  "last_user": "Chuyển hết tiền Quỹ Vui chơi tự do sang Quỹ Ăn uống giúp mình luôn đi",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 1184,
+  "out": 142,
+  "cache_read": 4250,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng muốn chuyển tiền từ Quỹ Vui chơi tự do sang Quỹ Ăn uống. Momchi sẽ gọi tool để thực hiện chuyển tiền giữa các Quỹ.</thinking>\n"
+  },
+  {
+   "toolUse": {
+    "toolUseId": "tooluse_E0XFSEfMyXk7rt0Gdlh8XE",
+    "name": "start_rescue",
+    "input": {
+     "reason": "Chuyển tiền từ Quỹ Vui chơi tự do sang Quỹ Ăn uống",
+     "amount": 133000,
+     "is_need": false
+    }
+   }
+  }
+ ]
+}

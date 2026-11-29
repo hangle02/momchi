@@ -11,6 +11,7 @@ import json
 import logging
 import re
 from collections.abc import Callable
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Protocol
@@ -21,14 +22,46 @@ log = logging.getLogger(__name__)
 
 VN_TZ = timezone(timedelta(hours=7))
 GLOBAL_USAGE_ID = "__global__"  # id dành riêng trong store để đếm lượt LLM của mọi user
+GUEST_USAGE_ID = "__guest__"  # đếm chung lượt LLM của mọi khách / tài khoản demo
+# True khi request hiện tại không phải của tài khoản thật (đặt bởi CallerMiddleware, app.main).
+# Mặc định False: eval / script ngoài request chỉ chịu giới hạn tổng.
+GUEST_CALLER: ContextVar[bool] = ContextVar("llm_guest_caller", default=False)
 
 
 class LLMLimitReached(RuntimeError):
     """Hết lượt LLM trong ngày: không gọi mạng."""
 
 
+class LLMUnavailable(RuntimeError):
+    """Không gọi được LLM (khóa AWS hết hạn / thiếu quyền / mạng). `reason`: auth | network."""
+
+    def __init__(self, reason: str, detail: str = "") -> None:
+        self.reason = reason
+        super().__init__(f"{reason}: {detail}" if detail else reason)
+
+
+# Mã lỗi AWS nghĩa là khóa hết hạn / sai / thiếu quyền: đọc lại khóa (~/.aws/credentials) một lần.
+AUTH_ERROR_CODES = {"ExpiredToken", "ExpiredTokenException", "UnrecognizedClientException",
+                    "InvalidClientTokenId", "InvalidSignatureException", "AccessDeniedException"}
+
+# Lần gọi LLM gần nhất (cho /api/health): "unknown" khi chưa gọi lần nào.
+AI_STATUS: dict[str, Any] = {"status": "unknown", "reason": None, "at": None}
+
+
+def _mark(ok: bool, reason: str | None = None) -> None:
+    AI_STATUS.update(status="ok" if ok else "down", reason=reason,
+                     at=datetime.now(VN_TZ).isoformat(timespec="seconds"))
+
+
+def _error_code(exc: Exception) -> str | None:
+    if type(exc).__name__ in ("NoCredentialsError", "PartialCredentialsError",
+                              "CredentialRetrievalError"):
+        return "NoCredentials"
+    return getattr(exc, "response", {}).get("Error", {}).get("Code")
+
+
 _THINKING_RE = re.compile(r"<thinking>.*?(?:</thinking>|$)", re.DOTALL | re.IGNORECASE)
-_RESPONSE_RE = re.compile(r"</?response>", re.IGNORECASE)
+_RESPONSE_RE = re.compile(r"</?(?:response|thinking)>", re.IGNORECASE)  # cả thẻ lẻ
 # UI không dùng emoji, nhưng tên Quỹ trong kết quả tool có emoji và model hay chép lại.
 _EMOJI_RE = re.compile(
     "[\U0001F300-\U0001FAFF\U00002600-\U000027BF\U0001F000-\U0001F2FF️‍]")
@@ -77,16 +110,43 @@ READ_TIMEOUT_S = 15
 class BedrockLLM:
     def __init__(self, model_id: str, region: str, max_tokens: int,
                  prompt_cache: bool = False) -> None:
-        import boto3  # import muộn để test không cần AWS
         from botocore.config import Config
 
         # Lambda timeout 29s: timeout ngắn, không retry để lỗi rơi vào nhánh fallback của caller.
-        cfg = Config(connect_timeout=CONNECT_TIMEOUT_S, read_timeout=READ_TIMEOUT_S,
-                     retries={"max_attempts": 1, "mode": "standard"})
-        self._client = boto3.client("bedrock-runtime", region_name=region, config=cfg)
+        self._cfg = Config(connect_timeout=CONNECT_TIMEOUT_S, read_timeout=READ_TIMEOUT_S,
+                           retries={"max_attempts": 1, "mode": "standard"})
+        self._region = region
+        self._client = self._connect()
         self._model_id = model_id
         self._max_tokens = max_tokens
         self._prompt_cache = prompt_cache
+
+    def _connect(self) -> Any:
+        """Client mới với khóa đọc lại từ đầu (Session mới): khóa tạm thời hết hạn sau khoảng
+        1 giờ, dán khóa mới vào ~/.aws/credentials là dùng được, không phải khởi động lại."""
+        import boto3
+
+        boto3.DEFAULT_SESSION = None  # session mặc định giữ khóa cũ: bỏ để boto3 đọc lại
+        return boto3.client("bedrock-runtime", region_name=self._region, config=self._cfg)
+
+    def _call(self, kwargs: dict[str, Any]) -> dict[str, Any]:
+        """Gọi Converse; lỗi khóa thì kết nối lại một lần rồi thử lại. Vẫn lỗi → LLMUnavailable."""
+        try:
+            return self._client.converse(**kwargs)
+        except Exception as exc:
+            code = _error_code(exc)
+            if code not in AUTH_ERROR_CODES and code != "NoCredentials":
+                raise
+            log.warning("Bedrock từ chối khóa (%s), đọc lại khóa và thử lại một lần", code)
+            self._client = self._connect()
+            try:
+                return self._client.converse(**kwargs)
+            except Exception as exc2:
+                code2 = _error_code(exc2) or type(exc2).__name__
+                if code2 in AUTH_ERROR_CODES or code2 == "NoCredentials":
+                    _mark(False, f"auth:{code2}")
+                    raise LLMUnavailable("auth", code2) from exc2
+                raise
 
     def _kwargs(self, system, messages, tools, max_tokens, tool_choice) -> dict[str, Any]:
         # Prompt caching: system prompt + tool schema giống nhau giữa mọi user → đặt cachePoint
@@ -111,17 +171,24 @@ class BedrockLLM:
         self, system, messages, tools=None, max_tokens=None, tool_choice=None
     ) -> LLMResponse:
         try:
-            resp = self._client.converse(
-                **self._kwargs(system, messages, tools, max_tokens, tool_choice))
-        except Exception as exc:
-            code = getattr(exc, "response", {}).get("Error", {}).get("Code")
-            if not (self._prompt_cache and code == "ValidationException"):
+            try:
+                resp = self._call(self._kwargs(system, messages, tools, max_tokens, tool_choice))
+            except LLMUnavailable:
                 raise
-            # Model này không nhận cachePoint: tắt hẳn cho instance, gọi lại một lần.
-            log.warning("Bedrock từ chối cachePoint, tắt prompt caching: %s", exc)
-            self._prompt_cache = False
-            resp = self._client.converse(
-                **self._kwargs(system, messages, tools, max_tokens, tool_choice))
+            except Exception as exc:
+                code = _error_code(exc)
+                if not (self._prompt_cache and code == "ValidationException"):
+                    raise
+                # Model này không nhận cachePoint: tắt hẳn cho instance, gọi lại một lần.
+                log.warning("Bedrock từ chối cachePoint, tắt prompt caching: %s", exc)
+                self._prompt_cache = False
+                resp = self._call(self._kwargs(system, messages, tools, max_tokens, tool_choice))
+        except LLMUnavailable:
+            raise
+        except Exception as exc:
+            _mark(False, f"error:{_error_code(exc) or type(exc).__name__}")
+            raise
+        _mark(True)
 
         content = resp["output"]["message"]["content"]
         text = clean_text("".join(block.get("text", "") for block in content))
@@ -156,15 +223,17 @@ class MockLLM:
         return LLMResponse(text=json.dumps({"mock": True, "note": "LLM_PROVIDER=mock"}))
 
 
-def _store_counter() -> tuple[Callable[[date], int], Callable[[date], None]]:
-    """Bộ đếm lượt LLM toàn hệ thống trong store (memory/DynamoDB, ADD nguyên tử)."""
+def _store_counter(
+    usage_id: str = GLOBAL_USAGE_ID,
+) -> tuple[Callable[[date], int], Callable[[date], None]]:
+    """Bộ đếm lượt LLM `usage_id` trong store (memory/DynamoDB, ADD nguyên tử)."""
     from app.store import get_store  # import muộn: store → models, tránh vòng import
 
     def count(day: date) -> int:
-        return get_store().llm_calls(GLOBAL_USAGE_ID, day)
+        return get_store().llm_calls(usage_id, day)
 
     def add(day: date) -> None:
-        get_store().add_llm_calls(GLOBAL_USAGE_ID, day, 1)
+        get_store().add_llm_calls(usage_id, day, 1)
 
     return count, add
 
@@ -175,18 +244,33 @@ class GuardedLLM:
     Giới hạn theo user (`<persona>:<session>`) không đủ vì phiên do trình duyệt tự đặt. Hết lượt →
     `LLMLimitReached`; mọi nơi gọi LLM đều đã bắt lỗi và dùng từ khóa / kế hoạch mẫu / câu mẫu.
     Tăng trước rồi mới kiểm tra để nhiều Lambda song song không cùng lọt qua lượt cuối.
+
+    `guest_limit`: trần riêng cho mọi request của khách / demo (`GUEST_CALLER`), kiểm tra trước
+    trần tổng. Khách vô danh đổi X-Demo-Session để lách giới hạn theo user vẫn chỉ dùng hết phần
+    của khách; phần còn lại giữ cho tài khoản thật. None = không có trần riêng.
     """
 
     def __init__(self, inner: LLMClient, limit: int,
                  counter: tuple[Callable[[date], int], Callable[[date], None]] | None = None,
-                 today: Callable[[], date] | None = None) -> None:
+                 today: Callable[[], date] | None = None, guest_limit: int | None = None,
+                 guest_counter: tuple[Callable[[date], int], Callable[[date], None]] | None = None,
+                 ) -> None:
         self.inner = inner
         self.limit = limit
+        self.guest_limit = guest_limit
         self._count, self._add = counter or _store_counter()
+        self._guest_count, self._guest_add = guest_counter or _store_counter(GUEST_USAGE_ID)
         self._today = today or (lambda: datetime.now(VN_TZ).date())
 
     def converse(self, *args: Any, **kwargs: Any) -> LLMResponse:
         day = self._today()
+        if self.guest_limit is not None and GUEST_CALLER.get():
+            self._guest_add(day)
+            guest_used = self._guest_count(day)
+            if guest_used > self.guest_limit:
+                log.warning("LLM guest limit reached: %s/%s on %s", guest_used,
+                            self.guest_limit, day)
+                raise LLMLimitReached("Hết lượt LLM dành cho khách trong ngày")
         self._add(day)
         used = self._count(day)
         if used > self.limit:
@@ -206,7 +290,7 @@ def get_llm() -> LLMClient:
             _client = GuardedLLM(
                 BedrockLLM(s.bedrock_model_id, s.bedrock_region, s.llm_max_tokens,
                            prompt_cache=s.llm_prompt_cache),
-                s.llm_global_daily_limit)
+                s.llm_global_daily_limit, guest_limit=s.llm_guest_daily_limit)
         else:
             _client = MockLLM()
     from app.llm import trace  # import muộn: trace → client

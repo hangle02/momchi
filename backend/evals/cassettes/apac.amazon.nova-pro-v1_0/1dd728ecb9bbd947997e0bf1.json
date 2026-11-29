@@ -1,0 +1,29 @@
+{
+ "about": {
+  "last_user": "Quỹ dự phòng là gì vậy?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 1106,
+  "out": 71,
+  "cache_read": 4637,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking> The user asked about the \"Quỹ dự phòng\" (Emergency Fund). I need to search the help wiki to find out what it is and how it works. </thinking>\n"
+  },
+  {
+   "toolUse": {
+    "toolUseId": "tooluse_foIOInn6M8BOXh5p3QH1or",
+    "name": "search_help",
+    "input": {
+     "query": "Quỹ dự phòng là gì"
+    }
+   }
+  }
+ ]
+}

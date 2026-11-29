@@ -35,6 +35,7 @@ export interface MoneyWindow {
 
 const MAX_DAYS = 35;
 const DETAIL_LIMIT = 4;
+const COMPACT_LIMIT = 5;
 const WEEKDAY = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 const KIND_ORDER: Record<MoneyEventKind, number> = { income: 0, bill: 1, restock: 2, sale: 3 };
 
@@ -242,10 +243,13 @@ export default function MoneyCalendar({
   state,
   analysis,
   proposals = [],
+  compact = false,
 }: {
   state: UserState;
   analysis: Analysis | null;
   proposals?: Proposal[];
+  /** Tổng quan: chỉ dòng tóm tắt + tối đa 5 khoản sắp tới; lưới tháng nằm sau nút "Xem lịch tháng". */
+  compact?: boolean;
 }) {
   const funds = state.funds;
   const win = useMemo(() => moneyWindow(state.today, analysis), [state.today, analysis]);
@@ -258,6 +262,7 @@ export default function MoneyCalendar({
   const activeMonth = months[Math.min(monthIdx, months.length - 1)] ?? win.start.slice(0, 7);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [showAllDetails, setShowAllDetails] = useState(false);
+  const [expanded, setExpanded] = useState(!compact);
 
   const byDay = useMemo(() => {
     const map = new Map<string, MoneyEvent[]>();
@@ -280,6 +285,7 @@ export default function MoneyCalendar({
   const detailEvents = selectedDate ? (byDay.get(selectedDate) ?? []) : monthEvents;
   const visibleDetails =
     selectedDate || showAllDetails ? detailEvents : detailEvents.slice(0, DETAIL_LIMIT);
+  const upcoming = events.filter((e) => e.date >= state.today).slice(0, COMPACT_LIMIT);
 
   return (
     <section aria-labelledby="money-calendar" className="card flex flex-col gap-3.5">
@@ -317,211 +323,249 @@ export default function MoneyCalendar({
           )}
         </p>
 
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            disabled={monthIdx <= 0}
-            onClick={() => {
-              setMonthIdx((i) => Math.max(0, i - 1));
-              setSelectedDate(null);
-            }}
-            aria-label="Tháng trước"
-            className="flex size-8 items-center justify-center rounded-full border border-control bg-surface text-ink hover:bg-raised disabled:opacity-40"
-          >
-            <Icon name="chevron-right" size={14} className="rotate-180" />
-          </button>
-          <span className="min-w-[96px] text-center text-xs font-bold text-ink">
-            {monthLabel(activeMonth)}
-          </span>
-          <button
-            type="button"
-            disabled={monthIdx >= months.length - 1}
-            onClick={() => {
-              setMonthIdx((i) => Math.min(months.length - 1, i + 1));
-              setSelectedDate(null);
-            }}
-            aria-label="Tháng sau"
-            className="flex size-8 items-center justify-center rounded-full border border-control bg-surface text-ink hover:bg-raised disabled:opacity-40"
-          >
-            <Icon name="chevron-right" size={14} />
-          </button>
-        </div>
-      </div>
-
-      {/* Lưới lịch 7 cột T2 -> CN */}
-      <div className="overflow-hidden rounded-2xl border border-line bg-surface">
-        <div className="grid grid-cols-7 border-b border-line bg-raised/70">
-          {WEEKDAY.map((day) => (
-            <div
-              key={day}
-              className="py-1.5 text-center text-[11px] font-semibold text-muted"
-            >
-              {day}
-            </div>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-7">
-          {gridDays.map((iso, idx) => {
-            const inMonth = iso.startsWith(activeMonth);
-            const inWin = iso >= win.start && iso <= win.end;
-            const isToday = iso === state.today;
-            const isIncomeDay = iso === win.income;
-            const isSelected = selectedDate === iso;
-            const dayEvents = byDay.get(iso) ?? [];
-            const dayNum = Number(iso.slice(8));
-            const isLastCol = (idx + 1) % 7 === 0;
-            const isLastRow = idx >= gridDays.length - 7;
-
-            return (
-              <button
-                key={iso}
-                type="button"
-                onClick={() => setSelectedDate((cur) => (cur === iso ? null : iso))}
-                aria-pressed={isSelected}
-                aria-label={`Ngày ${formatShortDate(iso)}${dayEvents.length > 0 ? `, ${dayEvents.length} sự kiện` : ""}`}
-                className={`relative flex min-h-[54px] flex-col gap-1 p-1 text-left transition-colors sm:min-h-[80px] sm:p-1.5 ${
-                  !isLastCol ? "border-r border-rule" : ""
-                } ${!isLastRow ? "border-b border-rule" : ""} ${
-                  isSelected
-                    ? "bg-blush-50 ring-2 ring-inset ring-brand"
-                    : isIncomeDay
-                      ? "bg-mint-soft/45 hover:bg-mint-soft/70"
-                      : inWin && inMonth
-                        ? "bg-surface hover:bg-raised/70"
-                        : "bg-raised/40"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-1">
-                  <span
-                    className={`tabular inline-flex size-5 items-center justify-center rounded-full text-[11px] font-semibold sm:size-6 sm:text-xs ${
-                      isToday
-                        ? "bg-ink text-surface"
-                        : isIncomeDay
-                          ? "bg-mint text-white"
-                          : inMonth && inWin
-                            ? "text-ink"
-                            : "text-faint"
-                    }`}
-                  >
-                    {dayNum}
-                  </span>
-                </div>
-
-                {/* Desktop / tablet: hiện chip sự kiện ngay trong ô ngày */}
-                {dayEvents.length > 0 && (
-                  <>
-                    <div className="hidden flex-col gap-0.5 sm:flex">
-                      {dayEvents.slice(0, 2).map((e, i) => {
-                        const pill = cellPillClassAndStyle(e, funds);
-                        return (
-                          <span
-                            key={i}
-                            title={`${e.name}${e.amount != null ? ` · ${formatShortVND(e.amount)}` : ""}`}
-                            style={pill.style}
-                            className={`truncate rounded-md px-1 py-0.5 text-[10px] leading-3.5 font-semibold ${pill.className}`}
-                          >
-                            {cellPillText(e)}
-                          </span>
-                        );
-                      })}
-                      {dayEvents.length > 2 && (
-                        <span className="px-0.5 text-[10px] font-medium text-muted">
-                          +{dayEvents.length - 2} nữa
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Mobile: hiện chấm màu nhỏ trong ô để không vỡ chữ */}
-                    <div className="mt-auto flex flex-wrap gap-1 px-0.5 pb-0.5 sm:hidden">
-                      {dayEvents.slice(0, 3).map((e, i) => (
-                        <span
-                          key={i}
-                          className="size-1.5 rounded-full"
-                          style={{ background: eventColour(e, funds) }}
-                        />
-                      ))}
-                    </div>
-                  </>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Chi tiết: trên desktop chỉ hiện khi bấm vào 1 ngày (tránh lặp chữ); trên phone hiện danh sách rút gọn */}
-      <div className={`well flex-col gap-2 ${selectedDate ? "flex" : "flex sm:hidden"}`}>
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-semibold text-ink">
-            {selectedDate
-              ? `Ngày ${formatShortDate(selectedDate)} (${weekdayLabel(selectedDate)})`
-              : `${monthLabel(activeMonth)} (${detailEvents.length})`}
-          </p>
-          {selectedDate && (
+        {expanded && (
+          <div className="flex items-center gap-1">
             <button
               type="button"
-              onClick={() => setSelectedDate(null)}
-              className="text-xs font-semibold text-brand-text hover:underline"
+              disabled={monthIdx <= 0}
+              onClick={() => {
+                setMonthIdx((i) => Math.max(0, i - 1));
+                setSelectedDate(null);
+              }}
+              aria-label="Tháng trước"
+              className="flex size-8 items-center justify-center rounded-full border border-control bg-surface text-ink hover:bg-raised disabled:opacity-40"
             >
-              Đóng
+              <Icon name="chevron-right" size={14} className="rotate-180" />
             </button>
-          )}
-        </div>
-
-        {detailEvents.length === 0 ? (
-          <p className="text-xs text-muted">
-            {selectedDate
-              ? "Không có khoản thu chi vào ngày này."
-              : `Chưa có sự kiện nào trong ${monthLabel(activeMonth)}.`}
-          </p>
-        ) : (
-          <>
-            <ul className="flex flex-col">
-              {visibleDetails.map((e, i) => (
-                <li
-                  key={`${e.date}-${e.kind}-${e.name}-${i}`}
-                  className="flex min-h-12 items-center gap-2.5 border-b border-line/70 py-1.5 last:border-b-0"
-                >
-                  <span className="tabular w-11 shrink-0 text-xs font-semibold text-muted">
-                    {formatShortDate(e.date)}
-                  </span>
-                  <EventMark e={e} funds={funds} />
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-sm font-semibold text-ink">{e.name}</span>
-                      {e.kind === "income" && !e.certain && (
-                        <span className="rounded-full bg-surface px-2 py-0.5 text-[11px] font-medium text-muted">
-                          Chưa chắc
-                        </span>
-                      )}
-                      {e.note && (
-                        <span className="rounded-full bg-amber-soft px-2 py-0.5 text-[11px] font-medium text-amber-text">
-                          {e.note}
-                        </span>
-                      )}
-                    </div>
-                    <span className="truncate text-xs text-muted">{eventMeta(e, funds)}</span>
-                  </div>
-                  <EventAmount e={e} className="shrink-0 text-sm" />
-                </li>
-              ))}
-            </ul>
-
-            {!selectedDate && detailEvents.length > DETAIL_LIMIT && (
-              <button
-                type="button"
-                onClick={() => setShowAllDetails((v) => !v)}
-                className="btn-text self-start !min-h-8 text-xs"
-              >
-                {showAllDetails
-                  ? "Thu gọn"
-                  : `Xem thêm ${detailEvents.length - DETAIL_LIMIT} sự kiện`}
-              </button>
-            )}
-          </>
+            <span className="min-w-[96px] text-center text-xs font-bold text-ink">
+              {monthLabel(activeMonth)}
+            </span>
+            <button
+              type="button"
+              disabled={monthIdx >= months.length - 1}
+              onClick={() => {
+                setMonthIdx((i) => Math.min(months.length - 1, i + 1));
+                setSelectedDate(null);
+              }}
+              aria-label="Tháng sau"
+              className="flex size-8 items-center justify-center rounded-full border border-control bg-surface text-ink hover:bg-raised disabled:opacity-40"
+            >
+              <Icon name="chevron-right" size={14} />
+            </button>
+          </div>
         )}
       </div>
+
+      {compact && !expanded && (
+        <ul className="flex flex-col">
+          {upcoming.length === 0 ? (
+            <li className="py-1 text-sm text-muted">Chưa có khoản nào sắp tới.</li>
+          ) : (
+            upcoming.map((e, i) => (
+              <li
+                key={`${e.date}-${e.kind}-${e.name}-${i}`}
+                className="flex min-h-11 items-center gap-2.5 border-b border-line/70 py-1.5 last:border-b-0"
+              >
+                <span className="tabular w-11 shrink-0 text-xs font-semibold text-muted">
+                  {formatShortDate(e.date)}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{e.name}</span>
+                <EventAmount e={e} className="shrink-0 text-sm" />
+              </li>
+            ))
+          )}
+        </ul>
+      )}
+
+      {compact && (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((v) => !v)}
+          className="btn-text inline-flex items-center self-start text-sm"
+        >
+          {expanded ? "Ẩn lịch tháng" : "Xem lịch tháng"}
+        </button>
+      )}
+
+      {expanded && (
+        <>
+          {/* Lưới lịch 7 cột T2 -> CN */}
+          <div className="overflow-hidden rounded-2xl border border-line bg-surface">
+            <div className="grid grid-cols-7 border-b border-line bg-raised/70">
+              {WEEKDAY.map((day) => (
+                <div
+                  key={day}
+                  className="py-1.5 text-center text-[11px] font-semibold text-muted"
+                >
+                  {day}
+                </div>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-7">
+              {gridDays.map((iso, idx) => {
+                const inMonth = iso.startsWith(activeMonth);
+                const inWin = iso >= win.start && iso <= win.end;
+                const isToday = iso === state.today;
+                const isIncomeDay = iso === win.income;
+                const isSelected = selectedDate === iso;
+                const dayEvents = byDay.get(iso) ?? [];
+                const dayNum = Number(iso.slice(8));
+                const isLastCol = (idx + 1) % 7 === 0;
+                const isLastRow = idx >= gridDays.length - 7;
+
+                return (
+                  <button
+                    key={iso}
+                    type="button"
+                    onClick={() => setSelectedDate((cur) => (cur === iso ? null : iso))}
+                    aria-pressed={isSelected}
+                    aria-label={`Ngày ${formatShortDate(iso)}${dayEvents.length > 0 ? `, ${dayEvents.length} sự kiện` : ""}`}
+                    className={`relative flex min-h-[54px] flex-col gap-1 p-1 text-left transition-colors sm:min-h-[80px] sm:p-1.5 ${
+                      !isLastCol ? "border-r border-rule" : ""
+                    } ${!isLastRow ? "border-b border-rule" : ""} ${
+                      isSelected
+                        ? "bg-blush-50 ring-2 ring-inset ring-brand"
+                        : isIncomeDay
+                          ? "bg-mint-soft/45 hover:bg-mint-soft/70"
+                          : inWin && inMonth
+                            ? "bg-surface hover:bg-raised/70"
+                            : "bg-raised/40"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span
+                        className={`tabular inline-flex size-5 items-center justify-center rounded-full text-[11px] font-semibold sm:size-6 sm:text-xs ${
+                          isToday
+                            ? "bg-ink text-surface"
+                            : isIncomeDay
+                              ? "bg-mint text-white"
+                              : inMonth && inWin
+                                ? "text-ink"
+                                : "text-faint"
+                        }`}
+                      >
+                        {dayNum}
+                      </span>
+                    </div>
+
+                    {/* Desktop / tablet: hiện chip sự kiện ngay trong ô ngày */}
+                    {dayEvents.length > 0 && (
+                      <>
+                        <div className="hidden flex-col gap-0.5 sm:flex">
+                          {dayEvents.slice(0, 2).map((e, i) => {
+                            const pill = cellPillClassAndStyle(e, funds);
+                            return (
+                              <span
+                                key={i}
+                                title={`${e.name}${e.amount != null ? ` · ${formatShortVND(e.amount)}` : ""}`}
+                                style={pill.style}
+                                className={`truncate rounded-md px-1 py-0.5 text-[10px] leading-3.5 font-semibold ${pill.className}`}
+                              >
+                                {cellPillText(e)}
+                              </span>
+                            );
+                          })}
+                          {dayEvents.length > 2 && (
+                            <span className="px-0.5 text-[10px] font-medium text-muted">
+                              +{dayEvents.length - 2} nữa
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Mobile: hiện chấm màu nhỏ trong ô để không vỡ chữ */}
+                        <div className="mt-auto flex flex-wrap gap-1 px-0.5 pb-0.5 sm:hidden">
+                          {dayEvents.slice(0, 3).map((e, i) => (
+                            <span
+                              key={i}
+                              className="size-1.5 rounded-full"
+                              style={{ background: eventColour(e, funds) }}
+                            />
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Chi tiết: trên desktop chỉ hiện khi bấm vào 1 ngày (tránh lặp chữ); trên phone hiện danh sách rút gọn */}
+          <div className={`well flex-col gap-2 ${selectedDate ? "flex" : "flex sm:hidden"}`}>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-ink">
+                {selectedDate
+                  ? `Ngày ${formatShortDate(selectedDate)} (${weekdayLabel(selectedDate)})`
+                  : `${monthLabel(activeMonth)} (${detailEvents.length})`}
+              </p>
+              {selectedDate && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedDate(null)}
+                  className="text-xs font-semibold text-brand-text hover:underline"
+                >
+                  Đóng
+                </button>
+              )}
+            </div>
+
+            {detailEvents.length === 0 ? (
+              <p className="text-xs text-muted">
+                {selectedDate
+                  ? "Không có khoản thu chi vào ngày này."
+                  : `Chưa có sự kiện nào trong ${monthLabel(activeMonth)}.`}
+              </p>
+            ) : (
+              <>
+                <ul className="flex flex-col">
+                  {visibleDetails.map((e, i) => (
+                    <li
+                      key={`${e.date}-${e.kind}-${e.name}-${i}`}
+                      className="flex min-h-12 items-center gap-2.5 border-b border-line/70 py-1.5 last:border-b-0"
+                    >
+                      <span className="tabular w-11 shrink-0 text-xs font-semibold text-muted">
+                        {formatShortDate(e.date)}
+                      </span>
+                      <EventMark e={e} funds={funds} />
+                      <div className="flex min-w-0 flex-1 flex-col">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-sm font-semibold text-ink">{e.name}</span>
+                          {e.kind === "income" && !e.certain && (
+                            <span className="rounded-full bg-surface px-2 py-0.5 text-[11px] font-medium text-muted">
+                              Chưa chắc
+                            </span>
+                          )}
+                          {e.note && (
+                            <span className="rounded-full bg-amber-soft px-2 py-0.5 text-[11px] font-medium text-amber-text">
+                              {e.note}
+                            </span>
+                          )}
+                        </div>
+                        <span className="truncate text-xs text-muted">{eventMeta(e, funds)}</span>
+                      </div>
+                      <EventAmount e={e} className="shrink-0 text-sm" />
+                    </li>
+                  ))}
+                </ul>
+
+                {!selectedDate && detailEvents.length > DETAIL_LIMIT && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllDetails((v) => !v)}
+                    className="btn-text self-start !min-h-8 text-xs"
+                  >
+                    {showAllDetails
+                      ? "Thu gọn"
+                      : `Xem thêm ${detailEvents.length - DETAIL_LIMIT} sự kiện`}
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        </>
+      )}
     </section>
   );
 }

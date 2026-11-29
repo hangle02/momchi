@@ -231,3 +231,110 @@ def test_nova_gets_no_cache_point_in_tools(monkeypatch):
     kw = fake.calls[0]
     assert kw["toolConfig"]["tools"] == [TOOL]
     assert kw["system"][-1] == {"cachePoint": {"type": "default"}}
+
+
+# ---------- Audit bảo mật 29/11: khách vô danh không tiêu hết lượt LLM của mọi người ----------
+
+
+def test_guard_guest_limit_blocks_guests_but_not_real_accounts():
+    counter, counts = _counter()
+    guest_counter, guest_counts = _counter()
+    day = date(2026, 11, 2)
+    inner = MockLLM()
+    guard = GuardedLLM(inner, limit=10, counter=counter, today=lambda: day, guest_limit=1,
+                       guest_counter=guest_counter)
+    token = llm_client.GUEST_CALLER.set(True)
+    try:
+        guard.converse("s", [])
+        with pytest.raises(LLMLimitReached):
+            guard.converse("s", [])
+    finally:
+        llm_client.GUEST_CALLER.reset(token)
+    assert counts[day] == 1  # lượt khách bị chặn không ăn vào trần tổng
+    guard.converse("s", [])  # ngoài request khách (tài khoản thật / eval): vẫn gọi được
+    assert len(inner.calls) == 2 and guest_counts[day] == 2
+
+
+def test_get_llm_passes_guest_limit(monkeypatch):
+    import boto3
+
+    monkeypatch.setattr(boto3, "client", lambda *a, **k: object())
+    monkeypatch.setenv("LLM_PROVIDER", "bedrock")
+    monkeypatch.setenv("LLM_GUEST_DAILY_LIMIT", "5")
+    get_settings.cache_clear()
+    try:
+        llm_client._client = None
+        assert llm_client.get_llm().guest_limit == 5
+    finally:
+        get_settings.cache_clear()
+
+
+@pytest.mark.parametrize(("path", "guest"), [
+    ("/api/users/vanphong/chat", True),
+    ("/api/users/u_x1/simulate-payment", True),
+    ("/api/auth/login", True),
+    ("/api/users/acct:an/chat", False),
+])
+def test_caller_middleware_marks_guest_requests(path, guest):
+    import asyncio
+
+    from app.main import CallerMiddleware
+
+    seen = []
+
+    async def inner(scope, receive, send):
+        seen.append(llm_client.GUEST_CALLER.get())
+
+    asyncio.run(CallerMiddleware(inner)({"type": "http", "path": path}, None, None))
+    assert seen == [guest]
+    assert llm_client.GUEST_CALLER.get() is False  # đặt lại sau request
+
+
+def _unknown_payment(session: str, merchant: str | None = None):
+    merchant = merchant or f"Zxqv {uuid.uuid4().hex[:8]}"  # merchant lạ: từ khóa không nhận ra
+    return client.post("/api/users/vanphong/simulate-payment",
+                       json={"merchant": merchant, "amount": 50_000},
+                       headers={"X-Demo-Session": session})
+
+
+def test_guest_request_hits_guest_limit_end_to_end():
+    """Cờ khách đi được từ middleware vào route sync (threadpool) tới GuardedLLM."""
+    inner = MockLLM()
+    counter, _ = _counter()
+    guest_counter, _ = _counter()
+    llm_client._client = GuardedLLM(inner, limit=100, counter=counter, guest_limit=0,
+                                    guest_counter=guest_counter)
+    r = _unknown_payment(uuid.uuid4().hex)
+    assert r.status_code == 200, r.text
+    assert inner.calls == []  # hết phần của khách: dùng từ khóa, không gọi mạng
+
+
+def test_payment_classification_counts_against_user_limit():
+    """/simulate-payment (và /route, /transactions) gọi LLM cho merchant lạ: phải trừ lượt của
+    user, không được lách giới hạn theo user."""
+    session = uuid.uuid4().hex
+    uid = f"vanphong:{session}"
+    mock = MockLLM()
+    llm_client._client = mock
+    assert _unknown_payment(session).status_code == 200
+    assert mock.calls
+    assert get_store().llm_calls(uid, _today_real()) == len(mock.calls)
+
+
+def test_payment_classification_stops_when_user_out_of_calls():
+    session = uuid.uuid4().hex
+    get_store().add_llm_calls(f"vanphong:{session}", _today_real(),
+                              get_settings().llm_daily_limit_per_user)
+    mock = MockLLM()
+    llm_client._client = mock
+    assert _unknown_payment(session).status_code == 200
+    assert mock.calls == []
+
+
+def test_payment_rejects_oversized_merchant_text():
+    session = uuid.uuid4().hex
+    assert _unknown_payment(session, "x" * 61).status_code == 422
+    tx = {"id": "t-long", "date": "2026-11-02", "amount": 1000, "direction": "out",
+          "merchant": "Shop", "raw_desc": "y" * 201, "channel": "linked"}
+    r = client.post("/api/users/vanphong/route", json=tx, headers={"X-Demo-Session": session})
+    assert r.status_code == 422

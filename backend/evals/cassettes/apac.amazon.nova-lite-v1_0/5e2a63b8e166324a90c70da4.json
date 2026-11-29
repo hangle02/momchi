@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "con bn tien v",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1121,
+  "out": 46,
+  "cache_read": 4410,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Ví MoMo của bạn hiện có 104k. Còn tiêu được tới 5/11 tổng cộng 1,92 triệu."
+  }
+ ]
+}

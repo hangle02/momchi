@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Thôi khỏi, để mình hỏi mẹ",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1178,
+  "out": 64,
+  "cache_read": 4391,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng đã hủy yêu cầu \"Cần tiền gấp\", không cần gọi tool nữa. Momchi chỉ đáp ngắn là được.</thinking>\nĐã ghi, bạn."
+  }
+ ]
+}

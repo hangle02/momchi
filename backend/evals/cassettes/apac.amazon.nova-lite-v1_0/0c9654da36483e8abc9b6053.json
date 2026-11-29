@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Mỗi ngày mình được tiêu bao nhiêu?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 8
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1103,
+  "out": 84,
+  "cache_read": 0,
+  "cache_write": 3498
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi mỗi ngày mình được tiêu bao nhiêu, dựa vào số liệu hiện tại đã có sẵn.</thinking>\n\n\nMỗi ngày bạn có thể tiêu khoảng 169k."
+  }
+ ]
+}

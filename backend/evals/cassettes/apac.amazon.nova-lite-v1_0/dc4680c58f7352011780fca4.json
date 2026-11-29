@@ -1,0 +1,31 @@
+{
+ "about": {
+  "last_user": "Mình cần gấp 1 triệu đóng tiền học thêm",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 1126,
+  "out": 175,
+  "cache_read": 4257,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng cần tiền gấp cho mục đích học thêm, đây là khoản \"cần\" (hỏng máy, ốm), nên có thể sử dụng Quỹ Dự phòng. Tuy nhiên, Quỹ Dự phòng hiện không có số dư. Cần tạo Lời dặn mở 'Cần tiền gấp' để xin tiền từ người thân.</thinking>\n"
+  },
+  {
+   "toolUse": {
+    "toolUseId": "tooluse_Xv1yELd8QjTGyGBx2p0614",
+    "name": "start_rescue",
+    "input": {
+     "reason": "đóng tiền học thêm",
+     "amount": 1000000,
+     "is_need": true
+    }
+   }
+  }
+ ]
+}

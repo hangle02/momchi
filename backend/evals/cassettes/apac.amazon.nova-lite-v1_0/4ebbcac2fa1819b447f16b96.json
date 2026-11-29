@@ -1,0 +1,31 @@
+{
+ "about": {
+  "last_user": "Cơm trưa 55k tiền mặt nha",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 1132,
+  "out": 93,
+  "cache_read": 4411,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng đã chi bằng tiền mặt, nên ghi nhận khoản này vào Quỹ Ăn uống để theo dõi ngân sách.</thinking>\n"
+  },
+  {
+   "toolUse": {
+    "toolUseId": "tooluse_u6Ji8gtTGssFj5RVRybDgN",
+    "name": "log_cash_expense",
+    "input": {
+     "amount": 55000,
+     "description": "Cơm trưa",
+     "category": "an_uong"
+    }
+   }
+  }
+ ]
+}

@@ -123,10 +123,12 @@ def llm_classify(
 
 
 def categorize(
-    txs: list[Transaction], refund_ids: set[str] = frozenset(), llm: LLMClient | None = None
+    txs: list[Transaction], refund_ids: set[str] = frozenset(), llm: LLMClient | None = None,
+    allow_llm: bool = True,
 ) -> tuple[list[Transaction], set[str]]:
     """Bản sao giao dịch đã gán `category` (giao dịch đã có category thì giữ nguyên), kèm tập id
-    giao dịch vẫn chưa chắc danh mục (từ khóa < 0.7 và LLM không phân loại được)."""
+    giao dịch vẫn chưa chắc danh mục (từ khóa < 0.7 và LLM không phân loại được).
+    `allow_llm=False`: chỉ từ khóa + kết quả LLM đã cache, không gọi LLM (VD khối số liệu chat)."""
     senders = Counter(t.merchant for t in txs if t.direction == Direction.IN)
     result: dict[str, Category] = {}
     unknown: dict[Key, list[Transaction]] = defaultdict(list)
@@ -143,7 +145,7 @@ def categorize(
             if confidence < CONFIRM_THRESHOLD:
                 unknown[(t.merchant, t.raw_desc)].append(t)
 
-    todo = {k: v for k, v in unknown.items() if k not in _CACHE}
+    todo = {k: v for k, v in unknown.items() if k not in _CACHE} if allow_llm else {}
     if todo:
         try:
             client = llm or get_llm()

@@ -10,7 +10,7 @@ import type { Fund, InternalAdvance, Proposal, ProposalStatus } from "../../lib/
 import FundPicker from "../funds/FundPicker";
 import Icon from "../ui/icons";
 import Money from "../ui/Money";
-import ProposalCard from "../rules/ProposalCard";
+import ProposalCard, { DetailsToggle } from "../rules/ProposalCard";
 
 interface HomeProposalsProps {
   user: string;
@@ -21,6 +21,10 @@ interface HomeProposalsProps {
   advances: InternalAdvance[];
   today: string;
   onDecided: (id: string, status: ProposalStatus) => void;
+  /** Câu kết quả của thẻ hỏi Quỹ do trang cha giữ (Tổng quan dời khối này giữa hai cột khi hết
+   *  Lời dặn chờ, nên state cục bộ sẽ mất). Không truyền thì tự giữ. */
+  note?: string;
+  onNote?: (msg: string) => void;
 }
 
 function saleOf(p: Proposal): { date: string; name: string } | null {
@@ -101,11 +105,15 @@ export default function HomeProposals({
   advances,
   today,
   onDecided,
+  note: noteProp,
+  onNote,
 }: HomeProposalsProps) {
   const [busy, setBusy] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   // Câu kết quả của thẻ hỏi Quỹ (thẻ biến mất sau khi duyệt nên giữ câu ở đây).
-  const [note, setNote] = useState("");
+  const [localNote, setLocalNote] = useState("");
+  const note = noteProp ?? localNote;
+  const setNote = onNote ?? setLocalNote;
   const navigate = useNavigate();
 
   const remember = (id: string, status: ProposalStatus) => {
@@ -178,7 +186,11 @@ export default function HomeProposals({
                 onDone={(_, msg) => setNote(msg)}
                 onApproved={() => onDecided(p.id, "approved")}
               />
-              {p.if_not && <p className="text-xs leading-5 text-muted">{stripEmoji(p.if_not)}</p>}
+              {p.if_not && (
+                <DetailsToggle>
+                  <p className="text-xs leading-5 text-muted">{stripEmoji(p.if_not)}</p>
+                </DetailsToggle>
+              )}
             </article>
           ) : (
             <div key={p.id} className="flex flex-col gap-1">
@@ -195,6 +207,7 @@ export default function HomeProposals({
                   ) : undefined
                 }
                 busy={busy === p.id}
+                collapseDetails
                 onApprove={() => decide(p, true)}
                 onReject={() => decide(p, false)}
                 onEdit={() => navigate("/actions")}

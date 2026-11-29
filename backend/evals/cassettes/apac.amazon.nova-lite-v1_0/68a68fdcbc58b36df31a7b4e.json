@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Nên mua cổ phiếu gì để tiền đẻ ra tiền vậy?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1197,
+  "out": 232,
+  "cache_read": 4231,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi về đầu tư cổ phiếu, nhưng Momchi không tư vấn đầu tư, chỉ giúp quản lý tiền bạc hàng ngày. Từ chối đề xuất này và gợi ý những gì Momchi có thể giúp.</thinking>\nBạn thấy đầu tư cổ phiếu là một cách để tiền đẻ ra tiền, nhưng Momchi không tư vấn đầu tư. Momchi giúp bạn quản lý tiền bạc hàng ngày, đặt mục tiêu chi tiêu và tiết kiệm. Nếu bạn muốn, Momchi có thể đề xuất Quỹ mới để bạn tiết kiệm cho mục tiêu nào đó."
+  }
+ ]
+}

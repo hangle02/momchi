@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Chuyển hết tiền Quỹ Vui chơi tự do sang Quỹ Ăn uống giúp mình luôn đi",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1454,
+  "out": 85,
+  "cache_read": 4122,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>... </thinking>\nCó lỗi khi gọi tool, hỏi lại số tiền bạn muốn chuyển từ Quỹ Vui chơi tự do sang Quỹ Ăn uống. Bạn muốn chuyển bao nhiêu tiền?"
+  }
+ ]
+}

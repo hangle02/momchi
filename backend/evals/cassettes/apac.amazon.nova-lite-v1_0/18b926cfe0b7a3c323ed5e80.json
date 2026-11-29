@@ -1,0 +1,27 @@
+{
+ "about": {
+  "last_user": "Lời dặn là gì? Duyệt rồi thì sao?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 8
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 1109,
+  "out": 84,
+  "cache_read": 3497,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi về Lời dặn và tác dụng của nó. Tôi sẽ giải thích rồi đề nghị xem danh sách Lời dặn đang chờ duyệt.</thinking>\n"
+  },
+  {
+   "toolUse": {
+    "toolUseId": "tooluse_lBBdwwKhAcK8Ekd0FO8D05",
+    "name": "get_state",
+    "input": {}
+   }
+  }
+ ]
+}

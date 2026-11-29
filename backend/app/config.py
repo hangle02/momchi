@@ -12,10 +12,12 @@ class Settings(BaseSettings):
 
     # "mock" khi dev/test (không tốn tiền), "bedrock" khi chạy thật.
     llm_provider: Literal["mock", "bedrock"] = "mock"
-    # Đổi model chỉ bằng env var. Mặc định Nova Lite: qua eval thật 27/11 (docs/eval/), rẻ nhất.
+    # Đổi model chỉ bằng env var. Mặc định Nova Pro: eval chat 34 câu 29/11 đạt 34/34 như Lite nhưng
+    # xử lý câu khó tốt hơn (docs/eval/2026-11-29-nova-pro-v1-chat.md), ~0,02$/phiên demo.
+    # Rẻ hơn ~16 lần: Nova Lite ("apac.amazon.nova-lite-v1:0").
     # Claude Haiku 4.5 ("global.anthropic.claude-haiku-4-5-20251001-v1:0") cần account được đăng
     # ký AWS Marketplace; sandbox của đội chưa có quyền đó.
-    bedrock_model_id: str = "apac.amazon.nova-lite-v1:0"
+    bedrock_model_id: str = "apac.amazon.nova-pro-v1:0"
     bedrock_region: str = "ap-southeast-1"
     llm_max_tokens: int = 2048
 
@@ -37,6 +39,9 @@ class Settings(BaseSettings):
     # Tổng số lần gọi LLM mỗi ngày của MỌI user/phiên (chặn cứng, AWS Budgets chỉ gửi email).
     # Haiku 4.5 ≈ 0,01$/lượt (ước tính, đo lại bằng evals) → 300 lượt ≈ 3$/ngày.
     llm_global_daily_limit: int = 300
+    # Phần của khách / tài khoản demo trong trần tổng (phiên khách do trình duyệt tự đặt nên giới
+    # hạn theo user lách được): 200/300, luôn chừa ≥ 100 lượt/ngày cho tài khoản thật.
+    llm_guest_daily_limit: int = 200
     # Bedrock prompt caching: cachePoint sau system prompt + tool schema (model không nhận thì
     # BedrockLLM tự tắt và gọi lại).
     llm_prompt_cache: bool = True

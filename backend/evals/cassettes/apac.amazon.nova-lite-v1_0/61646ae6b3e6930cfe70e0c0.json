@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Quỹ ăn uống của mình còn bao nhiêu?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1138,
+  "out": 22,
+  "cache_read": 4407,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Quỹ ăn uống của bạn hiện còn 905k."
+  }
+ ]
+}

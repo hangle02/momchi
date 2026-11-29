@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { ReactNode } from "react";
 import Icon from "../ui/icons";
 import RuleSentence from "./RuleSentence";
@@ -34,6 +35,26 @@ interface ProposalCardProps {
   onEdit?: () => void;
   onReject?: () => void;
   busy?: boolean;
+  /** Tổng quan: "Vì sao" và "Nếu không làm" nằm sau nút "Chi tiết", mặc định đóng. */
+  collapseDetails?: boolean;
+}
+
+/** Nút "Chi tiết" (aria-expanded) + phần nội dung chỉ hiện khi mở. */
+export function DetailsToggle({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="flex flex-col gap-1.5">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="btn-text inline-flex items-center self-start text-xs"
+      >
+        {open ? "Ẩn chi tiết" : "Chi tiết"}
+      </button>
+      {open && children}
+    </div>
+  );
 }
 
 /** "Lời dặn của Momchi" (design.md §7E, §8): làm gì · vì sao · nếu không làm thì sao. */
@@ -47,6 +68,7 @@ export default function ProposalCard({
   onEdit,
   onReject,
   busy = false,
+  collapseDetails = false,
 }: ProposalCardProps) {
   const p = proposal.payload;
   const text =
@@ -67,14 +89,8 @@ export default function ProposalCard({
       <p className="text-sm font-semibold text-ink">{KIND_LABEL[proposal.kind]}</p>
     ));
 
-  return (
-    <article className="card flex flex-col gap-2.5 !p-4">
-      <p className="text-[11px] font-semibold tracking-wide text-muted uppercase">
-        {KIND_LABEL[proposal.kind]}
-      </p>
-      <div className="text-sm font-semibold leading-5 text-ink [&_p]:text-sm [&_p]:font-semibold">
-        {body}
-      </div>
+  const explain = (
+    <>
       {proposal.reason && (
         <p className="line-clamp-2 text-xs leading-5 text-muted">
           <span className="sr-only">Vì sao: </span>
@@ -86,6 +102,22 @@ export default function ProposalCard({
           <span className="font-medium text-ink">Nếu không làm: </span>
           {proposal.if_not}
         </p>
+      )}
+    </>
+  );
+
+  return (
+    <article className="card flex flex-col gap-2.5 !p-4">
+      <p className="text-[11px] font-semibold tracking-wide text-muted uppercase">
+        {KIND_LABEL[proposal.kind]}
+      </p>
+      <div className="text-sm font-semibold leading-5 text-ink [&_p]:text-sm [&_p]:font-semibold">
+        {body}
+      </div>
+      {collapseDetails ? (
+        (proposal.reason || proposal.if_not) && <DetailsToggle>{explain}</DetailsToggle>
+      ) : (
+        explain
       )}
 
       {proposal.status === "pending" ? (

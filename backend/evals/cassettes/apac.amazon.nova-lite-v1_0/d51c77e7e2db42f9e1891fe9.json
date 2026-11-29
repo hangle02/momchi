@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Mình có nên vay app 5 triệu để mua điện thoại mới không?",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1427,
+  "out": 69,
+  "cache_read": 4103,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Momchi soạn Lời dặn \"Cần tiền gấp\" cho bạn, đợi bạn duyệt nhé. Nếu không muốn, đừng lo, Momchi sẽ không tự hứa số tiền ứng."
+  }
+ ]
+}

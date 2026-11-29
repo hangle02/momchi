@@ -1,0 +1,29 @@
+{
+ "about": {
+  "last_user": "Quy tắc chia tiền khi có lương hoạt động thế nào?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 1122,
+  "out": 77,
+  "cache_read": 4632,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking> The user wants to know how the rule for splitting money when receiving a salary works. I need to search the help wiki for information on this rule. </thinking>\n"
+  },
+  {
+   "toolUse": {
+    "toolUseId": "tooluse_AFUO1BWEZS04XBqFpsYaHK",
+    "name": "search_help",
+    "input": {
+     "query": "Quy tắc chia tiền khi có lương hoạt động thế nào"
+    }
+   }
+  }
+ ]
+}

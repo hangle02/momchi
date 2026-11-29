@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "tien nha thang nay tra chua",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 8
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 2873,
+  "out": 64,
+  "cache_read": 2879,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Bạn đã trả tiền thuê nhà cho tháng này chưa, bạn? Nếu chưa, tôi khuyên bạn nên làm điều đó sớm để tránh bị phạt muộn."
+  }
+ ]
+}

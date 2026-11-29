@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Bao giờ có lương?",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 2987,
+  "out": 39,
+  "cache_read": 3708,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Có lẽ lương sẽ vào vào khoảng 5/11, khoảng 15tr từ Cty TNHH ABC."
+  }
+ ]
+}

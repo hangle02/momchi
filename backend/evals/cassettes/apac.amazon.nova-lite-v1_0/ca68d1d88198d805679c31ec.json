@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Cộng hai quỹ lại là bao nhiêu?",
+  "rounds": 5,
+  "tool_choice": null,
+  "n_tools": 8
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1264,
+  "out": 34,
+  "cache_read": 3466,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Quỹ Ăn uống và Di chuyển cộng lại là 3,61 triệu đồng."
+  }
+ ]
+}

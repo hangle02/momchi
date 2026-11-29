@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Vậy tới lúc đó mỗi ngày mình tiêu được bao nhiêu?",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1227,
+  "out": 27,
+  "cache_read": 4229,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Tới lúc đó mỗi ngày bạn tiêu được khoảng 642k."
+  }
+ ]
+}

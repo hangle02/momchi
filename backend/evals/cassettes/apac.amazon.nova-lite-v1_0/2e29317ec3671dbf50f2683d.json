@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Tháng trước mình chi ăn uống bao nhiêu?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1164,
+  "out": 27,
+  "cache_read": 4389,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Tháng trước, bạn đã chi ăn uống 5,02 triệu đồng."
+  }
+ ]
+}

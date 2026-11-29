@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Quỹ dự phòng là gì vậy?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1154,
+  "out": 139,
+  "cache_read": 4254,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi về Quỹ Dự phòng, tôi sẽ trả lời dựa vào số liệu hiện tại.</thinking>\nQuỹ Dự phòng là Quỹ dành riêng để lưu dự phòng cho những khoản chi tiêu bất ngờ. Mục tiêu của Quỹ này là 13,5 triệu. Hiện tại, Quỹ này có 133 nghìn."
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Bao giờ mình có tiền về?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1157,
+  "out": 90,
+  "cache_read": 4388,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi khi nào có tiền về. Theo số liệu, không có khoản tiền về chắc chắn trong 30 ngày tới.</thinking>\nChưa có khoản tiền về chắc chắn trong 30 ngày tới, bạn."
+  }
+ ]
+}

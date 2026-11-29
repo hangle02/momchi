@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Còn quỹ di chuyển?",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1226,
+  "out": 47,
+  "cache_read": 4593,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Quỹ Di chuyển còn 446k. Bạn có thể chi tiêu khoảng 144k mỗi ngày cho đến hết tháng này."
+  }
+ ]
+}

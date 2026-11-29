@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Vậy mỗi tuần mình phải góp bao nhiêu?",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 8
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1249,
+  "out": 49,
+  "cache_read": 3464,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Mỗi tuần bạn cần góp 600k. Nếu không làm thì số tiền sẽ không đủ để đi Đà Lạt."
+  }
+ ]
+}

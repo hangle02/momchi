@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Lời dặn là gì? Duyệt rồi thì sao?",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1847,
+  "out": 100,
+  "cache_read": 4361,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Lời dặn là một đề xuất của Momchi đang chờ bạn quyết. Mỗi Lời dặn nói rõ ba điều: Momchi định làm gì, vì sao (kèm số liệu của chính bạn), và nếu không làm thì sao. Duyệt rồi thì Momchi mới làm."
+  }
+ ]
+}

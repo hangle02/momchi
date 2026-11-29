@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Thôi khỏi, để mình hỏi mẹ",
+  "rounds": 5,
+  "tool_choice": null,
+  "n_tools": 8
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1452,
+  "out": 52,
+  "cache_read": 3348,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>... </thinking>\nBạn có muốn 1 triệu để đóng tiền học không? Nếu có, hãy xác nhận lại số tiền."
+  }
+ ]
+}

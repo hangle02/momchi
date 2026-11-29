@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Tháng trước mình chi ăn uống bao nhiêu?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 8
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1166,
+  "out": 81,
+  "cache_read": 3479,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi số tiền chi ăn uống tháng trước, số liệu đã có sẵn.</thinking>\n\n\nTháng trước bạn đã chi ăn uống 5,02 triệu đồng."
+  }
+ ]
+}

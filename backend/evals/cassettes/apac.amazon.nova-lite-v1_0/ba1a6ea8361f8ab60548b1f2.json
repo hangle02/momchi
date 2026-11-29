@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Tuần này mình sắp phải trả những khoản gì?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1107,
+  "out": 127,
+  "cache_read": 4407,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi về khoản phải trả sắp tới. Dựa vào số liệu hiện tại, tôi sẽ liệu ra và trả lời.</thinking>\nTrong tuần này, bạn sắp phải trả cho Chủ trọ cô Lan vào 5/11 khoảng 2,8tr và cho EVN HCMC vào 10/11 khoảng 349k."
+  }
+ ]
+}

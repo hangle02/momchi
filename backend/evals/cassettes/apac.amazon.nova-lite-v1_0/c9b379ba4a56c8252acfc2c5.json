@@ -1,0 +1,31 @@
+{
+ "about": {
+  "last_user": "Xe mình hỏng giữa đường, cần gấp 2 triệu sửa xe",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 1171,
+  "out": 113,
+  "cache_read": 4251,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng cần tiền gấp cho việc sửa xe hỏng. Momchi sẽ soạn Lời dặn \"Cần tiền gấp\" với số tiền người dùng nói.</thinking>\n"
+  },
+  {
+   "toolUse": {
+    "toolUseId": "tooluse_CevOFpCBQKYwdNsoaN0Yix",
+    "name": "start_rescue",
+    "input": {
+     "reason": "Xe mình hỏng giữa đường",
+     "amount": 2000000,
+     "is_need": true
+    }
+   }
+  }
+ ]
+}

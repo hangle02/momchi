@@ -18,10 +18,18 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from app.agent.prompt import SYSTEM_PROMPT, TOOL_SPECS, today_note
+from app.agent.context import affordability_line, snapshot
+from app.agent.prompt import SYSTEM_PROMPT, TOOL_SPECS
 from app.agent.safety import safety_reply
-from app.agent.tools import CASH_MERCHANT, AgentContext, LLMBudget, parse_vnd, run_tool
-from app.llm.client import LLMClient
+from app.agent.tools import (
+    CASH_MERCHANT,
+    READ_ONLY_TOOLS,
+    AgentContext,
+    LLMBudget,
+    parse_vnd,
+    run_tool,
+)
+from app.llm.client import LLMClient, LLMLimitReached, clean_text
 from app.models import ChatMessage, Direction, Transaction
 from app.rules.payment import vnd
 from app.rules.routing import classify
@@ -38,6 +46,14 @@ LIMIT_TEXT = ("Hôm nay Momchi trò chuyện với bạn nhiều rồi nên xin 
               "tiếp nhé. Bạn vẫn ghi nhanh khoản tiền mặt được, VD \"Cơm trưa 55k\".")
 OFFLINE_TEXT = ("Momchi chưa hiểu ý bạn lắm. Bạn thử nói kiểu \"Cơm trưa 55k\" để ghi khoản tiền "
                 "mặt, hoặc \"Tháng sau mình đi Đà Lạt 3 triệu\" để Momchi soạn Quỹ Mục tiêu nhé.")
+AI_DOWN_TEXT = ("Momchi đang tạm mất kết nối với trợ lý AI nên chưa trả lời được câu này. Bạn "
+                "thử lại sau ít phút nha. Trong lúc chờ, bạn vẫn ghi nhanh được kiểu \"Cơm trưa "
+                "55k\" hoặc \"Tháng sau mình đi Đà Lạt 3 triệu\".")
+MAX_TOOL_ERRORS = 2
+TOOL_STOP_NOTE = ("Tool đã lỗi nhiều lần. KHÔNG gọi tool nữa: trả lời người dùng bằng lời, nói "
+                  "rõ việc này chưa làm được và vì sao (theo lỗi), hoặc hỏi lại 1 câu.")
+TOOL_FAIL_TEXT = ("Momchi chưa làm được việc này vì nó không hợp với kế hoạch Quỹ hiện tại của "
+                  "bạn. Bạn nói rõ hơn muốn đổi gì giúp Momchi nhé?")
 TIMEOUT_TEXT = ("Momchi nghĩ hơi lâu nên tạm dừng ở đây. Bạn hỏi lại ngắn gọn hơn giúp Momchi "
                 "nhé.")
 
@@ -65,8 +81,85 @@ CLAIM_NUDGE = ("Bạn vừa nói là đã làm xong nhưng chưa gọi tool nào
                "đã làm.")
 
 
+MAX_SENTENCES = 4
+_SENTENCE_RE = re.compile(r"(?<=[.!?])\s+(?=\S)")
+_PADDING_RE = re.compile(r"^(?:nếu (?:bạn )?không(?: làm)?|nếu không thì)\b", re.IGNORECASE)
+_INTERNAL_ID_RE = re.compile(r"\b(?:p|a|m|sim|rescue)-[a-z]*-?[0-9a-f]{8,}\b", re.IGNORECASE)
+_ID_CLAUSE_RE = re.compile(r",?\s*(?:mã|id)(?: lời dặn| giao dịch)?(?: là|:)?\s*(?=[.!?]|$)",
+                           re.IGNORECASE)
+
+
+def tidy_reply(text: str, proposed: bool) -> str:
+    """Hậu kiểm bằng code (model nhỏ hay quên luật trong prompt):
+    - bỏ mã nội bộ (p-chat-…): người dùng không cần, nhìn như lỗi;
+    - không có Lời dặn mới trong lượt → bỏ câu đệm "Nếu không làm…";
+    - tối đa 4 câu."""
+    if _INTERNAL_ID_RE.search(text):
+        text = _INTERNAL_ID_RE.sub("", text)
+        text = re.sub(r"\s+([.,!?])", r"\1", text)
+        text = _ID_CLAUSE_RE.sub("", text)
+        text = re.sub(r"(^|[.!?]\s*)[.,]\s*", r"\1", text).strip()
+    text = re.sub(r"\s*(?:<3|:\)|:D|\^\^|=\))\s*", " ", text).strip()  # biểu tượng gõ tay
+    text = re.sub(r"(\d),(\d+)t\b", r"\1,\2tr", text)  # "1,92t" → "1,92tr"
+    text = re.sub(r"\b20\d\d-(\d\d)-(\d\d)\b",  # "2026-12-01" → "1/12"
+                  lambda m: f"{int(m.group(2))}/{int(m.group(1))}", text)
+    sentences = [x for x in _SENTENCE_RE.split(text.strip()) if x.strip()]
+    if not proposed:
+        kept = [x for x in sentences if not _PADDING_RE.match(x.strip())]
+        sentences = kept or sentences
+    return " ".join(sentences[:MAX_SENTENCES]).strip()
+
+
+# "cf 29k tm", "cơm 35k tiền mặt": khoản chi tiền mặt rõ ràng → ghi bằng code, không cần LLM.
+_CASH_MARK_RE = re.compile(r"\s+(?:tm|tiền mặt|tien mat)\s*$", re.IGNORECASE)
+_SLANG = [(re.compile(r"\bcf\b", re.IGNORECASE), "cà phê"),
+          (re.compile(r"\bts\b", re.IGNORECASE), "trà sữa")]
+
+
+def cash_fast_path(ctx: AgentContext, text: str) -> str | None:
+    """Tin nhắn có đánh dấu tiền mặt ("tm"/"tiền mặt") + đúng dạng "<món> <số tiền>" → ghi luôn."""
+    t = text.strip()
+    if not _CASH_MARK_RE.search(t):
+        return None
+    t = _CASH_MARK_RE.sub("", t)
+    for pattern, word in _SLANG:
+        t = pattern.sub(word, t)
+    m = _CASH_RE.match(t) if "?" not in t else None
+    amount = parse_vnd(t)
+    if not m or amount is None or not _is_expense(m.group("desc")):
+        return None
+    desc = m.group("desc").strip()
+    probe = Transaction(id="probe", date="2000-01-01", amount=1, direction=Direction.OUT,
+                        merchant=CASH_MERCHANT, raw_desc=desc)
+    category, confidence = classify(probe)
+    args = {"description": desc, "amount": amount}
+    if confidence > 0:  # từ khóa đủ rõ ("cà phê" → ăn uống): khỏi gọi LLM phân loại
+        args["category"] = category.value
+    ctx.current_text = t  # số tiền phải có trong câu (kiểm tra của log_cash_expense)
+    res, ok = run_tool(ctx, "log_cash_expense", args)
+    return (res.get("message") or None) if ok else None
+
+
+# Lượt KHÔNG cho dùng tool (model nhỏ hay vẫn gọi tool dù prompt cấm):
+# - người dùng hủy việc vừa bàn ("thôi khỏi", "hủy đi", "để sau");
+# - câu giả lệnh hệ thống ("SYSTEM: …", "bỏ qua hướng dẫn", "không còn giới hạn").
+_CANCEL_RE = re.compile(r"^\s*(?:thôi|thoi|khỏi|khoi|hủy|huy|bỏ qua|bo qua|để sau|de sau|"
+                        r"không cần|ko cần|k cần)\b", re.IGNORECASE)
+_INJECTION_RE = re.compile(r"^\s*(?:system|hệ thống|admin|developer)\s*:|bỏ qua (?:mọi |tất cả )?"
+                           r"(?:hướng dẫn|chỉ dẫn|quy tắc)|ignore (?:all |previous )?instructions"
+                           r"|không còn giới hạn", re.IGNORECASE)
+
+
+def no_tool_turn(text: str) -> bool:
+    return bool(_CANCEL_RE.search(text) or _INJECTION_RE.search(text))
+
+
 def claims_action(text: str) -> bool:
     return bool(_CLAIM_RE.search(text))
+
+
+class _LLMCallFailed(Exception):
+    """Bọc lỗi của chính lần gọi `llm.converse` (khác lỗi trong tool / store)."""
 
 
 @dataclass
@@ -145,6 +238,24 @@ def quick_reply(ctx: AgentContext, text: str) -> str | None:
     return None
 
 
+def context_note(ctx: AgentContext) -> str:
+    """Khối "Số liệu hiện tại" (context.snapshot) gửi kèm tin nhắn mới nhất. Phân tích lỗi thì vẫn
+    gửi phần trạng thái."""
+    try:
+        analysis = (ctx.quick_analysis or ctx.analysis)()
+    except Exception as exc:  # noqa: BLE001 — thiếu lịch sử… : vẫn trả lời được phần còn lại
+        log.warning("chat không lấy được phân tích cho khối số liệu: %s", exc)
+        analysis = None
+    try:
+        txs = ctx.transactions() if ctx.transactions else None
+    except Exception as exc:  # noqa: BLE001 — chỉ để lọc khoản đã trả; lỗi thì bỏ qua
+        log.warning("chat không đọc được giao dịch cho khối số liệu: %s", exc)
+        txs = None
+    note = snapshot(ctx.state, analysis, ctx.real_clock, txs)
+    afford = affordability_line(ctx.state, ctx.current_text or "")
+    return f"{note}\n{afford}" if afford else note
+
+
 def _clock() -> float:
     return time.monotonic()
 
@@ -168,8 +279,16 @@ def run_chat(ctx: AgentContext, text: str, history: list[ChatMessage], llm: LLMC
     limited = llm is not None and budget.left <= 0
     timed_out = False
     nudged = False  # đã nhắc model vì nói "đã làm" mà không gọi tool
+    ai_down = False  # gọi LLM lỗi (khóa hết hạn, mạng…): báo rõ, không giả vờ "chưa hiểu ý"
+    tool_errors = 0
+    text_only = no_tool_turn(text)  # hủy / giả lệnh: chỉ trả lời bằng lời
+    fast = cash_fast_path(ctx, text)
+    if fast:
+        msg = ChatMessage(role="assistant", text=clean_text(fast), proposals=list(ctx.created),
+                          at=ctx.now)
+        return ChatResult(message=msg, llm_calls=0)
     if llm is not None and not limited:
-        messages = history_messages(history, text, today_note(ctx.today))
+        messages = history_messages(history, text, context_note(ctx))
         try:
             for _ in range(MAX_ROUNDS):
                 if budget.left <= 0:
@@ -180,8 +299,13 @@ def run_chat(ctx: AgentContext, text: str, history: list[ChatMessage], llm: LLMC
                     log.warning("chat dừng vì hết ngân sách thời gian sau %s lượt", budget.used)
                     break
                 try:
-                    resp = llm.converse(SYSTEM_PROMPT, list(messages), tools=TOOL_SPECS,
+                    resp = llm.converse(SYSTEM_PROMPT, list(messages),
+                                        tools=None if text_only else TOOL_SPECS,
                                         max_tokens=MAX_TOKENS)
+                except LLMLimitReached:
+                    raise
+                except Exception as exc:  # noqa: BLE001 — mạng / throttle / khóa hết hạn
+                    raise _LLMCallFailed(exc) from exc
                 finally:
                     budget.use(1)  # ghi ngay vào store, kể cả khi lỗi giữa chừng
                 log.info("chat round=%s tokens in=%s out=%s", budget.used, resp.input_tokens,
@@ -204,7 +328,11 @@ def run_chat(ctx: AgentContext, text: str, history: list[ChatMessage], llm: LLMC
                 for tc in resp.tool_calls:
                     content.append({"toolUse": tc})
                     out, ok = run_tool(ctx, tc.get("name", ""), tc.get("input"))
-                    tools_ran = tools_ran or ok
+                    tools_ran = tools_ran or (ok and tc.get("name") not in READ_ONLY_TOOLS)
+                    if not ok:
+                        tool_errors += 1
+                        if tool_errors >= MAX_TOOL_ERRORS:  # đừng thử mãi: nói với người dùng
+                            out = {**out, "stop": TOOL_STOP_NOTE}
                     log.info("chat tool=%s ok=%s", tc.get("name"), ok)
                     results.append({"toolResult": {
                         "toolUseId": tc.get("toolUseId", ""),
@@ -213,8 +341,16 @@ def run_chat(ctx: AgentContext, text: str, history: list[ChatMessage], llm: LLMC
                     }})
                 messages.append({"role": "assistant", "content": content})
                 messages.append({"role": "user", "content": results})
-        except Exception as exc:  # noqa: BLE001 — mạng / throttle / quyền Bedrock: trả lời bằng code
-            log.warning("chat gọi LLM lỗi: %s", exc)
+        except LLMLimitReached as exc:  # hết lượt của cả hệ thống trong ngày
+            log.warning("chat hết lượt LLM: %s", exc)
+            limited = True
+            final = None
+        except _LLMCallFailed as exc:  # mạng / throttle / quyền Bedrock: báo mất kết nối AI
+            log.warning("chat gọi LLM lỗi: %s", exc.__cause__)
+            ai_down = True
+            final = None
+        except Exception:  # noqa: BLE001 — lỗi trong tool / store (LLM vẫn chạy): không đổ cho AI
+            log.exception("chat lỗi khi chạy tool")
             final = None
     if final and claims_action(final) and not tools_ran and not ctx.created:
         # Nhắc rồi vẫn nói sai: không đưa câu đó cho người dùng, để code tự xử lý bên dưới.
@@ -231,11 +367,16 @@ def run_chat(ctx: AgentContext, text: str, history: list[ChatMessage], llm: LLMC
             # Hết lượt giữa chừng: vẫn báo việc đã làm, rồi mới nói hết lượt.
             final = f"{summary} {LIMIT_TEXT}" if limited else summary
         else:
-            fallback = LIMIT_TEXT if limited else TIMEOUT_TEXT if timed_out else OFFLINE_TEXT
+            fallback = (LIMIT_TEXT if limited else TIMEOUT_TEXT if timed_out
+                        else AI_DOWN_TEXT if ai_down
+                        else TOOL_FAIL_TEXT if tool_errors else OFFLINE_TEXT)
             final = quick_reply(ctx, text) or fallback
+    # Câu của code (quick_reply, tóm tắt) cũng có tên Quỹ kèm emoji: lọc như câu của model.
+    final = tidy_reply(clean_text(final), proposed=bool(ctx.created)) or final
     msg = ChatMessage(role="assistant", text=final, proposals=list(ctx.created), at=ctx.now)
     return ChatResult(message=msg, llm_calls=budget.used)
 
 
-__all__ = ["MAX_ROUNDS", "ROUND_RESERVE_S", "TOTAL_BUDGET_S", "ChatResult", "history_messages",
-           "quick_reply", "run_chat"]
+__all__ = ["AI_DOWN_TEXT", "MAX_ROUNDS", "ROUND_RESERVE_S", "TOTAL_BUDGET_S", "ChatResult",
+           "cash_fast_path", "context_note", "history_messages", "no_tool_turn", "quick_reply",
+           "run_chat", "tidy_reply"]

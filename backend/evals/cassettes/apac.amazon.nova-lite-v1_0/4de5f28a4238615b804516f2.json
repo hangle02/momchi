@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Tháng này mình chi nhiều nhất vào đâu?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1186,
+  "out": 84,
+  "cache_read": 4229,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Tháng này bạn chi nhiều nhất vào nhà ở, ước tính khoảng 6,36 triệu đồng. Bạn có muốn điều chỉnh Quỹ Nhà & Hóa đơn để tránh việc thiếu tiền cho các khoản này?"
+  }
+ ]
+}

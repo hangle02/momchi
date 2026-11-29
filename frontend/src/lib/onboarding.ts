@@ -6,7 +6,7 @@ export const AUTONOMY_OPTIONS: { level: AutonomyLevel; title: string; desc: stri
   {
     level: "suggest_only",
     title: "Chỉ gợi ý",
-    desc: "Momchi phân tích và đề xuất, bạn tự làm hết.",
+    desc: "Momchi phân tích và đề xuất. Hiện chạy như Hỏi trước: việc nào cũng chờ bạn duyệt.",
   },
   {
     level: "ask_first",

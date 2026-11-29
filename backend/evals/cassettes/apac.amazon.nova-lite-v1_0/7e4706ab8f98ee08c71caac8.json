@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Cơm trưa 55k tiền mặt nha",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1598,
+  "out": 89,
+  "cache_read": 4223,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Đã ghi nhận khoản chi Cơm trưa 55k tiền mặt vào Quỹ Ăn uống 🍜 để theo dõi chi tiêu. Tiền mặt nằm ngoài MoMo nên số dư các Quỹ và ví giữ nguyên."
+  }
+ ]
+}
