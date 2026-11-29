@@ -3,21 +3,34 @@ import type { ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import MobileShell from "./components/layout/MobileShell";
 import { SkeletonCards } from "./components/ui/States";
+import { getAuth, guardRedirect } from "./lib/auth";
 import { getCurrentUser } from "./lib/format";
 import Actions from "./pages/Actions";
+import AiLab from "./pages/AiLab";
+import Cash from "./pages/Cash";
 import Chat from "./pages/Chat";
 import FundDetail from "./pages/FundDetail";
 import Funds from "./pages/Funds";
 import Home from "./pages/Home";
 import Insights from "./pages/Insights";
 import Login from "./pages/Login";
+import Pay from "./pages/Pay";
 import Permissions from "./pages/Permissions";
 import PlanPage from "./pages/Plan";
 import Rescue from "./pages/Rescue";
+import Signup from "./pages/Signup";
+import Start from "./pages/Start";
 import UiGallery from "./pages/UiGallery";
 
 function RequireUser({ children }: { children: ReactNode }) {
-  return getCurrentUser() ? <>{children}</> : <Navigate to="/" replace />;
+  const to = guardRedirect(getCurrentUser(), getAuth());
+  return to ? <Navigate to={to} replace /> : <>{children}</>;
+}
+
+/** /start: chỉ cho tài khoản thật đang đăng nhập. */
+function RequireRealAccount({ children }: { children: ReactNode }) {
+  const auth = getAuth();
+  return auth?.account.kind === "real" ? <>{children}</> : <Navigate to="/" replace />;
 }
 
 // Màn Mô phỏng kéo theo Recharts (~350 kB): tải riêng khi cần.
@@ -47,6 +60,8 @@ const MAIN: { path: string; title: string; element: ReactNode }[] = [
 
 // Cần tiền gấp, Hỏi Momchi, Lời dặn, Quyền của Momchi (spec rescue-chat-permissions, design.md §7D, §7E, §7G).
 const ASSISTANT: { path: string; title: string; element: ReactNode }[] = [
+  { path: "/pay", title: "Thanh toán", element: <Pay /> },
+  { path: "/cash", title: "Tiền mặt", element: <Cash /> },
   { path: "/rescue", title: "Cần tiền gấp", element: <Rescue /> },
   { path: "/chat", title: "Hỏi Momchi", element: <Chat /> },
   { path: "/actions", title: "Lời dặn của Momchi", element: <Actions /> },
@@ -57,7 +72,17 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Login />} />
+      <Route path="/signup" element={<Signup />} />
+      <Route
+        path="/start"
+        element={
+          <RequireRealAccount>
+            <Start />
+          </RequireRealAccount>
+        }
+      />
       {import.meta.env.DEV && <Route path="/ui" element={<UiGallery />} />}
+      {import.meta.env.DEV && <Route path="/ai-lab" element={<AiLab />} />}
       {[...ONBOARDING, ...MAIN, ...ASSISTANT].map((s) => (
         <Route
           key={s.path}

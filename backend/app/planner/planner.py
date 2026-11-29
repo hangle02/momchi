@@ -14,6 +14,7 @@ import time
 from collections import OrderedDict
 from dataclasses import dataclass
 from datetime import date
+from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import ValidationError
@@ -51,6 +52,10 @@ class PlanResult:
 
 _CACHE: OrderedDict[str, tuple[Plan, str]] = OrderedDict()
 
+# Kế hoạch LLM thật đã qua validator cho persona demo (do `evals.run --write-plan-cache` ghi), đóng
+# gói cùng Lambda: phiên mới ngày demo mặc định không tốn lượt LLM kể cả sau cold start.
+PLAN_CACHE_DIR = Path(__file__).resolve().parents[2] / "data" / "plan_cache"
+
 
 def clear_cache() -> None:
     _CACHE.clear()
@@ -63,6 +68,40 @@ def cache_key(persona: str, analysis: Analysis, today: date, goal: str | None,
         "today": today.isoformat(), "goal": clean_goal(goal), "wallet_float": wallet_float,
     }, sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(blob.encode()).hexdigest()
+
+
+def load_saved_plan(persona: str, ctx: PlanContext, today: date, goal: str | None,
+                    wallet_float: int | None) -> Plan | None:
+    """Kế hoạch đã lưu của persona, chỉ khi cùng ngày demo, cùng ví đệm, không có mục tiêu và
+    vẫn qua validator với số liệu hiện tại (validator là điều kiện an toàn, không so hash)."""
+    if not persona or clean_goal(goal) is not None:
+        return None
+    path = PLAN_CACHE_DIR / f"{persona}.json"
+    if not path.exists():
+        return None
+    try:
+        saved = json.loads(path.read_text("utf-8"))
+        if saved.get("today") != today.isoformat() or saved.get("wallet_float") != wallet_float:
+            return None
+        plan = _normalize(Plan.model_validate(saved["plan"]), ctx)
+    except (OSError, ValueError, KeyError, ValidationError) as exc:
+        log.warning("plan_cache/%s.json hỏng, bỏ qua: %s", persona, exc)
+        return None
+    if errors := validate_plan(plan, ctx):
+        log.warning("plan_cache/%s.json không còn hợp lệ, bỏ qua: %s", persona, errors[:3])
+        return None
+    return plan
+
+
+def save_plan(persona: str, plan: Plan, today: date, wallet_float: int | None,
+              model: str) -> Path:
+    PLAN_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    path = PLAN_CACHE_DIR / f"{persona}.json"
+    path.write_text(json.dumps({
+        "persona": persona, "today": today.isoformat(), "wallet_float": wallet_float,
+        "model": model, "plan": plan.model_dump(mode="json"),
+    }, ensure_ascii=False, indent=1) + "\n", "utf-8")
+    return path
 
 
 def _normalize(plan: Plan, ctx: PlanContext) -> Plan:
@@ -141,6 +180,10 @@ def generate_plan(
 
     started = _now()
     ctx = build_context(analysis, today, goal, wallet_float)
+    if (saved := load_saved_plan(persona, ctx, today, goal, wallet_float)) is not None:
+        saved = apply_interest_policy(saved)
+        _CACHE[key] = (saved.model_copy(deep=True), "cache")
+        return PlanResult(saved, "cache", 0, [])
     draft = apply_interest_policy(fallback_plan(ctx))
     try:
         plan, attempts, errors = _call_llm(llm or get_llm(), ctx, draft, started)

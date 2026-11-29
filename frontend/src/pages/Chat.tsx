@@ -4,7 +4,6 @@ import type { FormEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
 import FundMark from "../components/funds/FundMark";
 import Icon from "../components/ui/icons";
-import type { IconName } from "../components/ui/icons";
 import MomchiBubble from "../components/ui/MomchiBubble";
 import MomchiMark from "../components/ui/MomchiMark";
 import Money from "../components/ui/Money";
@@ -116,14 +115,10 @@ export function ChatView({
   // (1120 = 784 + 16 + 320). Ô nhập dính đáy màn hình để luôn trong tầm tay. Dưới 1280: một cột.
   return (
     <div className="flex flex-col gap-4">
-      <p className="-mt-2 text-sm text-muted">
-        Mọi thay đổi Momchi chỉ soạn thành Lời dặn, bạn duyệt mới làm nha.
-      </p>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex w-full max-w-[760px] flex-col gap-4 xl:min-h-[min(640px,calc(100dvh-260px))]">
           <MomchiBubble>
-            Chào bạn, Momchi đây. Bạn muốn chỉnh kế hoạch, hỏi chuyện chi tiêu, hay ghi nhanh một khoản tiền
-            mặt?
+            Momchi đây! Bạn muốn chỉnh kế hoạch, hỏi chi tiêu hay ghi nhanh tiền mặt?
           </MomchiBubble>
 
           <ol
@@ -239,56 +234,17 @@ export function ChatView({
   );
 }
 
-const CAN_DO: { icon: IconName; title: string; text: string }[] = [
-  {
-    icon: "funds",
-    title: "Chỉnh kế hoạch",
-    text: "Thêm Quỹ Đà Lạt 3 triệu, đổi mức ví đệm, sửa quy tắc.",
-  },
-  {
-    icon: "trend",
-    title: "Hỏi chuyện chi tiêu",
-    text: "Vì sao Quỹ Ăn uống hết nhanh, tháng này còn bao nhiêu.",
-  },
-  {
-    icon: "receipt",
-    title: "Ghi tiền mặt",
-    text: "Gõ “Cơm trưa 55k”, Momchi trừ đúng Quỹ, hoàn tác được.",
-  },
-];
-
-/** Cột phải (≥1280): Momchi giúp được gì + các Quỹ lúc này để hỏi cho trúng. */
+/** Cột phải (≥1280): các Quỹ lúc này + lối tắt Cần tiền gấp. */
 function ChatRail({ state }: { state: UserState }) {
   const funds = [...state.funds].sort((a, b) => b.balance - a.balance).slice(0, 5);
   return (
     <aside
-      aria-label="Momchi giúp được gì"
+      aria-label="Các Quỹ lúc này"
       className="hidden flex-col gap-4 xl:sticky xl:top-8 xl:flex xl:border-l xl:border-line xl:pl-6"
     >
-      <h2 className="card-title">Momchi giúp được gì</h2>
-      <ul className="flex flex-col gap-3">
-        {CAN_DO.map((c) => (
-          <li key={c.title} className="flex items-start gap-3">
-            <Icon name={c.icon} size={16} className="mt-0.5 text-muted" />
-            <span className="flex flex-col">
-              <span className="text-sm font-medium text-ink">{c.title}</span>
-              <span className="text-xs text-muted">{c.text}</span>
-            </span>
-          </li>
-        ))}
-        <li>
-          <Link to="/rescue" className="flex min-h-11 items-start gap-3">
-            <Icon name="lifebuoy" size={16} className="mt-0.5 text-muted" />
-            <span className="flex flex-col">
-              <span className="text-sm font-medium text-brand-text">Cần tiền gấp</span>
-              <span className="text-xs text-muted">Momchi xoay từ các Quỹ trước, bạn bấm mới chuyển.</span>
-            </span>
-          </Link>
-        </li>
-      </ul>
       {funds.length > 0 && (
-        <div className="flex flex-col border-t border-rule pt-4">
-          <h3 className="pb-1 text-sm font-semibold text-ink">Các Quỹ lúc này</h3>
+        <div className="flex flex-col">
+          <h2 className="card-title pb-1">Các Quỹ lúc này</h2>
           <ul className="flex flex-col">
             {funds.map((f) => (
               <li
@@ -302,12 +258,22 @@ function ChatRail({ state }: { state: UserState }) {
             ))}
           </ul>
           {state.funds.length > funds.length && (
-            <Link to="/funds" className="btn-text flex min-h-11 items-center self-start text-sm">
+            <Link to="/funds" className="btn-text flex min-h-10 items-center self-start text-sm">
               Xem tất cả ({state.funds.length})
             </Link>
           )}
         </div>
       )}
+      <Link
+        to="/rescue"
+        className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3.5 hover:border-control"
+      >
+        <Icon name="lifebuoy" size={18} className="shrink-0 text-brand-text" />
+        <span className="flex min-w-0 flex-col">
+          <span className="text-sm font-semibold text-brand-text">Cần tiền gấp</span>
+          <span className="text-xs text-muted">Xoay từ các Quỹ trước</span>
+        </span>
+      </Link>
     </aside>
   );
 }

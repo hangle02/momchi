@@ -1,0 +1,178 @@
+{
+ "persona": "sinhvien",
+ "today": "2026-11-02",
+ "wallet_float": 100000,
+ "model": "apac.amazon.nova-lite-v1:0",
+ "plan": {
+  "summary": "Thu nhập của bạn lên xuống theo tháng (từ 6tr đến 8,6tr), nên mỗi khoản tiền về Momchi bù trước cho tiền ăn và hóa đơn, phần còn lại mới chia theo %. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Hasaki và góp 5% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+  "funds": [
+   {
+    "fund": {
+     "id": "nha",
+     "name": "Quỹ Nhà & Hóa đơn",
+     "emoji": "🏠",
+     "type": "bills",
+     "balance": 0,
+     "target": 3400000,
+     "deadline": null,
+     "interest_on": false,
+     "categories": [
+      "nha_o",
+      "dang_ky"
+     ],
+     "needed_by": "2026-11-05",
+     "ai_locked": false
+    },
+    "reason": "Tiền trọ 2,8tr ngày 5, tiền điện 349k ngày 10, Netflix 108k ngày 15. Tổng khoảng 3,4tr/tháng. Quỹ này nhận 45% mỗi khoản tiền về để luôn đủ trước hạn."
+   },
+   {
+    "fund": {
+     "id": "chi-tieu",
+     "name": "Quỹ Chi tiêu",
+     "emoji": "🍜",
+     "type": "spending",
+     "balance": 0,
+     "target": null,
+     "deadline": null,
+     "interest_on": false,
+     "categories": [
+      "an_uong",
+      "di_chuyen"
+     ],
+     "needed_by": null,
+     "ai_locked": false
+    },
+    "reason": "6 tháng qua bạn chi ăn uống khoảng 2,7tr/tháng, di chuyển khoảng 308k/tháng. Bạn hay đi chợ thứ 7 (~166k), các ngày khác chỉ khoảng 58k, nên Momchi tính theo nhịp đó chứ không chia đều theo ngày."
+   },
+   {
+    "fund": {
+     "id": "vui-choi",
+     "name": "Quỹ Vui chơi tự do",
+     "emoji": "🎈",
+     "type": "spending",
+     "balance": 0,
+     "target": null,
+     "deadline": null,
+     "interest_on": false,
+     "categories": [
+      "giai_tri",
+      "mua_sam"
+     ],
+     "needed_by": null,
+     "ai_locked": false
+    },
+    "reason": "Giải trí, mua sắm khoảng 611k/tháng. Momchi đề xuất ~528k để dành chỗ cho các Quỹ cần thiết hơn như Nhà & Hóa đơn, Dự phòng."
+   },
+   {
+    "fund": {
+     "id": "do-dung",
+     "name": "Quỹ Đồ dùng cá nhân",
+     "emoji": "🧴",
+     "type": "spending",
+     "balance": 0,
+     "target": 306000,
+     "deadline": null,
+     "interest_on": false,
+     "categories": [
+      "cham_soc_ca_nhan"
+     ],
+     "needed_by": "2026-12-04",
+     "ai_locked": false
+    },
+    "reason": "Bạn mua đồ dùng ở Hasaki khoảng 42 ngày/lần, mỗi lần ~306k (lần tới ~4/12). Mỗi tuần để dành ~51k thì tới lúc mua không bị hụt."
+   },
+   {
+    "fund": {
+     "id": "du-phong",
+     "name": "Quỹ Dự phòng",
+     "emoji": "🛟",
+     "type": "buffer",
+     "balance": 0,
+     "target": 1000000,
+     "deadline": null,
+     "interest_on": false,
+     "categories": [],
+     "needed_by": null,
+     "ai_locked": false
+    },
+    "reason": "6 tháng qua bạn có 1 khoản ngoài dự kiến, tổng 650k (lớn nhất là Tiệm sửa xe Hùng 650k tháng 9). Momchi đề xuất dự phòng 1tr, góp 5% mỗi khoản tiền về. Quỹ này chỉ dùng khi bạn bấm \"Cần tiền gấp\" cho việc cần."
+   },
+   {
+    "fund": {
+     "id": "sinh-loi",
+     "name": "Quỹ Sinh lời",
+     "emoji": "🌱",
+     "type": "saving",
+     "balance": 0,
+     "target": null,
+     "deadline": null,
+     "interest_on": true,
+     "categories": [],
+     "needed_by": null,
+     "ai_locked": false
+    },
+    "reason": "Phần dư cuối ngày trong ví (giữ lại 100k cho Grab, Shopee…) được chuyển sang đây để sinh lời."
+   }
+  ],
+  "rules": [
+   {
+    "type": "repay_first"
+   },
+   {
+    "type": "on_income_split",
+    "min_income": 200000,
+    "allocations": {
+     "nha": 0.45,
+     "do-dung": 0.03,
+     "chi-tieu": 0.4,
+     "vui-choi": 0.07,
+     "du-phong": 0.05
+    },
+    "expires_on": null,
+    "fill_to": {
+     "chi-tieu": 1405000,
+     "nha": 3335000,
+     "do-dung": 306000
+    }
+   },
+   {
+    "type": "bill_reserve",
+    "fund_id": "nha",
+    "name": "Tiền trọ",
+    "amount": 2800000,
+    "day_of_month": 5,
+    "remind_days_before": 3
+   },
+   {
+    "type": "bill_reserve",
+    "fund_id": "nha",
+    "name": "Tiền điện",
+    "amount": 349000,
+    "day_of_month": 10,
+    "remind_days_before": 3
+   },
+   {
+    "type": "restock_reserve",
+    "fund_id": "do-dung",
+    "name": "Đồ dùng cá nhân (Hasaki)",
+    "expected_amount": 306000,
+    "next_date": "2026-12-04",
+    "interval_days": 42,
+    "remind_days_before": 5
+   },
+   {
+    "type": "wallet_float",
+    "target": 100000,
+    "top_up_from": "chi-tieu",
+    "instant_topup": true
+   },
+   {
+    "type": "sweep_leftover",
+    "to_fund": "sinh-loi",
+    "period": "daily",
+    "keep_in_wallet": 100000
+   }
+  ],
+  "expected_monthly_income": 7550000
+ }
+}

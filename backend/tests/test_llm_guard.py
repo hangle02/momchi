@@ -1,0 +1,233 @@
+"""Chặn chi phí LLM: giới hạn tổng lượt/ngày (GuardedLLM) và /plan tính vào lượt của user."""
+
+import json
+import uuid
+from datetime import date, datetime
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.config import get_settings
+from app.llm import client as llm_client
+from app.llm.client import (
+    GLOBAL_USAGE_ID,
+    VN_TZ,
+    GuardedLLM,
+    LLMLimitReached,
+    LLMResponse,
+    MockLLM,
+)
+from app.main import app
+from app.planner import planner
+from app.planner.prompt import TOOL_NAME
+from app.store import get_store
+
+client = TestClient(app)
+FIXTURES = Path(__file__).resolve().parents[1] / "data" / "fixtures"
+
+
+@pytest.fixture(autouse=True)
+def _restore_client():
+    saved = llm_client._client
+    planner.clear_cache()
+    yield
+    llm_client._client = saved
+    planner.clear_cache()
+
+
+def _counter():
+    counts: dict[date, int] = {}
+    return (lambda d: counts.get(d, 0),
+            lambda d: counts.__setitem__(d, counts.get(d, 0) + 1)), counts
+
+
+def test_guard_blocks_after_limit_without_calling_llm():
+    inner = MockLLM([LLMResponse(text="a"), LLMResponse(text="b"), LLMResponse(text="c")])
+    counter, _ = _counter()
+    guard = GuardedLLM(inner, limit=2, counter=counter, today=lambda: date(2026, 11, 2))
+    assert guard.converse("s", []).text == "a"
+    assert guard.converse("s", []).text == "b"
+    with pytest.raises(LLMLimitReached):
+        guard.converse("s", [])
+    assert len(inner.calls) == 2  # lượt thứ 3 không gọi mạng
+
+
+def test_guard_resets_next_day():
+    counter, _ = _counter()
+    day = [date(2026, 11, 2)]
+    guard = GuardedLLM(MockLLM(), limit=1, counter=counter, today=lambda: day[0])
+    guard.converse("s", [])
+    with pytest.raises(LLMLimitReached):
+        guard.converse("s", [])
+    day[0] = date(2026, 11, 3)
+    guard.converse("s", [])
+
+
+def test_guard_counter_shared_through_store():
+    """Hai instance (VD hai Lambda) dùng chung bộ đếm `__global__` trong store."""
+    day = date(2099, 1, 1)  # ngày riêng để không đụng bộ đếm của test khác
+    a = GuardedLLM(MockLLM(), limit=2, today=lambda: day)
+    b = GuardedLLM(MockLLM(), limit=2, today=lambda: day)
+    a.converse("s", [])
+    b.converse("s", [])
+    with pytest.raises(LLMLimitReached):
+        a.converse("s", [])
+    assert get_store().llm_calls(GLOBAL_USAGE_ID, day) == 3
+
+
+def test_get_llm_wraps_bedrock_only(monkeypatch):
+    import boto3
+
+    monkeypatch.setattr(boto3, "client", lambda *a, **k: object())
+    monkeypatch.setenv("LLM_PROVIDER", "bedrock")
+    monkeypatch.setenv("LLM_GLOBAL_DAILY_LIMIT", "7")
+    get_settings.cache_clear()
+    try:
+        llm_client._client = None
+        llm = llm_client.get_llm()
+        assert isinstance(llm, GuardedLLM) and llm.limit == 7
+        monkeypatch.setenv("LLM_PROVIDER", "mock")
+        get_settings.cache_clear()
+        llm_client._client = None
+        assert isinstance(llm_client.get_llm(), MockLLM)
+    finally:
+        get_settings.cache_clear()
+
+
+# ---------- /plan tính vào lượt của user ----------
+
+
+def _plan_response() -> LLMResponse:
+    data = json.loads((FIXTURES / "sinhvien" / "plan.json").read_text("utf-8"))
+    return LLMResponse(text="", tool_calls=[{"toolUseId": "t1", "name": TOOL_NAME, "input": data}],
+                       stop_reason="tool_use")
+
+
+def _today_real() -> date:
+    return datetime.now(VN_TZ).date()
+
+
+def test_plan_counts_against_user_daily_limit():
+    session = uuid.uuid4().hex
+    # Làm ấm cache phân loại của analyzer (gọi LLM cho merchant lạ, chỉ tính vào giới hạn tổng)
+    # để mock bên dưới chỉ nhận lượt của planner.
+    llm_client._client = MockLLM()
+    client.get("/api/users/sinhvien/analysis", headers={"X-Demo-Session": session})
+    mock = MockLLM([_plan_response()])
+    llm_client._client = mock
+    r = client.post("/api/users/sinhvien/plan", json={"goal": None},
+                    headers={"X-Demo-Session": session})
+    assert r.status_code == 200, r.text
+    assert mock.calls  # có gọi LLM (kể cả retry)
+    # mọi lần gọi (kể cả retry) đều bị tính
+    assert get_store().llm_calls(f"sinhvien:{session}", _today_real()) == len(mock.calls)
+
+
+def test_plan_without_budget_falls_back_without_llm():
+    session = uuid.uuid4().hex
+    get_store().add_llm_calls(f"sinhvien:{session}", _today_real(),
+                              get_settings().llm_daily_limit_per_user)
+    mock = MockLLM([_plan_response()])
+    llm_client._client = mock
+    r = client.post("/api/users/sinhvien/plan", json={"goal": None},
+                    headers={"X-Demo-Session": session})
+    assert r.status_code == 200, r.text
+    assert mock.calls == []  # hết lượt: không gọi LLM
+    assert r.json()["funds"]  # vẫn trả kế hoạch mẫu hợp lệ
+
+
+# ---------- Prompt caching (Bedrock) ----------
+
+
+class _FakeBedrock:
+    def __init__(self, fail_first: bool = False):
+        self.calls: list[dict] = []
+        self.fail_first = fail_first
+
+    def converse(self, **kwargs):
+        self.calls.append(kwargs)
+        if self.fail_first and len(self.calls) == 1:
+            from botocore.exceptions import ClientError
+
+            raise ClientError({"Error": {"Code": "ValidationException",
+                                         "Message": "cachePoint not supported"}}, "Converse")
+        return {"output": {"message": {"content": [{"text": "ok"}]}}, "stopReason": "end_turn",
+                "usage": {"inputTokens": 10, "outputTokens": 2, "cacheReadInputTokens": 8,
+                          "cacheWriteInputTokens": 0}}
+
+
+def _bedrock(monkeypatch, fake, prompt_cache=True):
+    import boto3
+
+    from app.llm.client import BedrockLLM
+
+    monkeypatch.setattr(boto3, "client", lambda *a, **k: fake)
+    return BedrockLLM("model", "ap-southeast-1", 100, prompt_cache=prompt_cache)
+
+
+TOOL = {"toolSpec": {"name": "t", "description": "d", "inputSchema": {"json": {}}}}
+
+
+def test_bedrock_adds_cache_points_and_reads_cache_usage(monkeypatch):
+    fake = _FakeBedrock()
+    resp = _bedrock(monkeypatch, fake).converse("sys", [], tools=[TOOL], tool_choice="t")
+    kw = fake.calls[0]
+    assert kw["system"][-1] == {"cachePoint": {"type": "default"}}
+    assert kw["toolConfig"]["tools"] == [TOOL, {"cachePoint": {"type": "default"}}]
+    assert resp.cache_read_tokens == 8
+
+
+def test_bedrock_without_prompt_cache_sends_no_cache_points(monkeypatch):
+    fake = _FakeBedrock()
+    _bedrock(monkeypatch, fake, prompt_cache=False).converse("sys", [], tools=[TOOL])
+    assert "cachePoint" not in json.dumps(fake.calls[0])
+
+
+def test_bedrock_disables_cache_after_validation_error(monkeypatch):
+    fake = _FakeBedrock(fail_first=True)
+    llm = _bedrock(monkeypatch, fake)
+    assert llm.converse("sys", [], tools=[TOOL]).text == "ok"
+    assert len(fake.calls) == 2 and "cachePoint" not in json.dumps(fake.calls[1])
+    llm.converse("sys", [])
+    assert "cachePoint" not in json.dumps(fake.calls[2])  # tắt hẳn cho instance
+
+
+# ---------- Nova: thẻ suy nghĩ + cachePoint trong tools (eval 27/11) ----------
+
+
+def test_clean_text_drops_thinking_and_unwraps_response():
+    from app.llm.client import clean_text
+
+    raw = ("<thinking>Bạn đã chi 55k.</thinking>\n\n<thinking>Không cần thao tác.</thinking>\n"
+           "<response>Đã ghi 55k rồi nha.</response>")
+    assert clean_text(raw) == "Đã ghi 55k rồi nha."
+    assert clean_text("Chào bạn <thinking>chưa đóng thẻ") == "Chào bạn"
+    assert clean_text("Quỹ Ăn uống còn 300k.") == "Quỹ Ăn uống còn 300k."
+    assert (clean_text("Đã ghi 55k vào Quỹ Ăn uống 🍜 để theo dõi. Xin chào 👋!")
+            == "Đã ghi 55k vào Quỹ Ăn uống để theo dõi. Xin chào!")
+
+
+def test_bedrock_strips_thinking_from_reply(monkeypatch):
+    class Thinky(_FakeBedrock):
+        def converse(self, **kwargs):
+            out = super().converse(**kwargs)
+            out["output"]["message"]["content"] = [
+                {"text": "<thinking>nội bộ</thinking><response>Chào bạn!</response>"}]
+            return out
+
+    assert _bedrock(monkeypatch, Thinky()).converse("sys", []).text == "Chào bạn!"
+
+
+def test_nova_gets_no_cache_point_in_tools(monkeypatch):
+    import boto3
+
+    from app.llm.client import BedrockLLM
+
+    fake = _FakeBedrock()
+    monkeypatch.setattr(boto3, "client", lambda *a, **k: fake)
+    BedrockLLM("apac.amazon.nova-lite-v1:0", "ap-southeast-1", 100,
+               prompt_cache=True).converse("sys", [], tools=[TOOL])
+    kw = fake.calls[0]
+    assert kw["toolConfig"]["tools"] == [TOOL]
+    assert kw["system"][-1] == {"cachePoint": {"type": "default"}}

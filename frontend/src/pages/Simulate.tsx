@@ -12,6 +12,7 @@ import {
   YAxis,
 } from "recharts";
 import ApproveStep from "../components/onboarding/ApproveStep";
+import RestartConfirm from "../components/layout/RestartConfirm";
 import FundMark from "../components/funds/FundMark";
 import Icon from "../components/ui/icons";
 import Money from "../components/ui/Money";
@@ -19,10 +20,12 @@ import { StepHeader } from "../components/onboarding/Onboarding";
 import StatusBadge from "../components/ui/StatusBadge";
 import { EmptyState, ErrorState, SkeletonCards } from "../components/ui/States";
 import { api } from "../lib/api";
+import { isRealUser } from "../lib/auth";
 import { approveFailure, friendlyError } from "../lib/errors";
 import type { ApproveFailure } from "../lib/errors";
 import { formatShortDate, formatShortVND, formatVND, getCurrentUser } from "../lib/format";
-import { buildAutonomy } from "../lib/onboarding";
+import { buildAutonomy, clearApproved } from "../lib/onboarding";
+import { RESTART_FAILED, restartAccount } from "../lib/restart";
 import { toneForId, toneLine, toneStyle } from "../lib/fundStyle";
 import { clearDraft, incomeSplit, loadDraft, newDraft, saveDraft } from "../lib/planDraft";
 import {
@@ -62,6 +65,9 @@ export default function Simulate() {
   const { data, error, loading, reload } = useAsync(() => loadSim(user), [user]);
   const [approving, setApproving] = useState(false);
   const [failure, setFailure] = useState<ApproveFailure | null>(null);
+  const [askRestart, setAskRestart] = useState(false);
+  const [restartBusy, setRestartBusy] = useState(false);
+  const [restartError, setRestartError] = useState<string | null>(null);
 
   if (loading) return <SkeletonCards count={3} label="Momchi đang chạy thử kế hoạch…" />;
   if (error || !data)
@@ -93,7 +99,7 @@ export default function Simulate() {
       navigate("/home");
     } catch (e) {
       setApproving(false);
-      setFailure(approveFailure(e));
+      setFailure(approveFailure(e, { real: isRealUser(user) }));
     }
   };
 
@@ -104,15 +110,28 @@ export default function Simulate() {
       setUserState(user, await api.reset(user));
       clearActivity(user);
       clearDraft(user);
+      clearApproved(user);
       navigate("/plan");
     } catch {
       setApproving(false);
-      setFailure({
-        kind: "other",
-        message: "Momchi chưa đặt lại được demo. Bạn thử lại giúp Momchi nha.",
-      });
+      setFailure({ kind: "other", message: "Momchi chưa đặt lại được demo. Bạn thử lại giúp Momchi nha." });
     }
   };
+
+  // Tài khoản thật: "Bắt đầu lại" xóa sổ thật nên phải xác nhận 2 bước như AccountBar, rồi về /start.
+  const restartReal = async () => {
+    setRestartBusy(true);
+    setRestartError(null);
+    try {
+      await restartAccount(user);
+      navigate("/start");
+    } catch {
+      setRestartBusy(false);
+      setRestartError(RESTART_FAILED);
+    }
+  };
+
+  const real = isRealUser(user);
 
   const back = (
     <button
@@ -151,9 +170,18 @@ export default function Simulate() {
         onApprove={(l, r) => void approve(l, r)}
         onBackToPlan={() => navigate("/plan")}
         onGoHome={() => navigate("/home")}
-        onReset={() => void resetDemo()}
+        onReset={() => (real ? setAskRestart(true) : void resetDemo())}
+        resetLabel={real ? "Bắt đầu lại" : "Đặt lại demo"}
         footer={back}
       />
+      {real && askRestart && (
+        <RestartConfirm
+          busy={restartBusy}
+          error={restartError}
+          onConfirm={() => void restartReal()}
+          onCancel={() => setAskRestart(false)}
+        />
+      )}
     </div>
   );
 }
@@ -161,15 +189,17 @@ export default function Simulate() {
 function ResultCard({ sim, funds }: { sim: SimulationResult; funds: Fund[] }) {
   const s = summarize(sim, funds);
   const where = s.setAsideFunds.length ? ` vào ${joinVi(s.setAsideFunds)}` : "";
+  // Câu kết luận mở bằng điều chắc chắn nhất (tiền nhà), rồi mới tới tiền để riêng và ngày căng.
+  // Không viết "để riêng được 0": nói thẳng là chưa để riêng được.
   const bills = s.hasBills
     ? s.billsAlwaysOk
-      ? ", tiền nhà luôn đủ trước hạn"
-      : ", tiền nhà có lúc chưa đủ"
-    : "";
+      ? "Tiền nhà luôn đủ trước hạn"
+      : "Tiền nhà có lúc chưa đủ trước hạn"
+    : null;
   const tight =
     s.tightDays === 0
-      ? " và không ngày nào tiền bị căng."
-      : `. Có ${s.tightDays} ngày tiền căng (Quỹ hoặc ví không đủ); ngoài đời, những lúc đó Momchi báo trước và gợi ý cách xoay, nên bạn không bị bất ngờ.`;
+      ? " Không ngày nào tiền bị căng."
+      : ` Có ${s.tightDays} ngày tiền căng. Ngoài đời, những lúc đó Momchi báo trước và gợi ý cách xoay, nên bạn không bị bất ngờ.`;
 
   return (
     <section className="card flex flex-col gap-4" aria-labelledby="sim-result">
@@ -178,18 +208,22 @@ function ResultCard({ sim, funds }: { sim: SimulationResult; funds: Fund[] }) {
           Nếu áp dụng từ tháng trước
         </h2>
         <p className="max-w-[760px] text-base leading-6 text-ink">
-          Bạn đã để riêng được <Money amount={s.setAside} format="short" className="font-semibold" />
-          {where}
-          {bills}
+          {bills ? `${bills}, ` : ""}
+          {s.setAside > 0 ? (
+            <>
+              {bills ? "bạn" : "Bạn"} để riêng được{" "}
+              <Money amount={s.setAside} format="short" className="font-semibold" />
+              {where}.
+            </>
+          ) : (
+            <>{bills ? "nhưng" : "Tháng đó"} chưa để riêng được vào Dự phòng.</>
+          )}
           {tight}
         </p>
       </div>
 
       {/* One divided strip: three figures (a divided list on phones). */}
       <dl className="grid divide-y divide-rule rounded-xl bg-raised sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-        <Figure label="Đã để riêng" sub={s.setAsideFunds.length ? joinVi(s.setAsideFunds) : "trong 30 ngày"}>
-          <Money amount={s.setAside} format="short" />
-        </Figure>
         <Figure
           label="Tiền nhà & hóa đơn"
           sub={s.hasBills ? (s.billsAlwaysOk ? "Đủ trước mọi hạn trả" : "Có hạn trả bị thiếu") : "Kế hoạch chưa có Quỹ Nhà"}
@@ -206,6 +240,13 @@ function ResultCard({ sim, funds }: { sim: SimulationResult; funds: Fund[] }) {
               <Icon name="alert" size={20} />
               Có lúc thiếu
             </span>
+          )}
+        </Figure>
+        <Figure label="Đã để riêng" sub={s.setAsideFunds.length ? joinVi(s.setAsideFunds) : "trong 30 ngày"}>
+          {s.setAside > 0 ? (
+            <Money amount={s.setAside} format="short" />
+          ) : (
+            <span className="text-base font-medium text-muted">Chưa có</span>
           )}
         </Figure>
         <Figure

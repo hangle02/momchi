@@ -74,10 +74,22 @@ export function settleTodayIncome(state: UserState, upcoming: IncomeForecast[]):
   );
   const add: Record<string, number> = {};
   let given = 0;
-  for (const [fid, ratio] of Object.entries(split?.allocations ?? {})) {
-    if (!state.funds.some((f) => f.id === fid)) continue;
-    const part = Math.floor(income * ratio);
+  // Mirror `split_income` (rules/engine.py): bù `fill_to` trước theo thứ tự, phần còn lại chia %.
+  for (const [fid, floor] of Object.entries(split?.fill_to ?? {})) {
+    const fund = state.funds.find((f) => f.id === fid);
+    if (!fund || fund.ai_locked) continue;
+    const short = Math.max(0, floor - fund.balance);
+    const part = Math.min(income - given, short - (short % 1000));
+    if (part <= 0) continue;
     add[fid] = part;
+    given += part;
+  }
+  const rest = income - given;
+  for (const [fid, ratio] of Object.entries(split?.allocations ?? {})) {
+    const fund = state.funds.find((f) => f.id === fid);
+    if (!fund || fund.ai_locked || ratio <= 0) continue;
+    const part = Math.floor(rest * ratio);
+    add[fid] = (add[fid] ?? 0) + part;
     given += part;
   }
   return {
@@ -218,7 +230,7 @@ export function fundCoverageInfo(
   state: UserState,
   analysis: Analysis,
   fundId: string,
-): { coverage: number; info: NeedInfo } | null {
+): { coverage: number; info: NeedInfo; balance: number } | null {
   const fund = settleTodayIncome(state, analysis.upcoming_income).funds.find((f) => f.id === fundId);
   if (!fund) return null;
   const next = nextIncomeDate(analysis.upcoming_income, state.today);
@@ -226,6 +238,8 @@ export function fundCoverageInfo(
   return {
     coverage: fundCoverage(fund, state.rules, analysis.rhythms, state.today, next, avg),
     info: fundNeedInfo(fund, state.rules, analysis.rhythms, state.today, next, avg),
+    // Số dư đã tính phần chia từ khoản thu chắc chắn của hôm nay (cùng số dùng cho độ phủ).
+    balance: fund.balance,
   };
 }
 

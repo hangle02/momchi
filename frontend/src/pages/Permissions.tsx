@@ -10,6 +10,7 @@ import Money from "../components/ui/Money";
 import ProposalList from "../components/rules/ProposalList";
 import { ErrorState, SkeletonCards } from "../components/ui/States";
 import { api } from "../lib/api";
+import { isRealUser } from "../lib/auth";
 import {
   ACTION_ROWS,
   FLOAT_CHOICES,
@@ -66,6 +67,15 @@ export default function Permissions() {
   return <PermissionsView user={user} state={state} data={data.data} reload={data.reload} />;
 }
 
+/** Câu nhắc chỗ bật / tạm dừng Momchi: khách và demo ở nhóm "Bản demo" (DemoBar), tài khoản thật ở
+ *  nhóm "Sổ của bạn" (AccountBar). */
+export function pauseHint(paused: boolean, real: boolean): string {
+  const where = real ? "phần Sổ của bạn" : "phần Bản demo";
+  return paused
+    ? `Momchi đang tạm dừng (chỉ gợi ý). Bật lại ở ${where}.`
+    : `Momchi đang hoạt động. Tạm dừng ở ${where}.`;
+}
+
 export function PermissionsView({
   user,
   state,
@@ -119,23 +129,18 @@ export function PermissionsView({
   // (#f7f0f3, bo 16, không viền), các phần cách nhau bằng đường kẻ 1px. Dưới 1280: nhãn nằm trên panel.
   return (
     <div className="flex flex-col">
-      <p className="-mt-2 text-sm text-muted">
-        Bạn đặt luật chơi, Momchi giữ luật giúp bạn. Việc nào bạn chưa cho phép thì Momchi chỉ hỏi.
-      </p>
       <p
         role="status"
-        className={`mt-4 flex items-start gap-2 self-start rounded-xl px-4 py-3 text-sm font-medium ${
+        className={`inline-flex items-center gap-2 self-start rounded-full px-3.5 py-1.5 text-xs font-semibold ${
           saved.paused ? "bg-amber-soft text-amber-text" : "bg-mint-soft text-mint-text"
         }`}
       >
-        <Icon name={saved.paused ? "pause" : "check"} size={16} className="mt-0.5" />
-        {saved.paused
-          ? "Momchi đang tạm dừng: mọi việc chỉ là gợi ý. Bạn bật lại Momchi ở phần Bản demo để Momchi làm việc tiếp."
-          : "Momchi đang hoạt động theo các mức bên dưới. Muốn nghỉ, bạn tạm dừng Momchi ở phần Bản demo."}
+        <Icon name={saved.paused ? "pause" : "check"} size={14} />
+        {pauseHint(saved.paused, isRealUser(user))}
       </p>
 
       {raise.length > 0 && (
-        <SettingsRow title="Momchi hỏi bạn" desc="Momchi chỉ hỏi, không tự nâng mức nha.">
+        <SettingsRow title="Momchi hỏi bạn" desc="Momchi chỉ hỏi, không tự nâng mức.">
           <ProposalList
             user={user}
             state={state}
@@ -151,12 +156,12 @@ export function PermissionsView({
 
       <SettingsRow
         title="Mức tự động theo từng việc"
-        desc="Chỉ gợi ý: bạn tự làm hết. Hỏi trước: mọi việc thành Lời dặn, duyệt một chạm. Tự làm, báo sau: trong hạn mức, hoàn tác được 24 giờ."
+        desc="Chọn quyền chạy cho từng loại việc."
         summary={
           <>
-            Mặc định: <span className="font-medium text-ink">{levelLabel(current.default_level)}</span>.{" "}
-            {custom > 0 ? `${custom} việc đặt riêng` : "Chưa việc nào đặt riêng"}
-            {autoCount > 0 ? `, ${autoCount} việc Momchi tự làm rồi báo sau.` : "."}
+            Mặc định: <span className="font-medium text-ink">{levelLabel(current.default_level)}</span>
+            {custom > 0 ? ` · ${custom} việc đặt riêng` : ""}
+            {autoCount > 0 ? ` · ${autoCount} việc tự làm` : ""}
           </>
         }
       >
@@ -386,7 +391,7 @@ function LockedFunds({ state }: { state: UserState }) {
   return (
     <SettingsRow
       title="Quỹ khóa với Momchi"
-      desc="Quỹ khóa thì Momchi không bao giờ chạm vào (VD Quỹ học phí). Bản demo chưa đổi khóa được ở đây."
+      desc="Quỹ khóa thì Momchi không bao giờ chạm vào (VD Quỹ học phí). Hiện bạn chưa đổi khóa được ở đây."
     >
       {state.funds.length === 0 ? (
         <p className="text-sm text-muted">Chưa có Quỹ nào.</p>

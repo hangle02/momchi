@@ -54,6 +54,21 @@ _EXPENSE_RE = re.compile(
     r"photo|vé|quà|tiền điện|gas)\b", re.IGNORECASE)
 
 
+# Câu trả lời khẳng định đã làm một việc (ghi, chuyển, tạo, soạn Lời dặn…). Chỉ đúng khi tool
+# đã chạy trong lượt này; không thì model đang nói sai (VD Nova: "Đã ghi nhận 55k" mà không gọi
+# log_cash_expense).
+_CLAIM_RE = re.compile(
+    r"(?:\bMomchi\s+|(?:^|[.!?:\n]\s*))đã\s+(?:ghi|lưu|chuyển|tạo|trừ|cập nhật|soạn|đặt)\b|"
+    r"\bMomchi\s+(?:ghi nhận|ghi lại|lưu lại|soạn)\b[^.!?\n]{0,60}\brồi\b", re.IGNORECASE)
+CLAIM_NUDGE = ("Bạn vừa nói là đã làm xong nhưng chưa gọi tool nào nên chưa có gì được ghi. "
+               "Nếu cần làm thì gọi đúng tool bây giờ; nếu không thì trả lời lại, đừng nói là "
+               "đã làm.")
+
+
+def claims_action(text: str) -> bool:
+    return bool(_CLAIM_RE.search(text))
+
+
 @dataclass
 class ChatResult:
     message: ChatMessage
@@ -152,6 +167,7 @@ def run_chat(ctx: AgentContext, text: str, history: list[ChatMessage], llm: LLMC
     tools_ran = False  # đã có tool chạy (VD đã ghi tiền mặt): không chạy lại bằng quick_reply
     limited = llm is not None and budget.left <= 0
     timed_out = False
+    nudged = False  # đã nhắc model vì nói "đã làm" mà không gọi tool
     if llm is not None and not limited:
         messages = history_messages(history, text, today_note(ctx.today))
         try:
@@ -174,6 +190,14 @@ def run_chat(ctx: AgentContext, text: str, history: list[ChatMessage], llm: LLMC
                     final = (resp.text or "").strip()
                     if _is_placeholder(final):
                         final = None
+                    elif (claims_action(final) and not tools_ran and not ctx.created
+                          and not nudged):
+                        # Nói "đã ghi/đã soạn" mà chưa có tool nào chạy: nhắc một lần.
+                        nudged = True
+                        messages.append({"role": "assistant", "content": [{"text": final}]})
+                        messages.append({"role": "user", "content": [{"text": CLAIM_NUDGE}]})
+                        final = None
+                        continue
                     break
                 content: list[dict] = [{"text": resp.text}] if (resp.text or "").strip() else []
                 results = []
@@ -192,6 +216,10 @@ def run_chat(ctx: AgentContext, text: str, history: list[ChatMessage], llm: LLMC
         except Exception as exc:  # noqa: BLE001 — mạng / throttle / quyền Bedrock: trả lời bằng code
             log.warning("chat gọi LLM lỗi: %s", exc)
             final = None
+    if final and claims_action(final) and not tools_ran and not ctx.created:
+        # Nhắc rồi vẫn nói sai: không đưa câu đó cho người dùng, để code tự xử lý bên dưới.
+        log.warning("chat bỏ câu trả lời nói đã làm mà không có tool nào chạy")
+        final = None
     if not final:
         summary = None
         if ctx.created:

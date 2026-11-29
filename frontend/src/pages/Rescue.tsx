@@ -17,6 +17,7 @@ import MomchiBubble from "../components/ui/MomchiBubble";
 import Money from "../components/ui/Money";
 import { ErrorState, SkeletonCards } from "../components/ui/States";
 import { api } from "../lib/api";
+import { isRealUser } from "../lib/auth";
 import { daysBetween } from "../lib/coverage";
 import { decisionFailure, friendlyError } from "../lib/errors";
 import { fundTone, toneLine } from "../lib/fundStyle";
@@ -87,8 +88,13 @@ type Step = "form" | "plan" | "done";
 function RescueFlow({ user, state }: { user: string; state: UserState }) {
   const location = useLocation();
   const fromChat = useMemo(() => requestFromNav(location.state), [location.state]);
-  const personas = useAsync(() => api.personas(), []);
-  const persona: Persona | undefined = personas.data?.find((p) => p.id === user);
+  // Tài khoản thật không có tình huống mẫu (đi theo ngày thật, không đổi đồng hồ demo).
+  const personaState = useAsync(async (): Promise<Persona | undefined> => {
+    if (isRealUser(user)) return undefined;
+    const list = await api.personas();
+    return list.find((p) => p.id === user);
+  }, [user]);
+  const persona: Persona | undefined = personaState.data ?? undefined;
   const scenario = persona ? scenarioRequest(persona) : null;
 
   const [step, setStep] = useState<Step>("form");
@@ -144,16 +150,17 @@ function RescueFlow({ user, state }: { user: string; state: UserState }) {
   };
 
   const useScenario = async () => {
-    if (!persona?.rescue_scenario || !scenario) return;
+    const rs = persona?.rescue_scenario;
+    if (!rs || !scenario) return;
     setBusy(true);
     setMessage("");
     try {
       // Phương án luôn lập cho "hôm nay": đổi đồng hồ demo sang ngày xảy ra sự cố mẫu.
-      setUserState(user, await api.setClock(user, persona.rescue_scenario.date));
+      setUserState(user, await api.setClock(user, rs.date));
       setAmountText(String(scenario.amount));
       setReason(scenario.reason);
       setIsNeed(scenario.is_need ?? true);
-      setStory(persona.rescue_scenario.story);
+      setStory(rs.story);
       setUsingSample(true);
     } catch (e) {
       setMessage(
@@ -243,9 +250,7 @@ function RescueFlow({ user, state }: { user: string; state: UserState }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="-mt-2 text-sm text-muted">
-        Momchi xoay từ các Quỹ của bạn trước, chưa chuyển đồng nào khi bạn chưa bấm.
-      </p>
+      <p className="-mt-2 text-sm text-muted">Xoay từ các Quỹ của bạn trước.</p>
 
       {/* 5fr + 7fr, gap 16. Cột trái ẩn trên điện thoại khi đã có phương án ("Sửa yêu cầu" quay lại). */}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
@@ -323,12 +328,12 @@ function RescueFlow({ user, state }: { user: string; state: UserState }) {
             </button>
           </form>
 
-          {scenario && (
+          {scenario && persona?.rescue_scenario && (
             <div className="well flex flex-col items-start gap-3">
               <p className="text-sm text-ink">
                 Muốn xem nhanh? Momchi có tình huống mẫu cho hồ sơ này, ngày demo đổi sang{" "}
                 <span className="tabular font-semibold">
-                  {formatShortDate(persona!.rescue_scenario!.date)}
+                  {formatShortDate(persona.rescue_scenario.date)}
                 </span>
                 .
               </p>
@@ -908,7 +913,7 @@ export function DoneCard({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const plan = result.plan;
-  const offDemoDay = state.today !== DEMO_TODAY;
+  const offDemoDay = !isRealUser(user) && state.today !== DEMO_TODAY;
   const text = stripEmoji(result.message.trim() || conclusion(plan));
   // Lớp 1 chưa đủ trả ngay: backend không rút tiền, chỉ tạo Lời dặn. Đừng ăn mừng khi chưa làm gì.
   const moved = !!result.transaction || !!result.action || alreadyDone;

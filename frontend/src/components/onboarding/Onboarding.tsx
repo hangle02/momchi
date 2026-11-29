@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import Icon from "../ui/icons";
+import { useBottomNavHidden } from "../../lib/shell";
 
 const STEPS = ["Momchi hiểu bạn", "Kế hoạch", "Mô phỏng", "Duyệt"];
 
@@ -102,11 +103,18 @@ export function PrimaryButton({
 /** Phone only: keeps the screen's primary in reach, pinned just above the bottom nav. The nav's
  *  height (its raised rescue button, a wrapped label) is measured so the bar always clears it. */
 export function StickyAction({ children }: { children: ReactNode }) {
-  const [bottom, setBottom] = useState(64);
-  const [lift, setLift] = useState(24);
+  const navHidden = useBottomNavHidden();
+  const [bottom, setBottom] = useState(0);
+  const [lift, setLift] = useState(12);
   useEffect(() => {
-    const nav = document.querySelector<HTMLElement>('nav[aria-label="Điều hướng chính"]');
-    if (!nav) return;
+    const nav = navHidden
+      ? null
+      : document.querySelector<HTMLElement>('nav[aria-label="Điều hướng chính"].fixed');
+    // Không có bottom nav (onboarding chưa duyệt): dính sát đáy màn hình.
+    if (!nav) {
+      setBottom(0);
+      return;
+    }
     const measure = () => {
       const r = nav.getBoundingClientRect();
       if (r.height === 0) return;
@@ -125,11 +133,14 @@ export function StickyAction({ children }: { children: ReactNode }) {
       ro?.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, []);
+  }, [navHidden]);
   return (
     <div
       className="sticky z-10 -mx-4 border-t border-line bg-ground px-4 pt-3 lg:hidden"
-      style={{ bottom, paddingBottom: Math.max(12, lift) }}
+      style={{
+        bottom,
+        paddingBottom: bottom > 0 ? Math.max(12, lift) : "max(12px, env(safe-area-inset-bottom))",
+      }}
     >
       {children}
     </div>

@@ -24,6 +24,7 @@ from datetime import date, datetime, timedelta
 
 from app.analyzer.analyze import analyze
 from app.analyzer.patterns import expected_spend
+from app.identity import persona_id
 from app.models import (
     ActionLog,
     AutonomySettings,
@@ -40,7 +41,6 @@ from app.models import (
 from app.planner.fallback import approx_vnd
 from app.planner.validator import main_split, structural_errors
 from app.rules.rescue import CERTAIN, pending_income
-from app.store.base import persona_of
 from app.store.personas import persona_transactions
 
 ROUND = 1_000
@@ -222,8 +222,10 @@ def approve_plan(
     incomes: list[tuple[date, int]] | None = None
     if next_income is not None:
         if transactions is None:
+            # Tài khoản thật không có persona: route luôn truyền `transactions` (store.history).
+            pid = persona_id(state.user_id)
             try:
-                transactions = persona_transactions(persona_of(state.user_id))
+                transactions = persona_transactions(pid) if pid else []
             except KeyError:
                 transactions = []
         rhythms, incomes = history_inputs(transactions, state.today)

@@ -188,6 +188,17 @@ describe("RuleSentence (design.md §6)", () => {
     expect(
       ruleText(
         {
+          type: "on_income_split",
+          min_income: 0,
+          allocations: { du_phong: 0.1 },
+          fill_to: { chi_tieu: 1_000_000 },
+        },
+        CTX,
+      ),
+    ).toBe("Khi có tiền về bất kể bao nhiêu, bù trước cho Chi tiêu đủ 1tr, phần còn lại chia 10% vào Dự phòng");
+    expect(
+      ruleText(
+        {
           type: "daily_allowance",
           from_fund: "chi_tieu",
           amount: 100_000,

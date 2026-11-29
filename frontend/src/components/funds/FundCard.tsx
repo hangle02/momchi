@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { formatShortDate } from "../../lib/format";
+import type { NeedInfo } from "../../lib/coverage";
+import { formatShortDate, formatShortVND } from "../../lib/format";
 import { fundStatus } from "../../lib/types";
 import type { Fund, FundStatus, InternalAdvance, Rule } from "../../lib/types";
 import FundMark from "./FundMark";
@@ -19,8 +20,13 @@ interface FundCardProps {
   funds?: Fund[];
   today?: string;
   onClick?: () => void;
+  /** Need + the balance it is measured against (today's certain income included). When the fund
+   *  is not "Ổn", one line says how far it is from the need, so a red badge never stands alone. */
+  need?: NeedInfo & { balance: number };
   /** Replaces the balance line (e.g. the plan: "~2,8tr/tháng" while the fund is still empty). */
   amountLabel?: ReactNode;
+  /** Clamp rule sentence to 1 line on dense overview grids. */
+  compactRule?: boolean;
   /** Extra content at the foot of the card (e.g. "Vì sao?", Giữ / Sửa / Xóa). */
   children?: ReactNode;
 }
@@ -40,9 +46,12 @@ export default function FundCard({
   today,
   onClick,
   amountLabel,
+  need,
+  compactRule = false,
   children,
 }: FundCardProps) {
   const status = statusOf(fund, coverage);
+  const gap = status && status !== "ok" && need ? needLine(need, fund.balance) : null;
   const open = advances.filter((a) => a.from_fund === fund.id && a.repaid < a.amount);
 
   return (
@@ -74,6 +83,8 @@ export default function FundCard({
         {status && <StatusBadge status={status} />}
       </div>
 
+      {gap && <p className="text-sm font-medium text-ink">{gap}</p>}
+
       {fund.ai_locked && (
         <p className="flex items-center gap-1.5 text-xs font-medium text-muted">
           <Icon name="lock" size={12} />
@@ -87,7 +98,7 @@ export default function FundCard({
           funds={funds}
           advances={advances}
           today={today}
-          className="text-muted"
+          className={compactRule ? "line-clamp-1 !text-xs !leading-5 text-muted" : "text-muted"}
         />
       )}
 
@@ -105,4 +116,28 @@ export default function FundCard({
       {children}
     </article>
   );
+}
+
+/** "Còn thiếu ~300k tới 2/12" — the distance to the need, in the fund's own terms. */
+/** `shown` = the balance printed on the card. Shortfalls look ahead (today's certain income
+ *  included, same as the badge); "đang góp / để dành" shows progress, so it uses the printed balance. */
+export function needLine(n: NeedInfo & { balance: number }, shown: number = n.balance): string | null {
+  const ahead = Math.max(0, n.balance);
+  if (n.need <= 0 || ahead >= n.need) return null;
+  const short = formatShortVND(n.need - ahead);
+  const have = Math.max(0, shown);
+  switch (n.basis) {
+    case "rhythm":
+      return n.until ? `Còn thiếu ~${short} cho chi tiêu tới ${formatShortDate(n.until)}` : `Còn thiếu ~${short}`;
+    case "bills":
+      return `Còn thiếu ${short} cho hóa đơn sắp tới`;
+    case "restock":
+      return n.until
+        ? `Đang để dành: ${formatShortVND(have)}/${formatShortVND(n.need)} cho đợt mua ~${formatShortDate(n.until)}`
+        : `Đang để dành: ${formatShortVND(have)}/${formatShortVND(n.need)}`;
+    case "target":
+      return `Đang góp dần: ${formatShortVND(have)}/${formatShortVND(n.need)}`;
+    default:
+      return null;
+  }
 }

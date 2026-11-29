@@ -14,6 +14,9 @@ backend/
   app/models.py          Transaction, Fund, Rule (8 loại), RoutingDecision, InternalAdvance,
                          RescuePlan, AutonomySettings, ActionLog, Plan, Proposal
   app/api/routes.py      HTTP routes, prefix /api
+  app/api/auth_routes.py /api/auth/* (đăng ký, đăng nhập, phiên, câu trả lời hồ sơ)
+  app/auth.py            băm mật khẩu scrypt, token phiên (store lưu sha256), khóa tạm khi sai 10 lần
+  app/identity.py        loại user_id (khách/demo `<persona>:<session>`, thật `acct:<u>`), today_vn()
   app/analyzer/          ✅ analyze(txs, today) -> Analysis (deterministic; LLM chỉ phân loại lô
                          giao dịch lạ): categorize · income · recurring · receivables · analyze
   app/analyzer/patterns.py ✅ nhịp chi (đi chợ theo tuần), chu kỳ mua đồ dùng, nhắc mua + ngày sale
@@ -86,3 +89,11 @@ docs/                    implementation-plan.md, huong-dan-doi.md, kiro-prompts.
 | GET/POST | /api/users/{id}/proposals[/{pid}/approve\|reject] | chat-agent ✅ (mới nhất trước, ?status=; approve {fund_id?, remember?} mới áp dụng; reject ghi decided_on) |
 | GET/PUT | /api/users/{id}/autonomy | autonomy ✅ |
 | GET | /api/users/{id}/actions-log, POST …/{aid}/undo | autonomy ✅ (mới nhất trước; undo 409 khi hết hạn/tiền đã tiêu) |
+| POST | /api/users/{id}/transactions | accounts ✅ (tự ghi: {direction in/out, amount, merchant, note?, category?, fund_id?, cash?} → RouteResult (+ `actions`); chi qua MoMo trừ đúng Quỹ, tiền mặt chỉ ghi, thu vào ví rồi chạy quy tắc chia; 422 Quỹ không hợp lệ) |
+| POST | /api/auth/signup | accounts ✅ ({username, password, display_name?} → 201 AuthResult {token, account}; 409 trùng tên, 422 sai định dạng) |
+| POST | /api/auth/login | accounts ✅ ({username, password} → AuthResult; 401 sai, 429 khóa 10 phút sau 10 lần sai; `demo_*` + `momchi2026` → tài khoản demo) |
+| POST | /api/auth/logout | accounts ✅ (Bearer → 204) |
+| GET | /api/auth/me | accounts ✅ (Bearer → AccountView {username, display_name, kind real/demo, persona, has_profile, user_id}) |
+| PUT | /api/auth/me/profile | accounts ✅ (Bearer, tài khoản thật; ProfileSpec → AccountView; lịch sử giả lập tới hôm qua, đặt lại dữ liệu; 409 nếu đã duyệt kế hoạch) |
+
+Tài khoản thật: `{id}` = `acct:<username>` (frontend `encodeURIComponent`), bắt buộc `Authorization: Bearer <token>` của đúng tài khoản (401 thiếu/hết hạn, 403 người khác); ngày thật, `/clock` 403, `/reset` giữ tài khoản + câu trả lời.

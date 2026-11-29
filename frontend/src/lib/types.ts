@@ -70,7 +70,35 @@ export interface Persona {
   bio: string;
   /** Tổng tiền lúc bắt đầu demo (VND), nằm hết ở ví cho tới khi duyệt kế hoạch. */
   starting_balance: number;
-  rescue_scenario?: RescueScenario;
+  rescue_scenario?: RescueScenario | null;
+  /** Hồ sơ người dùng tự tạo (không có trong danh sách 3 hồ sơ mẫu, không có tình huống mẫu). */
+  custom?: boolean;
+}
+
+export type IncomeKind = "fixed" | "variable" | "lump";
+
+/** Body POST /profiles: mọi field tùy chọn, backend có default. Tiền VND số nguyên. */
+export type CustomSubscriptionCategory = "dang_ky" | "hoa_don" | "hoc_tap" | "suc_khoe" | "khac";
+
+/** Khoản trả hằng tháng người dùng tự thêm (backend: models.CustomSubscription). */
+export interface CustomSubscription {
+  name: string;
+  amount: number;
+  day: number;
+  category: CustomSubscriptionCategory;
+}
+
+export interface ProfileSpec {
+  income_kind?: IncomeKind;
+  monthly_income?: number;
+  income_day?: number;
+  rent?: number;
+  rent_day?: number;
+  daily_spend?: number;
+  subscriptions?: string[];
+  custom_subscriptions?: CustomSubscription[];
+  cooks?: boolean;
+  balance?: number;
 }
 
 export interface RoutingDecision {
@@ -165,6 +193,8 @@ export interface OnIncomeSplit {
   min_income: number;
   allocations: Record<string, number>; // fund_id -> tỉ lệ 0..1, tổng <= 1
   expires_on?: string | null;
+  /** Thu nhập không đều: fund_id -> mức sàn (VND) bù trước khi chia %, theo thứ tự ưu tiên. */
+  fill_to?: Record<string, number>;
 }
 
 export interface DailyAllowance {
@@ -448,6 +478,8 @@ export interface UserState {
   expected_monthly_income?: number;
   /** Phương án "Cần tiền gấp" của phiên (nháp gần nhất + đã xác nhận). */
   rescue_plans?: RescuePlan[];
+  /** Tài khoản thật: ngày cuối Momchi đã chạy trọn quy tắc khi bù ngày (null = chưa chạy). */
+  last_run?: string | null;
 }
 
 export interface ChatMessage {
@@ -475,6 +507,57 @@ export interface RouteResult {
   rescue: RescueRequest | null;
   message: string;
   state: UserState;
+  /** Nhiều việc trong một lần (VD tự ghi khoản thu: quy tắc chia tiền chạy cho nhiều Quỹ). */
+  actions?: ActionLog[];
+}
+
+// ---------- Tài khoản (docs/accounts-spec.md §2.5) ----------
+
+export type AccountKind = "real" | "demo";
+
+/** Tài khoản đang đăng nhập. `user_id` là id dùng cho `/users/{id}`: tài khoản thật là
+ *  "acct:<username>", tài khoản demo là persona ("vanphong"…). Không bao giờ có mật khẩu. */
+export interface AccountView {
+  username: string;
+  display_name: string;
+  kind: AccountKind;
+  persona: string | null;
+  has_profile: boolean;
+  user_id: string;
+}
+
+export interface AuthResult {
+  token: string;
+  account: AccountView;
+}
+
+export interface SignupRequest {
+  username: string;
+  password: string;
+  display_name?: string;
+}
+
+export interface LoginRequest {
+  username: string;
+  password: string;
+}
+
+/** Body POST /users/{id}/transactions: người dùng tự ghi một khoản chi / thu hôm nay. */
+export interface ManualTransaction {
+  direction: Direction;
+  /** VND, 1 .. 1.000.000.000. */
+  amount: number;
+  /** 1–60 ký tự. */
+  merchant: string;
+  /** ≤ 120 ký tự. */
+  note?: string;
+  category?: Category | null;
+  /** Chỉ cho khoản chi; null = Momchi tự chọn Quỹ. */
+  fund_id?: string | null;
+  /** Tiền mặt: khoản đếm lại cho khớp (backend tự đặt tên, không tính vào phân tích). */
+  adjust?: boolean;
+  /** Khoản chi trả bằng tiền mặt: chỉ ghi lại, không trừ ví / Quỹ. */
+  cash?: boolean;
 }
 
 // ---------- Request bodies ----------
@@ -570,4 +653,14 @@ export function fundStatus(coverage: number): FundStatus {
   if (coverage >= 1) return "ok";
   if (coverage >= 0.75) return "watch";
   return "tight";
+}
+
+/** POST /users/{id}/receipt: đọc ảnh hóa đơn để điền sẵn một khoản chi (không đổi state). */
+export interface ReceiptRead {
+  merchant: string | null;
+  amount: number | null;
+  category: Category | null;
+  /** ai = đọc bằng AI; demo = AI giả lập (số mẫu); none = không đọc được, nhập tay. */
+  source: "ai" | "demo" | "none";
+  note: string;
 }

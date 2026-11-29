@@ -8,7 +8,6 @@ import Icon from "../components/ui/icons";
 import Money from "../components/ui/Money";
 import MoneyCalendar from "../components/home/MoneyCalendar";
 import { ErrorState, Skeleton, SkeletonCards } from "../components/ui/States";
-import TryPayment from "../components/home/TryPayment";
 import {
   addRecords,
   inlineProposalIds,
@@ -19,13 +18,16 @@ import {
   saveActivity,
 } from "../lib/activity";
 import { api } from "../lib/api";
-import { coverageMap, safeUntil } from "../lib/coverage";
+import { coverageMap, fundCoverageInfo, safeUntil } from "../lib/coverage";
+import type { NeedInfo } from "../lib/coverage";
 import { friendlyError } from "../lib/errors";
 import { formatShortDate, getCurrentUser, spokenVND } from "../lib/format";
 import { toneForId } from "../lib/fundStyle";
+import { cashSummary } from "../lib/cash";
+import type { CashSummary } from "../lib/cash";
 import { loadHomeData } from "../lib/homeData";
 import { walletFloatTarget } from "../lib/payments";
-import type { Analysis, Proposal, RouteResult, UserState } from "../lib/types";
+import type { Analysis, Proposal, UserState } from "../lib/types";
 import { useAsync } from "../lib/useAsync";
 import { setUserState, useUserState } from "../lib/userState";
 
@@ -59,11 +61,7 @@ export default function Home() {
             <StartOnboarding className="" />
           </div>
           <div className={RIGHT}>
-            <TryPayment
-              user={user}
-              state={state}
-              disabledReason="Duyệt kế hoạch Quỹ xong là bạn thử được: Momchi cần biết mỗi khoản chi thuộc Quỹ nào."
-            />
+            <PayShortcut cash={null} />
           </div>
         </div>
       </>
@@ -138,7 +136,6 @@ function SafeLine({ state, analysis }: { state: UserState; analysis: Analysis })
 
 function HomeApproved({ user, state }: { user: string; state: UserState }) {
   const [act, setAct] = useState(() => loadActivity(user));
-  const [lastResult, setLastResult] = useState<RouteResult | null>(null);
   const extra = useAsync(() => loadHomeData(user), [user]);
   const refreshAct = () => setAct(loadActivity(user));
   // Sau khi duyệt / bỏ qua Lời dặn hoặc hoàn tác: số dư đã đổi ở backend → tải lại state,
@@ -182,13 +179,20 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
   const view = state;
   const analysis = extra.data?.analysis ?? null;
   const coverage = analysis ? coverageMap(view, analysis) : {};
+  const needs: Record<string, NeedInfo & { balance: number }> = {};
+  if (analysis) {
+    for (const f of view.funds) {
+      const c = fundCoverageInfo(view, analysis, f.id);
+      if (c) needs[f.id] = { ...c.info, balance: c.balance };
+    }
+  }
   const txIds = useMemo(
     () => new Set((extra.data?.transactions ?? []).map((t) => t.id)),
     [extra.data],
   );
   // Chỉ ẩn Lời dặn đang hiện ngay trong thẻ kết quả (thẻ hỏi Quỹ 1 chạm). Lời dặn `transfer`
   // (thanh toán chờ duyệt / thất bại) phải nằm trong danh sách Lời dặn.
-  const hidden = inlineProposalIds(lastResult?.proposals ?? []);
+  const hidden = inlineProposalIds([]);
   const allProposals = mergeProposals(extra.data?.proposals ?? [], act, txIds).filter(
     (p) => !hidden.has(p.id),
   );
@@ -197,51 +201,79 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
   const totalFunds = state.funds.reduce((s, f) => s + f.balance, 0);
   const float = walletFloatTarget(rules);
 
-  const onResult = (res: RouteResult) => {
-    setUserState(user, res.state);
-    saveActivity(user, addRecords(loadActivity(user), [res.action], res.proposals));
-    setLastResult(res);
-    refreshAct();
-  };
-
   const sideLoading = extra.loading && !extra.data;
 
   return (
     <>
       <div className={GRID}>
         <div className={LEFT}>
-          <section aria-labelledby="total" className="card flex flex-col gap-3">
-            <h2 id="total" className="card-title">
-              Tổng tiền trong các Quỹ
-            </h2>
-            <BigMoney amount={totalFunds} />
-            <p className="flex items-center gap-2 text-sm text-muted">
-              <FundMark tone={toneForId("vi")} size={24} />
-              <span>
-                Ví MoMo <Money amount={state.wallet_balance} format="short" className="font-medium text-ink" />
-                {float > 0 && (
-                  <>
-                    {" "}
-                    · ví đệm <Money amount={float} format="short" />
-                  </>
-                )}
+          <section
+            aria-labelledby="total"
+            className="flex flex-col gap-3 rounded-[24px] border border-[#f2d4e1] bg-gradient-to-br from-[#fff7fa] via-surface to-[#fff0f6] p-5 dark:border-[#3c2430] dark:from-[#261820] dark:via-surface dark:to-[#21151b]"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="total" className="text-xs font-semibold tracking-wide text-muted uppercase">
+                Tổng tiền trong các Quỹ
+              </h2>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-surface/90 px-2.5 py-1 text-xs text-muted ring-1 ring-line">
+                <FundMark tone={toneForId("vi")} size={24} className="!size-4 !rounded-md" />
+                <span>
+                  Ví <Money amount={state.wallet_balance} format="short" className="font-semibold text-ink" />
+                  {float > 0 && (
+                    <>
+                      {" · "}đệm <Money amount={float} format="short" />
+                    </>
+                  )}
+                </span>
               </span>
-            </p>
+            </div>
+
+            <BigMoney amount={totalFunds} />
+
             {analysis ? (
               <SafeLine state={view} analysis={analysis} />
             ) : extra.loading ? (
               <Skeleton className="h-5 w-2/3" />
             ) : null}
+
+            {/* Lối tắt nhanh kiểu app */}
+            <nav
+              aria-label="Thao tác nhanh"
+              className="mt-1 grid grid-cols-4 gap-2 border-t border-line/70 pt-3"
+            >
+              {[
+                { to: "/chat", label: "Hỏi Momchi", icon: "chat" as const, badge: 0 },
+                { to: "/funds", label: "Quỹ", icon: "funds" as const, badge: 0 },
+                { to: "/actions", label: "Lời dặn", icon: "inbox" as const, badge: pending.length },
+                { to: "/rescue", label: "Tiền gấp", icon: "lifebuoy" as const, badge: 0 },
+              ].map((q) => (
+                <Link
+                  key={q.to}
+                  to={q.to}
+                  className="relative flex flex-col items-center gap-1 rounded-2xl py-2 text-center text-xs font-medium text-ink transition-colors hover:bg-surface/80"
+                >
+                  <span className="relative flex size-9 items-center justify-center rounded-xl bg-surface text-brand-text ring-1 ring-line">
+                    <Icon name={q.icon} size={17} />
+                    {q.badge > 0 && (
+                      <span className="tabular absolute -top-1 -right-1 rounded-full bg-brand px-1.5 text-[10px] font-bold leading-4 text-white">
+                        {q.badge}
+                      </span>
+                    )}
+                  </span>
+                  <span className="truncate">{q.label}</span>
+                </Link>
+              ))}
+            </nav>
           </section>
 
           {pending.length > 0 && (
             <a
               href="#home-proposals"
-              className="card flex min-h-11 items-center gap-3 !py-3 text-sm lg:hidden"
+              className="flex min-h-10 items-center gap-2.5 rounded-2xl border border-line bg-surface px-3.5 py-2 text-sm lg:hidden"
             >
-              <Icon name="inbox" size={20} className="shrink-0 text-muted" />
-              <span className="flex-1 font-medium text-ink">{pending.length} lời dặn cần bạn duyệt</span>
-              <span className="font-semibold text-brand-text">Xem</span>
+              <Icon name="inbox" size={16} className="shrink-0 text-brand-text" />
+              <span className="flex-1 font-medium text-ink">{pending.length} lời dặn chờ duyệt</span>
+              <span className="text-xs font-semibold text-brand-text">Xem</span>
             </a>
           )}
 
@@ -268,6 +300,7 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
               rules={rules}
               advances={state.advances}
               coverage={coverage}
+              needs={needs}
               today={state.today}
             />
           </section>
@@ -290,7 +323,7 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
             />
           )}
 
-          <TryPayment user={user} state={view} onResult={onResult} onApproved={refreshAll} />
+          <PayShortcut cash={extra.data ? cashSummary(extra.data.transactions) : null} />
 
           <section aria-labelledby="home-log" className="card flex flex-col gap-2">
             <div className="flex min-h-10 items-center justify-between gap-3">
@@ -323,5 +356,32 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
         </div>
       </div>
     </>
+  );
+}
+
+/** Lối vào Thanh toán (quét QR / nhập số tiền) và số dư tiền mặt đang theo dõi. */
+function PayShortcut({ cash }: { cash: CashSummary | null }) {
+  return (
+    <section aria-labelledby="home-pay" className="card flex flex-col gap-3 !p-4">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id="home-pay" className="text-sm font-semibold text-ink">
+            Vừa trả tiền?
+          </h2>
+          <p className="text-xs text-muted">Quét QR hoặc nhập số tiền, Momchi trừ đúng Quỹ</p>
+        </div>
+        <Link to="/pay" className="btn btn-secondary min-h-9 shrink-0 px-3.5 text-xs">
+          <Icon name="qr" size={14} />
+          Thanh toán
+        </Link>
+      </div>
+      {cash?.tracked && (
+        <Link to="/cash" className="flex min-h-11 items-center gap-2 border-t border-rule pt-3 text-sm">
+          <Icon name="cash" size={16} className="text-mint-text" />
+          <span className="flex-1 text-muted">Tiền mặt đang theo dõi</span>
+          <Money amount={cash.balance} format="short" className="font-semibold text-ink" />
+        </Link>
+      )}
+    </section>
   );
 }

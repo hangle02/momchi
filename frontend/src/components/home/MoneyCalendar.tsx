@@ -238,6 +238,132 @@ function cellPillClassAndStyle(e: MoneyEvent, funds: Fund[]) {
   return { className: "", style: toneStyle(tone) };
 }
 
+const AGENDA_LIMIT = 5;
+
+/** "Hôm nay", "Ngày mai", "T5 5/11 · còn 3 ngày". */
+export function agendaDayLabel(iso: string, today: string): { day: string; rel: string } {
+  const n = daysBetween(today, iso);
+  const day = `${weekdayLabel(iso)} ${formatShortDate(iso)}`;
+  return { day, rel: n <= 0 ? "Hôm nay" : n === 1 ? "Ngày mai" : `còn ${n} ngày` };
+}
+
+/** Phone agenda: definite events (bills, restock, sale, certain income) as dated rows; the
+ *  uncertain incomes (many small repeats, e.g. tutoring) folded into ONE summary row. */
+export function splitAgenda(events: MoneyEvent[]): {
+  rows: MoneyEvent[];
+  maybe: { total: number; count: number; sources: string[] };
+} {
+  const rows = events.filter((e) => !(e.kind === "income" && !e.certain));
+  const unsure = events.filter((e) => e.kind === "income" && !e.certain);
+  return {
+    rows,
+    maybe: {
+      total: unsure.reduce((s, e) => s + (e.amount ?? 0), 0),
+      count: unsure.length,
+      sources: [...new Set(unsure.map((e) => e.name))],
+    },
+  };
+}
+
+function PhoneAgenda({
+  events,
+  win,
+  today,
+  funds,
+}: {
+  events: MoneyEvent[];
+  win: MoneyWindow;
+  today: string;
+  funds: Fund[];
+}) {
+  const [all, setAll] = useState(false);
+  const { rows, maybe } = splitAgenda(events);
+  const shown = all ? rows : rows.slice(0, AGENDA_LIMIT);
+  const span = Math.max(1, daysBetween(win.start, win.income));
+  const pos = (d: string) => `${Math.min(100, Math.max(0, (daysBetween(win.start, d) / span) * 100))}%`;
+  const marks = rows.filter((e) => e.date <= win.income);
+
+  return (
+    <div className="flex flex-col gap-3 sm:hidden">
+      {/* Thanh thời gian: hôm nay → ngày tiền về, mỗi khoản là một vạch đúng vị trí ngày. */}
+      <div aria-hidden className="flex flex-col gap-1.5 pt-1">
+        <div className="relative h-2 rounded-full bg-active">
+          {marks.map((e, i) => (
+            <span
+              key={i}
+              className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-surface"
+              style={{ left: pos(e.date), background: eventColour(e, funds) }}
+            />
+          ))}
+          <span className="absolute top-1/2 left-0 size-3.5 -translate-y-1/2 rounded-full bg-ink ring-2 ring-surface" />
+          <span
+            className="absolute top-1/2 size-3.5 -translate-x-full -translate-y-1/2 rounded-full bg-mint ring-2 ring-surface"
+            style={{ left: "100%" }}
+          />
+        </div>
+        <div className="tabular flex justify-between text-xs text-muted">
+          <span>Hôm nay {formatShortDate(win.start)}</span>
+          <span className="font-medium text-mint-text">Tiền về {formatShortDate(win.income)}</span>
+        </div>
+      </div>
+
+      {rows.length === 0 && maybe.count === 0 ? (
+        <p className="text-sm text-muted">Không có khoản thu chi nào tới ngày tiền về.</p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-rule">
+          {shown.map((e, i) => {
+            const d = agendaDayLabel(e.date, today);
+            return (
+              <li key={`${e.date}-${e.kind}-${e.name}-${i}`} className="flex min-h-14 items-center gap-3 py-2">
+                <EventMark e={e} funds={funds} />
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-sm font-medium text-ink">{e.name}</span>
+                  <span className="tabular truncate text-xs text-muted">
+                    {d.day} · <span className={d.rel === "Hôm nay" || d.rel === "Ngày mai" ? "font-medium text-ink" : ""}>{d.rel}</span>
+                    {e.note ? ` · ${e.note}` : ""}
+                  </span>
+                </div>
+                <EventAmount e={e} className="shrink-0 text-sm" />
+              </li>
+            );
+          })}
+          {maybe.count > 0 && (all || rows.length <= AGENDA_LIMIT) && (
+            <li className="flex min-h-14 items-center gap-3 py-2">
+              <span
+                aria-hidden
+                className="inline-flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-mint-soft text-mint-text"
+              >
+                <Icon name="coins" size={17} />
+              </span>
+              <div className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate text-sm font-medium text-ink">Có thể về thêm, chưa chắc</span>
+                <span className="truncate text-xs text-muted">
+                  {maybe.count} lần · {maybe.sources.join(", ")}
+                </span>
+              </div>
+              <span className="tabular shrink-0 text-sm font-semibold text-mint-text">
+                ~+<Money amount={maybe.total} format="short" />
+              </span>
+            </li>
+          )}
+        </ul>
+      )}
+
+      {rows.length > AGENDA_LIMIT && (
+        <button
+          type="button"
+          aria-expanded={all}
+          onClick={() => setAll((v) => !v)}
+          className="btn-text inline-flex min-h-11 items-center gap-1 self-start text-sm"
+        >
+          {all ? "Thu gọn" : `Xem cả ${rows.length + (maybe.count > 0 ? 1 : 0)} mục`}
+          <Icon name="chevron-down" size={16} className={all ? "rotate-180" : ""} />
+        </button>
+      )}
+    </div>
+  );
+}
+
 export default function MoneyCalendar({
   state,
   analysis,
@@ -271,6 +397,9 @@ export default function MoneyCalendar({
   const due = outgoing.reduce((s, e) => s + (e.amount ?? 0), 0);
   const incomingTotal = events
     .filter((e) => e.kind === "income")
+    .reduce((s, e) => s + (e.amount ?? 0), 0);
+  const certainIn = events
+    .filter((e) => e.kind === "income" && e.certain)
     .reduce((s, e) => s + (e.amount ?? 0), 0);
 
   const monthEvents = useMemo(
@@ -311,13 +440,15 @@ export default function MoneyCalendar({
             <>
               {" · "}
               <span className="tabular font-semibold text-mint-text">
-                +<Money amount={incomingTotal} format="short" />
+                {certainIn === incomingTotal ? "+" : "~+"}
+                <Money amount={incomingTotal} format="short" />
               </span>
+              <span className="text-muted"> sẽ về</span>
             </>
           )}
         </p>
 
-        <div className="flex items-center gap-1">
+        <div className="hidden items-center gap-1 sm:flex">
           <button
             type="button"
             disabled={monthIdx <= 0}
@@ -348,8 +479,11 @@ export default function MoneyCalendar({
         </div>
       </div>
 
-      {/* Lưới lịch 7 cột T2 -> CN */}
-      <div className="overflow-hidden rounded-2xl border border-line bg-surface">
+      {/* Điện thoại: thanh thời gian + danh sách sắp tới (lưới 7 cột quá chật, chỉ còn chấm 1,5px). */}
+      <PhoneAgenda events={events} win={win} today={state.today} funds={funds} />
+
+      {/* Lưới lịch 7 cột T2 -> CN (từ 640px) */}
+      <div className="hidden overflow-hidden rounded-2xl border border-line bg-surface sm:block">
         <div className="grid grid-cols-7 border-b border-line bg-raised/70">
           {WEEKDAY.map((day) => (
             <div
@@ -451,7 +585,7 @@ export default function MoneyCalendar({
       </div>
 
       {/* Chi tiết: trên desktop chỉ hiện khi bấm vào 1 ngày (tránh lặp chữ); trên phone hiện danh sách rút gọn */}
-      <div className={`well flex-col gap-2 ${selectedDate ? "flex" : "flex sm:hidden"}`}>
+      <div className={`well flex-col gap-2 ${selectedDate ? "hidden sm:flex" : "hidden"}`}>
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs font-semibold text-ink">
             {selectedDate

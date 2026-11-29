@@ -17,6 +17,8 @@ interface ApproveStepProps {
   onGoHome?: () => void;
   /** 409: đặt lại demo để lập kế hoạch mới. */
   onReset?: () => void;
+  /** Nhãn nút `onReset` (tài khoản thật: "Bắt đầu lại"). */
+  resetLabel?: string;
   /** Secondary action at the left of the footer (e.g. "Sửa lại kế hoạch"). */
   footer?: ReactNode;
 }
@@ -30,6 +32,7 @@ export default function ApproveStep({
   onBackToPlan,
   onGoHome,
   onReset,
+  resetLabel = "Đặt lại demo",
   footer,
 }: ApproveStepProps) {
   const [level, setLevel] = useState<AutonomyLevel>(DEFAULT_LEVEL);
@@ -155,7 +158,7 @@ export default function ApproveStep({
               )}
               {onReset && (
                 <button type="button" onClick={onReset} disabled={busy} className={linkBtn}>
-                  Đặt lại demo
+                  {resetLabel}
                 </button>
               )}
             </div>

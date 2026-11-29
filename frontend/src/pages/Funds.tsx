@@ -9,6 +9,7 @@ import Money from "../components/ui/Money";
 import { ErrorState, SkeletonCards } from "../components/ui/States";
 import { effectiveRules, loadActivity, saveActivity } from "../lib/activity";
 import { api } from "../lib/api";
+import { cashSummary } from "../lib/cash";
 import { coverageMap } from "../lib/coverage";
 import { friendlyError } from "../lib/errors";
 import { getCurrentUser } from "../lib/format";
@@ -46,6 +47,7 @@ export default function Funds() {
 
 function FundList({ user, state }: { user: string; state: UserState }) {
   const analysis = useAsync(() => api.analysis(user).catch(() => null), [user]);
+  const cash = useAsync(() => api.transactions(user).catch(() => []), [user]);
   const [act, setAct] = useState(() => loadActivity(user));
   const [panel, setPanel] = useState<"manage" | "create" | null>(null);
   const [sortMode, setSortMode] = useState<FundSortMode>("default");
@@ -224,6 +226,25 @@ function FundList({ user, state }: { user: string; state: UserState }) {
             </div>
             <Money amount={state.wallet_balance} className="text-base font-bold text-ink" />
           </div>
+
+          {/* Tiền mặt: chỉ theo dõi, mở ví tiền mặt */}
+          <Link
+            to="/cash"
+            className="flex items-center gap-3 rounded-[20px] border border-line bg-surface px-4 py-3 shadow-[0_1px_4px_rgba(43,33,38,0.03)] hover:border-control"
+          >
+            <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-mint-soft text-mint-text">
+              <Icon name="cash" size={20} />
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-sm font-bold text-ink">Tiền mặt</span>
+              <span className="truncate text-xs leading-5 text-muted">Chỉ theo dõi, không tính vào Quỹ</span>
+            </div>
+            {cash.data && cashSummary(cash.data).tracked ? (
+              <Money amount={cashSummary(cash.data).balance} className="text-base font-bold text-ink" />
+            ) : (
+              <span className="text-sm font-semibold text-brand-text">Bắt đầu</span>
+            )}
+          </Link>
 
           {/* MoMo-style illustrated fund banner cards (2-column grid per row on sm+) */}
           <ul className="grid grid-cols-1 items-start gap-3.5 sm:grid-cols-2">

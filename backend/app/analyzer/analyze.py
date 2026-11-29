@@ -28,10 +28,12 @@ from app.analyzer.receivables import (
 from app.analyzer.recurring import find_recurring, recurring_payments
 from app.llm.client import LLMClient
 from app.models import (
+    CASH_ADJUST_MERCHANT,
     Analysis,
     Category,
     Direction,
     Insight,
+    PaymentChannel,
     Receivable,
     RecurringPayment,
     RestockCycle,
@@ -49,12 +51,23 @@ CHANGE_MIN_PCT = 0.2
 CHANGE_MIN_AMOUNT = 200_000
 
 
+def _tracking_only(t: Transaction) -> bool:
+    """Ghi để theo dõi ví tiền mặt, không phải chi tiêu / thu nhập của kế hoạch: tiền mặt nhận vào
+    (rút ATM, được cho) và khoản đếm lại cho khớp."""
+    if t.channel != PaymentChannel.CASH:
+        return False
+    return t.direction == Direction.IN or t.merchant == CASH_ADJUST_MERCHANT
+
+
 def label_transactions(
     txs: list[Transaction], today, llm: LLMClient | None = None
 ) -> tuple[list[Transaction], dict]:
     """Bản sao giao dịch (≤ today) đã gán category / is_recurring / is_unexpected + kết quả trung
     gian dùng cho Analysis."""
-    txs = sorted((t for t in txs if t.date <= today), key=lambda t: (t.date, t.id))
+    # Tiền mặt nhận vào và khoản đếm lại chỉ để theo dõi số dư tiền mặt: không tính vào thu nhập,
+    # chi tiêu theo danh mục hay dự báo tiền về của kế hoạch.
+    txs = sorted((t for t in txs if t.date <= today and not _tracking_only(t)),
+                 key=lambda t: (t.date, t.id))
     groups = find_group_payments(txs)
     labeled, uncertain = categorize(txs, repayment_ids(groups), llm)
 

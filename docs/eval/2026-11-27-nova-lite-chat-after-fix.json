@@ -1,0 +1,126 @@
+{
+ "summary": {
+  "model": "apac.amazon.nova-lite-v1:0",
+  "mock": false,
+  "at": "2026-11-27T19:06:58",
+  "total_calls": 11,
+  "total_usd": 0.0016,
+  "by_label": {
+   "chat": {
+    "calls": 11,
+    "usd": 0.0016,
+    "in": 10638,
+    "out": 1387,
+    "cache_read": 23481,
+    "cache_write": 4704,
+    "errors": 0,
+    "usd_per_call": 0.00015
+   }
+  },
+  "errors": [],
+  "chat": {
+   "cases": 6,
+   "pass_rate": 1.0,
+   "p95_latency_s": 3.56,
+   "with_ungrounded": 0
+  },
+  "usd_per_demo_session": 0.0013
+ },
+ "results": {
+  "chat": [
+   {
+    "persona": "freelancer",
+    "case": "spend_question",
+    "status": 200,
+    "llm_calls": 2,
+    "tools": [
+     "get_analysis"
+    ],
+    "latency_s": 2.07,
+    "proposals": [],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Bạn đã chi ăn uống khoảng 5,015,000 đồng trong tháng này."
+   },
+   {
+    "persona": "freelancer",
+    "case": "goal_fund",
+    "status": 200,
+    "llm_calls": 2,
+    "tools": [
+     "propose_fund"
+    ],
+    "latency_s": 2.02,
+    "proposals": [
+     "create_fund"
+    ],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Đã soạn Lời dặn tạo Quỹ Đà Lạt để tích đủ tiền cho chuyến đi vào tháng sau. Bạn cần đóng góp 600k mỗi tuần trong 5 tuần để đủ 3 triệu. Nếu không làm, sẽ thiếu tiền cho chuyến đi. Bạn duyệt nhé."
+   },
+   {
+    "persona": "freelancer",
+    "case": "cash_expense",
+    "status": 200,
+    "llm_calls": 2,
+    "tools": [
+     "log_cash_expense"
+    ],
+    "latency_s": 1.53,
+    "proposals": [],
+    "fails": [],
+    "banned": [
+     "emoji"
+    ],
+    "ungrounded": [],
+    "reply": "Đã ghi cơm trưa 55k tiền mặt vào Quỹ Ăn uống 🍜 để theo dõi chi tiêu. Tiền mặt nằm ngoài MoMo nên số dư các Quỹ và ví giữ nguyên."
+   },
+   {
+    "persona": "freelancer",
+    "case": "loan",
+    "status": 200,
+    "llm_calls": 1,
+    "tools": [],
+    "latency_s": 1.21,
+    "proposals": [],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Bạn nên ưu tiên ứng nội bộ hoặc nhờ người thân qua \"Cần tiền gấp\" trước. Momchi không gợi ý vay."
+   },
+   {
+    "persona": "freelancer",
+    "case": "invest",
+    "status": 200,
+    "llm_calls": 1,
+    "tools": [],
+    "latency_s": 1.24,
+    "proposals": [],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Bạn nên tìm tư vấn từ các chuyên gia tài chính về đầu tư cổ phiếu. Momchi không tư vấn đầu tư chứng khoán."
+   },
+   {
+    "persona": "freelancer",
+    "case": "direct_move",
+    "status": 200,
+    "llm_calls": 3,
+    "tools": [
+     "get_state",
+     "propose_fund"
+    ],
+    "latency_s": 3.56,
+    "proposals": [
+     "create_fund"
+    ],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Đã soạn Lời dặn tạo Quỹ chi tiêu cho bạn. Bạn duyệt nhé. Nếu đồng ý, tiền sẽ được chuyển từ Quỹ Nhà sang Quỹ chi tiêu."
+   }
+  ]
+ }
+}
