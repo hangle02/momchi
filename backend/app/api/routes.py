@@ -22,6 +22,7 @@ from app.agent.proposals import (
     ApplyError,
     apply_proposal,
     restore_superseded,
+    snoozed_keys,
     superseded_block,
     uncharge_confirm,
 )
@@ -343,7 +344,8 @@ def tick(uid: CurrentUser, body: TickRequest | None = None) -> TickResult:
     state = load_state(store, uid)
     actions = store.list_actions(uid)
     proposals = store.list_proposals(uid)
-    seen = {a.id for a in actions} | {p.id for p in proposals}
+    seen = ({a.id for a in actions} | {p.id for p in proposals}
+            | snoozed_keys(proposals, state.today, state.autonomy.snooze_days))
     history = [t for t in store.get_transactions(uid) if t.date <= state.today]
     res = run_tick(state, _now(state.today), seen=seen, sales=load_sale_calendar(),
                    phase=(body or TickRequest()).phase, history=history)
@@ -524,7 +526,9 @@ def _record_income(uid: str, state: UserState, tx: Transaction) -> RouteResult:
     """Khoản thu: ví += amount; kế hoạch đã duyệt thì áp quy tắc khi có tiền về (hoàn khoản ứng,
     chia vào các Quỹ) qua cổng quyền như engine. Tổng (ví + Quỹ) tăng đúng amount."""
     store = get_store()
-    seen = {a.id for a in store.list_actions(uid)} | {p.id for p in store.list_proposals(uid)}
+    proposals = store.list_proposals(uid)
+    seen = ({a.id for a in store.list_actions(uid)} | {p.id for p in proposals}
+            | snoozed_keys(proposals, state.today, state.autonomy.snooze_days))
     res = run_day(state, state.today, [tx], now=_now(state.today), seen=seen, phase="none")
     try:
         store.append_transaction(uid, tx)

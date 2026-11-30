@@ -93,6 +93,7 @@ def catch_up(store: Store, state: UserState) -> UserState:
 
     Idempotent: id việc / Lời dặn theo ngày + quy tắc nằm trong `seen` (store), `last_run` bỏ qua
     ngày đã chạy trọn. Bảo toàn tiền: engine chỉ chuyển giữa ví và các Quỹ."""
+    from app.agent.proposals import snoozed_keys
     from app.analyzer.patterns import load_sale_calendar  # tránh vòng import lúc khởi động
     from app.rules.engine import run_day
     from app.rules.payment import UNDO_WINDOW
@@ -106,8 +107,8 @@ def catch_up(store: Store, state: UserState) -> UserState:
         start = max(state.today, today - timedelta(days=identity.CATCH_UP_DAYS))
         if last_run is not None and last_run >= start:
             start = last_run + timedelta(days=1)
-        seen = ({a.id for a in store.list_actions(uid)}
-                | {p.id for p in store.list_proposals(uid)})
+        proposals = store.list_proposals(uid)
+        seen = {a.id for a in store.list_actions(uid)} | {p.id for p in proposals}
         txs = store.get_transactions(uid)
         sales = load_sale_calendar()
         # Việc bù cho ngày cũ vẫn hoàn tác được 24 giờ tính từ lúc thật sự chạy (lúc mở app),
@@ -116,7 +117,8 @@ def catch_up(store: Store, state: UserState) -> UserState:
         day = start
         while day < today:
             res = run_day(state, day, [], now=datetime.combine(day, time(21, 0), identity.VN_TZ),
-                          seen=seen, sales=sales, phase="all",
+                          seen=seen | snoozed_keys(proposals, day, state.autonomy.snooze_days),
+                          sales=sales, phase="all",
                           history=[t for t in txs if t.date <= day])
             for a in res.actions:
                 if a.undo_until is not None:

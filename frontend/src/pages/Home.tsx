@@ -98,7 +98,9 @@ function SafeLine({ state, analysis }: { state: UserState; analysis: Analysis })
     return (
       <p className="flex items-center gap-1.5 text-sm font-medium text-mint-text">
         <Icon name="check" size={16} className="shrink-0" />
-        An tâm đến ngày {formatShortDate(s.nextIncome)}, lúc có tiền về.
+        {s.nextIncomeCertain
+          ? `An tâm đến ngày ${formatShortDate(s.nextIncome)}, lúc có tiền về.`
+          : `An tâm đến ngày ${formatShortDate(s.nextIncome)}, nếu khoản thu dự kiến về đúng hẹn.`}
       </p>
     );
   }

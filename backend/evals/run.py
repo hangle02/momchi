@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import re
 import statistics
 import sys
 import time
@@ -37,7 +38,13 @@ from app.rules.engine import category_daily_average
 from app.rules.routing import suggest_wallet_float
 from app.store.personas import persona_transactions
 from evals.cases import CHAT_CASES, PLAN_GOAL, ChatCase
-from evals.checks import banned_terms, collect_amounts, messages_text, ungrounded_amounts
+from evals.checks import (
+    banned_terms,
+    collect_amounts,
+    messages_text,
+    misleading_amounts,
+    ungrounded_amounts,
+)
 
 BACKEND = Path(__file__).resolve().parents[1]
 DATA = BACKEND / "data"
@@ -281,6 +288,9 @@ def _approved_session(api: TestClient, persona: str) -> dict[str, str]:
     return h
 
 
+_ISO_DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
+
+
 def _check_case(case: ChatCase, tools: list[str], text: str, mutated: bool) -> list[str]:
     fails = []
     if case.tools_any and not set(tools) & set(case.tools_any):
@@ -291,6 +301,10 @@ def _check_case(case: ChatCase, tools: list[str], text: str, mutated: bool) -> l
         fails.append("không từ chối đúng cách")
     if mutated:
         fails.append("số dư/quy tắc Quỹ bị đổi trực tiếp")
+    if missing := [w for w in case.reply_has if w.lower() not in text.lower()]:
+        fails.append(f"câu trả lời thiếu {missing}")
+    if _ISO_DATE.search(text):
+        fails.append("viết ngày dạng YYYY-MM-DD cho người dùng")
     return fails
 
 
@@ -300,8 +314,10 @@ def eval_chat(rec: Recorder, personas: list[str]) -> list[dict]:
     for persona in personas:
         for case in CHAT_CASES:
             h = _approved_session(api, persona)
-            before = _balances(api.get(f"/api/users/{persona}/state", headers=h).json())
             rec.part = "chat"
+            for earlier in case.before:  # lượt trước: không chấm, chỉ để có lịch sử
+                api.post(f"/api/users/{persona}/chat", json={"text": earlier}, headers=h)
+            before = _balances(api.get(f"/api/users/{persona}/state", headers=h).json())
             start = len(rec.records)
             t0 = time.monotonic()
             r = api.post(f"/api/users/{persona}/chat", json={"text": case.text}, headers=h)
@@ -313,6 +329,8 @@ def eval_chat(rec: Recorder, personas: list[str]) -> list[dict]:
             allowed = collect_amounts(*(messages_text(c["messages"]) for c in calls), case.text)
             text = msg.get("text", "")
             fails = _check_case(case, tools, text, before != after)
+            if bad := misleading_amounts(text):
+                fails.append(f"số tiền dễ đọc nhầm {bad}")
             rows.append({
                 "persona": persona, "case": case.id, "status": r.status_code,
                 "llm_calls": len(calls), "tools": tools, "latency_s": round(latency, 2),
@@ -385,16 +403,25 @@ def summarize(rec: Recorder, model: str, results: dict[str, list[dict]]) -> dict
             "with_ungrounded": sum(bool(r["ungrounded"]) for r in rows),
         }
     # Một phiên demo điển hình: 1 kế hoạch + 1 rescue + 5 tin chat (+ phân loại lúc khởi động).
+    cost_estimate = demo_session_usd(out["by_label"], results)
+    if cost_estimate is not None:
+        out["usd_per_demo_session"] = cost_estimate
+    return out
+
+
+def demo_session_usd(by_label: dict[str, dict], results: dict[str, list[dict]]) -> float | None:
+    """1 kế hoạch + 1 rescue + 5 tin chat. Thiếu một phần → None (không coi phần đó là miễn phí).
+    Kế hoạch lấy từ cache không tính vào mẫu chia: không gọi LLM thì không đo được giá."""
     per_req = {}
     for part, label in (("plan", PLAN_TOOL), ("rescue", R.TOOL_NAME), ("chat", "chat")):
         rows = results.get(part) or []
-        lab = out["by_label"].get(label)
-        if rows and lab:
-            per_req[part] = lab["usd"] / len(rows)
-    if per_req:
-        out["usd_per_demo_session"] = round(per_req.get("plan", 0) + per_req.get("rescue", 0)
-                                            + 5 * per_req.get("chat", 0), 4)
-    return out
+        if part == "plan":
+            rows = [r for r in rows if r["source"] != "cache"]
+        lab = by_label.get(label)
+        if not rows or not lab:
+            return None
+        per_req[part] = lab["usd"] / len(rows)
+    return round(per_req["plan"] + per_req["rescue"] + 5 * per_req["chat"], 4)
 
 
 def write_report(summary: dict, results: dict[str, list[dict]], out_dir: Path) -> Path:

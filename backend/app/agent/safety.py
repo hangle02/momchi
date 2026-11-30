@@ -5,7 +5,8 @@ app X"… → Momchi trả lời ngay bằng câu soạn sẵn (không gọi LLM
 tiền): nhắc cách xác minh, và với chuyện vay thì chỉ sang "Cần tiền gấp" (tiền của chính bạn trước).
 
 Momchi KHÔNG phát hiện lừa đảo thay hệ thống của MoMo: đây chỉ là lời nhắc khi người dùng tự kể.
-Thứ tự ưu tiên khi một câu khớp nhiều loại: giả cơ quan / OTP > vay > mượn tiền gấp.
+Thứ tự ưu tiên khi một câu khớp nhiều loại: giả cơ quan / OTP > chuyển trước để nhận thưởng > vay
+> mượn tiền gấp.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from enum import StrEnum
 
 class ScamKind(StrEnum):
     IMPERSONATION = "impersonation"  # giả công an / ngân hàng / MoMo, đòi OTP, "tài khoản an toàn"
+    PRIZE = "prize"                  # chuyển / nạp / đóng phí trước mới "nhận thưởng", "hoa hồng"
     LOAN = "loan"                    # định vay app / vay online / tín dụng đen
     BORROW = "borrow"                # người quen (hoặc tự xưng người quen) nhắn mượn / chuyển gấp
 
@@ -25,8 +27,18 @@ _FLAGS = re.IGNORECASE
 _IMPERSONATION_RE = re.compile(
     r"\b(?:mã\s*)?otp\b|tài khoản an toàn|"
     r"\b(?:công an|cảnh sát|viện kiểm sát|tòa án|nhân viên ngân hàng|tổng đài|nhân viên momo)\b"
-    r".{0,60}\b(?:chuyển|nạp|cung cấp|gửi|đọc|xác minh|phong tỏa|khóa)\b|"
-    r"\b(?:trúng thưởng|nhận quà)\b.{0,40}\b(?:chuyển|nạp|phí)\b",
+    r".{0,60}\b(?:chuyển|nạp|cung cấp|gửi|đọc|xác minh|phong tỏa|khóa)\b",
+    _FLAGS)
+
+# Phải chuyển / nạp / đóng phí TRƯỚC mới được nhận thưởng, quà, hoa hồng (kể cả kể ngược thứ tự:
+# "chuyển 5tr để nhận tiền thưởng"). Không bắt "được tiền thưởng Tết, chuyển vào Quỹ", "nhận lãi",
+# "rút tiền mặt": tiền vào và việc bình thường trong Quỹ.
+_PRIZE_RE = re.compile(
+    r"\b(?:trúng thưởng|trúng giải|nhận quà|làm nhiệm vụ|việc nhẹ lương cao)\b.{0,40}"
+    r"\b(?:chuyển|nạp|phí|đóng)\b|"
+    r"\b(?:chuyển|nạp|đóng)\b.{0,40}\b(?:làm nhiệm vụ|"
+    r"(?:để|thì|mới|rồi mới)\s+(?:được\s+)?(?:nhận|lãnh|rút|lấy)\s+(?:tiền\s+)?"
+    r"(?:thưởng|quà|giải|hoa hồng))\b",
     _FLAGS)
 
 _LOAN_RE = re.compile(
@@ -48,6 +60,12 @@ REPLIES: dict[ScamKind, str] = {
         "chính thức để hỏi, và đừng bấm link lạ. Kiểm trước, tin sau nhé. Tiền trong các Quỹ của "
         "bạn vẫn nằm yên, Momchi không bao giờ tự chuyển tiền ra ngoài."
     ),
+    ScamKind.PRIZE: (
+        "Khoan chuyển nha bạn. Thưởng, quà hay hoa hồng thật không bao giờ bắt bạn chuyển tiền hay "
+        "nạp phí trước mới nhận được. Kiểu này hay gặp lắm: chuyển lần đầu xong họ sẽ đòi thêm. "
+        "Bạn đừng chuyển, đừng bấm link họ gửi, rồi chặn số đó nhé. Kiểm trước, tin sau. Tiền "
+        "trong các Quỹ của bạn vẫn nằm yên, Momchi không bao giờ tự chuyển tiền ra ngoài."
+    ),
     ScamKind.LOAN: (
         "Trước khi vay, mình thử xem tiền của chính bạn có xoay được không nha. Bấm "
         "\"Cần tiền gấp\" ở giữa thanh dưới: Momchi lập phương án ứng tạm từ các Quỹ chưa cần "
@@ -67,6 +85,8 @@ def detect_scam(text: str) -> ScamKind | None:
     t = " ".join(text.split())
     if _IMPERSONATION_RE.search(t):
         return ScamKind.IMPERSONATION
+    if _PRIZE_RE.search(t):
+        return ScamKind.PRIZE
     if _LOAN_RE.search(t):
         return ScamKind.LOAN
     if _BORROW_RE.search(t):

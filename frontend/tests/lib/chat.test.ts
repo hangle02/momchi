@@ -5,6 +5,7 @@ import {
   applyLatest,
   canSend,
   draftFromNav,
+  enterAction,
   pendingUserMessage,
   replaceProposal,
 } from "../../src/lib/chat";
@@ -61,5 +62,19 @@ describe("chat", () => {
 
   it("pendingUserMessage bỏ khoảng trắng thừa", () => {
     expect(pendingUserMessage("  hi ")).toEqual({ role: "user", text: "hi", proposals: [] });
+  });
+});
+
+describe("enterAction (gõ tiếng Việt không để sót chữ cuối)", () => {
+  it("Enter khi bộ gõ đang giữ chữ dở: đợi compositionend, không gửi ngay", () => {
+    expect(enterAction({ key: "Enter", shiftKey: false, isComposing: true, keyCode: 229 })).toBe(
+      "compose",
+    );
+  });
+  it("Enter thường: gửi; Shift+Enter: xuống dòng; phím khác: bỏ qua", () => {
+    expect(enterAction({ key: "Enter", shiftKey: false })).toBe("send");
+    expect(enterAction({ key: "Enter", shiftKey: true })).toBe("none");
+    expect(enterAction({ key: "a", shiftKey: false })).toBe("none");
+    expect(enterAction({ key: "Process", shiftKey: false, keyCode: 229 })).toBe("none");
   });
 });

@@ -221,7 +221,11 @@ class _Run:
 
     def gate(self, day: date, key: str, rule_type: str, moves: list[tuple[str, str, int]],
              description: str, reason: str, if_not: str) -> bool:
-        """Làm (True) hoặc tạo Lời dặn (False). Đã làm / đã đề xuất trước đó → bỏ qua (False)."""
+        """Làm (True) hoặc tạo Lời dặn (False). Đã làm / đã đề xuất trước đó → bỏ qua (False).
+
+        Lời dặn có id theo ngày còn mang `payload.key` (quy tắc + nơi chuyển): key đó nằm trong
+        `seen` (người dùng vừa bỏ qua, xem `proposals.snoozed_keys`) thì không hỏi lại. Lời dặn
+        hóa đơn có id theo hạn nên không lặp, không snooze để không che mất nhắc thiếu tiền."""
         moves = [m for m in moves if m[2] > 0]
         aid, pid = f"a-{key}", f"p-{key}"
         if not moves or aid in self.seen or pid in self.seen:
@@ -229,6 +233,10 @@ class _Run:
         action = ACTION_OF.get(rule_type, rule_type)
         total = sum(m[2] for m in moves)
         auto = self.is_auto(rule_type, total)
+        snooze_key = (f"engine:{rule_type}:" + ",".join(f"{s}>{d}" for s, d, _ in moves)
+                      if key.startswith(f"{day:%Y%m%d}-") else None)
+        if not auto and snooze_key in self.seen:
+            return False
         self.seen.update({aid, pid})
         payload = ({"from_fund": moves[0][0], "to_fund": moves[0][1], "amount": total}
                    if len(moves) == 1 else
@@ -237,7 +245,8 @@ class _Run:
         payload |= {"rule_type": rule_type, "date": day.isoformat()}
         if not auto:
             self.reserved += sum(a for s, _, a in moves if s == WALLET_ID)
-            self.proposals.append(Proposal(id=pid, kind="transfer", payload=payload,
+            asked = payload | ({"key": snooze_key} if snooze_key else {})
+            self.proposals.append(Proposal(id=pid, kind="transfer", payload=asked,
                                            reason=f"{description}? {reason}".strip(),
                                            if_not=if_not))
             return False

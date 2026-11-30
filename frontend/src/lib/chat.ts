@@ -48,3 +48,20 @@ export function canSend(text: string): boolean {
 export function pendingUserMessage(text: string): ChatMessage {
   return { role: "user", text: text.trim(), proposals: [] };
 }
+
+/** Phím trong ô chat. Gõ tiếng Việt (Telex/VNI) giữ chữ cuối ở trạng thái "đang gõ": nhấn Enter
+ *  lúc đó mà gửi + xóa ô ngay thì bộ gõ trả chữ đó lại vào ô trống ("tr", "k" còn sót).
+ *  - "compose": đang gõ dở → đợi compositionend rồi mới gửi.
+ *  - "send": gửi ở lượt sau (keyCode 229 = bộ gõ vừa xử lý phím, để nó chốt chữ xong đã).
+ *  - "none": phím khác, hoặc Shift+Enter xuống dòng. */
+export function enterAction(e: {
+  key: string;
+  shiftKey: boolean;
+  isComposing?: boolean;
+  keyCode?: number;
+}): "compose" | "send" | "none" {
+  if (e.key !== "Enter" && e.keyCode !== 229) return "none";
+  if (e.isComposing) return e.shiftKey ? "none" : "compose";
+  if (e.key !== "Enter" || e.shiftKey) return "none";
+  return "send";
+}

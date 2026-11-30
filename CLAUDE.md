@@ -40,7 +40,8 @@ Bản đồ module + bảng API: `.kiro/steering/structure.md` (chưa có các p
   - `agent/safety.py`: tin chat có dấu hiệu lừa đảo / định vay được `run_chat` trả câu soạn sẵn, không gọi LLM, không tạo Proposal.
   - `rules/transfer_guard.py` (`POST /users/{id}/transfer-check`, UI `TransferTry.tsx`): chấm dấu hiệu trước khi chuyển tiền; chỉ cảnh báo, không chặn, không đổi state.
   - `planner/interest.py`: quyết Quỹ nào bật Sinh lời, áp sau validator cho kế hoạch LLM, bản mẫu và plan cache.
-- **LLM luôn có đường lui bằng code**: `llm/client.py` chọn `BedrockLLM` hoặc `MockLLM` theo `LLM_PROVIDER`; mọi chỗ gọi LLM (planner, routing_llm, rescue, agent) đều có fallback, nên test chạy hết với mock.
+- **LLM luôn có đường lui bằng code**: `llm/client.py` chọn `BedrockLLM` hoặc `MockLLM` theo `LLM_PROVIDER`; mọi chỗ gọi LLM (planner, routing_llm, rescue, agent) đều có fallback, nên test chạy hết với mock. Giới hạn của mock: chat chỉ trả câu dự phòng (vẫn ghi được khoản tiền mặt), còn đề xuất Quỹ mới qua chat cần AI thật. Không thấy đề xuất ở local thì chưa chắc là bug.
+- **Deploy**: React (S3 + CloudFront) → API Gateway → Lambda (FastAPI + Mangum) → DynamoDB; Bedrock qua Converse API. Template SAM ở `infra/`.
 - **Frontend phản chiếu backend**: `src/lib/types.ts` ↔ `app/models.py`, `src/lib/coverage.ts` ↔ `rules/engine.py`; gọi API qua `src/lib/api.ts`. Đổi model thì đổi cả hai phía.
 - **AI Lab** (`api/devtrace.py`, `llm/trace.py`, trang `AiLab.tsx`): ghi vết lời gọi LLM, chỉ bật khi store là `memory`.
 
@@ -61,7 +62,8 @@ Bản đồ module + bảng API: `.kiro/steering/structure.md` (chưa có các p
 
 - **Không commit, không push** khi người dùng chưa bảo. Không chạy `sam deploy` / `scripts/deploy.sh` khi chưa hỏi (tốn tiền AWS).
 - **Không** dùng token/tài khoản Kiro làm API cho backend (vi phạm điều khoản).
-- **Không** đọc hay in `backend/.env` (chứa khóa); mẫu ở `backend/.env.example`.
+- **Không** đọc hay in `backend/.env` và `api_key.txt` ở gốc repo (chứa khóa); mẫu ở `backend/.env.example`.
+- Báo cáo eval ghi vào `docs/eval/<ngày>-<model>.{md,json}`; các lần chạy trước nằm cùng thư mục.
 - Sửa logic tiền (`backend/app/{rules,planner,agent,analyzer}`) phải giữ **bảo toàn tiền** (tổng trước = tổng sau) và thêm test. Khi sửa backend, sửa luôn bản phản chiếu ở frontend (`frontend/src/lib/coverage.ts` ↔ `rules/engine.py`).
 - Giao diện theo `design.md` và `.taste-skill/app/momchi-ui-spec.md`. Không emoji trong UI, mỗi màn một nút chính màu hồng, câu chữ tiếng Việt thân thiện.
 

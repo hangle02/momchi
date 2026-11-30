@@ -298,7 +298,8 @@ def test_family_message_numbers_are_consistent():
     need, food, l1, short = R.family_numbers(plan)
     assert need == plan.need and need + food == l1 + short
     assert short == plan.shortfall
-    for v in (need, l1, short, need + food, group.amount):
+    # Tin gọn (demo 30/11): khoản cần, tiền ăn, đã gom, số nhờ góp; không nhắc lại tổng / còn thiếu.
+    for v in (need, food, l1, group.amount):
         assert R.money(v) in group.message
     allowed = {R.money(v) for v in (need, food, l1, short, need + food, group.amount)}
     found = re.findall(r"\d+(?:[.,]\d+)?(?:tr|k)\b", group.message)

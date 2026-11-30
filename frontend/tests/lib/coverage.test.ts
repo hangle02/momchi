@@ -168,6 +168,15 @@ describe("safeUntil (an tâm đến ngày …)", () => {
     expect(s).toMatchObject({ untilIncome: true, date: addDays(MON, 10), missing: 0 });
   });
 
+  it("lần có tiền tiếp theo chưa chắc → nextIncomeCertain false (Home nói rõ 'nếu về đúng hẹn')", () => {
+    const st = state({ funds: [fund({ balance: 500_000 })], wallet_balance: 0 });
+    const sure = safeUntil(st, analysis({ rhythms: [daily], upcoming_income: up }));
+    expect(sure.nextIncomeCertain).toBe(true);
+    const freelance = [{ ...up[0], certainty: 0.5, source: "Khách" }];
+    const unsure = safeUntil(st, analysis({ rhythms: [daily], upcoming_income: freelance }));
+    expect(unsure).toMatchObject({ nextIncome: addDays(MON, 10), nextIncomeCertain: false });
+  });
+
   it("thiếu: ngày cuối còn đủ + phần còn thiếu, tính cả ví", () => {
     const s = safeUntil(
       state({ funds: [fund({ balance: 200_000 })], wallet_balance: 100_000 }),

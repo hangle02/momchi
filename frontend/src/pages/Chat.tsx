@@ -16,6 +16,7 @@ import {
   applyLatest,
   canSend,
   draftFromNav,
+  enterAction,
   pendingUserMessage,
   replaceProposal,
 } from "../lib/chat";
@@ -59,6 +60,7 @@ export function ChatView({
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const end = useRef<HTMLDivElement>(null);
+  const sendAfterCompose = useRef(false);
 
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: "end" });
@@ -208,10 +210,26 @@ export function ChatView({
                   maxLength={CHAT_MAX_LENGTH}
                   onChange={(e) => setText(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
+                    const action = enterAction({
+                      key: e.key,
+                      shiftKey: e.shiftKey,
+                      isComposing: e.nativeEvent.isComposing,
+                      keyCode: e.keyCode,
+                    });
+                    if (action === "compose") {
+                      sendAfterCompose.current = true;
+                    } else if (action === "send") {
                       e.preventDefault();
-                      void send(text);
+                      // Lượt sau: bộ gõ chốt xong chữ cuối rồi mới đọc ô và xóa.
+                      const box = e.currentTarget;
+                      setTimeout(() => void send(box.value), 0);
                     }
+                  }}
+                  onCompositionEnd={(e) => {
+                    if (!sendAfterCompose.current) return;
+                    sendAfterCompose.current = false;
+                    const box = e.currentTarget;
+                    setTimeout(() => void send(box.value), 0);
                   }}
                   placeholder="VD: Cơm trưa 55k"
                   className="max-h-32 min-h-10 w-full resize-none bg-transparent py-2 text-base leading-6 text-ink outline-none placeholder:text-faint [field-sizing:content] lg:text-sm"

@@ -38,6 +38,14 @@ LIMIT_TEXT = ("Hôm nay Momchi trò chuyện với bạn nhiều rồi nên xin 
               "tiếp nhé. Bạn vẫn ghi nhanh khoản tiền mặt được, VD \"Cơm trưa 55k\".")
 OFFLINE_TEXT = ("Momchi chưa hiểu ý bạn lắm. Bạn thử nói kiểu \"Cơm trưa 55k\" để ghi khoản tiền "
                 "mặt, hoặc \"Tháng sau mình đi Đà Lạt 3 triệu\" để Momchi soạn Quỹ Mục tiêu nhé.")
+# Model nói "đã làm" mà không gọi tool (cả sau khi nhắc): câu đó bị bỏ, nói thật là chưa làm được.
+CLAIM_FAIL_TEXT = ("Momchi chưa làm được việc này nên chưa có gì thay đổi. Bạn nhắn lại đủ ý trong "
+                   "một câu giúp Momchi nhé, VD \"Quỹ Đà Lạt 3 triệu trước 20/12\".")
+# Gọi AI lỗi (mạng, khóa hết hạn, quyền Bedrock): nói rõ AI đang không kết nối, không phải
+# "chưa hiểu".
+UNAVAILABLE_TEXT = ("Momchi đang không kết nối được trợ lý AI nên chưa trả lời câu này được. Bạn "
+                    "vẫn ghi nhanh khoản tiền mặt được, VD \"Cơm trưa 55k\", hoặc thử lại sau ít "
+                    "phút nhé.")
 TIMEOUT_TEXT = ("Momchi nghĩ hơi lâu nên tạm dừng ở đây. Bạn hỏi lại ngắn gọn hơn giúp Momchi "
                 "nhé.")
 
@@ -52,6 +60,50 @@ _EXPENSE_RE = re.compile(
     r"\b(?:chi|mua|trả|tiêu|đóng|ăn|uống|cơm|phở|bún|miến|cháo|bánh|xôi|cà phê|cafe|cf|trà|"
     r"nước|xăng|gửi xe|xe ôm|taxi|chợ|siêu thị|tạp hóa|thuốc|khám|cắt tóc|gội|sách|vở|"
     r"photo|vé|quà|tiền điện|gas)\b", re.IGNORECASE)
+
+
+# Nhờ chuyển tiền MỘT LẦN giữa các Quỹ / ví. Chat không có tool cho việc này; để model tự xoay thì
+# nó đề xuất tạo Quỹ mới hoặc giải thích sai, nên code trả lời luôn.
+_MOVE_RE = re.compile(
+    r"\b(?:chuyển|dồn)\b[^.?!]{0,30}?\bquỹ\b[^.?!]{0,30}?\b(?:sang|qua|vào|về)\s+(?:quỹ|ví)\b",
+    re.IGNORECASE)
+# Câu về quy tắc lặp lại hoặc chuyện đã làm rồi: để model xử lý (propose_rule_change).
+_NOT_ONE_OFF_RE = re.compile(
+    r"\b(?:mỗi|hằng|hàng (?:ngày|tuần|tháng)|tự động|quy tắc|khi|đã chuyển|đừng)\b", re.IGNORECASE)
+MOVE_TEXT = ("Momchi không chuyển tiền giữa các Quỹ qua chat nha, nên số dư các Quỹ vẫn giữ "
+             "nguyên. Bạn muốn chuyển hẳn thì tự chuyển trong Quỹ MoMo, nhớ chừa đủ cho các hóa "
+             "đơn sắp tới. Còn nếu đang kẹt tiền, bạn bấm \"Cần tiền gấp\" để Momchi lập phương "
+             "án ứng tạm có lịch hoàn trả nhé.")
+
+
+def transfer_reply(text: str) -> str | None:
+    if _MOVE_RE.search(text) and not _NOT_ONE_OFF_RE.search(text):
+        return MOVE_TEXT
+    return None
+
+
+# "Đi đám cưới 500k", "Đi bonding 200k": chưa rõ đã chi hay sắp đi. Model hay tự tạo Quỹ Mục tiêu
+# rồi hỏi hạn (demo 30/11), nên code hỏi lại 1 câu. Có từ chỉ thời gian, hoặc món rõ là khoản chi
+# thường ngày ("Đi chợ 200k", "Mua cà phê 30k") thì để model / quick_reply xử lý như cũ.
+_AMBIGUOUS_RE = re.compile(
+    r"^\s*(?P<verb>đi|mua)\s+(?P<what>[^\d?!.,]{2,30}?)\s+\d[\d.,]*\s*(?:k|tr|triệu|nghìn|ngàn|củ)"
+    r"\d{0,3}\s*[.!]?\s*$", re.IGNORECASE)
+_WHEN_RE = re.compile(
+    r"\b(?:tháng sau|tuần sau|năm sau|sắp|mai|cuối tuần|tết|hôm qua|hôm nay|rồi|vừa|lúc nãy|"
+    r"sáng|trưa|tối|đêm|nay|tới|sau)\b", re.IGNORECASE)
+
+
+def ambiguous_spend_reply(text: str) -> str | None:
+    m = _AMBIGUOUS_RE.match(text)
+    if not m or _WHEN_RE.search(text) or _is_expense(m.group("what")):
+        return None
+    amount = parse_vnd(text)
+    if amount is None:
+        return None
+    what = f"{m.group('verb').lower()} {m.group('what').strip()}"
+    return (f"Khoản {vnd(amount)} {what} này bạn đã chi rồi, hay sắp tới mới chi? Đã chi thì "
+            "Momchi ghi lại để theo dõi, còn sắp tới thì Momchi soạn Quỹ để dành riêng cho bạn "
+            "nhé.")
 
 
 # Câu trả lời khẳng định đã làm một việc (ghi, chuyển, tạo, soạn Lời dặn…). Chỉ đúng khi tool
@@ -149,12 +201,24 @@ def _clock() -> float:
     return time.monotonic()
 
 
+def followup_text(history: list[ChatMessage]) -> str | None:
+    """Tin trước của user nếu tin cuối là câu Momchi hỏi lại (có "?", không kèm Lời dặn)."""
+    if len(history) < 2:
+        return None
+    asked, before = history[-1], history[-2]
+    if (asked.role != "assistant" or asked.proposals or "?" not in asked.text
+            or before.role != "user"):
+        return None
+    return before.text
+
+
 def run_chat(ctx: AgentContext, text: str, history: list[ChatMessage], llm: LLMClient | None,
              calls_left: int, on_llm_calls: Callable[[int], None] | None = None) -> ChatResult:
     """`llm=None` hoặc `calls_left <= 0` → không gọi LLM. `on_llm_calls(n)` được gọi ngay sau
     mỗi lần gọi LLM (kể cả LLM phân loại giao dịch lạ trong `log_cash_expense`)."""
     # "Kiểm trước tin sau": dấu hiệu lừa đảo → trả lời bằng code, không gọi LLM, không tool nào.
-    warning = safety_reply(text)
+    # Sau đó là yêu cầu chuyển Quỹ một lần, cũng trả lời bằng code.
+    warning = safety_reply(text) or transfer_reply(text) or ambiguous_spend_reply(text)
     if warning:
         msg = ChatMessage(role="assistant", text=warning, proposals=[], at=ctx.now)
         return ChatResult(message=msg, llm_calls=0)
@@ -162,12 +226,16 @@ def run_chat(ctx: AgentContext, text: str, history: list[ChatMessage], llm: LLMC
     ctx.llm_budget = budget
     if ctx.current_text is None:
         ctx.current_text = text
+    if ctx.followup_text is None:
+        ctx.followup_text = followup_text(history)
     start = _clock()
     final: str | None = None
     tools_ran = False  # đã có tool chạy (VD đã ghi tiền mặt): không chạy lại bằng quick_reply
     limited = llm is not None and budget.left <= 0
     timed_out = False
     nudged = False  # đã nhắc model vì nói "đã làm" mà không gọi tool
+    dropped_claim = False  # câu "đã làm" sai bị bỏ (sau khi đã nhắc)
+    errored = False  # gọi LLM lỗi
     if llm is not None and not limited:
         messages = history_messages(history, text, today_note(ctx.today))
         try:
@@ -216,10 +284,12 @@ def run_chat(ctx: AgentContext, text: str, history: list[ChatMessage], llm: LLMC
         except Exception as exc:  # noqa: BLE001 — mạng / throttle / quyền Bedrock: trả lời bằng code
             log.warning("chat gọi LLM lỗi: %s", exc)
             final = None
+            errored = True
     if final and claims_action(final) and not tools_ran and not ctx.created:
         # Nhắc rồi vẫn nói sai: không đưa câu đó cho người dùng, để code tự xử lý bên dưới.
         log.warning("chat bỏ câu trả lời nói đã làm mà không có tool nào chạy")
         final = None
+        dropped_claim = True
     if not final:
         summary = None
         if ctx.created:
@@ -231,7 +301,9 @@ def run_chat(ctx: AgentContext, text: str, history: list[ChatMessage], llm: LLMC
             # Hết lượt giữa chừng: vẫn báo việc đã làm, rồi mới nói hết lượt.
             final = f"{summary} {LIMIT_TEXT}" if limited else summary
         else:
-            fallback = LIMIT_TEXT if limited else TIMEOUT_TEXT if timed_out else OFFLINE_TEXT
+            fallback = (LIMIT_TEXT if limited else TIMEOUT_TEXT if timed_out else
+                        CLAIM_FAIL_TEXT if dropped_claim else
+                        UNAVAILABLE_TEXT if errored else OFFLINE_TEXT)
             final = quick_reply(ctx, text) or fallback
     msg = ChatMessage(role="assistant", text=final, proposals=list(ctx.created), at=ctx.now)
     return ChatResult(message=msg, llm_calls=budget.used)

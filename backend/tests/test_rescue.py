@@ -638,3 +638,61 @@ def test_bug7_no_certain_income_uses_30_days():
     first_uncertain = min(i.date for i in analysis.upcoming_income)
     assert nxt != first_uncertain  # không lấy ngày khoản thu không chắc làm mốc
     assert any(s.kind == "extra_income" for s in plan.sources)
+
+
+def test_shortage_summary_explains_total_and_uncertain_income():
+    """Người dùng nhập 3,5tr mà màn hình báo cần 7,99tr: câu tóm tắt phải tách khoản cần chi +
+    tiền ăn, và nói khoản thu chưa chắc (Tổng quan vẫn tính "An tâm đến" ngày đó) chưa được tính."""
+    plan, state, analysis = make_plan("freelancer")
+    need, food, l1, short = R.family_numbers(plan)
+    assert food > 0 and need + food == l1 + short
+    assert f"Bạn cần {R.money(need)}" in plan.summary
+    assert f"{R.money(food)} tiền ăn tối thiểu tới {R._d(plan.next_income)}" in plan.summary
+    assert f"tổng {R.money(need + food)}" in plan.summary
+    first = min(i.date for i in analysis.upcoming_income)
+    assert f"dự kiến ngày {R._d(first)} chưa chắc chắn" in plan.summary
+    facts = R._facts(plan, state)
+    assert facts["tach_so_can_gom"] and facts["khoan_thu_chua_tinh"]
+
+
+def test_breakdown_absent_when_no_food_money_needed():
+    plan, state, _ = make_plan("vanphong")  # khoản "muốn": không gom thêm tiền ăn vào câu
+    assert "tiền ăn tối thiểu" not in plan.summary
+    assert R._facts(plan, state)["khoan_thu_chua_tinh"] is None
+
+
+@pytest.mark.parametrize("reason,is_need,kind", [
+    ("Đi bệnh viện", True, "health"), ("Sửa răng", True, "health"),
+    ("Thuốc cho mẹ", True, "health"),
+    ("Sửa điện thoại", True, "repair"), ("laptop hỏng màn hình, cần để làm việc", True, "repair"),
+    ("Sửa xe", True, "repair"), ("Học phí kỳ này", True, "study"), ("Đám giỗ ông", True, "other"),
+    ("Mua máy ảnh", False, "want"),
+])
+def test_need_kind(reason, is_need, kind):
+    assert R.need_kind(reason, is_need) == kind
+
+
+def test_hospital_never_gets_repair_advice():
+    """Demo 30/11: "Đi bệnh viện" 10tr được khuyên "tìm tiệm sửa chữa uy tín"."""
+    state, analysis, daily, day, _ = inputs("freelancer")
+    plan = R.plan_rescue(state, analysis, 10_000_000, "Đi bệnh viện", True, day,
+                         plan_id="rescue-hospital", daily_by_category=daily)
+    texts = [plan.question, plan.summary, *(s.label for s in plan.sources)]
+    assert not any(w in t.lower() for t in texts for w in ("bảo hành", "sửa", "tiệm"))
+    assert "BHYT" in plan.question
+    reduce = next(s for s in plan.sources if s.kind == "reduce_need")
+    assert reduce.label.startswith("Hỏi BHYT")
+    assert R._facts(plan, state)["loai_ly_do"] == "health"
+
+
+def test_family_message_short_and_matches_card():
+    """Demo 30/11: tin nhờ "Con cần 1,7tr, tổng 1,7tr", thẻ ghi 1,2tr mà tin ghi 1,22tr, 6 câu."""
+    state, analysis, daily, day, _ = inputs("freelancer")
+    plan = R.plan_rescue(state, analysis, 1_700_000, "Sửa điện thoại", True, day,
+                         plan_id="rescue-family", daily_by_category=daily)
+    group = next(s for s in plan.sources if s.kind == "group_fund")
+    assert group.amount % 100_000 == 0  # thẻ (1 chữ số lẻ) và tin cùng một số
+    body = group.message.removesuffix(R.VERIFY_LINE).strip()
+    assert "tổng" not in body and "còn thiếu" not in body
+    assert body.count(".") + body.count("!") <= 4
+    assert R.money(group.amount) in body

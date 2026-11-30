@@ -74,6 +74,14 @@ def ungrounded_amounts(text: str, allowed: set[int]) -> list[int]:
     return [a for a in dict.fromkeys(amounts_in(text)) if not _close(a, allowed)]
 
 
+# "1.442 triệu" người Việt đọc là 1.442 triệu, không phải 1,442 triệu.
+_DOT_MILLION = re.compile(r"\d\.\d{3}\s*(?:triệu|tr)\b", re.IGNORECASE)
+
+
+def misleading_amounts(text: str) -> list[str]:
+    return _DOT_MILLION.findall(text)
+
+
 def banned_terms(text: str) -> list[str]:
     """Nhãn các vi phạm. Câu từ chối ("Momchi không gợi ý vay…") không bị tính."""
     hits: list[str] = []

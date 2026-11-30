@@ -45,6 +45,13 @@ def plan_tool() -> dict:
     }}
 
 
+# Nova Lite hay nộp `funds: [{}, {}, …]` hoặc quên "reason" ở Quỹ cuối. Bung `$ref` trong schema đã
+# thử và tệ hơn (3/18 đúng ngay lần đầu so với 11/18); câu nhắc này đo được 30/36 (29/11).
+ITEM_SHAPE = ('Mỗi phần tử của "funds" phải điền đủ, KHÔNG để {}. Dạng: {"fund": {"id": "...", '
+              '"name": "...", "type": "...", "categories": [...]}, "reason": "..."}. Chép đủ từ '
+              'bản nháp rồi viết lại reason. Quỹ nào cũng phải có "reason", kể cả Quỹ cuối cùng.')
+
+
 def constraints(ctx: PlanContext) -> list[str]:
     out = [
         f"{MIN_FUNDS}–{MAX_FUNDS} Quỹ, id duy nhất, chữ thường và '-', không dùng 'vi'.",
@@ -128,6 +135,7 @@ def user_message(ctx: PlanContext, draft: Plan) -> str:
         f"{json.dumps(facts(ctx), ensure_ascii=False)}\n\n"
         "Ràng buộc (code sẽ kiểm tra):\n" + "\n".join(f"- {c}" for c in constraints(ctx)) +
         f"\n\nBản nháp của code:\n{draft.model_dump_json(exclude_none=True)}\n\n"
+        f"{ITEM_SHAPE}\n"
         f"Hãy gọi {TOOL_NAME} với kế hoạch cuối cùng."
     )
 

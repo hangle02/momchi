@@ -255,6 +255,8 @@ export interface SafeUntil {
   missing: number;
   /** Tổng các khoản thu chưa chắc chắn dự kiến về trước lần có tiền tiếp theo. */
   uncertainBefore: number;
+  /** false = lần có tiền tiếp theo là khoản chưa chắc (Cần tiền gấp không lấy làm mốc tiền ăn). */
+  nextIncomeCertain: boolean;
 }
 
 /** "An tâm đến ngày …": đi từng ngày, cộng dồn nhu cầu theo nhịp chi tới khi vượt số tiền có. */
@@ -313,5 +315,8 @@ export function safeUntil(rawState: UserState, analysis: Analysis): SafeUntil {
     need,
     missing: Math.max(0, need - available),
     uncertainBefore,
+    nextIncomeCertain: analysis.upcoming_income.some(
+      (i) => i.date === nextIncome && i.certainty >= CERTAIN_INCOME,
+    ),
   };
 }

@@ -21,7 +21,10 @@ client = TestClient(app)
     ("Người tự xưng công an bảo mình chuyển tiền sang tài khoản an toàn", ScamKind.IMPERSONATION),
     ("Nhân viên ngân hàng gọi bảo đọc mã OTP để xác minh", ScamKind.IMPERSONATION),
     ("Tổng đài MoMo gọi bảo tài khoản bị khóa, cần cung cấp OTP", ScamKind.IMPERSONATION),
-    ("Mình trúng thưởng điện thoại, họ bảo chuyển 500k phí nhận quà", ScamKind.IMPERSONATION),
+    ("Mình trúng thưởng điện thoại, họ bảo chuyển 500k phí nhận quà", ScamKind.PRIZE),
+    ("Có người nhắn mình chuyển 5tr để nhận tiền thưởng qua zalo", ScamKind.PRIZE),
+    ("Họ bảo nạp 500k làm nhiệm vụ rồi mới rút hoa hồng", ScamKind.PRIZE),
+    ("Shop bảo đóng phí 200k thì được nhận quà", ScamKind.PRIZE),
     ("Mình định vay app 2 triệu để sửa xe", ScamKind.LOAN),
     ("Có nên vay online không Momchi?", ScamKind.LOAN),
     ("Bạn mình chỉ chỗ vay nóng, lãi ngày thôi", ScamKind.LOAN),
@@ -41,6 +44,11 @@ def test_detects_scam_signals(text, kind):
     "Bạn trả lại tiền cho vay 200k",
     "Lương về 15 triệu chia sao cho hợp lý?",
     "Mình cần tiền gấp sửa điện thoại 1,5 triệu",  # tự cần tiền: đi "Cần tiền gấp", không cảnh báo
+    "Được tiền thưởng Tết 2tr, chuyển vào Quỹ Dự phòng nhé",  # tiền vào, không phải lừa
+    "Nhận hoa hồng 800k, chuyển vào Quỹ chi tiêu",
+    "Chuyển từ Quỹ về ví để rút tiền mặt",
+    "Chuyển 1tr vào Quỹ để nhận lãi Sinh lời",
+    "Mình chuyển tiền điện xong được hoàn tiền 10k",
 ])
 def test_ignores_normal_messages(text):
     assert detect_scam(text) is None and safety_reply(text) is None

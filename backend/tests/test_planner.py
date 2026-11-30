@@ -41,7 +41,7 @@ from app.planner.context import (
 )
 from app.planner.fallback import approx_vnd, fallback_plan, next_due
 from app.planner.interest import REASON_NOTE, apply_interest_policy
-from app.planner.prompt import TOOL_NAME, facts
+from app.planner.prompt import ITEM_SHAPE, TOOL_NAME, facts
 from app.planner.validator import structural_errors, validate_plan
 from app.rules.routing import suggest_wallet_float
 from app.state import initial_state
@@ -201,6 +201,7 @@ def test_llm_valid_json_first_try():
     assert schema == Plan.model_json_schema()
     json.dumps(schema)  # gửi được qua Converse
     text = call["messages"][0]["content"][0]["text"]
+    assert ITEM_SHAPE in text
     assert "Chủ trọ cô Lan" in text
     # chỉ gửi tóm tắt: không có id giao dịch nào trong tin nhắn
     assert not any(t.id in text for t in persona_transactions("sinhvien")[:50])
