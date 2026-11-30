@@ -18,5 +18,5 @@ Mọi thứ nằm trong `scripts/bringup.sh`: kiểm tra công cụ và cổng, 
    - Bình: `/rescue?as=sinhvien`
    - Chi: `/simulate?as=freelancer`
    - Hôm nay của demo là 2/11/2026 (tài khoản tự tạo đi theo ngày thật).
-   - Store local là memory: tài khoản tự tạo mất khi backend tắt. Script không bật `--reload` mặc định; chỉ thêm `--reload` khi người dùng đang sửa backend và chấp nhận mất tài khoản mỗi lần nạp lại.
+   - Script chạy store `file` (`backend/.local/store.json`): tài khoản, phiên đăng nhập, dữ liệu còn nguyên khi tắt hoặc `--reload`. Thêm `--reload` khi đang sửa backend. Xóa file đó để làm lại từ đầu.
 5. Ghi lại ID task nền. Người dùng bảo tắt thì TaskStop task đó (script tự tắt cả hai server), rồi kiểm tra `lsof -ti tcp:8000,5173` không còn gì.

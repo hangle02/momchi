@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Quỹ dự phòng là gì vậy?",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 2018,
+  "out": 160,
+  "cache_read": 4340,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Quỹ Dự phòng giữ tiền cho việc bất ngờ như hỏng máy hay ốm đau. Kế hoạch của Momchi luôn có Quỹ này. Mục tiêu gợi ý là khoảng 1 triệu cho sinh viên, và từ 1 tháng chi thiết yếu trở lên cho người đi làm. Quỹ này chỉ dùng qua \"Cần tiền gấp\" cho khoản \"cần\", không dùng cho khoản \"muốn\" như du lịch tùy hứng."
+  }
+ ]
+}

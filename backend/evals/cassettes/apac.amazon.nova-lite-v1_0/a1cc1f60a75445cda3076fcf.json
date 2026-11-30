@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Ví đệm là gì, sao mình cần nó?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1189,
+  "out": 122,
+  "cache_read": 4228,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi về ví đệm, tôi sẽ trả lời bằng thông tin đã có sẵn.</thinking>\nVí đệm là ví MoMo của bạn, nơi giữ số dư tài khoản. Bạn cần nó để thực hiện giao dịch, chi tiêu hàng ngày và quản lý tiền bạc hiệu quả."
+  }
+ ]
+}

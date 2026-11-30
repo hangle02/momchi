@@ -1,0 +1,31 @@
+{
+ "about": {
+  "last_user": "Cơm trưa 55k tiền mặt nha",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 8
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 1134,
+  "out": 99,
+  "cache_read": 3500,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng đã chi 55k bằng tiền mặt cho cơm trưa. Momchi sẽ ghi lại khoản chi này để theo dõi ngân sách.</thinking>\n"
+  },
+  {
+   "toolUse": {
+    "toolUseId": "tooluse_UTDbVYkIHlgJp4ppQ3xaZb",
+    "name": "log_cash_expense",
+    "input": {
+     "amount": 55000,
+     "description": "Cơm trưa",
+     "category": "an_uong"
+    }
+   }
+  }
+ ]
+}

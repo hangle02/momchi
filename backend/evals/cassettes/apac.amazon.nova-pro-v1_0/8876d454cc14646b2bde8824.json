@@ -1,0 +1,31 @@
+{
+ "about": {
+  "last_user": "Danh mục hợp lệ: ['an_uong', 'di_chuyen', 'nha_o', 'hoa_don', 'dang_ky', 'mua_sam', 'giai_tri', 'hoc_tap', 'suc_khoe', 'chuyen_tien', 'cham_soc_ca_nhan', 'sua_chua', 'khac'].\nCác nhóm giao dịch cần ph",
+  "rounds": 1,
+  "tool_choice": "classify_transactions",
+  "n_tools": 1
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 494,
+  "out": 32,
+  "cache_read": 0,
+  "cache_write": 376
+ },
+ "content": [
+  {
+   "toolUse": {
+    "toolUseId": "tooluse_VW2jAs6sZ1MtU4sdlw7EZc",
+    "name": "classify_transactions",
+    "input": {
+     "items": [
+      {
+       "key": 0,
+       "category": "mua_sam"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

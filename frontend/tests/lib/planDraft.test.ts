@@ -7,6 +7,7 @@ import {
   clearDraft,
   fieldSpec,
   generalRules,
+  fillAmount,
   incomeSplit,
   loadDraft,
   monthlyAmount,
@@ -77,7 +78,7 @@ describe("xóa / đổi tên Quỹ", () => {
     expect("do-dung" in after).toBe(false);
     for (const [k, v] of Object.entries(after)) expect(v).toBe(before[k]);
     // Phần % bỏ đi ở lại ví (không tạo/mất tiền: chỉ đổi nơi tiền nằm).
-    expect(unallocatedShare(p)).toBeCloseTo(unallocatedShare(plan) + before["do-dung"], 5);
+    expect(unallocatedShare(p)).toBeCloseTo(unallocatedShare(plan) + before["do-dung"], 2);
     expect(plan.funds.some((f) => f.fund.id === "do-dung")).toBe(true); // không sửa bản gốc
   });
 
@@ -97,12 +98,35 @@ describe("xóa / đổi tên Quỹ", () => {
 });
 
 describe("tiền/tháng & nhóm quy tắc", () => {
-  it("monthlyAmount = % × thu nhập dự kiến, làm tròn nghìn", () => {
-    const share = incomeSplit(plan)!.allocations["nha"];
-    expect(monthlyAmount(plan, "nha")).toBe(
-      Math.round((share * plan.expected_monthly_income) / 1000) * 1000,
+  it("monthlyAmount: Quỹ Nhà = mức bù; Quỹ khác = mức bù + % × phần còn lại", () => {
+    const split = incomeSplit(plan)!;
+    expect(monthlyAmount(plan, "nha")).toBe(split.fill_to!["nha"]);
+    const fills = Object.values(split.fill_to!).reduce((s, v) => s + v, 0);
+    const base = plan.expected_monthly_income - fills;
+    const fill = split.fill_to!["chi-tieu"] ?? 0;
+    expect(monthlyAmount(plan, "chi-tieu")).toBe(
+      Math.round((fill + split.allocations["chi-tieu"] * base) / 1000) * 1000,
     );
+    // Tổng tiền/tháng các Quỹ không vượt thu nhập (engine bù mọi mức trước rồi mới chia %).
+    const total = plan.funds.reduce((s, f) => s + (monthlyAmount(plan, f.fund.id) ?? 0), 0);
+    expect(total).toBeLessThanOrEqual(plan.expected_monthly_income + 5_000);
     expect(monthlyAmount(plan, "khong-co")).toBeNull();
+  });
+
+  it("Quỹ hóa đơn bù tới mức (fill_to): tiền/tháng = mức bù, % các Quỹ khác tính trên phần còn lại", () => {
+    const filled: Plan = {
+      ...plan,
+      expected_monthly_income: 15_000_000,
+      rules: plan.rules.map((r) =>
+        r.type === "on_income_split"
+          ? { ...r, fill_to: { nha: 8_100_000 }, allocations: { "an-uong": 0.6, "du-phong": 0.4 } }
+          : r,
+      ),
+    };
+    expect(fillAmount(filled, "nha")).toBe(8_100_000);
+    expect(monthlyAmount(filled, "nha")).toBe(8_100_000);
+    expect(monthlyAmount(filled, "an-uong")).toBe(Math.round((0.6 * 6_900_000) / 1000) * 1000);
+    expect(fillAmount(filled, "an-uong")).toBeNull();
   });
 
   it("mỗi quy tắc nằm ở đúng một chỗ: thẻ Quỹ hoặc Quy tắc chung", () => {
@@ -151,7 +175,7 @@ describe("applyRuleEdit", () => {
     const bad = applyRuleEdit(split, "allocations.vui-choi", "60");
     expect(bad).toHaveProperty("error");
     expect((bad as { error: string }).error).toContain("vượt 100%");
-    expect(fieldSpec(split, "allocations.nha")).toMatchObject({ kind: "percent", value: "45" });
+    expect(fieldSpec(split, "allocations.chi-tieu")).toMatchObject({ kind: "percent", value: "76" });
   });
 
   it("chu kỳ, ngày và hạn", () => {

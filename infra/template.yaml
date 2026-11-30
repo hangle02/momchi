@@ -5,8 +5,9 @@ Description: Momchi — Lambda (FastAPI) + HTTP API + DynamoDB + S3/CloudFront +
 Parameters:
   BedrockModelId:
     Type: String
-    Default: apac.amazon.nova-lite-v1:0
-    Description: Inference profile / model ID. Nova Lite qua eval thật 27/11; Claude Haiku 4.5
+    Default: apac.amazon.nova-pro-v1:0
+    Description: Inference profile / model ID. Nova Pro (eval chat 29/11); rẻ hơn thì
+      apac.amazon.nova-lite-v1:0; Claude Haiku 4.5
       (global.anthropic.claude-haiku-4-5-20251001-v1:0) cần BTC bật AWS Marketplace cho account.
   BedrockRegion:
     Type: String
@@ -44,6 +45,12 @@ Resources:
   # ---------- API ----------
   Api:
     Type: AWS::Serverless::HttpApi
+    Properties:
+      # Chặn spam request vô danh (lách giới hạn theo phiên, tạo tài khoản hàng loạt → tốn Lambda,
+      # DynamoDB). Demo vài chục giám khảo cùng lúc vẫn dư; vượt mức thì API Gateway trả 429.
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 50
+        ThrottlingRateLimit: 20
 
   ApiFunction:
     Type: AWS::Serverless::Function
@@ -56,6 +63,7 @@ Resources:
           BEDROCK_MODEL_ID: !Ref BedrockModelId
           BEDROCK_REGION: !Ref BedrockRegion
           LLM_GLOBAL_DAILY_LIMIT: "300" # tổng lượt LLM/ngày của mọi user (chặn cứng chi phí)
+          LLM_GUEST_DAILY_LIMIT: "200" # phần của khách/demo, chừa 100 lượt cho tài khoản thật
           STORE_BACKEND: dynamodb # Lambda nhiều instance: memory không giữ được phiên demo
           DYNAMODB_TABLE: !Ref Table
           CORS_ORIGINS: '["*"]' # demo không dùng cookie; siết lại bằng domain CloudFront nếu cần

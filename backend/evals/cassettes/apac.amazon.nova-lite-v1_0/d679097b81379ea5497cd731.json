@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "bh co luong",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1141,
+  "out": 94,
+  "cache_read": 4257,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi về lương, nhưng không có số liệu lương trong khối số liệu hiện tại. Tôi sẽ thông báo cho người dùng rằng chưa có số liệu này.</thinking>\nChưa có số liệu lương, bạn."
+  }
+ ]
+}

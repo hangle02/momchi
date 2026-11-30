@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Vậy tới lúc đó mỗi ngày mình tiêu được bao nhiêu?",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1202,
+  "out": 36,
+  "cache_read": 4603,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Tới khi có lương vào ngày 5/11, bạn có thể tiêu khoảng 642k mỗi ngày."
+  }
+ ]
+}

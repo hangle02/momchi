@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "sao thang nay het tien nhanh z",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 8
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1100,
+  "out": 159,
+  "cache_read": 3498,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng thấy tiền trong ví và Quỹ chi tiêu hết nhanh, nhưng chưa có thông tin chi tiết về khoản chi lớn nhất. Momchi sẽ gợi ý xem lại khoản chi lớn nhất để tìm hiểu nguyên nhân.</thinking>\nCó lẽ là do chi tiêu nhiều cho ăn uống và nhà ở. Bạn có muốn xem lại khoản chi lớn nhất tháng trước để tìm hiểu nguyên nhân không?"
+  }
+ ]
+}

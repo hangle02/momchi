@@ -1,7 +1,15 @@
 // Độ phủ theo nhịp chi thật (design.md §5). Mirror `fund_need` / `fund_coverage` trong
 // backend/app/rules/engine.py và `expected_spend` trong backend/app/analyzer/patterns.py.
 // Thuần, deterministic; ngày là ISO "YYYY-MM-DD" (UTC để không lệch múi giờ).
-import type { Analysis, Fund, IncomeForecast, Rule, SpendingRhythm, UserState } from "./types";
+import type {
+  Analysis,
+  Fund,
+  IncomeForecast,
+  Rule,
+  SpendingRhythm,
+  Transaction,
+  UserState,
+} from "./types";
 
 /** Không có nhu cầu (khớp `NO_NEED_COVERAGE` ở backend). */
 export const NO_NEED_COVERAGE = 10;
@@ -148,7 +156,65 @@ export function nextDueDate(today: string, dom: number): string {
   return today;
 }
 
-/** Nhu cầu dự kiến của Quỹ (mirror engine.fund_need). */
+type BillRule = Extract<Rule, { type: "bill_reserve" }>;
+
+const PAID_AMOUNT_TOL = 0.25;
+const PAID_FUND_TOL = 0.1;
+const norm = (t: string) => t.toLowerCase().replace(/\s+/g, " ").trim();
+
+function prevDue(due: string, dom: number): string {
+  let y = Number(due.slice(0, 4));
+  let m = Number(due.slice(5, 7)) - 1;
+  if (m === 0) {
+    y -= 1;
+    m = 12;
+  }
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return `${y}-${String(m).padStart(2, "0")}-${String(Math.min(dom, last)).padStart(2, "0")}`;
+}
+
+/** Hóa đơn kỳ `due` đã trả chưa (mirror engine.bill_paid): khoản chi sau điểm giữa kỳ trước và kỳ
+ *  này, ≤ hôm nay, khớp tên (±25%) hoặc trừ từ đúng Quỹ (±10%, là hóa đơn gần số tiền nhất). */
+export function billPaid(
+  rule: BillRule,
+  due: string,
+  today: string,
+  history: Transaction[],
+  siblings: BillRule[] = [],
+): boolean {
+  const name = norm(rule.name);
+  const prev = prevDue(due, rule.day_of_month);
+  const start = addDays(prev, Math.floor(daysBetween(prev, due) / 2) + 1);
+  const others = siblings.filter((o) => o.fund_id === rule.fund_id && o.name !== rule.name);
+  return history.some((t) => {
+    if (t.direction !== "out" || t.date < start || t.date > today) return false;
+    const diff = Math.abs(t.amount - rule.amount);
+    const merchant = norm(t.merchant);
+    const text = `${merchant} ${norm(t.raw_desc)}`;
+    const named = text.includes(name) || (merchant !== "" && name.includes(merchant));
+    if (named && diff <= PAID_AMOUNT_TOL * rule.amount) return true;
+    return (
+      t.fund_id === rule.fund_id &&
+      diff <= PAID_FUND_TOL * rule.amount &&
+      others.every((o) => Math.abs(t.amount - o.amount) > diff)
+    );
+  });
+}
+
+/** Hạn kế tiếp (tính cả hôm nay) chưa trả của hóa đơn (mirror engine.next_unpaid_due). */
+export function nextUnpaidDue(
+  rule: BillRule,
+  today: string,
+  history: Transaction[],
+  siblings: BillRule[] = [],
+): string {
+  const due = nextDueDate(today, rule.day_of_month);
+  return billPaid(rule, due, today, history, siblings)
+    ? nextDueDate(addDays(due, 1), rule.day_of_month)
+    : due;
+}
+
+/** Nhu cầu dự kiến của Quỹ (mirror engine.fund_need). `history`: kỳ hóa đơn đã trả không tính. */
 export function fundNeedInfo(
   fund: Fund,
   rules: Rule[],
@@ -156,6 +222,7 @@ export function fundNeedInfo(
   today: string,
   nextIncome: string,
   dailyByCategory: Record<string, number> = {},
+  history: Transaction[] = [],
 ): NeedInfo {
   if (fund.type === "spending") {
     const restock = rules.filter(
@@ -181,11 +248,10 @@ export function fundNeedInfo(
     // Hóa đơn đến hạn TRƯỚC lần có tiền kế tiếp (design.md §5, mirror engine.fund_need): hóa
     // đơn sau ngày tiền về do phần chia lo, không làm Quỹ "Cần vun vén" sai.
     const end = daysBetween(today, nextIncome) - 1 >= 0 ? addDays(nextIncome, -1) : today;
-    const need = rules.reduce(
+    const bills = rules.filter((r): r is BillRule => r.type === "bill_reserve");
+    const need = bills.reduce(
       (s, r) =>
-        r.type === "bill_reserve" && r.fund_id === fund.id && nextDueDate(today, r.day_of_month) <= end
-          ? s + r.amount
-          : s,
+        r.fund_id === fund.id && nextUnpaidDue(r, today, history, bills) <= end ? s + r.amount : s,
       0,
     );
     return { need, until: end, basis: "bills" };
@@ -203,8 +269,9 @@ export function fundCoverage(
   today: string,
   nextIncome: string,
   dailyByCategory: Record<string, number> = {},
+  history: Transaction[] = [],
 ): number {
-  const { need } = fundNeedInfo(fund, rules, rhythms, today, nextIncome, dailyByCategory);
+  const { need } = fundNeedInfo(fund, rules, rhythms, today, nextIncome, dailyByCategory, history);
   if (need <= 0) {
     // Quỹ chi tiêu có danh mục mà trống: không báo "Ổn" giả.
     if (fund.type === "spending" && fund.categories.length > 0 && fund.balance <= 0) return 0;
@@ -214,13 +281,17 @@ export function fundCoverage(
 }
 
 /** Độ phủ cho mọi Quỹ của state. */
-export function coverageMap(state: UserState, analysis: Analysis): Record<string, number> {
+export function coverageMap(
+  state: UserState,
+  analysis: Analysis,
+  history: Transaction[] = [],
+): Record<string, number> {
   const next = nextIncomeDate(analysis.upcoming_income, state.today);
   const settled = settleTodayIncome(state, analysis.upcoming_income);
   const avg = categoryDailyAverage(analysis, state.today);
   const out: Record<string, number> = {};
   for (const f of settled.funds) {
-    out[f.id] = fundCoverage(f, state.rules, analysis.rhythms, state.today, next, avg);
+    out[f.id] = fundCoverage(f, state.rules, analysis.rhythms, state.today, next, avg, history);
   }
   return out;
 }
@@ -230,14 +301,17 @@ export function fundCoverageInfo(
   state: UserState,
   analysis: Analysis,
   fundId: string,
-): { coverage: number; info: NeedInfo } | null {
+  history: Transaction[] = [],
+): { coverage: number; info: NeedInfo; balance: number } | null {
   const fund = settleTodayIncome(state, analysis.upcoming_income).funds.find((f) => f.id === fundId);
   if (!fund) return null;
   const next = nextIncomeDate(analysis.upcoming_income, state.today);
   const avg = categoryDailyAverage(analysis, state.today);
   return {
-    coverage: fundCoverage(fund, state.rules, analysis.rhythms, state.today, next, avg),
-    info: fundNeedInfo(fund, state.rules, analysis.rhythms, state.today, next, avg),
+    coverage: fundCoverage(fund, state.rules, analysis.rhythms, state.today, next, avg, history),
+    info: fundNeedInfo(fund, state.rules, analysis.rhythms, state.today, next, avg, history),
+    // Số dư đã tính phần chia từ khoản thu chắc chắn của hôm nay (cùng số dùng cho độ phủ).
+    balance: fund.balance,
   };
 }
 

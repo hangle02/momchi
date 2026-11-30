@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Tháng sau mình đi Đà Lạt, chắc tầm 3 triệu",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1703,
+  "out": 73,
+  "cache_read": 4158,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Đã soạn Lời dặn Quỹ Đà Lạt để dành tiền cho chuyến đi. Bạn duyệt nhé. Mỗi tuần cần để riêng 240k để đủ 3 triệu vào tháng sau."
+  }
+ ]
+}

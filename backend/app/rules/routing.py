@@ -92,6 +92,9 @@ KEYWORDS: list[tuple[str, Category, float]] = [
     ("phở", Category.FOOD, 0.85),
     ("bánh mì", Category.FOOD, 0.85),
     ("lẩu", Category.FOOD, 0.85),
+    ("cà phê", Category.FOOD, 0.85),  # khoản tiền mặt tự khai: "cf 29k tm" → "cà phê"
+    ("cafe", Category.FOOD, 0.85),
+    ("trà sữa", Category.FOOD, 0.85),
     ("cgv", Category.ENTERTAINMENT, 0.9),
     ("galaxy", Category.ENTERTAINMENT, 0.9),
     ("karaoke", Category.ENTERTAINMENT, 0.9),

@@ -8,7 +8,7 @@
         "emoji": "🏠",
         "type": "bills",
         "balance": 0,
-        "target": 3400000,
+        "target": 3500000,
         "deadline": null,
         "interest_on": false,
         "categories": [
@@ -19,7 +19,7 @@
         "needed_by": "2026-11-05",
         "ai_locked": false
       },
-      "reason": "Tiền trọ 2,8tr ngày 5, điện khoảng 350k ngày 10 và 3 gói đăng ký 186k/tháng. Quỹ này nhận 45% mỗi khoản tiền về để luôn đủ trước hạn."
+      "reason": "Tiền trọ 2,8tr ngày 5, tiền điện 349k ngày 10, Netflix 108k ngày 15. Tổng khoảng 3,4tr/tháng. Mỗi lần có tiền về, Momchi chỉ bù Quỹ này cho đủ 3,5tr (tháng hóa đơn cao nhất), vừa một tháng tiền nhà và hóa đơn, không để dồn thừa."
     },
     {
       "fund": {
@@ -118,14 +118,18 @@
       "type": "on_income_split",
       "min_income": 200000,
       "allocations": {
-        "nha": 0.45,
-        "chi-tieu": 0.42,
-        "vui-choi": 0.03,
-        "do-dung": 0.03,
-        "du-phong": 0.05,
-        "sinh-loi": 0.02
+        "chi-tieu": 0.7638,
+        "vui-choi": 0.0545,
+        "do-dung": 0.0545,
+        "du-phong": 0.0909,
+        "sinh-loi": 0.0363
       },
-      "expires_on": null
+      "expires_on": null,
+      "fill_to": {
+        "chi-tieu": 1417000,
+        "nha": 3500000,
+        "do-dung": 306000
+      }
     },
     {
       "type": "bill_reserve",

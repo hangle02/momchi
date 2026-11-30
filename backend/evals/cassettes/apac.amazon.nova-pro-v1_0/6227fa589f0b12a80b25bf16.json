@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Mình muốn để dành mua laptop 20 triệu trước Tết",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1655,
+  "out": 56,
+  "cache_read": 4399,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Momchi đã soạn Lời dặn tạo Quỹ Laptop, bạn duyệt nhé. Cứ để dành khoảng 1,43tr/tuần, 14 tuần là đủ."
+  }
+ ]
+}

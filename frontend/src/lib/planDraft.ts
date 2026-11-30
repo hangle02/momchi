@@ -164,11 +164,25 @@ export function incomeSplit(plan: Plan) {
   );
 }
 
-/** Tiền ước tính mỗi tháng vào Quỹ = % chia × thu nhập dự kiến (làm tròn nghìn). */
+/** Mức bù trước của Quỹ (fill_to): mỗi khoản tiền về bù Quỹ cho đủ số này rồi mới chia %. */
+export function fillAmount(plan: Plan, fundId: string): number | null {
+  const v = incomeSplit(plan)?.fill_to?.[fundId];
+  return v != null && v > 0 ? v : null;
+}
+
+/** Tiền ước tính mỗi tháng vào Quỹ = mức bù trước + % chia × phần thu nhập còn lại sau MỌI mức
+ *  bù (làm tròn nghìn), đúng như engine `split_income`. Mirror `fill_total` (planner/validator.py). */
 export function monthlyAmount(plan: Plan, fundId: string): number | null {
-  const share = incomeSplit(plan)?.allocations[fundId];
-  if (share == null || share <= 0 || plan.expected_monthly_income <= 0) return null;
-  return Math.round((share * plan.expected_monthly_income) / 1000) * 1000;
+  const split = incomeSplit(plan);
+  const share = split?.allocations[fundId] ?? 0;
+  const fill = fillAmount(plan, fundId) ?? 0;
+  if ((share <= 0 && fill <= 0) || plan.expected_monthly_income <= 0) return null;
+  const ids = new Set(plan.funds.map((i) => i.fund.id));
+  const fills = Object.entries(split?.fill_to ?? {})
+    .filter(([fid]) => ids.has(fid))
+    .reduce((s, [, v]) => s + v, 0);
+  const base = Math.max(0, plan.expected_monthly_income - fills);
+  return Math.round((fill + share * base) / 1000) * 1000;
 }
 
 export function rulesForFund(plan: Plan, fundId: string): { rule: Rule; index: number }[] {

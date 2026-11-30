@@ -120,6 +120,12 @@ class AgentContext:
     record: Callable[[Transaction], None] | None = None
     # Phân loại giao dịch lạ bằng LLM (routes tiêm vào, tôn trọng giới hạn lượt); None = từ khóa.
     classify: Callable[[Transaction], tuple[Category, float] | None] | None = None
+    # Tài khoản thật đi theo ngày thật; khách/demo dùng đồng hồ demo (chỉ đổi câu chữ cho LLM).
+    real_clock: bool = False
+    # Phân tích không gọi LLM (từ khóa + cache) cho khối số liệu; None = dùng `analysis`.
+    quick_analysis: Callable[[], Analysis] | None = None
+    # Giao dịch tới hôm nay (lịch sử + phiên) cho khối số liệu: bỏ khoản cố định đã trả kỳ này.
+    transactions: Callable[[], list[Transaction]] | None = None
 
     def amount_available(self, amount: int) -> bool:
         """`amount` có trong tin nhắn hiện tại (hoặc tin trước, nếu đây là câu trả lời cho câu
@@ -170,9 +176,16 @@ _AMOUNT_RE = re.compile(
 _DATE_RE = re.compile(r"\b\d{4}-\d{1,2}-\d{1,2}\b|\b\d{1,2}/\d{1,2}(?:/\d{2,4})?\b")
 
 
+# "1tr2" = 1,2 triệu, "2tr50" = 2,5 triệu, "1 củ 5" = 1,5 triệu (cách nói hằng ngày).
+_TR_TAIL_RE = re.compile(r"(\d+)\s*(?:tr|triệu|trieu|củ|cu)\s*(\d{1,3})(?![\d\w])", re.IGNORECASE)
+
+
 def parse_vnd_all(text: str) -> list[int]:
-    """Mọi số tiền trong câu tiếng Việt: "55k", "3 triệu", "1,5tr", "1tr7", "200 nghìn",
-    "55.000đ"."""
+    """Mọi số tiền trong câu tiếng Việt: "55k", "3 triệu", "1,5tr", "200 nghìn", "55.000đ",
+    "1tr2", "1 củ 5", "1k5"."""
+    text = _TR_TAIL_RE.sub(
+        lambda m: f"{int(m.group(1)) * 1_000_000 + int(m.group(2).ljust(3, '0')) * 1_000}đ",
+        text)
     out = []
     for m in _AMOUNT_RE.finditer(_DATE_RE.sub(" ", text)):
         num, unit, tail = m.group(1), (m.group(2) or "").lower(), m.group(3)
@@ -212,6 +225,33 @@ def slug(name: str) -> str:
     s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
     s = re.sub(r"[^a-z0-9]+", "-", s).strip("-")[:40].strip("-")
     return s or "muc-tieu"
+
+
+MIN_GOAL_DAYS = 7  # dưới 1 tuần thì để dành theo tuần không có nghĩa
+_TET = {2026: date(2026, 2, 17), 2027: date(2027, 2, 6), 2028: date(2028, 1, 26)}
+
+
+def deadline_from_text(text: str, today: date) -> date | None:
+    """Mốc thời gian nói trong câu → ngày: "mai", "ngày kia/mốt", "cuối tuần", "tuần sau",
+    "tháng sau", "Tết". Không thấy → None."""
+    t = f" {text.lower()} "
+    if re.search(r"\b(ngày mai|mai|tomorrow)\b", t) and "mai mốt" not in t:
+        return today + timedelta(days=1)
+    if re.search(r"\b(ngày kia|ngày mốt|mốt)\b", t):
+        return today + timedelta(days=2)
+    if re.search(r"\b(hôm nay|tối nay|chiều nay|trưa nay)\b", t):
+        return today
+    if "cuối tuần" in t:
+        return today + timedelta(days=(5 - today.weekday()) % 7 or 7)  # thứ 7 gần nhất
+    if "tuần sau" in t:
+        return today + timedelta(days=7)
+    if "tháng sau" in t:
+        return (today.replace(day=1) + timedelta(days=32)).replace(day=1)
+    if re.search(r"\btết\b", t):
+        for y in sorted(_TET):
+            if _TET[y] > today:
+                return _TET[y]
+    return None
 
 
 def weekly_contribution(target: int, have: int, today: date, deadline: date) -> tuple[int, int]:
@@ -342,9 +382,19 @@ def propose_fund(ctx: AgentContext, args: dict) -> dict:
             raise ToolError(f"deadline phải sau hôm nay ({ctx.today.isoformat()}).")
     if ftype == FundType.GOAL and target is None:
         raise ToolError("Quỹ Mục tiêu cần target (số tiền người dùng nói). Chưa rõ thì hỏi lại.")
-    if ftype == FundType.GOAL and deadline is None:
-        nxt = (ctx.today.replace(day=1) + timedelta(days=32)).replace(day=1)  # đầu tháng sau
-        deadline = nxt
+    if ftype == FundType.GOAL:
+        # Mốc người dùng nói ("mai", "tháng sau"…) do code đọc thắng ngày model tự chọn (Nova hay
+        # bỏ trống hoặc đặt lệch, VD "tháng sau" → 1/1 năm sau).
+        said_when = deadline_from_text(ctx.current_text or ctx.user_text, ctx.today)
+        if said_when is not None:
+            deadline, deadline_given = said_when, True
+        elif deadline is None:
+            deadline = (ctx.today.replace(day=1) + timedelta(days=32)).replace(day=1)
+    if ftype == FundType.GOAL and (deadline - ctx.today).days < MIN_GOAL_DAYS:
+        raise ToolError(
+            f"Hạn {deadline.isoformat()} chỉ còn {(deadline - ctx.today).days} ngày: góp theo tuần "
+            "không kịp, KHÔNG tạo Quỹ Mục tiêu. Hãy trả lời người dùng có đủ tiền không bằng dòng "
+            "'Còn tiêu được tới …' trong khối số liệu (so số tiền họ nói với con số TỔNG).")
     categories = []
     if ftype == FundType.SPENDING:
         try:
@@ -501,6 +551,148 @@ def propose_rule_change(ctx: AgentContext, args: dict) -> dict:
             "note": "Đã tạo Lời dặn chờ bạn duyệt; quy tắc chưa đổi."}
 
 
+def _find_fund(ctx: AgentContext, ref: str) -> Fund:
+    """Quỹ theo id hoặc tên ("du-phong", "Quỹ Dự phòng", "dự phòng"); không thấy → ToolError."""
+    key = slug(ref)
+    for f in ctx.state.funds:
+        if ref == f.id or key in (f.id, slug(f.name)):
+            return f
+    names = ", ".join(f"{f.name} ({f.id})" for f in ctx.state.funds)
+    raise ToolError(f"Không có Quỹ '{ref}'. Các Quỹ hiện có: {names}.")
+
+
+_WALLET_WORDS = {"vi", "vi-momo", "momo", "wallet", WALLET_ID}
+_ALL_RE = re.compile(r"\b(hết|tất cả|toàn bộ|het|tat ca|toan bo|all)\b", re.IGNORECASE)
+
+
+def _find_place(ctx: AgentContext, ref: str) -> tuple[str, str]:
+    """(id, tên) của một Quỹ hoặc ví MoMo ("ví", "ví MoMo")."""
+    if slug(ref) in _WALLET_WORDS or ref == WALLET_ID:
+        return WALLET_ID, "ví MoMo"
+    f = _find_fund(ctx, ref)
+    return f.id, f.name
+
+
+def propose_transfer(ctx: AgentContext, args: dict) -> dict:
+    """Lời dặn chuyển tiền giữa hai Quỹ (hoặc Quỹ ↔ ví) theo lời người dùng; duyệt mới chuyển.
+
+    Áp dụng qua đường `transfer` sẵn có (proposals._transfer: kiểm Quỹ khóa, số dư, bảo toàn
+    tiền, Nhật ký có hoàn tác). "Chuyển hết" → `all`: lúc duyệt lấy đúng số dư hiện có của Quỹ
+    nguồn (số dư có thể đã đổi từ lúc soạn)."""
+    src, src_name = _find_place(ctx, _require_text(args, "from_fund"))
+    dst, dst_name = _find_place(ctx, _require_text(args, "to_fund"))
+    if src == dst:
+        raise ToolError("Quỹ nguồn và Quỹ đích trùng nhau.")
+    funds = {f.id: f for f in ctx.state.funds}
+    for fid in (src, dst):
+        if fid != WALLET_ID and funds[fid].ai_locked:
+            raise ToolError(f"{funds[fid].name} đang khóa với Momchi: người dùng tự chuyển trong "
+                            "app MoMo, Momchi không soạn Lời dặn cho Quỹ này.")
+    if src != WALLET_ID and funds[src].type == FundType.BUFFER:
+        raise ToolError("Quỹ Dự phòng chỉ dùng qua 'Cần tiền gấp' (gọi start_rescue nếu người "
+                        "dùng đang cần tiền gấp), không chuyển tự do.")
+    have = ctx.state.wallet_balance if src == WALLET_ID else funds[src].balance
+    move_all = bool(args.get("all")) or (args.get("amount") is None
+                                        and bool(_ALL_RE.search(ctx.current_text or "")))
+    if move_all:
+        amount = have
+    else:
+        try:
+            amount = int(args.get("amount"))
+        except (TypeError, ValueError) as exc:
+            raise ToolError("Cần amount (VND, đúng số người dùng nói) hoặc all=true khi họ nói "
+                            "'chuyển hết'.") from exc
+        if not ctx.amount_available(amount):
+            raise ToolError(f"amount {amount} không có trong tin nhắn; dùng đúng số người dùng "
+                            "nói hoặc hỏi lại.")
+        ctx.take_amount(amount)
+    if amount <= 0:
+        raise ToolError(f"{src_name} đang không có tiền để chuyển.")
+    if amount > have:
+        raise ToolError(f"{src_name} chỉ có {vnd(have)}, không đủ {vnd(amount)}. Hỏi người dùng "
+                        "chuyển bớt hoặc chuyển hết.")
+    warning = None
+    if src != WALLET_ID and funds[src].type == FundType.BILLS:
+        warning = (f"{src_name} đang giữ tiền cho tiền nhà / hóa đơn; chuyển đi thì có thể thiếu "
+                   "khi tới hạn. Nói rõ điều này với người dùng.")
+    reason = _require_text(args, "reason")
+    if_not = _require_text(args, "if_not")
+    key = f"user_transfer:{src}:{dst}:{'all' if move_all else amount}"
+    payload = {"key": key, "from_fund": src, "to_fund": dst, "amount": amount,
+               "rule_type": "user_request", "date": ctx.today.isoformat()}
+    if move_all:
+        payload["all"] = True
+    ctx.check_snooze(key, args)
+    p = ctx.add_proposal(Proposal(id=ctx.new_id("p-chat"), kind="transfer", payload=payload,
+                                  reason=reason, if_not=if_not))
+    out = {"proposal_id": p.id, "status": "pending", "amount": amount, "from": src_name,
+           "to": dst_name, "note": "Đã tạo Lời dặn chờ bạn duyệt; tiền chưa chuyển."}
+    if warning:
+        out["warning"] = warning
+    return out
+
+
+SHARE_MAX_PCT = 90
+
+
+def propose_income_share(ctx: AgentContext, args: dict) -> dict:
+    """Đổi tỉ lệ một Quỹ nhận khi có tiền về (sửa quy tắc on_income_split đang chạy, các Quỹ
+    khác giảm/tăng theo tỉ lệ cũ để tổng không đổi) → Lời dặn update_rule chờ duyệt.
+
+    Model nhỏ không dựng nổi schema quy tắc (đoán tên Quỹ thay id, sai tên trường), nên tool này
+    nhận ngôn ngữ người dùng: Quỹ + phần trăm + "set" (đặt thành) / "add" (thêm)."""
+    fund = _find_fund(ctx, _require_text(args, "fund"))
+    if fund.ai_locked:
+        raise ToolError(f"{fund.name} đang khóa với Momchi, không đổi tỉ lệ được.")
+    if fund.type == FundType.BILLS:
+        # Quỹ hóa đơn được bù tới mức dự đoán (fill_to), thêm % sẽ làm Quỹ dồn thừa mỗi tháng.
+        raise ToolError(f"{fund.name} không nhận % tiền về: mỗi lần có tiền, Momchi chỉ bù cho đủ "
+                        "tiền nhà + hóa đơn dự đoán của một tháng. Nói với người dùng điều đó; "
+                        "nếu tiền nhà/hóa đơn đổi, Momchi sẽ tính lại mức bù khi lập lại kế hoạch.")
+    try:
+        pct = float(args.get("percent"))
+    except (TypeError, ValueError) as exc:
+        raise ToolError("percent phải là số phần trăm, VD 10.") from exc
+    mode = args.get("mode", "set")
+    if mode not in ("set", "add"):
+        raise ToolError("mode phải là set (đặt thành) hoặc add (thêm).")
+    idx = next((i for i, r in enumerate(ctx.state.rules)
+                if r.type == "on_income_split" and r.expires_on is None), None)
+    if idx is None:
+        raise ToolError("Chưa có quy tắc chia tiền khi có tiền về. Người dùng cần duyệt kế "
+                        "hoạch Quỹ trước.")
+    rule = ctx.state.rules[idx]
+    alloc = dict(rule.allocations)
+    total = sum(alloc.values())
+    old = alloc.get(fund.id, 0.0)
+    new = (old + pct / 100) if mode == "add" else pct / 100
+    if not 0 < new * 100 <= SHARE_MAX_PCT or new > total + 1e-9:
+        top = min(SHARE_MAX_PCT, total * 100)
+        raise ToolError(f"Tỉ lệ mới của {fund.name} phải trong 1–{top:g}% "
+                        f"(hiện {old * 100:g}%).")
+    others = {k: v for k, v in alloc.items() if k != fund.id}
+    rest_old, rest_new = sum(others.values()), total - new
+    if others and rest_old <= 0:
+        raise ToolError("Không chia lại được vì các Quỹ khác đang nhận 0%.")
+    scaled = {k: round(v * rest_new / rest_old, 4) for k, v in others.items()} if others else {}
+    scaled[fund.id] = round(new, 4)
+    drift = round(sum(scaled.values()) - total, 4)  # làm tròn: dồn phần lệch vào Quỹ lớn nhất
+    if drift and others:
+        biggest = max(others, key=lambda k: scaled[k])
+        scaled[biggest] = round(scaled[biggest] - drift, 4)
+    order = list(alloc) + ([fund.id] if fund.id not in alloc else [])
+    new_rule = rule.model_copy(update={"allocations": {k: scaled[k] for k in order}})
+    res = propose_rule_change(ctx, {
+        "change": "update", "rule_index": idx, "rule": new_rule.model_dump(mode="json"),
+        "reason": _require_text(args, "reason"), "if_not": _require_text(args, "if_not"),
+        "user_asked_again": args.get("user_asked_again", False),
+    })
+    names = {f.id: f.name for f in ctx.state.funds}
+    res["shares_percent"] = {names.get(k, k): round(v * 100, 1) for k, v in scaled.items()}
+    res["before_percent"] = {names.get(k, k): round(v * 100, 1) for k, v in alloc.items()}
+    return res
+
+
 def start_rescue(ctx: AgentContext, args: dict) -> dict:
     try:
         req = RescueRequest(amount=int(args.get("amount", 0)), reason=_require_text(args, "reason"),
@@ -569,6 +761,17 @@ def log_cash_expense(ctx: AgentContext, args: dict) -> dict:
             "note": "Chỉ ghi nhận, không chuyển tiền. Đừng nói đã trừ Quỹ."}
 
 
+def search_help(ctx: AgentContext, args: dict) -> dict:
+    """Tra wiki trợ giúp (backend/data/help). Không tốn LLM."""
+    from app.agent.help import search
+
+    query = _require_text(args, "query")
+    hits = search(query)
+    if not hits:
+        return {"results": [], "note": "Wiki chưa có mục nào khớp câu hỏi này."}
+    return {"results": hits}
+
+
 TOOLS: dict[str, Callable[[AgentContext, dict], dict]] = {
     "get_state": get_state,
     "get_analysis": get_analysis,
@@ -577,7 +780,12 @@ TOOLS: dict[str, Callable[[AgentContext, dict], dict]] = {
     "propose_fund": propose_fund,
     "propose_rule_change": propose_rule_change,
     "log_cash_expense": log_cash_expense,
+    "search_help": search_help,
+    "propose_income_share": propose_income_share,
+    "propose_transfer": propose_transfer,
 }
+# Tool chỉ đọc: chạy xong không có nghĩa là "đã làm" gì cho người dùng.
+READ_ONLY_TOOLS = frozenset({"get_state", "get_analysis", "simulate", "search_help"})
 
 
 def run_tool(ctx: AgentContext, name: str, args: Any) -> tuple[dict, bool]:
@@ -595,5 +803,6 @@ def run_tool(ctx: AgentContext, name: str, args: Any) -> tuple[dict, bool]:
         return {"errors": [str(exc)]}, False
 
 
-__all__ = ["TOOLS", "AgentContext", "BudgetedLLM", "LLMBudget", "LLMLimitReached", "ToolError",
-           "parse_vnd", "parse_vnd_all", "run_tool", "slug", "weekly_contribution"]
+__all__ = ["READ_ONLY_TOOLS", "TOOLS", "AgentContext", "BudgetedLLM", "LLMBudget",
+           "LLMLimitReached", "ToolError", "parse_vnd", "parse_vnd_all", "run_tool", "slug",
+           "weekly_contribution"]

@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "tien nha thang nay tra chua",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1150,
+  "out": 91,
+  "cache_read": 4253,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi về việc đã trả tiền nhà chưa. Theo số liệu hiện tại, chưa có khoản tiền nhà nào được ghi nhận.</thinking>\nChưa có khoản tiền nhà nào được ghi nhận, bạn."
+  }
+ ]
+}

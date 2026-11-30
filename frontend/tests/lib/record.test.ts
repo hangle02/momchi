@@ -25,7 +25,7 @@ describe("Ghi giao dịch: dựng body", () => {
     expect(b.fund_id).toBe("an-uong");
   });
 
-  it("khoản thu bỏ Quỹ và tiền mặt", () => {
+  it("khoản thu bỏ Quỹ, giữ cờ tiền mặt (tiền mặt nhận vào chỉ để theo dõi)", () => {
     const b = buildManualTransaction({
       ...EMPTY_RECORD,
       direction: "in",
@@ -34,7 +34,7 @@ describe("Ghi giao dịch: dựng body", () => {
       fund_id: "an-uong",
       cash: true,
     });
-    expect(b).toEqual({ direction: "in", amount: 5_000_000, merchant: "Lương", note: "", fund_id: null, cash: false });
+    expect(b).toEqual({ direction: "in", amount: 5_000_000, merchant: "Lương", note: "", fund_id: null, cash: true });
   });
 });
 

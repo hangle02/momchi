@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "toi qua nhau voi team het 1tr2 tien mat",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1654,
+  "out": 82,
+  "cache_read": 4198,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Đã ghi lại khoản chi 1,2tr tiền mặt cho team hết vào Quỹ Vui chơi tự do để theo dõi. Tiền mặt nằm ngoài MoMo nên số dư các Quỹ và ví giữ nguyên."
+  }
+ ]
+}

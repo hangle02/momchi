@@ -1,0 +1,34 @@
+{
+ "about": {
+  "last_user": "Tháng sau mình muốn đi Đà Lạt 3 triệu",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 8
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 1106,
+  "out": 164,
+  "cache_read": 3499,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng muốn đi Đà Lạt 3 triệu vào tháng sau. Momchi sẽ đề xuất Quỹ mục tiêu để đạt mục tiêu này.</thinking>\n"
+  },
+  {
+   "toolUse": {
+    "toolUseId": "tooluse_H1YWT7claCB2FeDNa66qRe",
+    "name": "propose_fund",
+    "input": {
+     "reason": "Để đạt mục tiêu đi Đà Lạt 3 triệu vào tháng sau",
+     "if_not": "Sẽ thiếu tiền cho kế hoạch này",
+     "name": "Quỹ Đà Lạt",
+     "type": "goal",
+     "deadline": "2026-12-01",
+     "target": 3000000
+    }
+   }
+  }
+ ]
+}

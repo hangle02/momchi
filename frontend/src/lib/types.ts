@@ -150,7 +150,7 @@ export interface AutonomySettings {
   snooze_days: number;
 }
 
-export type ProposalStatus = "pending" | "approved" | "rejected";
+export type ProposalStatus = "pending" | "approved" | "rejected" | "expired";
 
 export type ProposalKind =
   | "create_fund"
@@ -422,6 +422,8 @@ export interface Analysis {
   unexpected: Transaction[];
   receivables: Receivable[];
   insights: Insight[];
+  /** "YYYY-MM" đã kết thúc và nằm trọn trong khoảng có dữ liệu (backend tính). */
+  complete_months?: string[];
 }
 
 // ---------- Simulator (POST /users/{id}/simulate) ----------
@@ -554,6 +556,8 @@ export interface ManualTransaction {
   category?: Category | null;
   /** Chỉ cho khoản chi; null = Momchi tự chọn Quỹ. */
   fund_id?: string | null;
+  /** Tiền mặt: khoản đếm lại cho khớp (backend tự đặt tên, không tính vào phân tích). */
+  adjust?: boolean;
   /** Khoản chi trả bằng tiền mặt: chỉ ghi lại, không trừ ví / Quỹ. */
   cash?: boolean;
 }
@@ -651,4 +655,14 @@ export function fundStatus(coverage: number): FundStatus {
   if (coverage >= 1) return "ok";
   if (coverage >= 0.75) return "watch";
   return "tight";
+}
+
+/** POST /users/{id}/receipt: đọc ảnh hóa đơn để điền sẵn một khoản chi (không đổi state). */
+export interface ReceiptRead {
+  merchant: string | null;
+  amount: number | null;
+  category: Category | null;
+  /** ai = đọc bằng AI; demo = AI giả lập (số mẫu); none = không đọc được, nhập tay. */
+  source: "ai" | "demo" | "none";
+  note: string;
 }

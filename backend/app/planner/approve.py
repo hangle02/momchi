@@ -17,7 +17,6 @@ ví (quy tắc quét phần dư lo sau).
 
 from __future__ import annotations
 
-import calendar
 import uuid
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
@@ -40,6 +39,7 @@ from app.models import (
 )
 from app.planner.fallback import approx_vnd
 from app.planner.validator import main_split, structural_errors
+from app.rules.engine import income_credit, next_unpaid_due
 from app.rules.rescue import CERTAIN, pending_income
 from app.store.personas import persona_transactions
 
@@ -62,16 +62,6 @@ def _new_id(prefix: str) -> str:
     return f"{prefix}-{uuid.uuid4().hex[:10]}"
 
 
-def _next_due(day: date, day_of_month: int) -> date:
-    """Lần đến hạn kế tiếp (tính cả hôm nay) của khoản hằng tháng."""
-    for k in range(3):
-        y, m = day.year + (day.month - 1 + k) // 12, (day.month - 1 + k) % 12 + 1
-        due = date(y, m, min(day_of_month, calendar.monthrange(y, m)[1]))
-        if due >= day:
-            return due
-    raise AssertionError("unreachable")
-
-
 def _floor(v: int) -> int:
     return max(0, v) // ROUND * ROUND
 
@@ -83,15 +73,6 @@ def _ceil(v: int) -> int:
 def hold_until(today: date, next_income: date) -> date:
     """Ngày cuối cửa sổ giữ trước: khoản thu chắc chắn kế tiếp, nhưng không quá hôm nay + 14."""
     return max(today, min(next_income, today + timedelta(days=HOLD_DAYS)))
-
-
-def _split_share(plan: Plan, fund_id: str, amount: int) -> int:
-    """Phần một khoản thu `amount` sẽ vào Quỹ theo `on_income_split` chính (engine làm tròn
-    xuống nghìn)."""
-    split = main_split(plan)
-    if split is None or amount < split.min_income:
-        return 0
-    return _floor(int(amount * split.allocations.get(fund_id, 0)))
 
 
 def essential_needs(plan: Plan, rhythms: list[SpendingRhythm], today: date,
@@ -117,18 +98,28 @@ def essential_needs(plan: Plan, rhythms: list[SpendingRhythm], today: date,
 
 
 def bill_holds(plan: Plan, today: date, until: date,
-               incomes: list[tuple[date, int]] | None) -> list[tuple[date, str, int]]:
+               incomes: list[tuple[date, int]] | None,
+               history: list[Transaction] | None = None,
+               next_income: date | None = None) -> list[tuple[date, str, int]]:
     """(hạn sớm nhất, fund_id, số cần giữ ngay) cho từng Quỹ có `bill_reserve`.
 
     Hóa đơn đến hạn trong cửa sổ (≤ `until`) giữ đủ. `incomes` (khoản thu CHẮC CHẮN: ngày, số
     tiền) không None thì xét thêm hóa đơn tới hôm nay + 14: chỉ giữ phần mà các khoản thu chắc
     chắn về TRƯỚC hạn (chia theo `on_income_split`) không lấp kịp. VD tiền trọ 5/11 2,8tr, mẹ
-    chuyển 4,5tr hôm nay, 45% vào Quỹ Nhà → giữ ngay 775k."""
+    chuyển 4,5tr hôm nay, 45% vào Quỹ Nhà → giữ ngay 775k. `history`: kỳ đã trả (kể cả trả sớm,
+    trả hôm nay) thì xét kỳ sau. `next_income`: xét cả hóa đơn tới ngày khoản thu chắc chắn kế
+    tiếp (Quỹ hóa đơn không nhận % phần dư nữa nên hóa đơn trước kỳ lương phải giữ ngay, VD duyệt
+    15/11, gym 1/12, lương 5/12)."""
     horizon = today + timedelta(days=HOLD_DAYS) if incomes is not None else until
+    if next_income is not None and any(d == next_income for d, _ in incomes or []):
+        # Chỉ khi đó là ngày của một khoản thu CHẮC CHẮN thật (không phải "hôm nay + 30" khi
+        # không có khoản nào chắc): không thì giữ trước cả tiền nhà tháng sau, Quỹ ăn bị đói.
+        horizon = max(horizon, next_income)
+    bills = [r for r in plan.rules if isinstance(r, BillReserve)]
     by_fund: dict[str, list[tuple[date, int]]] = {}
     for r in plan.rules:
         if isinstance(r, BillReserve):
-            due = _next_due(today, r.day_of_month)
+            due = next_unpaid_due(r, today, history or [], strictly_after=False, siblings=bills)
             if due <= max(until, horizon):
                 by_fund.setdefault(r.fund_id, []).append((due, r.amount))
     out = []
@@ -137,7 +128,9 @@ def bill_holds(plan: Plan, today: date, until: date,
         cum = hold = 0
         for due, amount in bills:
             cum += amount
-            credit = sum(_split_share(plan, fid, a) for d, a in incomes or [] if d < due)
+            # Phần các khoản thu về trước hạn sẽ chia vào Quỹ (bù fill_to một lần rồi chia %,
+            # như engine). Quỹ coi như 0đ: phần giữ ngay không vượt mức bù nên vẫn lên đủ mức.
+            credit = income_credit(plan.rules, fid, {}, incomes or [], due, lambda _fid: True)
             hold = max(hold, cum - credit)
         if hold > 0:
             out.append((bills[0][0], fid, hold))
@@ -147,7 +140,8 @@ def bill_holds(plan: Plan, today: date, until: date,
 def distribute(plan: Plan, pool: int, today: date | None = None,
                next_income: date | None = None,
                rhythms: list[SpendingRhythm] | None = None,
-               incomes: list[tuple[date, int]] | None = None) -> dict[str, int]:
+               incomes: list[tuple[date, int]] | None = None,
+               history: list[Transaction] | None = None) -> dict[str, int]:
     """fund_id → số tiền chuyển từ ví vào Quỹ lúc duyệt. `next_income`: ngày khoản thu CHẮC CHẮN
     kế tiếp (analyzer, hoặc hôm nay + 30 nếu không có); `rhythms`: nhịp chi để giữ trước chi
     thiết yếu; `incomes`: các khoản thu chắc chắn sắp về (xem `bill_holds`). `today` hoặc
@@ -167,7 +161,7 @@ def distribute(plan: Plan, pool: int, today: date | None = None,
             out[fid] += need if want <= left else _floor(need * left // want)
         left -= sum(out.values())
         # 2. Hóa đơn đến hạn trong cửa sổ.
-        for _, fid, hold in bill_holds(plan, today, until, incomes):
+        for _, fid, hold in bill_holds(plan, today, until, incomes, history, next_income):
             if fid in ids:
                 got = _floor(min(hold, left))
                 out[fid] += got
@@ -229,7 +223,8 @@ def approve_plan(
             except KeyError:
                 transactions = []
         rhythms, incomes = history_inputs(transactions, state.today)
-    moved = distribute(plan, pool, state.today, next_income, rhythms, incomes)
+    moved = distribute(plan, pool, state.today, next_income, rhythms, incomes,
+                       [t for t in transactions or [] if t.date <= state.today])
     funds = [i.fund.model_copy(update={"balance": moved[i.fund.id]}) for i in plan.funds]
     total = sum(moved.values())
     new_state = state.model_copy(update={

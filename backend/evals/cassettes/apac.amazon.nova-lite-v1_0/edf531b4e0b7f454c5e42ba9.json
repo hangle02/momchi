@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Bao giờ mình có lương vậy Momchi?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 8
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1136,
+  "out": 86,
+  "cache_read": 3493,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi thời gian có lương, tôi sẽ dùng số liệu hiện tại để trả lời.</thinking>\nNgày lương của bạn vào khoảng 5/11, khoảng 15tr từ Cty TNHH ABC."
+  }
+ ]
+}

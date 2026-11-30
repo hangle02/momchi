@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Mỗi lần có tiền về thì để riêng thêm 10% cho Quỹ Dự phòng được không?",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1809,
+  "out": 101,
+  "cache_read": 4170,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Đã soạn Lời dặn để để riêng thêm 10% cho Quỹ Dự phòng từ từng khoản tiền về. Bạn duyệt nhé, quy tắc chưa đổi. Nếu không làm thì khoản dự phòng sẽ tăng chậm hơn."
+  }
+ ]
+}

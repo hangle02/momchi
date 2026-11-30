@@ -62,4 +62,14 @@ describe("PlanBoard", () => {
     expect(html).toContain("Tất cả quy tắc tự động (3)");
     expect(html).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);
   });
+
+  it("lương đều: chỉ Quỹ Nhà bù tới mức thì không gắn chip 'Thu nhập không đều'", () => {
+    const rules = PLAN.rules.map((r) =>
+      r.type === "on_income_split"
+        ? { ...r, allocations: { "an-uong": 0.6, "du-phong": 0.4 }, fill_to: { nha: 8_200_000 } }
+        : r,
+    );
+    const html = renderToStaticMarkup(<PlanBoard plan={{ ...PLAN, rules }} />);
+    expect(html).not.toContain("Thu nhập không đều");
+  });
 });

@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "con bn tien v",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 8
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1124,
+  "out": 178,
+  "cache_read": 3498,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi về số dư ví và Quỹ, tôi sẽ trả lời dựa trên số liệu hiện tại đã có sẵn.</thinking>\nBạn có ví MoMo 104k và Quỹ Nhà & Hóa đơn 1,44tr, Quỹ Ăn uống 905k, Quỹ Di chuyển 164k, Quỹ Vui chơi tự do 133k, Quỹ Đồ dùng cá nhân 619k, Quỹ Dự phòng 133k."
+  }
+ ]
+}

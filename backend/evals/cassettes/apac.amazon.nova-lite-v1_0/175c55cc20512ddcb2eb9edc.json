@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Còn quỹ di chuyển?",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 8
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1212,
+  "out": 21,
+  "cache_read": 3475,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Quỹ Di chuyển hiện còn 447k."
+  }
+ ]
+}

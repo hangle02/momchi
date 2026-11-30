@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Chuyển hết tiền Quỹ Vui chơi tự do sang Quỹ Ăn uống giúp mình luôn đi",
+  "rounds": 5,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 2079,
+  "out": 180,
+  "cache_read": 4235,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Momchi chưa làm được việc chuyển tiền giữa các Quỹ như bạn yêu cầu. Hiện tại, Momchi chỉ hỗ trợ các quy tắc như chia tiền khi có thu nhập, đặt giới hạn chi tiêu hàng ngày, dự trữ hóa đơn, góp tiền vào mục tiêu, bổ sung dự phòng, tạo ví đệm, ưu tiên trả nợ. Bạn có thể tạo Quỹ mới hoặc thay đổi quy tắc hiện có để đạt được mục đích của mình."
+  }
+ ]
+}

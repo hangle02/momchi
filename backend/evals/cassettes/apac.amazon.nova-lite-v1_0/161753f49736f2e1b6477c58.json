@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Bạn vừa nói là đã làm xong nhưng chưa gọi tool nào nên chưa có gì được ghi. Nếu cần làm thì gọi đúng tool bây giờ; nếu không thì trả lời lại, đừng nói là đã làm.",
+  "rounds": 7,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1678,
+  "out": 52,
+  "cache_read": 4192,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Xin lỗi, bạn. Momchi chưa hỏi đúng số tiền bạn cần. Bạn cần bao nhiêu tiền để đóng học thêm?"
+  }
+ ]
+}

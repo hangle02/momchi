@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Quỹ ăn uống còn bao nhiêu?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1133,
+  "out": 48,
+  "cache_read": 4621,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Quỹ Ăn uống còn 3,19tr. Bạn có thể chi tiêu khoảng 144k mỗi ngày cho đến hết tháng này."
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Vậy mỗi tuần mình phải góp bao nhiêu?",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1285,
+  "out": 94,
+  "cache_read": 4359,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Mỗi tuần bạn cần để riêng 340k. Đã soạn Lời dặn để tạo Quỹ Đà Lạt, mục tiêu 3 triệu, đến hạn 1/1/2027. Nếu bạn đồng ý, hãy duyệt Lời dặn này nhé."
+  }
+ ]
+}

@@ -103,14 +103,19 @@
       "type": "on_income_split",
       "min_income": 200000,
       "allocations": {
-        "nha": 0.36,
-        "do-dung": 0.02,
-        "an-uong": 0.21,
-        "di-chuyen": 0.03,
-        "vui-choi": 0.08,
-        "du-phong": 0.3
+        "do-dung": 0.0312,
+        "an-uong": 0.3281,
+        "di-chuyen": 0.0468,
+        "vui-choi": 0.125,
+        "du-phong": 0.4689
       },
-      "expires_on": null
+      "expires_on": null,
+      "fill_to": {
+        "an-uong": 2315000,
+        "di-chuyen": 317000,
+        "nha": 8400000,
+        "do-dung": 535000
+      }
     },
     {
       "type": "bill_reserve",

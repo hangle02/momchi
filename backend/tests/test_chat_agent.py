@@ -10,10 +10,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.agent.loop import (
+    AI_DOWN_TEXT,
     CLAIM_FAIL_TEXT,
     LIMIT_TEXT,
     MAX_ROUNDS,
-    UNAVAILABLE_TEXT,
     history_messages,
     run_chat,
 )
@@ -114,7 +114,8 @@ def test_weekly_contribution_rounds_up():
 def test_prompt_rules_and_tools():
     assert {t["toolSpec"]["name"] for t in TOOL_SPECS} == {
         "get_state", "get_analysis", "simulate", "start_rescue", "propose_fund",
-        "propose_rule_change", "log_cash_expense"}
+        "propose_rule_change", "log_cash_expense", "search_help", "propose_income_share",
+        "propose_transfer"}
     for phrase in ('Xưng "Momchi"', "Không tư vấn đầu tư", "Không chủ động gợi ý vay",
                    "Chỉ dùng số liệu"):
         assert phrase in SYSTEM_PROMPT
@@ -280,11 +281,12 @@ def test_llm_error_falls_back(mock_llm, monkeypatch):
 
     _, h = seeded()
     mock_llm()  # để fixture trả lại client cũ, không rò Boom sang test sau
-    monkeypatch.setattr(llm_client, "_client", Boom())
+    monkeypatch.setattr(llm_client, "_client", Boom())  # không để lọt sang test sau
     msg = chat("sinhvien", h, "Cơm trưa 55k")
     assert "55k" in msg.text
-    # AI lỗi mà code không hiểu: nói rõ đang không kết nối, không đổ cho người dùng "chưa hiểu"
-    assert chat("sinhvien", h, "Sao quỹ ăn uống hết nhanh vậy?").text == UNAVAILABLE_TEXT
+    # Câu không khớp mẫu: báo rõ mất kết nối AI, không giả vờ "chưa hiểu ý"
+    msg = chat("sinhvien", h, "Mình nên để dành bao nhiêu mỗi tháng?")
+    assert msg.text == AI_DOWN_TEXT
 
 
 def test_duplicate_pending_and_snooze(mock_llm):

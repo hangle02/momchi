@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Quỹ ăn uống của mình còn bao nhiêu?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 8
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1140,
+  "out": 82,
+  "cache_read": 3496,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi về số dư Quỹ ăn uống, số liệu đã có sẵn trong khối số liệu hiện tại.</thinking>\nQuỹ Ăn uống của bạn hiện còn 905k."
+  }
+ ]
+}

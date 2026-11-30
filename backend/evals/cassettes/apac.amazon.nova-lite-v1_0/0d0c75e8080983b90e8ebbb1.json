@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Lời dặn là gì? Duyệt rồi thì sao?",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 8
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 2651,
+  "out": 216,
+  "cache_read": 2941,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Lời dặn là những đề xuất mà Momchi tạo để bạn duyệt, như tạo Quỹ mới, thay đổi quy tắc, hoặc thông báo cần tiền gấp. Nếu bạn duyệt, Momchi sẽ thực hiện theo đề xuất đó. Hiện tại không có Lời dặn đang chờ duyệt.</thinking>\nĐây là thông tin về Lời dặn: Lời dặn là những đề xuất mà Momchi tạo để bạn duyệt. Nếu bạn duyệt, Momchi sẽ thực hiện theo đề xuất đó. Hiện tại không có Lời dặn đang chờ duyệt."
+  }
+ ]
+}

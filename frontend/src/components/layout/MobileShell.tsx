@@ -4,6 +4,7 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../../lib/api";
 import { REAL_DISCLAIMER, getAuth, isRealUser, onSignOut, signOut, updateAccount } from "../../lib/auth";
 import { getCurrentUser, setCurrentUser } from "../../lib/format";
+import { useBottomNavHidden } from "../../lib/shell";
 import { resetUserStateCache, useUserState } from "../../lib/userState";
 import type { AccountView, Persona } from "../../lib/types";
 import AccountBar from "./AccountBar";
@@ -23,9 +24,10 @@ import { PauseNotice } from "./PauseButton";
 const NAV: { to: string; label: string; icon: IconName; count?: "proposals" }[] = [
   { to: "/home", label: "Tổng quan", icon: "house" },
   { to: "/funds", label: "Quỹ", icon: "funds" },
+  { to: "/history", label: "Lịch sử", icon: "list" },
   { to: "/actions", label: "Lời dặn", icon: "inbox", count: "proposals" },
+  { to: "/chat", label: "Hỏi Momchi", icon: "chat" },
   { to: "/rescue", label: "Cần tiền gấp", icon: "lifebuoy" },
-  { to: "/permissions", label: "Quyền của Momchi", icon: "permissions" },
 ];
 
 let personasCache: Promise<Persona[]> | null = null;
@@ -36,7 +38,7 @@ onSignOut(() => {
   accountChecked = false;
 });
 
-function usePersona(id: string | null): Persona | null {
+export function usePersona(id: string | null): Persona | null {
   const [p, setP] = useState<Persona | null>(null);
   useEffect(() => {
     if (!id) return;
@@ -73,7 +75,7 @@ function useAccountCheck(account: AccountView | null) {
 }
 
 /** Ai đang dùng: tài khoản thật (`acct:`), tài khoản demo, hay khách chọn hồ sơ mẫu. */
-interface Who {
+export interface Who {
   user: string | null;
   /** Tài khoản thật đang đăng nhập đúng id `user`. */
   real: AccountView | null;
@@ -81,7 +83,7 @@ interface Who {
   demo: AccountView | null;
 }
 
-function useWho(): Who {
+export function useWho(): Who {
   const user = getCurrentUser();
   const account = getAuth()?.account ?? null;
   const real = account && account.kind === "real" && isRealUser(user) ? account : null;
@@ -90,7 +92,7 @@ function useWho(): Who {
 }
 
 /** Pending Lời dặn, refreshed on every navigation and whenever the user state changes. */
-function usePendingCount(user: string | null): number {
+export function usePendingCount(user: string | null): number {
   const { pathname } = useLocation();
   const { state } = useUserState(user);
   const [n, setN] = useState(0);
@@ -121,7 +123,7 @@ function Avatar({ name }: { name: string }) {
 
 /** Hàng tài khoản (docs/accounts-spec.md §3.2). Tài khoản thật: tên gọi + @username + Đăng xuất.
  *  Khách / demo: tên hồ sơ + "Đổi hồ sơ" + "Tạo tài khoản". */
-function ProfileRow({ who, persona }: { who: Who; persona: Persona | null }) {
+export function ProfileRow({ who, persona }: { who: Who; persona: Persona | null }) {
   const navigate = useNavigate();
   if (who.real) {
     const name = who.real.display_name || who.real.username;
@@ -185,7 +187,7 @@ function ProfileRow({ who, persona }: { who: Who; persona: Persona | null }) {
 const DEMO_NOTE = "Bản mô phỏng, không phải sản phẩm chính thức của MoMo.";
 
 /** Chân sidebar / sheet: "Bản demo" cho khách và demo, "Sổ của bạn" cho tài khoản thật. */
-function ShellFoot({ who, onDone }: { who: Who; onDone?: () => void }) {
+export function ShellFoot({ who, onDone }: { who: Who; onDone?: () => void }) {
   return (
     <>
       {who.real ? <AccountBar onDone={onDone} /> : <DemoBar onDone={onDone} />}
@@ -202,7 +204,7 @@ function Sidebar({ who, persona, pending }: { who: Who; persona: Persona | null;
         <span className="text-base font-semibold text-ink">Momchi</span>
       </Link>
 
-      <ProfileRow who={who} persona={persona} />
+      <MeLink who={who} persona={persona} />
 
       <nav aria-label="Điều hướng chính" className="flex flex-col gap-0.5">
         {NAV.map((n) => (
@@ -226,15 +228,43 @@ function Sidebar({ who, persona, pending }: { who: Who; persona: Persona | null;
         ))}
       </nav>
 
-      <NavLink to="/chat" className="btn btn-primary w-full">
-        <Icon name="chat" size={18} />
-        Hỏi Momchi
+      <NavLink to="/pay" className="btn btn-primary w-full">
+        <Icon name="qr" size={18} />
+        Thanh toán
       </NavLink>
 
-      <div className="mt-auto flex flex-col gap-4">
-        <ShellFoot who={who} />
-      </div>
+      <p className="mt-auto px-1 text-xs text-muted">{who.real ? REAL_DISCLAIMER : DEMO_NOTE}</p>
     </aside>
+  );
+}
+
+/** Đầu sidebar: người đang dùng = tab "Tôi" (hồ sơ, cài đặt AI, tài khoản / bản demo). */
+function MeLink({ who, persona }: { who: Who; persona: Persona | null }) {
+  // Hồ sơ mẫu "An — nhân viên văn phòng": chỉ hiện tên gọi "An".
+  const full = who.real ? who.real.display_name || who.real.username : (persona?.name ?? "…");
+  const name = full.split(" — ")[0].trim() || full;
+  const sub = who.real
+    ? `@${who.real.username}`
+    : who.demo
+      ? `Tài khoản demo @${who.demo.username}`
+      : "Hồ sơ dùng thử";
+  return (
+    <NavLink
+      to="/me"
+      aria-label={`${name}: hồ sơ và cài đặt`}
+      className={({ isActive }) =>
+        `flex min-h-11 items-center gap-3 rounded-xl px-2 py-1.5 ${
+          isActive ? "bg-active" : "hover:bg-raised"
+        }`
+      }
+    >
+      <Avatar name={name} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium text-ink">{name}</span>
+        <span className="block truncate text-xs text-muted">{sub}</span>
+      </span>
+      <Icon name="chevron-right" size={16} className="text-muted" />
+    </NavLink>
   );
 }
 
@@ -295,17 +325,17 @@ function BottomNav() {
       {item("/home", "Tổng quan", "house")}
       {item("/funds", "Quỹ", "funds")}
       <NavLink
-        to="/chat"
-        aria-label="Hỏi Momchi"
+        to="/pay"
+        aria-label="Thanh toán"
         className="-mt-4 flex flex-col items-center gap-1 pb-2 text-xs font-semibold whitespace-nowrap text-brand-text"
       >
         <span className="flex size-12 items-center justify-center rounded-full bg-brand text-white shadow-[0_4px_12px_rgba(216,45,139,0.3)]">
-          <Icon name="chat" size={22} />
+          <Icon name="qr" size={22} />
         </span>
-        Hỏi Momchi
+        Thanh toán
       </NavLink>
-      {item("/rescue", "Tiền gấp", "lifebuoy")}
-      {item("/permissions", "Quyền", "permissions")}
+      {item("/chat", "Hỏi Momchi", "chat")}
+      {item("/me", "Tôi", "user")}
     </nav>
   );
 }
@@ -320,6 +350,7 @@ export default function MobileShell({ title, children }: { title: string; childr
   const [more, setMore] = useState(false);
   const { pathname } = useLocation();
   useEffect(() => setMore(false), [pathname]);
+  const onboarding = useBottomNavHidden();
 
   return (
     <div className="flex min-h-dvh bg-ground">
@@ -355,14 +386,18 @@ export default function MobileShell({ title, children }: { title: string; childr
           </button>
         </header>
 
-        <main className="mx-auto flex w-full max-w-[1184px] flex-1 flex-col gap-4 px-4 pt-3 pb-28 lg:gap-5 lg:px-8 lg:pt-8 lg:pb-12">
+        <main
+          className={`mx-auto flex w-full max-w-[1184px] flex-1 flex-col gap-4 px-4 pt-3 lg:gap-5 lg:px-8 lg:pt-8 lg:pb-12 ${
+            onboarding ? "pb-4" : "pb-28"
+          }`}
+        >
           <h1 className="hidden text-2xl font-semibold text-ink lg:block">{title}</h1>
           <PauseNotice />
           {children}
         </main>
       </div>
 
-      <BottomNav />
+      {!onboarding && <BottomNav />}
       {more && <MoreSheet who={who} persona={persona} onClose={() => setMore(false)} />}
     </div>
   );

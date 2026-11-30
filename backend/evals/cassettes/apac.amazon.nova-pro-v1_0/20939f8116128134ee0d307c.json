@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Tuần này mình sắp phải trả những khoản gì?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1073,
+  "out": 69,
+  "cache_read": 4637,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Tuần này bạn sắp phải trả khoản tiền trọ cho chủ trọ cô Lan 2,8tr vào ngày 5/11 và khoản tiền điện EVN HCMC 349k vào ngày 10/11."
+  }
+ ]
+}

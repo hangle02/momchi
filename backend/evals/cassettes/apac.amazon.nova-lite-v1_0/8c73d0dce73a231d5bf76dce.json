@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "bh co luong",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1118,
+  "out": 80,
+  "cache_read": 4412,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi thời điểm có lương, dựa vào số liệu hiện tại để trả lời.</thinking>\nBạn có lương vào khoảng 5/11, khoảng 15tr từ Cty TNHH ABC."
+  }
+ ]
+}

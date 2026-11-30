@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "tien nha thang nay tra chua",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1103,
+  "out": 82,
+  "cache_read": 4635,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Bạn vẫn còn khoảng 1,44tr trong Quỹ Nhà & Hóa đơn. Nếu cần thêm tiền, hãy thử xin ứng trước từ lương sắp về vào ngày 5/11 nhé."
+  }
+ ]
+}

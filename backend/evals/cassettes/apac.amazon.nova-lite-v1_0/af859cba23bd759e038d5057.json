@@ -1,0 +1,31 @@
+{
+ "about": {
+  "last_user": "toi qua nhau voi team het 1tr2 tien mat",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 1169,
+  "out": 106,
+  "cache_read": 4381,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng đã chi 1,2 triệu bằng tiền mặt cho team hết. Momchi sẽ ghi lại khoản chi này để theo dõi ngân sách.</thinking>\n"
+  },
+  {
+   "toolUse": {
+    "toolUseId": "tooluse_J2KdIeAwUYSTKxiKQHYJk3",
+    "name": "log_cash_expense",
+    "input": {
+     "amount": 1200000,
+     "description": "Tiền mặt cho team hết",
+     "category": "giai_tri"
+    }
+   }
+  }
+ ]
+}

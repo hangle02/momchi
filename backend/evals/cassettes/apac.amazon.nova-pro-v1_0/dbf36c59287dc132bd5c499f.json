@@ -1,0 +1,34 @@
+{
+ "about": {
+  "last_user": "Tháng sau mình đi Đà Lạt, chắc tầm 3 triệu",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 1076,
+  "out": 253,
+  "cache_read": 4638,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking> Người dùng muốn đi Đà Lạt vào tháng sau và cần khoảng 3 triệu. Hiện tại, họ chưa có Quỹ dành riêng cho việc này. Momchi sẽ đề xuất tạo một Quỹ Mục tiêu với tên \"Quỹ Đà Lạt\", mục tiêu là 3 triệu và deadline là ngày 2/12/2026 (tháng sau). </thinking>\n"
+  },
+  {
+   "toolUse": {
+    "toolUseId": "tooluse_7Vbh7JrwzW1nLX5rLF9ByC",
+    "name": "propose_fund",
+    "input": {
+     "reason": "Bạn dự định đi Đà Lạt vào tháng sau, cần khoảng 3 triệu.",
+     "if_not": "Nếu không tạo Quỹ, bạn sẽ phải tự dành tiền từng tuần.",
+     "name": "Quỹ Đà Lạt",
+     "type": "goal",
+     "deadline": "2026-12-02",
+     "target": 3000000
+    }
+   }
+  }
+ ]
+}

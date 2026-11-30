@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "con bn tien v",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1096,
+  "out": 51,
+  "cache_read": 4638,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "104k trong ví, còn 1,81tr trong các Quỹ chi tiêu. Bạn có thể chi thêm 1,92tr trong 3 ngày nữa."
+  }
+ ]
+}

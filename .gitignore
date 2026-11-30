@@ -14,6 +14,9 @@ frontend/dist/
 .aws-sam/
 infra/samconfig.toml
 
+# Dữ liệu chạy local (STORE_BACKEND=file)
+backend/.local/
+
 # Secrets
 .env
 .env.*

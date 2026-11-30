@@ -6,6 +6,7 @@ Hợp đồng API (B0): endpoint chưa có logic trả dữ liệu mẫu từ
 POST/PUT chỉ trả lại kết quả "như thể" đã làm.
 """
 
+import base64
 import json
 import secrets
 import uuid
@@ -33,8 +34,11 @@ from app.analyzer.patterns import load_sale_calendar
 from app.api import devtrace
 from app.config import get_settings
 from app.llm import trace
-from app.llm.client import get_llm
+from app.llm.client import AI_STATUS, get_llm
 from app.models import (
+    CASH_ADJUST_MERCHANT,
+    MERCHANT_MAX,
+    RAW_DESC_MAX,
     ActionLog,
     Analysis,
     AutonomySettings,
@@ -73,6 +77,8 @@ from app.models import (
 )
 from app.planner import PlanAlreadyApproved, PlanInvalid, approve_plan, generate_plan
 from app.planner.validator import structural_errors
+from app.receipt import MAX_IMAGE_BYTES as RECEIPT_MAX_BYTES
+from app.receipt import ReceiptRead, ReceiptRequest, read_receipt
 from app.rules.autonomy import UndoError, raise_autonomy_proposals, undo, validate_settings
 from app.rules.engine import category_daily_average, run_day
 from app.rules.engine import tick as run_tick
@@ -92,7 +98,15 @@ from app.rules.routing_llm import classify_unknown
 from app.rules.simulator import simulate as run_simulation
 from app.rules.simulator import simulation_window, start_total
 from app.rules.transfer_guard import check_transfer
-from app.state import InvalidSession, load_state, reset_state, resolve_user_id, set_clock
+from app.state import (
+    InvalidSession,
+    expire_bill_proposals,
+    load_state,
+    reset_state,
+    resolve_user_id,
+    set_clock,
+    upcoming_incomes,
+)
 from app.store import get_store, personas
 from app.store.synth import ProfileSpec, encode_profile_id
 
@@ -165,8 +179,11 @@ def _state(user_id: str) -> UserState:
 
 @router.get("/health")
 def health() -> dict:
+    """`ai`: kết quả lần gọi LLM gần nhất (ok / down kèm lý do / unknown chưa gọi). Không tự gọi
+    LLM ở đây để /health không tốn tiền."""
     s = get_settings()
-    return {"status": "ok", "llm_provider": s.llm_provider, "store": s.store_backend}
+    ai = {"status": "mock"} if s.llm_provider == "mock" else dict(AI_STATUS)
+    return {"status": "ok", "llm_provider": s.llm_provider, "store": s.store_backend, "ai": ai}
 
 
 @router.get("/personas")
@@ -197,11 +214,17 @@ def create_profile(spec: ProfileSpec) -> dict:
 
 
 @router.get("/users/{user_id}/transactions")
-def get_transactions(uid: CurrentUser) -> list[Transaction]:
-    """Lịch sử persona + giao dịch phát sinh trong phiên, chỉ tới "hôm nay" của user."""
+def get_transactions(uid: CurrentUser, labeled: bool = False) -> list[Transaction]:
+    """Lịch sử persona + giao dịch phát sinh trong phiên, chỉ tới "hôm nay" của user.
+
+    `labeled=1` (màn Lịch sử giao dịch): gán sẵn category / is_recurring / is_unexpected bằng từ
+    khóa + kết quả LLM đã cache (không gọi LLM mới); giao dịch đã có category giữ nguyên."""
     store = get_store()
     today = load_state(store, uid).today
-    return [t for t in store.get_transactions(uid) if t.date <= today]
+    txs = [t for t in store.get_transactions(uid) if t.date <= today]
+    if labeled:
+        txs, _ = label_transactions(txs, today, allow_llm=False)
+    return txs
 
 
 # ---------- Trạng thái & đồng hồ demo (spec core-state) ----------
@@ -344,16 +367,23 @@ def tick(uid: CurrentUser, body: TickRequest | None = None) -> TickResult:
     state = load_state(store, uid)
     actions = store.list_actions(uid)
     proposals = store.list_proposals(uid)
-    seen = ({a.id for a in actions} | {p.id for p in proposals}
+    # Lời dặn đã hết hạn (Momchi tự đóng) không chặn việc nhắc lại nếu lại thiếu tiền.
+    # Lời dặn chuyển tiền vừa bị bỏ qua thì không hỏi lại trong hạn snooze.
+    seen = ({a.id for a in actions}
+            | {p.id for p in proposals if p.status != ProposalStatus.EXPIRED}
             | snoozed_keys(proposals, state.today, state.autonomy.snooze_days))
     history = [t for t in store.get_transactions(uid) if t.date <= state.today]
+    phase = (body or TickRequest()).phase
+    pending = [p for p in proposals if p.status == ProposalStatus.PENDING]
+    incomes = upcoming_incomes(history, state.today) if phase in ("evening", "all") else []
     res = run_tick(state, _now(state.today), seen=seen, sales=load_sale_calendar(),
-                   phase=(body or TickRequest()).phase, history=history)
+                   phase=phase, history=history, pending=pending, incomes=incomes)
     store.save_state(res.state)
     for a in res.actions:
         store.append_action(uid, a)
     for p in res.proposals:
         store.save_proposal(uid, p)
+    expire_bill_proposals(store, uid, res.bill_active, state.today)
     return TickResult(state=res.state, actions=res.actions, proposals=res.proposals,
                       events=res.events)
 
@@ -369,11 +399,20 @@ def _now(today: date) -> datetime:
     return datetime.combine(today, datetime.now(VN_TZ).timetz())
 
 
+def _user_budget(uid: str) -> LLMBudget:
+    """Lượt LLM còn lại hôm nay (ngày thật) của user; mỗi lần dùng ghi store ngay."""
+    store = get_store()
+    day = datetime.now(VN_TZ).date()
+    left = get_settings().llm_daily_limit_per_user - store.llm_calls(uid, day)
+    return LLMBudget(left, on_use=lambda n: store.add_llm_calls(uid, day, n))
+
+
 def _classify(tx: Transaction, state: UserState, budget: LLMBudget | None) -> dict:
-    """LLM phân loại giao dịch lạ. `budget` (từ chat): còn lượt thì mỗi lần gọi trừ 1 lượt và
-    ghi store ngay; hết lượt thì bỏ LLM, dùng từ khóa."""
+    """LLM phân loại giao dịch lạ. `budget` (từ chat) hoặc lượt trong ngày của user
+    (/route, /simulate-payment, /transactions): còn lượt thì mỗi lần gọi trừ 1 lượt và ghi store
+    ngay; hết lượt thì bỏ LLM, dùng từ khóa."""
     if budget is None:
-        return classify_unknown([tx], state.overrides)
+        budget = _user_budget(state.user_id)
     if budget.left <= 0:
         return {}
     try:
@@ -421,6 +460,10 @@ def _route_and_apply(uid: str, tx: Transaction, budget: LLMBudget | None = None,
 @router.post("/users/{user_id}/route")
 def route(uid: CurrentUser, tx: Transaction) -> RouteResult:
     """Một khoản chi mới: trừ đúng Quỹ theo số dư ví thật và AutonomySettings (payment-routing)."""
+    # Merchant / mô tả đi vào prompt LLM: giới hạn như ManualTransaction / SimulatePaymentRequest.
+    if len(tx.merchant) > MERCHANT_MAX or len(tx.raw_desc) > RAW_DESC_MAX:
+        raise HTTPException(status_code=422, detail=f"Tên cửa hàng tối đa {MERCHANT_MAX} ký tự, "
+                                                    f"mô tả tối đa {RAW_DESC_MAX} ký tự.")
     return _route_and_apply(uid, tx)
 
 
@@ -488,6 +531,21 @@ def _record_cash(uid: str, state: UserState, tx: Transaction, fund_id: str | Non
                  "ngoài MoMo nên số dư ví và các Quỹ giữ nguyên."))
 
 
+def _record_cash_in(uid: str, state: UserState, tx: Transaction) -> RouteResult:
+    """Tiền mặt nhận vào (rút ATM, được cho): chỉ ghi để theo dõi số dư tiền mặt. Không vào ví,
+    không chạy quy tắc chia Quỹ, không tính là thu nhập của kế hoạch (analyzer bỏ qua)."""
+    recorded = tx.model_copy(update={"channel": PaymentChannel.CASH, "category": Category.INCOME})
+    try:
+        get_store().append_transaction(uid, recorded)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    decision = RoutingDecision(tx_id=tx.id, category=Category.INCOME, sources=[], confidence=1.0)
+    return RouteResult(
+        status="applied", decision=decision, transaction=recorded, state=state,
+        message=(f"Đã ghi +{_money(tx.amount)} tiền mặt. Momchi chỉ theo dõi tiền mặt riêng, "
+                 "số dư ví và các Quỹ giữ nguyên."))
+
+
 def _income_message(tx: Transaction, state: UserState, actions: list[ActionLog],
                     proposals: list[Proposal]) -> str:
     """Câu báo sau khi ghi khoản thu, nói đúng việc Momchi đã làm: hoàn khoản ứng (repay_first)
@@ -529,7 +587,8 @@ def _record_income(uid: str, state: UserState, tx: Transaction) -> RouteResult:
     proposals = store.list_proposals(uid)
     seen = ({a.id for a in store.list_actions(uid)} | {p.id for p in proposals}
             | snoozed_keys(proposals, state.today, state.autonomy.snooze_days))
-    res = run_day(state, state.today, [tx], now=_now(state.today), seen=seen, phase="none")
+    res = run_day(state, state.today, [tx], now=_now(state.today), seen=seen, phase="none",
+                  pending=[p for p in proposals if p.status == ProposalStatus.PENDING])
     try:
         store.append_transaction(uid, tx)
     except ValueError as exc:
@@ -559,6 +618,10 @@ def record_transaction(uid: CurrentUser, body: ManualTransaction) -> RouteResult
     if not merchant:
         raise HTTPException(status_code=422,
                             detail="Bạn ghi giúp Momchi tên nơi chi / người gửi nha")
+    if body.adjust:
+        if not body.cash:
+            raise HTTPException(status_code=422, detail="Chỉ đếm lại được tiền mặt nha")
+        merchant, note = CASH_ADJUST_MERCHANT, ""
     store = get_store()
     state = load_state(store, uid)
     tx = Transaction(
@@ -567,9 +630,11 @@ def record_transaction(uid: CurrentUser, body: ManualTransaction) -> RouteResult
         channel=PaymentChannel.CONFIRM, category=body.category,
     )
     if body.direction == Direction.IN:
-        if body.fund_id is not None or body.cash:
+        if body.fund_id is not None:
             raise HTTPException(status_code=422,
                                 detail="Khoản thu luôn vào ví, Momchi chia Quỹ theo quy tắc nha")
+        if body.cash:
+            return _record_cash_in(uid, state, tx)
         income = tx.model_copy(update={"channel": PaymentChannel.TRANSFER})
         return _record_income(uid, state, income)
     fund = _chosen_fund(state, body.fund_id)
@@ -577,6 +642,27 @@ def record_transaction(uid: CurrentUser, body: ManualTransaction) -> RouteResult
         return _record_cash(uid, state, tx.model_copy(update={"channel": PaymentChannel.CASH}),
                             body.fund_id)
     return _route_and_apply(uid, tx, chosen_fund=fund.id if fund else None)
+
+
+@router.post("/users/{user_id}/receipt")
+def read_receipt_image(uid: CurrentUser, body: ReceiptRequest) -> ReceiptRead:
+    """Đọc ảnh hóa đơn để điền sẵn một khoản chi. Không lưu ảnh, không đổi state; người dùng xem
+    lại rồi mới ghi. Tính vào giới hạn lượt AI/ngày của user như /chat."""
+    try:
+        image = base64.b64decode(body.image_base64, validate=True)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="Ảnh không hợp lệ, bạn chụp lại nha") from exc
+    if len(image) > RECEIPT_MAX_BYTES:
+        raise HTTPException(status_code=413, detail="Ảnh lớn quá, bạn chụp lại gần hơn nha")
+    store = get_store()
+    day_real = datetime.now(VN_TZ).date()
+    left = get_settings().llm_daily_limit_per_user - store.llm_calls(uid, day_real)
+    budget = LLMBudget(left, on_use=lambda n: store.add_llm_calls(uid, day_real, n))
+    try:
+        llm = BudgetedLLM(get_llm(), budget)
+    except Exception:  # noqa: BLE001 — VD thiếu quyền Bedrock: nhập tay
+        llm = None
+    return read_receipt(image, body.media_type, llm)
 
 
 @router.post("/users/{user_id}/routing-overrides")
@@ -755,6 +841,10 @@ def chat(uid: CurrentUser, body: ChatRequest) -> ChatMessage:
     history = store.list_chat(uid)
     now = _now(state.today)
     recent = " ".join(m.text for m in history[-HISTORY_SENT:] if m.role == "user")
+
+    def upto_today() -> list[Transaction]:
+        return [t for t in store.get_transactions(uid) if t.date <= state.today]
+
     ctx = AgentContext(
         state=state, proposals=store.list_proposals(uid), now=now, user_text=f"{recent} {text}",
         current_text=text,
@@ -765,6 +855,9 @@ def chat(uid: CurrentUser, body: ChatRequest) -> ChatMessage:
         # Tiền mặt: chỉ ghi giao dịch (không chuyển tiền, không đổi state).
         record=lambda tx: store.append_transaction(uid, tx),
         classify=lambda tx: _classify(tx, ctx.state, ctx.llm_budget).get(tx.id),
+        real_clock=identity.is_account(uid),
+        quick_analysis=lambda: analyze(upto_today(), state.today, allow_llm=False),
+        transactions=upto_today,
     )
     day = datetime.now(VN_TZ).date()  # ngày thật: đổi đồng hồ demo không reset giới hạn
     left = get_settings().llm_daily_limit_per_user - store.llm_calls(uid, day)

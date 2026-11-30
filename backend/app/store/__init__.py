@@ -15,6 +15,10 @@ def get_store() -> Store:
         from app.store.dynamo import DynamoStore  # boto3 chỉ cần khi deploy
 
         return DynamoStore(settings.dynamodb_table, ttl_days=settings.session_ttl_days)
+    if settings.store_backend == "file":
+        from app.store.file import FileStore
+
+        return FileStore(settings.store_file)
     from app.store.memory import MemoryStore
 
     return MemoryStore()

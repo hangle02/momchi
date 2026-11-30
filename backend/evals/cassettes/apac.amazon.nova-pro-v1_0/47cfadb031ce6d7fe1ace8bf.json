@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "sao thang nay het tien nhanh z",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 3500,
+  "out": 79,
+  "cache_read": 3819,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Tháng này tiền hết nhanh vì chi nhiều vào ăn uống (3,61tr) và nhà ở (3,21tr). Bạn có thể xem lại danh sách giao dịch để tìm cách cắt giảm chi tiêu."
+  }
+ ]
+}

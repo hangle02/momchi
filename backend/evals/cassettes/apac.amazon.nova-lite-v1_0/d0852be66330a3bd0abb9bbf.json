@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Quy tắc chia tiền khi có lương hoạt động thế nào?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1147,
+  "out": 234,
+  "cache_read": 4404,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi về quy tắc chia tiền khi có lương, tôi sẽ sử dụng thông tin đã có để trả lời.</thinking>\nQuy tắc chia tiền khi có lương là tự động phân phối theo tỷ lệ Quỹ đã đặt. Ví dụ, 15tr từ Cty TNHH ABC sẽ được chia cho Quỹ Nhà & Hóa đơn, Quỹ Ăn uống, Quỹ Di chuyển, Quỹ Vui chơi tự do, Quỹ Đồ dùng cá nhân và Quỹ Dự phòng theo tỷ lệ mỗi Quỹ chiếm trong tổng số Quỹ chi tiêu."
+  }
+ ]
+}

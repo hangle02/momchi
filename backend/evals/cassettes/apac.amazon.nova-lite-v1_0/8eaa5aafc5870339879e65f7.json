@@ -1,0 +1,34 @@
+{
+ "about": {
+  "last_user": "Tháng sau mình đi Đà Lạt, chắc tầm 3 triệu",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 1133,
+  "out": 167,
+  "cache_read": 4253,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng muốn đi Đà Lạt và đề cập khoảng chi phí. Momchi sẽ đề xuất Quỹ mới để đạt mục tiêu này.</thinking>\n"
+  },
+  {
+   "toolUse": {
+    "toolUseId": "tooluse_7GK7KhTGjCps2mE6uONTk3",
+    "name": "propose_fund",
+    "input": {
+     "reason": "Để đủ tiền đi Đà Lạt tầm 3 triệu vào tháng sau",
+     "if_not": "Sẽ thiếu tiền để đi Đà Lạt",
+     "name": "Quỹ Đà Lạt",
+     "type": "goal",
+     "deadline": "2026-12-01",
+     "target": 3000000
+    }
+   }
+  }
+ ]
+}

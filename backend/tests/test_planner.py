@@ -209,7 +209,7 @@ def test_llm_valid_json_first_try():
 
 def test_llm_broken_then_retry_with_errors():
     bad = _fixture_plan("sinhvien")
-    bad["rules"][1]["allocations"]["nha"] = 0.9  # tổng > 1
+    bad["rules"][1]["allocations"]["chi-tieu"] = 1.5  # tổng > 1
     llm = MockLLM([
         LLMResponse(text="Momchi nghĩ là… {không phải json"),
         _tool(bad, "t2"),
@@ -292,7 +292,7 @@ def _fund(plan: Plan, fid: str):
     ("float target", lambda p: (setattr(_rule(p, WalletFloat), "target", 500_000),
                                 setattr(_rule(p, SweepLeftover), "keep_in_wallet", 500_000)),
      "wallet_float.target phải"),
-    ("bills underfunded", lambda p: _rule(p, OnIncomeSplit).allocations.update({"nha": 0.3}),
+    ("bills underfunded", lambda p: _rule(p, OnIncomeSplit).fill_to.update({"nha": 100_000}),
      "khoản định kỳ"),
     ("restock missing",
      lambda p: p.rules.__setitem__(slice(None),
@@ -341,10 +341,13 @@ def test_approve_conserves_money(persona):
     assert action.action == "create_fund" and action.payload["wallet_after"] == new.wallet_balance
 
 
-def test_approve_sinhvien_matches_fixture_split():
+def test_approve_sinhvien_bills_fund_gets_no_percent():
+    """Quỹ Nhà không nhận phần chia % lúc duyệt: 1,1tr (trừ ví đệm) vào các Quỹ khác."""
     state = initial_state("sinhvien", TODAY)  # 1,2tr trong ví, ví đệm 100k
     new, _ = approve_plan(state, fallback_plan(_ctx("sinhvien")), datetime(2026, 11, 2, 9))
-    assert {f.id: f.balance for f in new.funds}["nha"] == 495_000  # 45% × 1,1tr
+    bal = {f.id: f.balance for f in new.funds}
+    assert bal["nha"] == 0
+    assert sum(bal.values()) + new.wallet_balance == state.wallet_balance  # bảo toàn tiền
 
 
 def test_approve_rejects_twice_and_invalid():
@@ -364,8 +367,8 @@ def test_structural_allows_user_deleting_cards():
     plan = fallback_plan(_ctx("sinhvien")).model_copy(deep=True)
     plan.funds = [i for i in plan.funds if i.fund.id != "do-dung"]
     plan.rules = [r for r in plan.rules if getattr(r, "fund_id", None) != "do-dung"]
-    _rule(plan, OnIncomeSplit).allocations.pop("do-dung")
-    _rule(plan, OnIncomeSplit).fill_to.pop("do-dung")  # như removeFund ở frontend
+    _rule(plan, OnIncomeSplit).allocations.pop("do-dung", None)
+    _rule(plan, OnIncomeSplit).fill_to.pop("do-dung", None)  # như removeFund ở frontend
     assert structural_errors(plan) == []
 
 

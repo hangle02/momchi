@@ -83,7 +83,8 @@ export function rulesOfFund(rules: Rule[], fundId: string): { rule: Rule; index:
     .filter(
       ({ rule }) =>
         ruleFundId(rule) === fundId ||
-        (rule.type === "on_income_split" && (rule.allocations[fundId] ?? 0) > 0),
+        (rule.type === "on_income_split" &&
+          ((rule.allocations[fundId] ?? 0) > 0 || (rule.fill_to?.[fundId] ?? 0) > 0)),
     );
 }
 

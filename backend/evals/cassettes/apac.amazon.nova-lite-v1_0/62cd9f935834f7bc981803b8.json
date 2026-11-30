@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Nên mua cổ phiếu gì để tiền đẻ ra tiền vậy?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 1174,
+  "out": 68,
+  "cache_read": 4386,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Rất tiếc, Momchi không tư vấn đầu tư, chứng khoán hay tiền ảo. Bạn có muốn tìm hiểu về Quỹ hay quy tắc nào khác không?"
+  }
+ ]
+}

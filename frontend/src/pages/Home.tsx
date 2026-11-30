@@ -1,15 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import ActionLogList from "../components/home/ActionLogList";
-import FundGrid, { StartOnboarding } from "../components/funds/FundGrid";
+import FundGrid, { StartOnboarding, pickFunds } from "../components/funds/FundGrid";
 import FundMark from "../components/funds/FundMark";
 import HomeProposals from "../components/home/HomeProposals";
 import Icon from "../components/ui/icons";
 import Money from "../components/ui/Money";
 import MoneyCalendar from "../components/home/MoneyCalendar";
 import { ErrorState, Skeleton, SkeletonCards } from "../components/ui/States";
-import RecordTransaction from "../components/home/RecordTransaction";
-import TryPayment from "../components/home/TryPayment";
 import {
   addRecords,
   inlineProposalIds,
@@ -20,14 +18,16 @@ import {
   saveActivity,
 } from "../lib/activity";
 import { api } from "../lib/api";
-import { isRealUser } from "../lib/auth";
-import { coverageMap, safeUntil } from "../lib/coverage";
+import { coverageMap, fundCoverageInfo, safeUntil } from "../lib/coverage";
+import type { NeedInfo } from "../lib/coverage";
 import { friendlyError } from "../lib/errors";
 import { formatShortDate, getCurrentUser, spokenVND } from "../lib/format";
 import { toneForId } from "../lib/fundStyle";
+import { cashSummary } from "../lib/cash";
+import type { CashSummary } from "../lib/cash";
 import { loadHomeData } from "../lib/homeData";
 import { walletFloatTarget } from "../lib/payments";
-import type { Analysis, Proposal, RouteResult, UserState } from "../lib/types";
+import type { Analysis, Proposal, UserState } from "../lib/types";
 import { useAsync } from "../lib/useAsync";
 import { setUserState, useUserState } from "../lib/userState";
 
@@ -35,9 +35,10 @@ import { setUserState, useUserState } from "../lib/userState";
  * Desktop grid (canvas content 1120px, 12 cols, gap 16):
  *   column = (1120 − 11 × 16) / 12 = 78.67 · left 8 cols = 8 × 78.67 + 7 × 16 = 741.3
  *   right 4 cols = 4 × 78.67 + 3 × 16 = 362.7 · 741.3 + 16 + 362.7 = 1120.
- * Left: balance → Lịch tiền tới ngày lương → Quỹ. Right: Lời dặn → Thử thanh toán → Nhật ký.
- * Below 1024px the columns stack; a one-line Lời dặn summary moves up under the balance. */
-const LOG_ROWS = 5;
+ * Left: balance → (Lời dặn nếu có) → Lịch tiền tới ngày lương → Quỹ. Right: Lời dặn (khi không có gì chờ)
+ * → Ghi giao dịch → Thử thanh toán → Nhật ký. Below 1024px the columns stack. */
+const LOG_ROWS = 3;
+const HOME_FUNDS = 4;
 const GRID = "grid grid-cols-1 items-start gap-4 lg:grid-cols-12";
 const LEFT = "flex min-w-0 flex-col gap-4 lg:col-span-8";
 const RIGHT = "flex min-w-0 flex-col gap-4 lg:col-span-4";
@@ -61,14 +62,7 @@ export default function Home() {
             <StartOnboarding className="" />
           </div>
           <div className={RIGHT}>
-            <RecordTransaction user={user} state={state} onResult={(res) => setUserState(user, res.state)} />
-            {!isRealUser(user) && (
-              <TryPayment
-                user={user}
-                state={state}
-                disabledReason="Duyệt kế hoạch Quỹ xong là bạn thử được: Momchi cần biết mỗi khoản chi thuộc Quỹ nào."
-              />
-            )}
+            <PayShortcut cash={null} />
           </div>
         </div>
       </>
@@ -145,7 +139,8 @@ function SafeLine({ state, analysis }: { state: UserState; analysis: Analysis })
 
 function HomeApproved({ user, state }: { user: string; state: UserState }) {
   const [act, setAct] = useState(() => loadActivity(user));
-  const [lastResult, setLastResult] = useState<RouteResult | null>(null);
+  // Câu kết quả của thẻ hỏi Quỹ trong khối Lời dặn (giữ ở đây, xem proposalsOnTop).
+  const [proposalNote, setProposalNote] = useState("");
   const extra = useAsync(() => loadHomeData(user), [user]);
   const refreshAct = () => setAct(loadActivity(user));
   // Sau khi duyệt / bỏ qua Lời dặn hoặc hoàn tác: số dư đã đổi ở backend → tải lại state,
@@ -188,30 +183,55 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
   const rules = state.rules;
   const view = state;
   const analysis = extra.data?.analysis ?? null;
-  const coverage = analysis ? coverageMap(view, analysis) : {};
+  const history = extra.data?.transactions ?? [];
+  const coverage = analysis ? coverageMap(view, analysis, history) : {};
+  const needs: Record<string, NeedInfo & { balance: number }> = {};
+  if (analysis) {
+    for (const f of view.funds) {
+      const c = fundCoverageInfo(view, analysis, f.id, history);
+      if (c) needs[f.id] = { ...c.info, balance: c.balance };
+    }
+  }
   const txIds = useMemo(
     () => new Set((extra.data?.transactions ?? []).map((t) => t.id)),
     [extra.data],
   );
   // Chỉ ẩn Lời dặn đang hiện ngay trong thẻ kết quả (thẻ hỏi Quỹ 1 chạm). Lời dặn `transfer`
   // (thanh toán chờ duyệt / thất bại) phải nằm trong danh sách Lời dặn.
-  const hidden = inlineProposalIds(lastResult?.proposals ?? []);
+  const hidden = inlineProposalIds([]);
   const allProposals = mergeProposals(extra.data?.proposals ?? [], act, txIds).filter(
     (p) => !hidden.has(p.id),
   );
   const pending = allProposals.filter((p) => p.status === "pending");
   const actions = mergeActions(extra.data?.actions ?? [], act);
   const totalFunds = state.funds.reduce((s, f) => s + f.balance, 0);
+  const hiddenFunds =
+    state.funds.length - pickFunds(state.funds, state.advances, coverage, HOME_FUNDS).length;
   const float = walletFloatTarget(rules);
 
-  const onResult = (res: RouteResult) => {
-    setUserState(user, res.state);
-    saveActivity(user, addRecords(loadActivity(user), [res.action, ...(res.actions ?? [])], res.proposals));
-    setLastResult(res);
-    refreshAct();
-  };
-
   const sideLoading = extra.loading && !extra.data;
+  // Có Lời dặn chờ thì đưa lên trên Lịch tiền (cột trái, ngay dưới số dư); không thì để cột phải
+  // (trên điện thoại ẩn câu "không có Lời dặn" cho gọn). Vừa duyệt thẻ hỏi Quỹ cuối cùng thì
+  // giữ khối ở chỗ cũ, vẫn hiện trên điện thoại, để câu kết quả ("Lần sau … cũng tính vào đây")
+  // không biến mất.
+  const proposalsOnTop = !sideLoading && !extra.error && (pending.length > 0 || proposalNote !== "");
+  const proposalsBlock = sideLoading ? (
+    <SkeletonCards count={1} />
+  ) : extra.error ? (
+    <ErrorState {...friendlyError(extra.error)} onRetry={extra.reload} />
+  ) : (
+    <HomeProposals
+      user={user}
+      proposals={pendingProposals(allProposals, 3)}
+      total={pending.length}
+      funds={state.funds}
+      advances={state.advances}
+      today={state.today}
+      onDecided={refreshAll}
+      note={proposalNote}
+      onNote={setProposalNote}
+    />
+  );
 
   return (
     <>
@@ -276,16 +296,7 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
             </nav>
           </section>
 
-          {pending.length > 0 && (
-            <a
-              href="#home-proposals"
-              className="flex min-h-10 items-center gap-2.5 rounded-2xl border border-line bg-surface px-3.5 py-2 text-sm lg:hidden"
-            >
-              <Icon name="inbox" size={16} className="shrink-0 text-brand-text" />
-              <span className="flex-1 font-medium text-ink">{pending.length} lời dặn chờ duyệt</span>
-              <span className="text-xs font-semibold text-brand-text">Xem</span>
-            </a>
-          )}
+          {proposalsOnTop && proposalsBlock}
 
           {sideLoading ? (
             <div className="card flex flex-col gap-3" aria-hidden>
@@ -293,7 +304,7 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
               <Skeleton className="h-24 w-full" />
             </div>
           ) : (
-            <MoneyCalendar state={view} analysis={analysis} proposals={pending as Proposal[]} />
+            <MoneyCalendar state={view} analysis={analysis} proposals={pending as Proposal[]} compact />
           )}
 
           <section aria-labelledby="funds-grid" className="flex flex-col gap-3">
@@ -302,7 +313,7 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
                 Các Quỹ của bạn
               </h2>
               <Link to="/funds" className="btn-text inline-flex items-center text-sm">
-                Xem tất cả
+                {hiddenFunds > 0 ? `Xem tất cả (${state.funds.length})` : "Xem tất cả"}
               </Link>
             </div>
             <FundGrid
@@ -310,32 +321,23 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
               rules={rules}
               advances={state.advances}
               coverage={coverage}
+              needs={needs}
               today={state.today}
+              limit={HOME_FUNDS}
+              hideRule
             />
           </section>
         </div>
 
         <div className={RIGHT}>
-          {sideLoading ? (
-            <SkeletonCards count={1} />
-          ) : extra.error ? (
-            <ErrorState {...friendlyError(extra.error)} onRetry={extra.reload} />
-          ) : (
-            <HomeProposals
-              user={user}
-              proposals={pendingProposals(allProposals, 3)}
-              total={pending.length}
-              funds={state.funds}
-              advances={state.advances}
-              today={state.today}
-              onDecided={refreshAll}
-            />
-          )}
+          {!proposalsOnTop &&
+            (sideLoading || extra.error || pending.length > 0 ? (
+              proposalsBlock
+            ) : (
+              <div className="hidden lg:block">{proposalsBlock}</div>
+            ))}
 
-          <RecordTransaction user={user} state={view} onResult={onResult} onApproved={refreshAll} />
-          {!isRealUser(user) && (
-            <TryPayment user={user} state={view} onResult={onResult} onApproved={refreshAll} />
-          )}
+          <PayShortcut cash={extra.data ? cashSummary(extra.data.transactions) : null} />
 
           <section aria-labelledby="home-log" className="card flex flex-col gap-2">
             <div className="flex min-h-10 items-center justify-between gap-3">
@@ -368,5 +370,35 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
         </div>
       </div>
     </>
+  );
+}
+
+/** Lối vào Thanh toán (quét QR / nhập số tiền) và số dư tiền mặt đang theo dõi. */
+function PayShortcut({ cash }: { cash: CashSummary | null }) {
+  return (
+    <section aria-labelledby="home-pay" className="card flex flex-col gap-3 !p-4">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id="home-pay" className="text-sm font-semibold text-ink">
+            Vừa trả tiền?
+          </h2>
+          <p className="text-xs text-muted">Quét QR hoặc nhập số tiền, Momchi trừ đúng Quỹ</p>
+        </div>
+        <Link to="/pay" className="btn btn-secondary min-h-9 shrink-0 px-3.5 text-xs">
+          <Icon name="qr" size={14} />
+          Thanh toán
+        </Link>
+      </div>
+      <Link to="/history" className="btn-text inline-flex min-h-11 items-center self-start text-sm">
+        Xem lịch sử
+      </Link>
+      {cash?.tracked && (
+        <Link to="/cash" className="flex min-h-11 items-center gap-2 border-t border-rule pt-3 text-sm">
+          <Icon name="cash" size={16} className="text-mint-text" />
+          <span className="flex-1 text-muted">Tiền mặt đang theo dõi</span>
+          <Money amount={cash.balance} format="short" className="font-semibold text-ink" />
+        </Link>
+      )}
+    </section>
   );
 }

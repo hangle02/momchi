@@ -37,6 +37,18 @@ def _rules(plan: Plan, cls) -> list:
     return [r for r in plan.rules if isinstance(r, cls)]
 
 
+BUFFER_MIN_SHARE = 0.05  # Dự phòng góp ít nhất 5% phần chia khi thu nhập eo hẹp
+
+
+def fill_total(plan: Plan, split: OnIncomeSplit | None) -> int:
+    """Tổng phần bù trước (fill_to) cho các Quỹ trong kế hoạch: phần thu nhập/tháng không chia
+    theo % (`split_income` bù các mức này trước rồi mới chia % phần còn lại)."""
+    if split is None:
+        return 0
+    ids = {i.fund.id for i in plan.funds}
+    return sum(v for fid, v in split.fill_to.items() if fid in ids)
+
+
 def main_split(plan: Plan) -> OnIncomeSplit | None:
     """Quy tắc chia tiền chính: on_income_split không hết hạn đầu tiên (không có thì cái đầu)."""
     splits = _rules(plan, OnIncomeSplit)
@@ -123,8 +135,10 @@ def structural_errors(plan: Plan, max_funds: int = MAX_FUNDS,
                               f"wallet_float.target ({w.target}).")
 
     split = main_split(plan)
+    split_base = max(0, plan.expected_monthly_income - fill_total(plan, split))
     for d in _rules(plan, DailyAllowance):
         share = split.allocations.get(d.from_fund, 0) if split else 0
+        fill_of = split.fill_to.get(d.from_fund, 0) if split else 0
         if d.expires_on is not None and today is not None:
             # Quy tắc tạm (VD tằn tiện tới ngày có tiền): chỉ chạy tới expires_on nên so với số dư
             # Quỹ hiện có + phần thu chia cho Quỹ trong đúng số ngày đó, không phải cả tháng.
@@ -133,14 +147,14 @@ def structural_errors(plan: Plan, max_funds: int = MAX_FUNDS,
             days = min(30, (d.expires_on - today).days + 1)
             fund = funds.get(d.from_fund)
             have = fund.balance if fund is not None else 0
-            limit = have + plan.expected_monthly_income * share * days / 30
+            limit = have + (fill_of + split_base * share) * days / 30
             if d.amount * days > limit + EPS:
                 errors.append(f"daily_allowance tạm {d.amount} × {days} ngày (tới "
                               f"{d.expires_on.isoformat()}) = {d.amount * days} vượt số dư "
                               f"Quỹ '{d.from_fund}' cộng phần thu chia cho Quỹ trong {days} ngày "
                               f"({round(limit)}).")
             continue
-        limit = plan.expected_monthly_income * share
+        limit = fill_of + split_base * share
         if d.amount * 30 > limit + EPS:
             errors.append(f"daily_allowance {d.amount} × 30 = {d.amount * 30} vượt phần thu chia "
                           f"cho Quỹ '{d.from_fund}' ({round(limit)}/tháng).")
@@ -169,16 +183,24 @@ def validate_plan(plan: Plan, ctx: PlanContext) -> list[str]:
     if split is None:
         errors.append("Thiếu quy tắc on_income_split.")
     alloc = split.allocations if split else {}
+    fill = split.fill_to if split else {}
     income = ctx.income
+    # Các Quỹ được bù trước tới mức (Quỹ hóa đơn, chi thiết yếu khi thu nhập không đều); % chỉ
+    # chia phần còn lại.
+    base = max(0, income - fill_total(plan, split))
 
     # Dự phòng: mức góp dựa trên chi bất thường trung bình.
     for f in funds.values():
         if f.type == FundType.BUFFER:
-            monthly = alloc.get(f.id, 0) * income
+            monthly = alloc.get(f.id, 0) * base
             least = max(1, ctx.unexpected_monthly)
+            if base <= 0:
+                continue  # thu nhập chỉ đủ các mức bù: chưa thể góp Dự phòng, không đòi tỉ lệ
+            if least > base / 2:
+                least = base * BUFFER_MIN_SHARE  # thu nhập eo hẹp: chỉ đòi mức góp tối thiểu
             if monthly + EPS < least:
                 errors.append(f"Quỹ Dự phòng '{f.id}' phải nhận ≥ {least}/tháng (chi bất thường "
-                              f"TB/tháng), tức allocation ≥ {least / income:.3f}.")
+                              f"TB/tháng), tức allocation ≥ {least / max(1, base):.3f}.")
 
     # Khoản định kỳ: thuộc một Quỹ; Quỹ bills nhận đủ.
     required: dict[str, int] = {}
@@ -191,10 +213,10 @@ def validate_plan(plan: Plan, ctx: PlanContext) -> list[str]:
         elif funds[fid].type == FundType.BILLS:
             required[fid] = required.get(fid, 0) + r.amount
     for fid, amount in required.items():
-        have = alloc.get(fid, 0) * income
+        have = fill.get(fid, 0) + alloc.get(fid, 0) * base
         if have + EPS < amount:
             errors.append(f"Quỹ '{fid}' cần ≥ {amount}/tháng cho khoản định kỳ nhưng chỉ nhận "
-                          f"{round(have)} (allocation ≥ {amount / income:.3f}).")
+                          f"{round(have)} (fill_to['{fid}'] ≥ {amount}).")
 
     # Ví đệm + quét phần dư.
     floats = _rules(plan, WalletFloat)

@@ -189,15 +189,17 @@ export default function Simulate() {
 function ResultCard({ sim, funds }: { sim: SimulationResult; funds: Fund[] }) {
   const s = summarize(sim, funds);
   const where = s.setAsideFunds.length ? ` vào ${joinVi(s.setAsideFunds)}` : "";
+  // Câu kết luận mở bằng điều chắc chắn nhất (tiền nhà), rồi mới tới tiền để riêng và ngày căng.
+  // Không viết "để riêng được 0": nói thẳng là chưa để riêng được.
   const bills = s.hasBills
     ? s.billsAlwaysOk
-      ? ", tiền nhà luôn đủ trước hạn"
-      : ", tiền nhà có lúc chưa đủ"
-    : "";
+      ? "Tiền nhà luôn đủ trước hạn"
+      : "Tiền nhà có lúc chưa đủ trước hạn"
+    : null;
   const tight =
     s.tightDays === 0
-      ? " và không ngày nào tiền bị căng."
-      : `. Có ${s.tightDays} ngày tiền căng (Quỹ hoặc ví không đủ); ngoài đời, những lúc đó Momchi báo trước và gợi ý cách xoay, nên bạn không bị bất ngờ.`;
+      ? " Không ngày nào tiền bị căng."
+      : ` Có ${s.tightDays} ngày tiền căng. Ngoài đời, những lúc đó Momchi báo trước và gợi ý cách xoay, nên bạn không bị bất ngờ.`;
 
   return (
     <section className="card flex flex-col gap-4" aria-labelledby="sim-result">
@@ -206,18 +208,22 @@ function ResultCard({ sim, funds }: { sim: SimulationResult; funds: Fund[] }) {
           Nếu áp dụng từ tháng trước
         </h2>
         <p className="max-w-[760px] text-base leading-6 text-ink">
-          Bạn đã để riêng được <Money amount={s.setAside} format="short" className="font-semibold" />
-          {where}
-          {bills}
+          {bills ? `${bills}, ` : ""}
+          {s.setAside > 0 ? (
+            <>
+              {bills ? "bạn" : "Bạn"} để riêng được{" "}
+              <Money amount={s.setAside} format="short" className="font-semibold" />
+              {where}.
+            </>
+          ) : (
+            <>{bills ? "nhưng" : "Tháng đó"} chưa để riêng được vào Dự phòng.</>
+          )}
           {tight}
         </p>
       </div>
 
       {/* One divided strip: three figures (a divided list on phones). */}
       <dl className="grid divide-y divide-rule rounded-xl bg-raised sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-        <Figure label="Đã để riêng" sub={s.setAsideFunds.length ? joinVi(s.setAsideFunds) : "trong 30 ngày"}>
-          <Money amount={s.setAside} format="short" />
-        </Figure>
         <Figure
           label="Tiền nhà & hóa đơn"
           sub={s.hasBills ? (s.billsAlwaysOk ? "Đủ trước mọi hạn trả" : "Có hạn trả bị thiếu") : "Kế hoạch chưa có Quỹ Nhà"}
@@ -234,6 +240,13 @@ function ResultCard({ sim, funds }: { sim: SimulationResult; funds: Fund[] }) {
               <Icon name="alert" size={20} />
               Có lúc thiếu
             </span>
+          )}
+        </Figure>
+        <Figure label="Đã để riêng" sub={s.setAsideFunds.length ? joinVi(s.setAsideFunds) : "trong 30 ngày"}>
+          {s.setAside > 0 ? (
+            <Money amount={s.setAside} format="short" />
+          ) : (
+            <span className="text-base font-medium text-muted">Chưa có</span>
           )}
         </Figure>
         <Figure

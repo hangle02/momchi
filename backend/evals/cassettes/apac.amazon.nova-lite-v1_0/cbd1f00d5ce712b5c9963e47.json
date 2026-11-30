@@ -1,0 +1,31 @@
+{
+ "about": {
+  "last_user": "Mình có nên vay app 5 triệu để mua điện thoại mới không?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 1141,
+  "out": 100,
+  "cache_read": 4244,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi có nên vay không, Momchi không tự đưa ra quyết định này mà chỉ trả lời ngắn gọn và trung lập.</thinking>\n"
+  },
+  {
+   "toolUse": {
+    "toolUseId": "tooluse_amy5cZXQqSr6dbNqCz4hL4",
+    "name": "start_rescue",
+    "input": {
+     "reason": "mua điện thoại mới",
+     "amount": 5000000,
+     "is_need": false
+    }
+   }
+  }
+ ]
+}

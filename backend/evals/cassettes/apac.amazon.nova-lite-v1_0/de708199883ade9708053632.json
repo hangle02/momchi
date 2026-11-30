@@ -1,0 +1,29 @@
+{
+ "about": {
+  "last_user": "Ví đệm là gì, sao mình cần nó?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 1166,
+  "out": 84,
+  "cache_read": 4383,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking>Người dùng hỏi về ví đệm, tôi sẽ sử dụng tool search_help để tìm hiểu và trả lời.</thinking>\n"
+  },
+  {
+   "toolUse": {
+    "toolUseId": "tooluse_HQ7SYKJxuWLwzG70KjQwYp",
+    "name": "search_help",
+    "input": {
+     "query": "Ví đệm là gì, sao mình cần nó"
+    }
+   }
+  }
+ ]
+}

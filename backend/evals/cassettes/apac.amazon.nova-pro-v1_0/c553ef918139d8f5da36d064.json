@@ -1,0 +1,29 @@
+{
+ "about": {
+  "last_user": "Lời dặn là gì? Duyệt rồi thì sao?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 9
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 1073,
+  "out": 78,
+  "cache_read": 4637,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "<thinking> The user asked about what a \"Lời dặn\" is and what happens after it is approved. I need to search the help wiki to find the answer. </thinking>\n"
+  },
+  {
+   "toolUse": {
+    "toolUseId": "tooluse_Su59TmxL5f6MAWGekv2nVs",
+    "name": "search_help",
+    "input": {
+     "query": "Lời dặn là gì? Duyệt rồi thì sao?"
+    }
+   }
+  }
+ ]
+}
