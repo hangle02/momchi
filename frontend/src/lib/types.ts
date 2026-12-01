@@ -63,7 +63,18 @@ export interface MonthFund {
   name: string;
   budget: number;
   spent: number;
-  status: "over" | "ok" | "under";
+  /** saving: Quỹ mua theo chu kỳ đang để dành cho lần mua tới. */
+  status: "over" | "ok" | "under" | "saving";
+  /** Một câu theo nhịp chi / lý do vượt (backend viết từ số liệu). */
+  note?: string | null;
+}
+
+/** Chạy lại tháng đó với kế hoạch hiện tại: kế hoạch giúp được gì. */
+export interface PlanEffect {
+  set_aside: number;
+  bills_ok: boolean;
+  warnings: number;
+  days: number;
 }
 
 export interface MonthSuggestion {
@@ -80,6 +91,9 @@ export interface MonthSuggestion {
 export interface MonthReport {
   month: string;
   partial: boolean;
+  headline: string;
+  fixed_names: string[];
+  plan_effect?: PlanEffect | null;
   income: number;
   spent: number;
   fixed_count: number;
