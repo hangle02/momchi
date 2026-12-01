@@ -41,7 +41,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from app.models import (
     WALLET_ID,
@@ -87,11 +87,14 @@ def _label(tx: Transaction) -> str:
     return desc if desc and desc.lower() != tx.merchant.lower() else tx.merchant
 
 
-def candidates(funds: list[Fund], guessed: str | None) -> list[str]:
+def candidates(funds: list[Fund], guessed: str | None, day: date | None = None) -> list[str]:
     """Quỹ ứng viên cho thẻ hỏi 1 chạm: Quỹ đoán được trước, sau đó các Quỹ chi tiêu khác chưa
-    khóa (tối đa 3). Không đưa Mục tiêu / Sinh lời / Dự phòng vào."""
-    ids = [guessed] if guessed else []
-    ids += [f.id for f in funds if f.type == FundType.SPENDING and not f.ai_locked
+    khóa (tối đa 3). Không đưa Mục tiêu / Sinh lời / Dự phòng vào. `day`: bỏ Quỹ khóa để dành."""
+    def ok(f: Fund) -> bool:
+        return not f.ai_locked and not (day and f.locked_on(day))
+    g = next((f for f in funds if f.id == guessed), None) if guessed else None
+    ids = [guessed] if guessed and (g is None or ok(g)) else []
+    ids += [f.id for f in funds if f.type == FundType.SPENDING and ok(f)
             and f.id not in ids]
     return ids[:MAX_CANDIDATES]
 
@@ -118,7 +121,7 @@ def _confirm_proposal(tx: Transaction, funds: list[Fund], charged: str | None,
     đủ tiền). `payment`: thanh toán THẤT BẠI chưa ghi → duyệt với Quỹ chọn = chạy lại thanh toán
     gốc từ Quỹ đó."""
     by_id = {f.id: f for f in funds}
-    cands = cands if cands is not None else candidates(funds, guessed or charged)
+    cands = cands if cands is not None else candidates(funds, guessed or charged, tx.date)
     names = " hay ".join(f"{by_id[c].emoji} {by_id[c].name}" for c in cands)
     if charged:
         if_not = (f"Momchi tạm trừ vào {by_id[charged].name}, bạn đổi lại được trong "
@@ -159,8 +162,9 @@ def payable_candidates(state: UserState, tx: Transaction, guessed: str | None) -
     by_id = {f.id: f for f in state.funds}
     ids = [guessed] if guessed else []
     ids += [f.id for f in state.funds if f.type == FundType.SPENDING and not f.ai_locked
-            and f.id not in ids]
-    return [i for i in ids if by_id[i].balance >= need][:MAX_CANDIDATES]
+            and not f.locked_on(tx.date) and f.id not in ids]
+    return [i for i in ids if by_id[i].balance >= need
+            and not by_id[i].locked_on(tx.date)][:MAX_CANDIDATES]
 
 
 def rescue_payment(tx: Transaction, category: Category) -> RescuePayment:
@@ -286,7 +290,7 @@ def _process(
         # Không có Quỹ nào chịu: ví trả toàn bộ (route_payment đã tính shortfall theo ví).
         new_state = _move(state, None, 0, tx.amount)
         proposals = []
-        if d.needs_confirmation and candidates(state.funds, None):
+        if d.needs_confirmation and candidates(state.funds, None, tx.date):
             proposals.append(_confirm_proposal(tx, state.funds, None))
         return RouteResult(
             status="applied", decision=d, transaction=paid, proposals=proposals, state=new_state,
@@ -321,7 +325,7 @@ def _process(
         # Chưa chắc Quỹ nào: hỏi user chọn Quỹ trước, không đề xuất chuyển tiền từ Quỹ đoán.
         # Chỉ đưa Quỹ chạy lại được (Quỹ + cả ví đủ trả); Quỹ đoán luôn đủ vì shortfall = 0.
         need = tx.amount - state.wallet_balance
-        cands = [c for c in candidates(state.funds, fund.id) if by_id[c].balance >= need]
+        cands = [c for c in candidates(state.funds, fund.id, tx.date) if by_id[c].balance >= need]
         return RouteResult(
             status="failed", decision=d,
             proposals=[_confirm_proposal(tx, state.funds, None, cands=cands,

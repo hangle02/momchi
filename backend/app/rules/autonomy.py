@@ -22,6 +22,7 @@ from typing import get_args
 
 from app.models import (
     NEVER_AUTO,
+    UNCAPPED_AUTO,
     WALLET_ID,
     ActionLog,
     ActionType,
@@ -212,8 +213,11 @@ def raise_autonomy_proposals(settings: AutonomySettings, proposals: list[Proposa
                      "to_level": AutonomyLevel.AUTO_NOTIFY.value, "approved_count": n,
                      "date": today.isoformat()},
             reason=(f"Bạn đã duyệt việc {label} {n} lần rồi. Cho Momchi tự làm việc này rồi báo "
-                    f"sau nhé? Mỗi lần tối đa {vnd(settings.max_auto_amount)}, hoàn tác được "
-                    "trong 24 giờ."),
+                    "sau nhé? "
+                    + ("Momchi chia đúng tỉ lệ bạn đã duyệt, tiền chỉ đi giữa các Quỹ của bạn, "
+                       if action in UNCAPPED_AUTO else
+                       f"Mỗi lần tối đa {vnd(settings.max_auto_amount)}, ")
+                    + "hoàn tác được trong 24 giờ."),
             if_not="Nếu không, Momchi vẫn hỏi bạn trước mỗi lần như bây giờ.",
         ))
     return out

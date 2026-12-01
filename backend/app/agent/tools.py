@@ -588,6 +588,10 @@ def propose_transfer(ctx: AgentContext, args: dict) -> dict:
         if fid != WALLET_ID and funds[fid].ai_locked:
             raise ToolError(f"{funds[fid].name} đang khóa với Momchi: người dùng tự chuyển trong "
                             "app MoMo, Momchi không soạn Lời dặn cho Quỹ này.")
+    if src != WALLET_ID and funds[src].locked_on(ctx.state.today):
+        raise ToolError(f"{funds[src].name} đang khóa để dành (người dùng tự khóa): không lấy "
+                        "tiền ra được. Nói người dùng muốn dùng thì mở khóa ở trang Quỹ, phải chờ "
+                        "24 giờ.")
     if src != WALLET_ID and funds[src].type == FundType.BUFFER:
         raise ToolError("Quỹ Dự phòng chỉ dùng qua 'Cần tiền gấp' (gọi start_rescue nếu người "
                         "dùng đang cần tiền gấp), không chuyển tự do.")

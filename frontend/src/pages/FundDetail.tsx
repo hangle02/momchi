@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { StartOnboarding } from "../components/funds/FundGrid";
 import FundCoverArt, { MoMoMiniBadge } from "../components/funds/FundCoverArt";
 import FundPicker from "../components/funds/FundPicker";
+import SavingLockCard from "../components/funds/SavingLockCard";
 import Money from "../components/ui/Money";
 import RuleFieldEditor from "../components/rules/RuleFieldEditor";
 import RuleSentence from "../components/rules/RuleSentence";
@@ -182,6 +183,12 @@ function Detail({ user, state, fund }: { user: string; state: UserState; fund: F
               Đang bật Sinh lời
             </p>
           )}
+          {fund.saving_lock && fund.saving_lock.until > state.today && (
+            <p className="flex items-center gap-1.5 text-xs font-medium text-ink">
+              <Icon name="lock" size={14} />
+              Khóa để dành tới {formatShortDate(fund.saving_lock.until)}: tiền chỉ vào, không ra.
+            </p>
+          )}
           {fund.ai_locked && (
             <p className="flex items-center gap-1.5 text-xs font-medium text-muted">
               <Icon name="lock" size={14} />
@@ -194,6 +201,7 @@ function Detail({ user, state, fund }: { user: string; state: UserState; fund: F
       {/* Desktop: 12 cols of the 1120px canvas, gap 16 → left 8 cols (741px) + right 4 cols (363px). */}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-8">
+          <SavingLockCard user={user} state={state} fund={fund} />
           <section aria-labelledby="fund-rules" className="card flex flex-col gap-2">
             <h2 id="fund-rules" className="card-title">
               Quy tắc của Quỹ

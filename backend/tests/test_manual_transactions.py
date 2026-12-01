@@ -232,6 +232,20 @@ def test_income_auto_split_conserves_money():
     assert splits[0]["id"] in {a["id"] for a in log}
 
 
+def test_income_auto_split_ignores_per_action_cap():
+    """Đã chọn "Tự làm" cho chia tiền về: lương 5tr vẫn tự chia dù hạn mức mỗi lần chỉ 300k
+    (tiền chỉ đi giữa ví và Quỹ của chính người dùng). Tổng tiền tăng đúng khoản thu."""
+    _, h = _guest()
+    st = _approved(h, {"per_action": {"income_split": "auto_notify"}, "max_auto_amount": 300_000})
+    r = _post(h, {"direction": "in", "amount": 5_000_000, "merchant": "Nạp thử"})
+    assert r.status_code == 200, r.text
+    res = r.json()
+    assert res["status"] == "applied" and not res["proposals"]
+    split = next(a for a in res["actions"] if a["action"] == "income_split")
+    assert split["payload"]["amount"] > 300_000
+    assert _total(res["state"]) == _total(st) + 5_000_000
+
+
 def test_income_ask_first_creates_proposal():
     _, h = _guest()
     st = _approved(h)  # mặc định: chia tiền hỏi trước
