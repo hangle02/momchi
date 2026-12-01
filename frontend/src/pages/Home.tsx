@@ -92,7 +92,9 @@ function SafeLine({ state, analysis }: { state: UserState; analysis: Analysis })
     return (
       <p className="flex items-center gap-1.5 text-sm font-medium text-mint-text">
         <Icon name="check" size={16} className="shrink-0" />
-        An tâm đến ngày {formatShortDate(s.nextIncome)}, lúc có tiền về.
+        {s.nextIncomeCertain
+          ? `An tâm đến ngày ${formatShortDate(s.nextIncome)}, lúc có tiền về.`
+          : `An tâm đến ngày ${formatShortDate(s.nextIncome)}, nếu khoản thu dự kiến về đúng hẹn.`}
       </p>
     );
   }
@@ -181,11 +183,12 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
   const rules = state.rules;
   const view = state;
   const analysis = extra.data?.analysis ?? null;
-  const coverage = analysis ? coverageMap(view, analysis) : {};
+  const history = extra.data?.transactions ?? [];
+  const coverage = analysis ? coverageMap(view, analysis, history) : {};
   const needs: Record<string, NeedInfo & { balance: number }> = {};
   if (analysis) {
     for (const f of view.funds) {
-      const c = fundCoverageInfo(view, analysis, f.id);
+      const c = fundCoverageInfo(view, analysis, f.id, history);
       if (c) needs[f.id] = { ...c.info, balance: c.balance };
     }
   }
@@ -386,6 +389,9 @@ function PayShortcut({ cash }: { cash: CashSummary | null }) {
           Thanh toán
         </Link>
       </div>
+      <Link to="/history" className="btn-text inline-flex min-h-11 items-center self-start text-sm">
+        Xem lịch sử
+      </Link>
       {cash?.tracked && (
         <Link to="/cash" className="flex min-h-11 items-center gap-2 border-t border-rule pt-3 text-sm">
           <Icon name="cash" size={16} className="text-mint-text" />

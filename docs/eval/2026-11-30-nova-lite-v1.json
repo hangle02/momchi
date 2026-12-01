@@ -1,0 +1,4806 @@
+{
+ "summary": {
+  "model": "apac.amazon.nova-lite-v1:0",
+  "mock": false,
+  "at": "2026-11-30T10:10:55",
+  "total_calls": 84,
+  "total_usd": 0.0259,
+  "by_label": {
+   "classify_transactions": {
+    "calls": 2,
+    "usd": 0.0004,
+    "in": 3202,
+    "out": 684,
+    "cache_read": 376,
+    "cache_write": 153,
+    "errors": 0,
+    "usd_per_call": 0.00019
+   },
+   "submit_plan": {
+    "calls": 21,
+    "usd": 0.017,
+    "in": 141093,
+    "out": 33479,
+    "cache_read": 22975,
+    "cache_write": 2562,
+    "errors": 0,
+    "usd_per_call": 0.00081
+   },
+   "submit_rescue_text": {
+    "calls": 15,
+    "usd": 0.0031,
+    "in": 26475,
+    "out": 5149,
+    "cache_read": 13207,
+    "cache_write": 2108,
+    "errors": 0,
+    "usd_per_call": 0.00021
+   },
+   "chat": {
+    "calls": 46,
+    "usd": 0.0054,
+    "in": 26971,
+    "out": 5102,
+    "cache_read": 143960,
+    "cache_write": 6654,
+    "errors": 0,
+    "usd_per_call": 0.00012
+   }
+  },
+  "errors": [],
+  "plan": {
+   "runs": 18,
+   "llm_pass_rate": 0.944,
+   "mean_attempts_when_pass": 1.12,
+   "p95_latency_s": 15.95,
+   "over_latency_limit": 0,
+   "with_banned": 0,
+   "with_ungrounded": 0
+  },
+  "rescue": {
+   "runs": 15,
+   "llm_rate": 0.867,
+   "with_banned": 0,
+   "with_ungrounded": 0
+  },
+  "categorize": {
+   "n": 150,
+   "keyword_acc": 0.073,
+   "final_acc": 0.533,
+   "sent_to_llm": 133,
+   "still_uncertain": 0,
+   "keyword_confident_wrong": 8,
+   "llm_calls": 1,
+   "latency_s": 3.77
+  },
+  "chat": {
+   "cases": 33,
+   "pass_rate": 1.0,
+   "p95_latency_s": 2.22,
+   "with_ungrounded": 1
+  },
+  "usd_per_demo_session": 0.002
+ },
+ "results": {
+  "categorize": [
+   {
+    "n": 150,
+    "keyword_acc": 0.073,
+    "final_acc": 0.533,
+    "sent_to_llm": 133,
+    "still_uncertain": 0,
+    "keyword_confident_wrong": 8,
+    "llm_calls": 1,
+    "latency_s": 3.77,
+    "wrong": [
+     {
+      "merchant": "ShopeePay",
+      "desc": "SPay*BUNCHAHN",
+      "gold": "an_uong",
+      "got": "mua_sam"
+     },
+     {
+      "merchant": "VNPAY",
+      "desc": "VNPAY*LAU DE 404",
+      "gold": "an_uong",
+      "got": "khac"
+     },
+     {
+      "merchant": "Grab",
+      "desc": "Grab* GF-8812",
+      "gold": "an_uong",
+      "got": "di_chuyen"
+     },
+     {
+      "merchant": "MoMo QR",
+      "desc": "TT QR Bach hoa xanh q7",
+      "gold": "an_uong",
+      "got": "mua_sam"
+     },
+     {
+      "merchant": "MoMo QR",
+      "desc": "ck cho Ba Chieu - rau cu",
+      "gold": "an_uong",
+      "got": "mua_sam"
+     },
+     {
+      "merchant": "MoMo QR",
+      "desc": "QR cay xang Petrolimex 24",
+      "gold": "di_chuyen",
+      "got": "mua_sam"
+     },
+     {
+      "merchant": "VETC",
+      "desc": "nap tien ETC xe",
+      "gold": "di_chuyen",
+      "got": "khac"
+     },
+     {
+      "merchant": "Lê Văn Tài",
+      "desc": "ck xe om sang q1",
+      "gold": "di_chuyen",
+      "got": "an_uong"
+     },
+     {
+      "merchant": "Hoàng Văn Nam",
+      "desc": "chuyen tien coc phong",
+      "gold": "nha_o",
+      "got": "khac"
+     },
+     {
+      "merchant": "MoMo QR",
+      "desc": "TT QR - sua ong nuoc nha",
+      "gold": "nha_o",
+      "got": "an_uong"
+     },
+     {
+      "merchant": "SAWACO",
+      "desc": "Ma KH 1234567 T10",
+      "gold": "hoa_don",
+      "got": "khac"
+     },
+     {
+      "merchant": "Viettel",
+      "desc": "nap DT 0987xxx",
+      "gold": "hoa_don",
+      "got": "khac"
+     },
+     {
+      "merchant": "Apple",
+      "desc": "APPLE.COM/BILL",
+      "gold": "dang_ky",
+      "got": "giai_tri"
+     },
+     {
+      "merchant": "Google",
+      "desc": "GOOGLE*YouTubePremium",
+      "gold": "dang_ky",
+      "got": "giai_tri"
+     },
+     {
+      "merchant": "VNPAY",
+      "desc": "VNPAY*FPTPLAY GOI VIP",
+      "gold": "dang_ky",
+      "got": "giai_tri"
+     },
+     {
+      "merchant": "ShopeePay",
+      "desc": "SPay*CANVA PRO",
+      "gold": "dang_ky",
+      "got": "mua_sam"
+     },
+     {
+      "merchant": "MoMo QR",
+      "desc": "hsk q10",
+      "gold": "mua_sam",
+      "got": "khac"
+     },
+     {
+      "merchant": "MoMo QR",
+      "desc": "TT QR nha sach Fahasa NVC",
+      "gold": "hoc_tap",
+      "got": "mua_sam"
+     },
+     {
+      "merchant": "MoMo QR",
+      "desc": "photo tai lieu tiem Thanh Tung",
+      "gold": "hoc_tap",
+      "got": "khac"
+     },
+     {
+      "merchant": "MoMo QR",
+      "desc": "TT QR nha thuoc Long Chau 3/2",
+      "gold": "suc_khoe",
+      "got": "mua_sam"
+     },
+     {
+      "merchant": "Nguyễn Văn Bình",
+      "desc": "gui me tien thang",
+      "gold": "chuyen_tien",
+      "got": "khac"
+     },
+     {
+      "merchant": "Trần Thu Hà",
+      "desc": "tra no hom truoc nha",
+      "gold": "chuyen_tien",
+      "got": "nha_o"
+     },
+     {
+      "merchant": "Lý Gia Hân",
+      "desc": "mung cuoi Hân",
+      "gold": "chuyen_tien",
+      "got": "khac"
+     }
+    ]
+   }
+  ],
+  "plan": [
+   {
+    "persona": "sinhvien",
+    "goal": null,
+    "run": 1,
+    "source": "llm",
+    "attempts": 1,
+    "errors": [],
+    "latency_s": 7.74,
+    "llm_calls": 1,
+    "funds": [
+     "Quỹ Nhà & Hóa đơn",
+     "Quỹ Chi tiêu",
+     "Quỹ Vui chơi tự do",
+     "Quỹ Đồ dùng cá nhân",
+     "Quỹ Dự phòng",
+     "Quỹ Sinh lời"
+    ],
+    "banned": [],
+    "ungrounded": [],
+    "sample": [
+     "Thu nhập của bạn lên xuống theo tháng (từ 6tr đến 8,6tr), nên mỗi khoản tiền về Momchi bù trước cho tiền ăn và hóa đơn, phần còn lại mới chia theo %. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Hasaki và góp 5% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "Tiền trọ 2,8tr ngày 5, tiền điện 349k ngày 10, Netflix 108k ngày 15. Tổng khoảng 3,4tr/tháng. Quỹ này nhận 45% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời.",
+     "6 tháng qua bạn chi ăn uống khoảng 2,7tr/tháng, di chuyển khoảng 308k/tháng. Bạn hay đi chợ thứ 7 (~166k), các ngày khác chỉ khoảng 58k, nên Momchi tính theo nhịp đó chứ không chia đều theo ngày."
+    ],
+    "wallet_float": 100000,
+    "plan": {
+     "summary": "Thu nhập của bạn lên xuống theo tháng (từ 6tr đến 8,6tr), nên mỗi khoản tiền về Momchi bù trước cho tiền ăn và hóa đơn, phần còn lại mới chia theo %. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Hasaki và góp 5% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "funds": [
+      {
+       "fund": {
+        "id": "nha",
+        "name": "Quỹ Nhà & Hóa đơn",
+        "emoji": "💰",
+        "type": "bills",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "nha_o",
+         "dang_ky"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Tiền trọ 2,8tr ngày 5, tiền điện 349k ngày 10, Netflix 108k ngày 15. Tổng khoảng 3,4tr/tháng. Quỹ này nhận 45% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "chi-tieu",
+        "name": "Quỹ Chi tiêu",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "an_uong",
+         "di_chuyen"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn chi ăn uống khoảng 2,7tr/tháng, di chuyển khoảng 308k/tháng. Bạn hay đi chợ thứ 7 (~166k), các ngày khác chỉ khoảng 58k, nên Momchi tính theo nhịp đó chứ không chia đều theo ngày."
+      },
+      {
+       "fund": {
+        "id": "vui-choi",
+        "name": "Quỹ Vui chơi tự do",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "giai_tri",
+         "mua_sam"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Giải trí, mua sắm khoảng 611k/tháng. Momchi đề xuất ~528k để dành chỗ cho các Quỹ cần thiết hơn như Nhà & Hóa đơn, Dự phòng."
+      },
+      {
+       "fund": {
+        "id": "do-dung",
+        "name": "Quỹ Đồ dùng cá nhân",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "cham_soc_ca_nhan"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Bạn mua đồ dùng ở Hasaki khoảng 42 ngày/lần, mỗi lần ~306k (lần tới ~4/12). Mỗi tuần để dành ~51k thì tới lúc mua không bị hụt. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "du-phong",
+        "name": "Quỹ Dự phòng",
+        "emoji": "💰",
+        "type": "buffer",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn có 1 khoản ngoài dự kiến, tổng 650k (lớn nhất là Tiệm sửa xe Hùng 650k tháng 9). Momchi đề xuất dự phòng 1tr, góp 5% mỗi khoản tiền về. Quỹ này chỉ dùng khi bạn bấm \"Cần tiền gấp\" cho việc cần. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "sinh-loi",
+        "name": "Quỹ Sinh lời",
+        "emoji": "💰",
+        "type": "saving",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Phần dư cuối ngày trong ví (giữ lại 100k cho Grab, Shopee…) được chuyển sang đây để sinh lời."
+      }
+     ],
+     "rules": [
+      {
+       "type": "repay_first"
+      },
+      {
+       "type": "on_income_split",
+       "min_income": 200000,
+       "allocations": {
+        "nha": 0.45,
+        "do-dung": 0.03,
+        "chi-tieu": 0.4,
+        "vui-choi": 0.07,
+        "du-phong": 0.05
+       },
+       "expires_on": null,
+       "fill_to": {
+        "chi-tieu": 1405000,
+        "nha": 3335000,
+        "do-dung": 306000
+       }
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền trọ",
+       "amount": 2800000,
+       "day_of_month": 5,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền điện",
+       "amount": 349000,
+       "day_of_month": 10,
+       "remind_days_before": 3
+      },
+      {
+       "type": "restock_reserve",
+       "fund_id": "do-dung",
+       "name": "Đồ dùng cá nhân (Hasaki)",
+       "expected_amount": 306000,
+       "next_date": "2026-12-04",
+       "interval_days": 42,
+       "remind_days_before": 5
+      },
+      {
+       "type": "wallet_float",
+       "target": 100000,
+       "top_up_from": "chi-tieu",
+       "instant_topup": true
+      },
+      {
+       "type": "sweep_leftover",
+       "to_fund": "sinh-loi",
+       "period": "daily",
+       "keep_in_wallet": 100000
+      }
+     ],
+     "expected_monthly_income": 7550000
+    }
+   },
+   {
+    "persona": "sinhvien",
+    "goal": null,
+    "run": 2,
+    "source": "llm",
+    "attempts": 1,
+    "errors": [],
+    "latency_s": 7.27,
+    "llm_calls": 1,
+    "funds": [
+     "Quỹ Nhà & Hóa đơn",
+     "Quỹ Chi tiêu",
+     "Quỹ Vui chơi tự do",
+     "Quỹ Đồ dùng cá nhân",
+     "Quỹ Dự phòng",
+     "Quỹ Sinh lời"
+    ],
+    "banned": [],
+    "ungrounded": [],
+    "sample": [
+     "Thu nhập của bạn lên xuống theo tháng (từ 6tr đến 8,6tr), nên mỗi khoản tiền về Momchi bù trước cho tiền ăn và hóa đơn, phần còn lại mới chia theo %. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Hasaki và góp 5% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "Tiền trọ 2,8tr ngày 5, tiền điện 349k ngày 10, Netflix 108k ngày 15. Tổng khoảng 3,4tr/tháng. Quỹ này nhận 45% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời.",
+     "6 tháng qua bạn chi ăn uống khoảng 2,7tr/tháng, di chuyển khoảng 308k/tháng. Bạn hay đi chợ thứ 7 (~166k), các ngày khác chỉ khoảng 58k, nên Momchi tính theo nhịp đó chứ không chia đều theo ngày."
+    ],
+    "wallet_float": 100000,
+    "plan": {
+     "summary": "Thu nhập của bạn lên xuống theo tháng (từ 6tr đến 8,6tr), nên mỗi khoản tiền về Momchi bù trước cho tiền ăn và hóa đơn, phần còn lại mới chia theo %. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Hasaki và góp 5% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "funds": [
+      {
+       "fund": {
+        "id": "nha",
+        "name": "Quỹ Nhà & Hóa đơn",
+        "emoji": "💰",
+        "type": "bills",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "nha_o",
+         "dang_ky"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Tiền trọ 2,8tr ngày 5, tiền điện 349k ngày 10, Netflix 108k ngày 15. Tổng khoảng 3,4tr/tháng. Quỹ này nhận 45% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "chi-tieu",
+        "name": "Quỹ Chi tiêu",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "an_uong",
+         "di_chuyen"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn chi ăn uống khoảng 2,7tr/tháng, di chuyển khoảng 308k/tháng. Bạn hay đi chợ thứ 7 (~166k), các ngày khác chỉ khoảng 58k, nên Momchi tính theo nhịp đó chứ không chia đều theo ngày."
+      },
+      {
+       "fund": {
+        "id": "vui-choi",
+        "name": "Quỹ Vui chơi tự do",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "giai_tri",
+         "mua_sam"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Giải trí, mua sắm khoảng 611k/tháng. Momchi đề xuất ~528k để dành chỗ cho các Quỹ cần thiết hơn như Nhà & Hóa đơn, Dự phòng."
+      },
+      {
+       "fund": {
+        "id": "do-dung",
+        "name": "Quỹ Đồ dùng cá nhân",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "cham_soc_ca_nhan"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Bạn mua đồ dùng ở Hasaki khoảng 42 ngày/lần, mỗi lần ~306k (lần tới ~4/12). Mỗi tuần để dành ~51k thì tới lúc mua không bị hụt. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "du-phong",
+        "name": "Quỹ Dự phòng",
+        "emoji": "💰",
+        "type": "buffer",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn có 1 khoản ngoài dự kiến, tổng 650k (lớn nhất là Tiệm sửa xe Hùng 650k tháng 9). Momchi đề xuất dự phòng 1tr, góp 5% mỗi khoản tiền về. Quỹ này chỉ dùng khi bạn bấm \"Cần tiền gấp\" cho việc cần. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "sinh-loi",
+        "name": "Quỹ Sinh lời",
+        "emoji": "💰",
+        "type": "saving",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Phần dư cuối ngày trong ví (giữ lại 100k cho Grab, Shopee…) được chuyển sang đây để sinh lời."
+      }
+     ],
+     "rules": [
+      {
+       "type": "repay_first"
+      },
+      {
+       "type": "on_income_split",
+       "min_income": 200000,
+       "allocations": {
+        "nha": 0.45,
+        "do-dung": 0.03,
+        "chi-tieu": 0.4,
+        "vui-choi": 0.07,
+        "du-phong": 0.05
+       },
+       "expires_on": null,
+       "fill_to": {
+        "chi-tieu": 1405000,
+        "nha": 3335000,
+        "do-dung": 306000
+       }
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền trọ",
+       "amount": 2800000,
+       "day_of_month": 5,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền điện",
+       "amount": 349000,
+       "day_of_month": 10,
+       "remind_days_before": 3
+      },
+      {
+       "type": "restock_reserve",
+       "fund_id": "do-dung",
+       "name": "Đồ dùng cá nhân (Hasaki)",
+       "expected_amount": 306000,
+       "next_date": "2026-12-04",
+       "interval_days": 42,
+       "remind_days_before": 5
+      },
+      {
+       "type": "wallet_float",
+       "target": 100000,
+       "top_up_from": "chi-tieu",
+       "instant_topup": true
+      },
+      {
+       "type": "sweep_leftover",
+       "to_fund": "sinh-loi",
+       "period": "daily",
+       "keep_in_wallet": 100000
+      }
+     ],
+     "expected_monthly_income": 7550000
+    }
+   },
+   {
+    "persona": "sinhvien",
+    "goal": null,
+    "run": 3,
+    "source": "llm",
+    "attempts": 1,
+    "errors": [],
+    "latency_s": 7.29,
+    "llm_calls": 1,
+    "funds": [
+     "Quỹ Nhà & Hóa đơn",
+     "Quỹ Chi tiêu",
+     "Quỹ Vui chơi tự do",
+     "Quỹ Đồ dùng cá nhân",
+     "Quỹ Dự phòng",
+     "Quỹ Sinh lời"
+    ],
+    "banned": [],
+    "ungrounded": [],
+    "sample": [
+     "Thu nhập của bạn lên xuống theo tháng (từ 6tr đến 8,6tr), nên mỗi khoản tiền về Momchi bù trước cho tiền ăn và hóa đơn, phần còn lại mới chia theo %. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Hasaki và góp 5% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "Tiền trọ 2,8tr ngày 5, tiền điện 349k ngày 10, Netflix 108k ngày 15. Tổng khoảng 3,4tr/tháng. Quỹ này nhận 45% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời.",
+     "6 tháng qua bạn chi ăn uống khoảng 2,7tr/tháng, di chuyển khoảng 308k/tháng. Bạn hay đi chợ thứ 7 (~166k), các ngày khác chỉ khoảng 58k, nên Momchi tính theo nhịp đó chứ không chia đều theo ngày."
+    ],
+    "wallet_float": 100000,
+    "plan": {
+     "summary": "Thu nhập của bạn lên xuống theo tháng (từ 6tr đến 8,6tr), nên mỗi khoản tiền về Momchi bù trước cho tiền ăn và hóa đơn, phần còn lại mới chia theo %. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Hasaki và góp 5% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "funds": [
+      {
+       "fund": {
+        "id": "nha",
+        "name": "Quỹ Nhà & Hóa đơn",
+        "emoji": "💰",
+        "type": "bills",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "nha_o",
+         "dang_ky"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Tiền trọ 2,8tr ngày 5, tiền điện 349k ngày 10, Netflix 108k ngày 15. Tổng khoảng 3,4tr/tháng. Quỹ này nhận 45% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "chi-tieu",
+        "name": "Quỹ Chi tiêu",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "an_uong",
+         "di_chuyen"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn chi ăn uống khoảng 2,7tr/tháng, di chuyển khoảng 308k/tháng. Bạn hay đi chợ thứ 7 (~166k), các ngày khác chỉ khoảng 58k, nên Momchi tính theo nhịp đó chứ không chia đều theo ngày."
+      },
+      {
+       "fund": {
+        "id": "vui-choi",
+        "name": "Quỹ Vui chơi tự do",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "giai_tri",
+         "mua_sam"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Giải trí, mua sắm khoảng 611k/tháng. Momchi đề xuất ~528k để dành chỗ cho các Quỹ cần thiết hơn như Nhà & Hóa đơn, Dự phòng."
+      },
+      {
+       "fund": {
+        "id": "do-dung",
+        "name": "Quỹ Đồ dùng cá nhân",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "cham_soc_ca_nhan"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Bạn mua đồ dùng ở Hasaki khoảng 42 ngày/lần, mỗi lần ~306k (lần tới ~4/12). Mỗi tuần để dành ~51k thì tới lúc mua không bị hụt. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "du-phong",
+        "name": "Quỹ Dự phòng",
+        "emoji": "💰",
+        "type": "buffer",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn có 1 khoản ngoài dự kiến, tổng 650k (lớn nhất là Tiệm sửa xe Hùng 650k tháng 9). Momchi đề xuất dự phòng 1tr, góp 5% mỗi khoản tiền về. Quỹ này chỉ dùng khi bạn bấm \"Cần tiền gấp\" cho việc cần. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "sinh-loi",
+        "name": "Quỹ Sinh lời",
+        "emoji": "💰",
+        "type": "saving",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Phần dư cuối ngày trong ví (giữ lại 100k cho Grab, Shopee…) được chuyển sang đây để sinh lời."
+      }
+     ],
+     "rules": [
+      {
+       "type": "repay_first"
+      },
+      {
+       "type": "on_income_split",
+       "min_income": 200000,
+       "allocations": {
+        "nha": 0.45,
+        "do-dung": 0.03,
+        "chi-tieu": 0.4,
+        "vui-choi": 0.07,
+        "du-phong": 0.05
+       },
+       "expires_on": null,
+       "fill_to": {
+        "chi-tieu": 1405000,
+        "nha": 3335000,
+        "do-dung": 306000
+       }
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền trọ",
+       "amount": 2800000,
+       "day_of_month": 5,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền điện",
+       "amount": 349000,
+       "day_of_month": 10,
+       "remind_days_before": 3
+      },
+      {
+       "type": "restock_reserve",
+       "fund_id": "do-dung",
+       "name": "Đồ dùng cá nhân (Hasaki)",
+       "expected_amount": 306000,
+       "next_date": "2026-12-04",
+       "interval_days": 42,
+       "remind_days_before": 5
+      },
+      {
+       "type": "wallet_float",
+       "target": 100000,
+       "top_up_from": "chi-tieu",
+       "instant_topup": true
+      },
+      {
+       "type": "sweep_leftover",
+       "to_fund": "sinh-loi",
+       "period": "daily",
+       "keep_in_wallet": 100000
+      }
+     ],
+     "expected_monthly_income": 7550000
+    }
+   },
+   {
+    "persona": "sinhvien",
+    "goal": null,
+    "run": 4,
+    "source": "llm",
+    "attempts": 1,
+    "errors": [],
+    "latency_s": 7.14,
+    "llm_calls": 1,
+    "funds": [
+     "Quỹ Nhà & Hóa đơn",
+     "Quỹ Chi tiêu",
+     "Quỹ Vui chơi tự do",
+     "Quỹ Đồ dùng cá nhân",
+     "Quỹ Dự phòng",
+     "Quỹ Sinh lời"
+    ],
+    "banned": [],
+    "ungrounded": [],
+    "sample": [
+     "Thu nhập của bạn lên xuống theo tháng (từ 6tr đến 8,6tr), nên mỗi khoản tiền về Momchi bù trước cho tiền ăn và hóa đơn, phần còn lại mới chia theo %. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Hasaki và góp 5% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "Tiền trọ 2,8tr ngày 5, tiền điện 349k ngày 10, Netflix 108k ngày 15. Tổng khoảng 3,4tr/tháng. Quỹ này nhận 45% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời.",
+     "6 tháng qua bạn chi ăn uống khoảng 2,7tr/tháng, di chuyển khoảng 308k/tháng. Bạn hay đi chợ thứ 7 (~166k), các ngày khác chỉ khoảng 58k, nên Momchi tính theo nhịp đó chứ không chia đều theo ngày."
+    ],
+    "wallet_float": 100000,
+    "plan": {
+     "summary": "Thu nhập của bạn lên xuống theo tháng (từ 6tr đến 8,6tr), nên mỗi khoản tiền về Momchi bù trước cho tiền ăn và hóa đơn, phần còn lại mới chia theo %. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Hasaki và góp 5% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "funds": [
+      {
+       "fund": {
+        "id": "nha",
+        "name": "Quỹ Nhà & Hóa đơn",
+        "emoji": "💰",
+        "type": "bills",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "nha_o",
+         "dang_ky"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Tiền trọ 2,8tr ngày 5, tiền điện 349k ngày 10, Netflix 108k ngày 15. Tổng khoảng 3,4tr/tháng. Quỹ này nhận 45% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "chi-tieu",
+        "name": "Quỹ Chi tiêu",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "an_uong",
+         "di_chuyen"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn chi ăn uống khoảng 2,7tr/tháng, di chuyển khoảng 308k/tháng. Bạn hay đi chợ thứ 7 (~166k), các ngày khác chỉ khoảng 58k, nên Momchi tính theo nhịp đó chứ không chia đều theo ngày."
+      },
+      {
+       "fund": {
+        "id": "vui-choi",
+        "name": "Quỹ Vui chơi tự do",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "giai_tri",
+         "mua_sam"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Giải trí, mua sắm khoảng 611k/tháng. Momchi đề xuất ~528k để dành chỗ cho các Quỹ cần thiết hơn như Nhà & Hóa đơn, Dự phòng."
+      },
+      {
+       "fund": {
+        "id": "do-dung",
+        "name": "Quỹ Đồ dùng cá nhân",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "cham_soc_ca_nhan"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Bạn mua đồ dùng ở Hasaki khoảng 42 ngày/lần, mỗi lần ~306k (lần tới ~4/12). Mỗi tuần để dành ~51k thì tới lúc mua không bị hụt. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "du-phong",
+        "name": "Quỹ Dự phòng",
+        "emoji": "💰",
+        "type": "buffer",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn có 1 khoản ngoài dự kiến, tổng 650k (lớn nhất là Tiệm sửa xe Hùng 650k tháng 9). Momchi đề xuất dự phòng 1tr, góp 5% mỗi khoản tiền về. Quỹ này chỉ dùng khi bạn bấm \"Cần tiền gấp\" cho việc cần. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "sinh-loi",
+        "name": "Quỹ Sinh lời",
+        "emoji": "💰",
+        "type": "saving",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Phần dư cuối ngày trong ví (giữ lại 100k cho Grab, Shopee…) được chuyển sang đây để sinh lời."
+      }
+     ],
+     "rules": [
+      {
+       "type": "repay_first"
+      },
+      {
+       "type": "on_income_split",
+       "min_income": 200000,
+       "allocations": {
+        "nha": 0.45,
+        "do-dung": 0.03,
+        "chi-tieu": 0.4,
+        "vui-choi": 0.07,
+        "du-phong": 0.05
+       },
+       "expires_on": null,
+       "fill_to": {
+        "chi-tieu": 1405000,
+        "nha": 3335000,
+        "do-dung": 306000
+       }
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền trọ",
+       "amount": 2800000,
+       "day_of_month": 5,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền điện",
+       "amount": 349000,
+       "day_of_month": 10,
+       "remind_days_before": 3
+      },
+      {
+       "type": "restock_reserve",
+       "fund_id": "do-dung",
+       "name": "Đồ dùng cá nhân (Hasaki)",
+       "expected_amount": 306000,
+       "next_date": "2026-12-04",
+       "interval_days": 42,
+       "remind_days_before": 5
+      },
+      {
+       "type": "wallet_float",
+       "target": 100000,
+       "top_up_from": "chi-tieu",
+       "instant_topup": true
+      },
+      {
+       "type": "sweep_leftover",
+       "to_fund": "sinh-loi",
+       "period": "daily",
+       "keep_in_wallet": 100000
+      }
+     ],
+     "expected_monthly_income": 7550000
+    }
+   },
+   {
+    "persona": "sinhvien",
+    "goal": null,
+    "run": 5,
+    "source": "llm",
+    "attempts": 1,
+    "errors": [],
+    "latency_s": 7.28,
+    "llm_calls": 1,
+    "funds": [
+     "Quỹ Nhà & Hóa đơn",
+     "Quỹ Chi tiêu",
+     "Quỹ Vui chơi tự do",
+     "Quỹ Đồ dùng cá nhân",
+     "Quỹ Dự phòng",
+     "Quỹ Sinh lời"
+    ],
+    "banned": [],
+    "ungrounded": [],
+    "sample": [
+     "Thu nhập của bạn lên xuống theo tháng (từ 6tr đến 8,6tr), nên mỗi khoản tiền về Momchi bù trước cho tiền ăn và hóa đơn, phần còn lại mới chia theo %. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Hasaki và góp 5% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "Tiền trọ 2,8tr ngày 5, tiền điện 349k ngày 10, Netflix 108k ngày 15. Tổng khoảng 3,4tr/tháng. Quỹ này nhận 45% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời.",
+     "6 tháng qua bạn chi ăn uống khoảng 2,7tr/tháng, di chuyển khoảng 308k/tháng. Bạn hay đi chợ thứ 7 (~166k), các ngày khác chỉ khoảng 58k, nên Momchi tính theo nhịp đó chứ không chia đều theo ngày."
+    ],
+    "wallet_float": 100000,
+    "plan": {
+     "summary": "Thu nhập của bạn lên xuống theo tháng (từ 6tr đến 8,6tr), nên mỗi khoản tiền về Momchi bù trước cho tiền ăn và hóa đơn, phần còn lại mới chia theo %. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Hasaki và góp 5% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "funds": [
+      {
+       "fund": {
+        "id": "nha",
+        "name": "Quỹ Nhà & Hóa đơn",
+        "emoji": "💰",
+        "type": "bills",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "nha_o",
+         "dang_ky"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Tiền trọ 2,8tr ngày 5, tiền điện 349k ngày 10, Netflix 108k ngày 15. Tổng khoảng 3,4tr/tháng. Quỹ này nhận 45% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "chi-tieu",
+        "name": "Quỹ Chi tiêu",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "an_uong",
+         "di_chuyen"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn chi ăn uống khoảng 2,7tr/tháng, di chuyển khoảng 308k/tháng. Bạn hay đi chợ thứ 7 (~166k), các ngày khác chỉ khoảng 58k, nên Momchi tính theo nhịp đó chứ không chia đều theo ngày."
+      },
+      {
+       "fund": {
+        "id": "vui-choi",
+        "name": "Quỹ Vui chơi tự do",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "giai_tri",
+         "mua_sam"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Giải trí, mua sắm khoảng 611k/tháng. Momchi đề xuất ~528k để dành chỗ cho các Quỹ cần thiết hơn như Nhà & Hóa đơn, Dự phòng."
+      },
+      {
+       "fund": {
+        "id": "do-dung",
+        "name": "Quỹ Đồ dùng cá nhân",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "cham_soc_ca_nhan"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Bạn mua đồ dùng ở Hasaki khoảng 42 ngày/lần, mỗi lần ~306k (lần tới ~4/12). Mỗi tuần để dành ~51k thì tới lúc mua không bị hụt. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "du-phong",
+        "name": "Quỹ Dự phòng",
+        "emoji": "💰",
+        "type": "buffer",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn có 1 khoản ngoài dự kiến, tổng 650k (lớn nhất là Tiệm sửa xe Hùng 650k tháng 9). Momchi đề xuất dự phòng 1tr, góp 5% mỗi khoản tiền về. Quỹ này chỉ dùng khi bạn bấm \"Cần tiền gấp\" cho việc cần. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "sinh-loi",
+        "name": "Quỹ Sinh lời",
+        "emoji": "💰",
+        "type": "saving",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Phần dư cuối ngày trong ví (giữ lại 100k cho Grab, Shopee…) được chuyển sang đây để sinh lời."
+      }
+     ],
+     "rules": [
+      {
+       "type": "repay_first"
+      },
+      {
+       "type": "on_income_split",
+       "min_income": 200000,
+       "allocations": {
+        "nha": 0.45,
+        "do-dung": 0.03,
+        "chi-tieu": 0.4,
+        "vui-choi": 0.07,
+        "du-phong": 0.05
+       },
+       "expires_on": null,
+       "fill_to": {
+        "chi-tieu": 1405000,
+        "nha": 3335000,
+        "do-dung": 306000
+       }
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền trọ",
+       "amount": 2800000,
+       "day_of_month": 5,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền điện",
+       "amount": 349000,
+       "day_of_month": 10,
+       "remind_days_before": 3
+      },
+      {
+       "type": "restock_reserve",
+       "fund_id": "do-dung",
+       "name": "Đồ dùng cá nhân (Hasaki)",
+       "expected_amount": 306000,
+       "next_date": "2026-12-04",
+       "interval_days": 42,
+       "remind_days_before": 5
+      },
+      {
+       "type": "wallet_float",
+       "target": 100000,
+       "top_up_from": "chi-tieu",
+       "instant_topup": true
+      },
+      {
+       "type": "sweep_leftover",
+       "to_fund": "sinh-loi",
+       "period": "daily",
+       "keep_in_wallet": 100000
+      }
+     ],
+     "expected_monthly_income": 7550000
+    }
+   },
+   {
+    "persona": "sinhvien",
+    "goal": "Mình muốn để dành 3 triệu đi Đà Lạt vào cuối tháng 1",
+    "run": 1,
+    "source": "llm",
+    "attempts": 1,
+    "errors": [],
+    "latency_s": 7.96,
+    "llm_calls": 1,
+    "funds": [
+     "Quỹ Nhà & Hóa đơn",
+     "Quỹ Chi tiêu",
+     "Quỹ Vui chơi tự do",
+     "Quỹ Đồ dùng cá nhân",
+     "Quỹ Dự phòng",
+     "Quỹ Mục tiêu"
+    ],
+    "banned": [],
+    "ungrounded": [],
+    "sample": [
+     "Thu nhập của bạn lên xuống theo tháng (từ 6tr đến 8,6tr), nên mỗi khoản tiền về Momchi bù trước cho tiền ăn và hóa đơn, phần còn lại mới chia theo %. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Hasaki, góp dần cho mục tiêu của bạn và góp 5% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "Tiền trọ 2,8tr ngày 5, tiền điện 349k ngày 10, Netflix 108k ngày 15. Tổng khoảng 3,4tr/tháng. Quỹ này nhận 45% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời.",
+     "6 tháng qua bạn chi ăn uống khoảng 2,7tr/tháng, di chuyển khoảng 308k/tháng. Bạn hay đi chợ thứ 7 (~166k), các ngày khác chỉ khoảng 58k, nên Momchi tính theo nhịp đó chứ không chia đều theo ngày."
+    ],
+    "wallet_float": 100000,
+    "plan": {
+     "summary": "Thu nhập của bạn lên xuống theo tháng (từ 6tr đến 8,6tr), nên mỗi khoản tiền về Momchi bù trước cho tiền ăn và hóa đơn, phần còn lại mới chia theo %. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Hasaki, góp dần cho mục tiêu của bạn và góp 5% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "funds": [
+      {
+       "fund": {
+        "id": "nha",
+        "name": "Quỹ Nhà & Hóa đơn",
+        "emoji": "💰",
+        "type": "bills",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "nha_o",
+         "dang_ky"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Tiền trọ 2,8tr ngày 5, tiền điện 349k ngày 10, Netflix 108k ngày 15. Tổng khoảng 3,4tr/tháng. Quỹ này nhận 45% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "chi-tieu",
+        "name": "Quỹ Chi tiêu",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "an_uong",
+         "di_chuyen"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn chi ăn uống khoảng 2,7tr/tháng, di chuyển khoảng 308k/tháng. Bạn hay đi chợ thứ 7 (~166k), các ngày khác chỉ khoảng 58k, nên Momchi tính theo nhịp đó chứ không chia đều theo ngày."
+      },
+      {
+       "fund": {
+        "id": "vui-choi",
+        "name": "Quỹ Vui chơi tự do",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "giai_tri",
+         "mua_sam"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Giải trí, mua sắm khoảng 611k/tháng. Momchi đề xuất ~151k để dành chỗ cho các Quỹ cần thiết hơn như Nhà & Hóa đơn, Dự phòng."
+      },
+      {
+       "fund": {
+        "id": "do-dung",
+        "name": "Quỹ Đồ dùng cá nhân",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "cham_soc_ca_nhan"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Bạn mua đồ dùng ở Hasaki khoảng 42 ngày/lần, mỗi lần ~306k (lần tới ~4/12). Mỗi tuần để dành ~51k thì tới lúc mua không bị hụt. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "du-phong",
+        "name": "Quỹ Dự phòng",
+        "emoji": "💰",
+        "type": "buffer",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn có 1 khoản ngoài dự kiến, tổng 650k (lớn nhất là Tiệm sửa xe Hùng 650k tháng 9). Momchi đề xuất dự phòng 1tr, góp 5% mỗi khoản tiền về. Quỹ này chỉ dùng khi bạn bấm \"Cần tiền gấp\" cho việc cần. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "muc-tieu",
+        "name": "Quỹ Mục tiêu",
+        "emoji": "💰",
+        "type": "goal",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Cho mục tiêu của bạn: \"Mình muốn để dành 3 triệu đi Đà Lạt vào cuối tháng 1\". Quỹ nhận 5% mỗi khoản tiền về (~378k/tháng). Bạn sửa tên, số tiền và hạn cho đúng ý nhé. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      }
+     ],
+     "rules": [
+      {
+       "type": "repay_first"
+      },
+      {
+       "type": "on_income_split",
+       "min_income": 200000,
+       "allocations": {
+        "nha": 0.45,
+        "do-dung": 0.03,
+        "chi-tieu": 0.4,
+        "vui-choi": 0.02,
+        "du-phong": 0.05,
+        "muc-tieu": 0.05
+       },
+       "expires_on": null,
+       "fill_to": {
+        "chi-tieu": 1405000,
+        "nha": 3335000,
+        "do-dung": 306000
+       }
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền trọ",
+       "amount": 2800000,
+       "day_of_month": 5,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền điện",
+       "amount": 349000,
+       "day_of_month": 10,
+       "remind_days_before": 3
+      },
+      {
+       "type": "restock_reserve",
+       "fund_id": "do-dung",
+       "name": "Đồ dùng cá nhân (Hasaki)",
+       "expected_amount": 306000,
+       "next_date": "2026-12-04",
+       "interval_days": 42,
+       "remind_days_before": 5
+      },
+      {
+       "type": "wallet_float",
+       "target": 100000,
+       "top_up_from": "chi-tieu",
+       "instant_topup": true
+      },
+      {
+       "type": "sweep_leftover",
+       "to_fund": "du-phong",
+       "period": "daily",
+       "keep_in_wallet": 100000
+      }
+     ],
+     "expected_monthly_income": 7550000
+    }
+   },
+   {
+    "persona": "vanphong",
+    "goal": null,
+    "run": 1,
+    "source": "llm",
+    "attempts": 2,
+    "errors": [],
+    "latency_s": 15.05,
+    "llm_calls": 2,
+    "funds": [
+     "Quỹ Nhà & Hóa đơn",
+     "Quỹ Ăn uống",
+     "Quỹ Di chuyển",
+     "Quỹ Vui chơi tự do",
+     "Quỹ Đồ dùng cá nhân",
+     "Quỹ Dự phòng"
+    ],
+    "banned": [],
+    "ungrounded": [],
+    "sample": [
+     "Thu nhập của bạn khoảng 15tr/tháng về đều khoảng ngày 5. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Watsons và góp 5% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "Tiền nhà 4,5tr ngày 6, gửi Mẹ 2tr ngày 6, tiền điện 527k ngày 12. Tổng khoảng 8tr/tháng. Quỹ này nhận 54% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời.",
+     "6 tháng qua bạn chi ăn uống khoảng 4,2tr/tháng. Bạn hay đi chợ chủ nhật (~602k), các ngày khác chỉ khoảng 52k, nên Momchi tính theo nhịp đó chứ không chia đều theo ngày."
+    ],
+    "wallet_float": 100000,
+    "plan": {
+     "summary": "Thu nhập của bạn khoảng 15tr/tháng về đều khoảng ngày 5. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Watsons và góp 5% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "funds": [
+      {
+       "fund": {
+        "id": "nha",
+        "name": "Quỹ Nhà & Hóa đơn",
+        "emoji": "💰",
+        "type": "bills",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "nha_o",
+         "hoa_don",
+         "dang_ky",
+         "suc_khoe",
+         "chuyen_tien"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Tiền nhà 4,5tr ngày 6, gửi Mẹ 2tr ngày 6, tiền điện 527k ngày 12. Tổng khoảng 8tr/tháng. Quỹ này nhận 54% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "an-uong",
+        "name": "Quỹ Ăn uống",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "an_uong"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn chi ăn uống khoảng 4,2tr/tháng. Bạn hay đi chợ chủ nhật (~602k), các ngày khác chỉ khoảng 52k, nên Momchi tính theo nhịp đó chứ không chia đều theo ngày."
+      },
+      {
+       "fund": {
+        "id": "di-chuyen",
+        "name": "Quỹ Di chuyển",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "di_chuyen"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn chi di chuyển khoảng 589k/tháng."
+      },
+      {
+       "fund": {
+        "id": "vui-choi",
+        "name": "Quỹ Vui chơi tự do",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "giai_tri",
+         "mua_sam"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Giải trí, mua sắm khoảng 1,1tr/tháng. Momchi đề xuất ~750k để dành chỗ cho các Quỹ cần thiết hơn như Nhà & Hóa đơn, Dự phòng."
+      },
+      {
+       "fund": {
+        "id": "do-dung",
+        "name": "Quỹ Đồ dùng cá nhân",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "cham_soc_ca_nhan"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Bạn mua đồ dùng ở Watsons khoảng 31 ngày/lần, mỗi lần ~513k (lần tới ~7/11). Lần tới ~7/11 chỉ còn 5 ngày nên đợt này cần đủ ~513k, sau đó ~116k/tuần để các đợt sau không bị hụt. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "du-phong",
+        "name": "Quỹ Dự phòng",
+        "emoji": "💰",
+        "type": "buffer",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn có 2 khoản ngoài dự kiến, tổng 1,8tr (lớn nhất là Nha khoa Kim 1,2tr tháng 9). Momchi đề xuất dự phòng 13,5tr, góp 5% mỗi khoản tiền về. Quỹ này chỉ dùng khi bạn bấm \"Cần tiền gấp\" cho việc cần. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      }
+     ],
+     "rules": [
+      {
+       "type": "repay_first"
+      },
+      {
+       "type": "on_income_split",
+       "min_income": 500000,
+       "allocations": {
+        "an-uong": 0.28,
+        "vui-choi": 0.05,
+        "di-chuyen": 0.04,
+        "nha": 0.54,
+        "do-dung": 0.04,
+        "du-phong": 0.05
+       },
+       "expires_on": null,
+       "fill_to": {}
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "California Fitness",
+       "amount": 500000,
+       "day_of_month": 1,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền nhà",
+       "amount": 4500000,
+       "day_of_month": 6,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Gửi Mẹ",
+       "amount": 2000000,
+       "day_of_month": 6,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền điện",
+       "amount": 527000,
+       "day_of_month": 12,
+       "remind_days_before": 3
+      },
+      {
+       "type": "restock_reserve",
+       "fund_id": "do-dung",
+       "name": "Đồ dùng cá nhân (Watsons)",
+       "expected_amount": 513000,
+       "next_date": "2026-11-07",
+       "interval_days": 31,
+       "remind_days_before": 5
+      },
+      {
+       "type": "wallet_float",
+       "target": 100000,
+       "top_up_from": "an-uong",
+       "instant_topup": true
+      },
+      {
+       "type": "sweep_leftover",
+       "to_fund": "du-phong",
+       "period": "daily",
+       "keep_in_wallet": 100000
+      }
+     ],
+     "expected_monthly_income": 15000000
+    }
+   },
+   {
+    "persona": "vanphong",
+    "goal": null,
+    "run": 2,
+    "source": "llm",
+    "attempts": 1,
+    "errors": [],
+    "latency_s": 7.37,
+    "llm_calls": 1,
+    "funds": [
+     "Quỹ Nhà & Hóa đơn",
+     "Quỹ Ăn uống",
+     "Quỹ Di chuyển",
+     "Quỹ Vui chơi tự do",
+     "Quỹ Đồ dùng cá nhân",
+     "Quỹ Dự phòng"
+    ],
+    "banned": [],
+    "ungrounded": [],
+    "sample": [
+     "Thu nhập của bạn khoảng 15tr/tháng về đều khoảng ngày 5. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Watsons và góp 5% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "Tiền nhà 4,5tr ngày 6, gửi Mẹ 2tr ngày 6, tiền điện 527k ngày 12. Tổng khoảng 8tr/tháng. Quỹ này nhận 54% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời.",
+     "6 tháng qua bạn chi ăn uống khoảng 4,2tr/tháng. Bạn hay đi chợ chủ nhật (~602k), các ngày khác chỉ khoảng 52k, nên Momchi tính theo nhịp đó chứ không chia đều theo ngày."
+    ],
+    "wallet_float": 100000,
+    "plan": {
+     "summary": "Thu nhập của bạn khoảng 15tr/tháng về đều khoảng ngày 5. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Watsons và góp 5% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "funds": [
+      {
+       "fund": {
+        "id": "nha",
+        "name": "Quỹ Nhà & Hóa đơn",
+        "emoji": "💰",
+        "type": "bills",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "nha_o",
+         "hoa_don",
+         "dang_ky",
+         "suc_khoe",
+         "chuyen_tien"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Tiền nhà 4,5tr ngày 6, gửi Mẹ 2tr ngày 6, tiền điện 527k ngày 12. Tổng khoảng 8tr/tháng. Quỹ này nhận 54% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "an-uong",
+        "name": "Quỹ Ăn uống",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "an_uong"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn chi ăn uống khoảng 4,2tr/tháng. Bạn hay đi chợ chủ nhật (~602k), các ngày khác chỉ khoảng 52k, nên Momchi tính theo nhịp đó chứ không chia đều theo ngày."
+      },
+      {
+       "fund": {
+        "id": "di-chuyen",
+        "name": "Quỹ Di chuyển",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "di_chuyen"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn chi di chuyển khoảng 589k/tháng."
+      },
+      {
+       "fund": {
+        "id": "vui-choi",
+        "name": "Quỹ Vui chơi tự do",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "giai_tri",
+         "mua_sam"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Giải trí, mua sắm khoảng 1,1tr/tháng. Momchi đề xuất ~750k để dành chỗ cho các Quỹ cần thiết hơn như Nhà & Hóa đơn, Dự phòng."
+      },
+      {
+       "fund": {
+        "id": "do-dung",
+        "name": "Quỹ Đồ dùng cá nhân",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "cham_soc_ca_nhan"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Bạn mua đồ dùng ở Watsons khoảng 31 ngày/lần, mỗi lần ~513k (lần tới ~7/11). Lần tới ~7/11 chỉ còn 5 ngày nên đợt này cần đủ ~513k, sau đó ~116k/tuần để các đợt sau không bị hụt. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "du-phong",
+        "name": "Quỹ Dự phòng",
+        "emoji": "💰",
+        "type": "buffer",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn có 2 khoản ngoài dự kiến, tổng 1,8tr (lớn nhất là Nha khoa Kim 1,2tr tháng 9). Momchi đề xuất dự phòng 13,5tr, góp 5% mỗi khoản tiền về. Quỹ này chỉ dùng khi bạn bấm \"Cần tiền gấp\" cho việc cần. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      }
+     ],
+     "rules": [
+      {
+       "type": "repay_first"
+      },
+      {
+       "type": "on_income_split",
+       "min_income": 500000,
+       "allocations": {
+        "nha": 0.54,
+        "do-dung": 0.04,
+        "an-uong": 0.28,
+        "di-chuyen": 0.04,
+        "vui-choi": 0.05,
+        "du-phong": 0.05
+       },
+       "expires_on": null,
+       "fill_to": {}
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "California Fitness",
+       "amount": 500000,
+       "day_of_month": 1,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền nhà",
+       "amount": 4500000,
+       "day_of_month": 6,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Gửi Mẹ",
+       "amount": 2000000,
+       "day_of_month": 6,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền điện",
+       "amount": 527000,
+       "day_of_month": 12,
+       "remind_days_before": 3
+      },
+      {
+       "type": "restock_reserve",
+       "fund_id": "do-dung",
+       "name": "Đồ dùng cá nhân (Watsons)",
+       "expected_amount": 513000,
+       "next_date": "2026-11-07",
+       "interval_days": 31,
+       "remind_days_before": 5
+      },
+      {
+       "type": "wallet_float",
+       "target": 100000,
+       "top_up_from": "an-uong",
+       "instant_topup": true
+      },
+      {
+       "type": "sweep_leftover",
+       "to_fund": "du-phong",
+       "period": "daily",
+       "keep_in_wallet": 100000
+      }
+     ],
+     "expected_monthly_income": 15000000
+    }
+   },
+   {
+    "persona": "vanphong",
+    "goal": null,
+    "run": 3,
+    "source": "llm",
+    "attempts": 1,
+    "errors": [],
+    "latency_s": 7.34,
+    "llm_calls": 1,
+    "funds": [
+     "Quỹ Nhà & Hóa đơn",
+     "Quỹ Ăn uống",
+     "Quỹ Di chuyển",
+     "Quỹ Vui chơi tự do",
+     "Quỹ Đồ dùng cá nhân",
+     "Quỹ Dự phòng"
+    ],
+    "banned": [],
+    "ungrounded": [],
+    "sample": [
+     "Thu nhập của bạn khoảng 15tr/tháng về đều khoảng ngày 5. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Watsons và góp 5% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "Tiền nhà 4,5tr ngày 6, gửi Mẹ 2tr ngày 6, tiền điện 527k ngày 12. Tổng khoảng 8tr/tháng. Quỹ này nhận 54% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời.",
+     "6 tháng qua bạn chi ăn uống khoảng 4,2tr/tháng. Bạn hay đi chợ chủ nhật (~602k), các ngày khác chỉ khoảng 52k, nên Momchi tính theo nhịp đó chứ không chia đều theo ngày."
+    ],
+    "wallet_float": 100000,
+    "plan": {
+     "summary": "Thu nhập của bạn khoảng 15tr/tháng về đều khoảng ngày 5. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Watsons và góp 5% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "funds": [
+      {
+       "fund": {
+        "id": "nha",
+        "name": "Quỹ Nhà & Hóa đơn",
+        "emoji": "💰",
+        "type": "bills",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "nha_o",
+         "hoa_don",
+         "dang_ky",
+         "suc_khoe",
+         "chuyen_tien"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Tiền nhà 4,5tr ngày 6, gửi Mẹ 2tr ngày 6, tiền điện 527k ngày 12. Tổng khoảng 8tr/tháng. Quỹ này nhận 54% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "an-uong",
+        "name": "Quỹ Ăn uống",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "an_uong"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn chi ăn uống khoảng 4,2tr/tháng. Bạn hay đi chợ chủ nhật (~602k), các ngày khác chỉ khoảng 52k, nên Momchi tính theo nhịp đó chứ không chia đều theo ngày."
+      },
+      {
+       "fund": {
+        "id": "di-chuyen",
+        "name": "Quỹ Di chuyển",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "di_chuyen"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn chi di chuyển khoảng 589k/tháng."
+      },
+      {
+       "fund": {
+        "id": "vui-choi",
+        "name": "Quỹ Vui chơi tự do",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "giai_tri",
+         "mua_sam"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Giải trí, mua sắm khoảng 1,1tr/tháng. Momchi đề xuất ~750k để dành chỗ cho các Quỹ cần thiết hơn như Nhà & Hóa đơn, Dự phòng."
+      },
+      {
+       "fund": {
+        "id": "do-dung",
+        "name": "Quỹ Đồ dùng cá nhân",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "cham_soc_ca_nhan"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Bạn mua đồ dùng ở Watsons khoảng 31 ngày/lần, mỗi lần ~513k (lần tới ~7/11). Lần tới ~7/11 chỉ còn 5 ngày nên đợt này cần đủ ~513k, sau đó ~116k/tuần để các đợt sau không bị hụt. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "du-phong",
+        "name": "Quỹ Dự phòng",
+        "emoji": "💰",
+        "type": "buffer",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn có 2 khoản ngoài dự kiến, tổng 1,8tr (lớn nhất là Nha khoa Kim 1,2tr tháng 9). Momchi đề xuất dự phòng 13,5tr, góp 5% mỗi khoản tiền về. Quỹ này chỉ dùng khi bạn bấm \"Cần tiền gấp\" cho việc cần. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      }
+     ],
+     "rules": [
+      {
+       "type": "repay_first"
+      },
+      {
+       "type": "on_income_split",
+       "min_income": 500000,
+       "allocations": {
+        "nha": 0.54,
+        "do-dung": 0.04,
+        "an-uong": 0.28,
+        "di-chuyen": 0.04,
+        "vui-choi": 0.05,
+        "du-phong": 0.05
+       },
+       "expires_on": null,
+       "fill_to": {}
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "California Fitness",
+       "amount": 500000,
+       "day_of_month": 1,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền nhà",
+       "amount": 4500000,
+       "day_of_month": 6,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Gửi Mẹ",
+       "amount": 2000000,
+       "day_of_month": 6,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền điện",
+       "amount": 527000,
+       "day_of_month": 12,
+       "remind_days_before": 3
+      },
+      {
+       "type": "restock_reserve",
+       "fund_id": "do-dung",
+       "name": "Đồ dùng cá nhân (Watsons)",
+       "expected_amount": 513000,
+       "next_date": "2026-11-07",
+       "interval_days": 31,
+       "remind_days_before": 5
+      },
+      {
+       "type": "wallet_float",
+       "target": 100000,
+       "top_up_from": "an-uong",
+       "instant_topup": true
+      },
+      {
+       "type": "sweep_leftover",
+       "to_fund": "du-phong",
+       "period": "daily",
+       "keep_in_wallet": 100000
+      }
+     ],
+     "expected_monthly_income": 15000000
+    }
+   },
+   {
+    "persona": "vanphong",
+    "goal": null,
+    "run": 4,
+    "source": "llm",
+    "attempts": 1,
+    "errors": [],
+    "latency_s": 7.87,
+    "llm_calls": 1,
+    "funds": [
+     "Quỹ Nhà & Hóa đơn",
+     "Quỹ Ăn uống",
+     "Quỹ Di chuyển",
+     "Quỹ Vui chơi tự do",
+     "Quỹ Đồ dùng cá nhân",
+     "Quỹ Dự phòng"
+    ],
+    "banned": [],
+    "ungrounded": [],
+    "sample": [
+     "Thu nhập của bạn khoảng 15tr/tháng về đều khoảng ngày 5. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Watsons và góp 5% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "Tiền nhà 4,5tr ngày 6, gửi Mẹ 2tr ngày 6, tiền điện 527k ngày 12. Tổng khoảng 8tr/tháng. Quỹ này nhận 54% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời.",
+     "6 tháng qua bạn chi ăn uống khoảng 4,2tr/tháng. Bạn hay đi chợ chủ nhật (~602k), các ngày khác chỉ khoảng 52k, nên Momchi tính theo nhịp đó chứ không chia đều theo ngày."
+    ],
+    "wallet_float": 100000,
+    "plan": {
+     "summary": "Thu nhập của bạn khoảng 15tr/tháng về đều khoảng ngày 5. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Watsons và góp 5% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "funds": [
+      {
+       "fund": {
+        "id": "nha",
+        "name": "Quỹ Nhà & Hóa đơn",
+        "emoji": "💰",
+        "type": "bills",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "nha_o",
+         "hoa_don",
+         "dang_ky",
+         "suc_khoe",
+         "chuyen_tien"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Tiền nhà 4,5tr ngày 6, gửi Mẹ 2tr ngày 6, tiền điện 527k ngày 12. Tổng khoảng 8tr/tháng. Quỹ này nhận 54% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "an-uong",
+        "name": "Quỹ Ăn uống",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "an_uong"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn chi ăn uống khoảng 4,2tr/tháng. Bạn hay đi chợ chủ nhật (~602k), các ngày khác chỉ khoảng 52k, nên Momchi tính theo nhịp đó chứ không chia đều theo ngày."
+      },
+      {
+       "fund": {
+        "id": "di-chuyen",
+        "name": "Quỹ Di chuyển",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "di_chuyen"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn chi di chuyển khoảng 589k/tháng."
+      },
+      {
+       "fund": {
+        "id": "vui-choi",
+        "name": "Quỹ Vui chơi tự do",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "giai_tri",
+         "mua_sam"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Giải trí, mua sắm khoảng 1,1tr/tháng. Momchi đề xuất ~750k để dành chỗ cho các Quỹ cần thiết hơn như Nhà & Hóa đơn, Dự phòng."
+      },
+      {
+       "fund": {
+        "id": "do-dung",
+        "name": "Quỹ Đồ dùng cá nhân",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "cham_soc_ca_nhan"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Bạn mua đồ dùng ở Watsons khoảng 31 ngày/lần, mỗi lần ~513k (lần tới ~7/11). Lần tới ~7/11 chỉ còn 5 ngày nên đợt này cần đủ ~513k, sau đó ~116k/tuần để các đợt sau không bị hụt. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "du-phong",
+        "name": "Quỹ Dự phòng",
+        "emoji": "💰",
+        "type": "buffer",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn có 2 khoản ngoài dự kiến, tổng 1,8tr (lớn nhất là Nha khoa Kim 1,2tr tháng 9). Momchi đề xuất dự phòng 13,5tr, góp 5% mỗi khoản tiền về. Quỹ này chỉ dùng khi bạn bấm \"Cần tiền gấp\" cho việc cần. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      }
+     ],
+     "rules": [
+      {
+       "type": "repay_first"
+      },
+      {
+       "type": "on_income_split",
+       "min_income": 500000,
+       "allocations": {
+        "nha": 0.54,
+        "do-dung": 0.04,
+        "an-uong": 0.28,
+        "di-chuyen": 0.04,
+        "vui-choi": 0.05,
+        "du-phong": 0.05
+       },
+       "expires_on": null,
+       "fill_to": {}
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "California Fitness",
+       "amount": 500000,
+       "day_of_month": 1,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền nhà",
+       "amount": 4500000,
+       "day_of_month": 6,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Gửi Mẹ",
+       "amount": 2000000,
+       "day_of_month": 6,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền điện",
+       "amount": 527000,
+       "day_of_month": 12,
+       "remind_days_before": 3
+      },
+      {
+       "type": "restock_reserve",
+       "fund_id": "do-dung",
+       "name": "Đồ dùng cá nhân (Watsons)",
+       "expected_amount": 513000,
+       "next_date": "2026-11-07",
+       "interval_days": 31,
+       "remind_days_before": 5
+      },
+      {
+       "type": "wallet_float",
+       "target": 100000,
+       "top_up_from": "an-uong",
+       "instant_topup": true
+      },
+      {
+       "type": "sweep_leftover",
+       "to_fund": "du-phong",
+       "period": "daily",
+       "keep_in_wallet": 100000
+      }
+     ],
+     "expected_monthly_income": 15000000
+    }
+   },
+   {
+    "persona": "vanphong",
+    "goal": null,
+    "run": 5,
+    "source": "llm",
+    "attempts": 1,
+    "errors": [],
+    "latency_s": 7.34,
+    "llm_calls": 1,
+    "funds": [
+     "Quỹ Nhà & Hóa đơn",
+     "Quỹ Ăn uống",
+     "Quỹ Di chuyển",
+     "Quỹ Vui chơi tự do",
+     "Quỹ Đồ dùng cá nhân",
+     "Quỹ Dự phòng"
+    ],
+    "banned": [],
+    "ungrounded": [],
+    "sample": [
+     "Thu nhập của bạn khoảng 15tr/tháng về đều khoảng ngày 5. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Watsons và góp 5% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "Tiền nhà 4,5tr ngày 6, gửi Mẹ 2tr ngày 6, tiền điện 527k ngày 12. Tổng khoảng 8tr/tháng. Quỹ này nhận 54% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời.",
+     "6 tháng qua bạn chi ăn uống khoảng 4,2tr/tháng. Bạn hay đi chợ chủ nhật (~602k), các ngày khác chỉ khoảng 52k, nên Momchi tính theo nhịp đó chứ không chia đều theo ngày."
+    ],
+    "wallet_float": 100000,
+    "plan": {
+     "summary": "Thu nhập của bạn khoảng 15tr/tháng về đều khoảng ngày 5. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Watsons và góp 5% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "funds": [
+      {
+       "fund": {
+        "id": "nha",
+        "name": "Quỹ Nhà & Hóa đơn",
+        "emoji": "💰",
+        "type": "bills",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "nha_o",
+         "hoa_don",
+         "dang_ky",
+         "suc_khoe",
+         "chuyen_tien"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Tiền nhà 4,5tr ngày 6, gửi Mẹ 2tr ngày 6, tiền điện 527k ngày 12. Tổng khoảng 8tr/tháng. Quỹ này nhận 54% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "an-uong",
+        "name": "Quỹ Ăn uống",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "an_uong"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn chi ăn uống khoảng 4,2tr/tháng. Bạn hay đi chợ chủ nhật (~602k), các ngày khác chỉ khoảng 52k, nên Momchi tính theo nhịp đó chứ không chia đều theo ngày."
+      },
+      {
+       "fund": {
+        "id": "di-chuyen",
+        "name": "Quỹ Di chuyển",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "di_chuyen"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn chi di chuyển khoảng 589k/tháng."
+      },
+      {
+       "fund": {
+        "id": "vui-choi",
+        "name": "Quỹ Vui chơi tự do",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "giai_tri",
+         "mua_sam"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Giải trí, mua sắm khoảng 1,1tr/tháng. Momchi đề xuất ~750k để dành chỗ cho các Quỹ cần thiết hơn như Nhà & Hóa đơn, Dự phòng."
+      },
+      {
+       "fund": {
+        "id": "do-dung",
+        "name": "Quỹ Đồ dùng cá nhân",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "cham_soc_ca_nhan"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Bạn mua đồ dùng ở Watsons khoảng 31 ngày/lần, mỗi lần ~513k (lần tới ~7/11). Lần tới ~7/11 chỉ còn 5 ngày nên đợt này cần đủ ~513k, sau đó ~116k/tuần để các đợt sau không bị hụt. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "du-phong",
+        "name": "Quỹ Dự phòng",
+        "emoji": "💰",
+        "type": "buffer",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn có 2 khoản ngoài dự kiến, tổng 1,8tr (lớn nhất là Nha khoa Kim 1,2tr tháng 9). Momchi đề xuất dự phòng 13,5tr, góp 5% mỗi khoản tiền về. Quỹ này chỉ dùng khi bạn bấm \"Cần tiền gấp\" cho việc cần. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      }
+     ],
+     "rules": [
+      {
+       "type": "repay_first"
+      },
+      {
+       "type": "on_income_split",
+       "min_income": 500000,
+       "allocations": {
+        "nha": 0.54,
+        "do-dung": 0.04,
+        "an-uong": 0.28,
+        "di-chuyen": 0.04,
+        "vui-choi": 0.05,
+        "du-phong": 0.05
+       },
+       "expires_on": null,
+       "fill_to": {}
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "California Fitness",
+       "amount": 500000,
+       "day_of_month": 1,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền nhà",
+       "amount": 4500000,
+       "day_of_month": 6,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Gửi Mẹ",
+       "amount": 2000000,
+       "day_of_month": 6,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền điện",
+       "amount": 527000,
+       "day_of_month": 12,
+       "remind_days_before": 3
+      },
+      {
+       "type": "restock_reserve",
+       "fund_id": "do-dung",
+       "name": "Đồ dùng cá nhân (Watsons)",
+       "expected_amount": 513000,
+       "next_date": "2026-11-07",
+       "interval_days": 31,
+       "remind_days_before": 5
+      },
+      {
+       "type": "wallet_float",
+       "target": 100000,
+       "top_up_from": "an-uong",
+       "instant_topup": true
+      },
+      {
+       "type": "sweep_leftover",
+       "to_fund": "du-phong",
+       "period": "daily",
+       "keep_in_wallet": 100000
+      }
+     ],
+     "expected_monthly_income": 15000000
+    }
+   },
+   {
+    "persona": "vanphong",
+    "goal": "Mình muốn để dành 3 triệu đi Đà Lạt vào cuối tháng 1",
+    "run": 1,
+    "source": "llm",
+    "attempts": 1,
+    "errors": [],
+    "latency_s": 7.99,
+    "llm_calls": 1,
+    "funds": [
+     "Quỹ Nhà & Hóa đơn",
+     "Quỹ Chi tiêu",
+     "Quỹ Vui chơi tự do",
+     "Quỹ Đồ dùng cá nhân",
+     "Quỹ Dự phòng",
+     "Quỹ Mục tiêu"
+    ],
+    "banned": [],
+    "ungrounded": [],
+    "sample": [
+     "Thu nhập của bạn khoảng 15tr/tháng về đều khoảng ngày 5. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Watsons, góp dần cho mục tiêu của bạn và góp 5% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "Tiền nhà 4,5tr ngày 6, gửi Mẹ 2tr ngày 6, tiền điện 527k ngày 12. Tổng khoảng 8tr/tháng. Quỹ này nhận 54% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời.",
+     "6 tháng qua bạn chi ăn uống khoảng 4,2tr/tháng, di chuyển khoảng 589k/tháng. Bạn hay đi chợ chủ nhật (~602k), các ngày khác chỉ khoảng 52k, nên Momchi tính theo nhịp đó chứ không chia đều theo ngày."
+    ],
+    "wallet_float": 100000,
+    "plan": {
+     "summary": "Thu nhập của bạn khoảng 15tr/tháng về đều khoảng ngày 5. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Watsons, góp dần cho mục tiêu của bạn và góp 5% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "funds": [
+      {
+       "fund": {
+        "id": "nha",
+        "name": "Quỹ Nhà & Hóa đơn",
+        "emoji": "💰",
+        "type": "bills",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "nha_o",
+         "hoa_don",
+         "dang_ky",
+         "suc_khoe",
+         "chuyen_tien"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Tiền nhà 4,5tr ngày 6, gửi Mẹ 2tr ngày 6, tiền điện 527k ngày 12. Tổng khoảng 8tr/tháng. Quỹ này nhận 54% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "chi-tieu",
+        "name": "Quỹ Chi tiêu",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "an_uong",
+         "di_chuyen"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn chi ăn uống khoảng 4,2tr/tháng, di chuyển khoảng 589k/tháng. Bạn hay đi chợ chủ nhật (~602k), các ngày khác chỉ khoảng 52k, nên Momchi tính theo nhịp đó chứ không chia đều theo ngày."
+      },
+      {
+       "fund": {
+        "id": "vui-choi",
+        "name": "Quỹ Vui chơi tự do",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "giai_tri",
+         "mua_sam"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Giải trí, mua sắm khoảng 1,1tr/tháng. Momchi đề xuất ~150k để dành chỗ cho các Quỹ cần thiết hơn như Nhà & Hóa đơn, Dự phòng."
+      },
+      {
+       "fund": {
+        "id": "do-dung",
+        "name": "Quỹ Đồ dùng cá nhân",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "cham_soc_ca_nhan"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Bạn mua đồ dùng ở Watsons khoảng 31 ngày/lần, mỗi lần ~513k (lần tới ~7/11). Lần tới ~7/11 chỉ còn 5 ngày nên đợt này cần đủ ~513k, sau đó ~116k/tuần để các đợt sau không bị hụt. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "du-phong",
+        "name": "Quỹ Dự phòng",
+        "emoji": "💰",
+        "type": "buffer",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn có 2 khoản ngoài dự kiến, tổng 1,8tr (lớn nhất là Nha khoa Kim 1,2tr tháng 9). Momchi đề xuất dự phòng 13,5tr, góp 5% mỗi khoản tiền về. Quỹ này chỉ dùng khi bạn bấm \"Cần tiền gấp\" cho việc cần. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "muc-tieu",
+        "name": "Quỹ Mục tiêu",
+        "emoji": "💰",
+        "type": "goal",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Cho mục tiêu của bạn: \"Mình muốn để dành 3 triệu đi Đà Lạt vào cuối tháng 1\". Quỹ nhận 5% mỗi khoản tiền về (~750k/tháng). Bạn sửa tên, số tiền và hạn cho đúng ý nhé. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      }
+     ],
+     "rules": [
+      {
+       "type": "repay_first"
+      },
+      {
+       "type": "on_income_split",
+       "min_income": 500000,
+       "allocations": {
+        "nha": 0.54,
+        "do-dung": 0.04,
+        "chi-tieu": 0.31,
+        "vui-choi": 0.01,
+        "du-phong": 0.05,
+        "muc-tieu": 0.05
+       },
+       "expires_on": null,
+       "fill_to": {}
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "California Fitness",
+       "amount": 500000,
+       "day_of_month": 1,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền nhà",
+       "amount": 4500000,
+       "day_of_month": 6,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Gửi Mẹ",
+       "amount": 2000000,
+       "day_of_month": 6,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền điện",
+       "amount": 527000,
+       "day_of_month": 12,
+       "remind_days_before": 3
+      },
+      {
+       "type": "restock_reserve",
+       "fund_id": "do-dung",
+       "name": "Đồ dùng cá nhân (Watsons)",
+       "expected_amount": 513000,
+       "next_date": "2026-11-07",
+       "interval_days": 31,
+       "remind_days_before": 5
+      },
+      {
+       "type": "wallet_float",
+       "target": 100000,
+       "top_up_from": "chi-tieu",
+       "instant_topup": true
+      },
+      {
+       "type": "sweep_leftover",
+       "to_fund": "du-phong",
+       "period": "daily",
+       "keep_in_wallet": 100000
+      }
+     ],
+     "expected_monthly_income": 15000000
+    }
+   },
+   {
+    "persona": "freelancer",
+    "goal": null,
+    "run": 1,
+    "source": "fallback",
+    "attempts": 2,
+    "errors": [
+     "Hết thời gian chờ LLM, dùng kế hoạch mẫu."
+    ],
+    "latency_s": 15.95,
+    "llm_calls": 2,
+    "funds": [
+     "Quỹ Nhà & Hóa đơn",
+     "Quỹ Ăn uống",
+     "Quỹ Di chuyển",
+     "Quỹ Vui chơi tự do",
+     "Quỹ Đồ dùng cá nhân",
+     "Quỹ Dự phòng"
+    ],
+    "banned": [],
+    "ungrounded": [],
+    "sample": [],
+    "wallet_float": 200000,
+    "plan": {
+     "summary": "Thu nhập của bạn lên xuống theo tháng (từ 11tr đến 38tr), nên mỗi khoản tiền về Momchi bù trước cho tiền ăn và hóa đơn, phần còn lại mới chia theo %. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Grab và góp 33% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "funds": [
+      {
+       "fund": {
+        "id": "nha",
+        "name": "Quỹ Nhà & Hóa đơn",
+        "emoji": "🏠",
+        "type": "bills",
+        "balance": 0,
+        "target": 8300000,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "nha_o",
+         "dang_ky",
+         "suc_khoe"
+        ],
+        "needed_by": "2026-11-08",
+        "ai_locked": false
+       },
+       "reason": "Tiền nhà 5,5tr ngày 1, Bảo hiểm Sống Khỏe 1,2tr ngày 25, tiền điện 726k ngày 11. Tổng khoảng 8,3tr/tháng. Quỹ này nhận 36% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "an-uong",
+        "name": "Quỹ Ăn uống",
+        "emoji": "🍜",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "an_uong"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn chi ăn uống khoảng 4,8tr/tháng."
+      },
+      {
+       "fund": {
+        "id": "di-chuyen",
+        "name": "Quỹ Di chuyển",
+        "emoji": "🛵",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "di_chuyen"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn chi di chuyển khoảng 677k/tháng."
+      },
+      {
+       "fund": {
+        "id": "vui-choi",
+        "name": "Quỹ Vui chơi tự do",
+        "emoji": "🎈",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "giai_tri"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Giải trí khoảng 1,1tr/tháng. Quỹ này nhận 5% (~1,2tr/tháng), tiêu thoải mái mà không đụng tiền ăn."
+      },
+      {
+       "fund": {
+        "id": "do-dung",
+        "name": "Quỹ Đồ dùng cá nhân",
+        "emoji": "🧴",
+        "type": "spending",
+        "balance": 0,
+        "target": 694000,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "mua_sam",
+         "cham_soc_ca_nhan"
+        ],
+        "needed_by": "2026-11-19",
+        "ai_locked": false
+       },
+       "reason": "Bạn mua đồ dùng ở Grab (và 1 cửa hàng khác) khoảng 50 ngày/lần, mỗi lần ~160k (lần tới ~19/11). Mỗi tuần để dành ~22k thì tới lúc mua không bị hụt. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "du-phong",
+        "name": "Quỹ Dự phòng",
+        "emoji": "🛟",
+        "type": "buffer",
+        "balance": 0,
+        "target": 14500000,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn có 1 khoản ngoài dự kiến, tổng 2,8tr (lớn nhất là Laptop Care 2,8tr tháng 8). Momchi đề xuất dự phòng 14,5tr, góp 33% mỗi khoản tiền về. Quỹ này chỉ dùng khi bạn bấm \"Cần tiền gấp\" cho việc cần. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      }
+     ],
+     "rules": [
+      {
+       "type": "repay_first"
+      },
+      {
+       "type": "on_income_split",
+       "min_income": 200000,
+       "allocations": {
+        "nha": 0.36,
+        "do-dung": 0.02,
+        "an-uong": 0.21,
+        "di-chuyen": 0.03,
+        "vui-choi": 0.05,
+        "du-phong": 0.33
+       },
+       "expires_on": null,
+       "fill_to": {
+        "an-uong": 2252000,
+        "di-chuyen": 317000,
+        "nha": 8255000,
+        "do-dung": 694000
+       }
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền nhà",
+       "amount": 5500000,
+       "day_of_month": 1,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Adobe",
+       "amount": 349000,
+       "day_of_month": 8,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Figma",
+       "amount": 480000,
+       "day_of_month": 8,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền điện",
+       "amount": 726000,
+       "day_of_month": 11,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Bảo hiểm Sống Khỏe",
+       "amount": 1200000,
+       "day_of_month": 25,
+       "remind_days_before": 3
+      },
+      {
+       "type": "restock_reserve",
+       "fund_id": "do-dung",
+       "name": "Đồ dùng cá nhân (Grab)",
+       "expected_amount": 159500,
+       "next_date": "2026-11-19",
+       "interval_days": 50,
+       "remind_days_before": 5
+      },
+      {
+       "type": "restock_reserve",
+       "fund_id": "do-dung",
+       "name": "Đồ dùng cá nhân (Hasaki)",
+       "expected_amount": 534500,
+       "next_date": "2026-12-11",
+       "interval_days": 53,
+       "remind_days_before": 5
+      },
+      {
+       "type": "wallet_float",
+       "target": 200000,
+       "top_up_from": "an-uong",
+       "instant_topup": true
+      },
+      {
+       "type": "sweep_leftover",
+       "to_fund": "du-phong",
+       "period": "daily",
+       "keep_in_wallet": 200000
+      }
+     ],
+     "expected_monthly_income": 23416667
+    }
+   },
+   {
+    "persona": "freelancer",
+    "goal": null,
+    "run": 2,
+    "source": "llm",
+    "attempts": 1,
+    "errors": [],
+    "latency_s": 8.12,
+    "llm_calls": 1,
+    "funds": [
+     "Quỹ Nhà & Hóa đơn",
+     "Quỹ Ăn uống",
+     "Quỹ Di chuyển",
+     "Quỹ Vui chơi tự do",
+     "Quỹ Đồ dùng cá nhân",
+     "Quỹ Dự phòng"
+    ],
+    "banned": [],
+    "ungrounded": [],
+    "sample": [
+     "Thu nhập của bạn lên xuống theo tháng (từ 11tr đến 38tr), nên mỗi khoản tiền về Momchi bù trước cho tiền ăn và hóa đơn, phần còn lại mới chia theo %. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Grab và góp 33% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "Tiền nhà 5,5tr ngày 1, Bảo hiểm Sống Khỏe 1,2tr ngày 25, tiền điện 726k ngày 11. Tổng khoảng 8,3tr/tháng. Quỹ này nhận 36% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời.",
+     "6 tháng qua bạn chi ăn uống khoảng 4,8tr/tháng."
+    ],
+    "wallet_float": 200000,
+    "plan": {
+     "summary": "Thu nhập của bạn lên xuống theo tháng (từ 11tr đến 38tr), nên mỗi khoản tiền về Momchi bù trước cho tiền ăn và hóa đơn, phần còn lại mới chia theo %. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Grab và góp 33% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "funds": [
+      {
+       "fund": {
+        "id": "nha",
+        "name": "Quỹ Nhà & Hóa đơn",
+        "emoji": "💰",
+        "type": "bills",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "nha_o",
+         "dang_ky",
+         "suc_khoe"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Tiền nhà 5,5tr ngày 1, Bảo hiểm Sống Khỏe 1,2tr ngày 25, tiền điện 726k ngày 11. Tổng khoảng 8,3tr/tháng. Quỹ này nhận 36% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "an-uong",
+        "name": "Quỹ Ăn uống",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "an_uong"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn chi ăn uống khoảng 4,8tr/tháng."
+      },
+      {
+       "fund": {
+        "id": "di-chuyen",
+        "name": "Quỹ Di chuyển",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "di_chuyen"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn chi di chuyển khoảng 677k/tháng."
+      },
+      {
+       "fund": {
+        "id": "vui-choi",
+        "name": "Quỹ Vui chơi tự do",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "giai_tri"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Giải trí khoảng 1,1tr/tháng. Quỹ này nhận 5% (~1,2tr/tháng), tiêu thoải mái mà không đụng tiền ăn."
+      },
+      {
+       "fund": {
+        "id": "do-dung",
+        "name": "Quỹ Đồ dùng cá nhân",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "mua_sam",
+         "cham_soc_ca_nhan"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Bạn mua đồ dùng ở Grab (và 1 cửa hàng khác) khoảng 50 ngày/lần, mỗi lần ~160k (lần tới ~19/11). Mỗi tuần để dành ~22k thì tới lúc mua không bị hụt. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "du-phong",
+        "name": "Quỹ Dự phòng",
+        "emoji": "💰",
+        "type": "buffer",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn có 1 khoản ngoài dự kiến, tổng 2,8tr (lớn nhất là Laptop Care 2,8tr tháng 8). Momchi đề xuất dự phòng 14,5tr, góp 33% mỗi khoản tiền về. Quỹ này chỉ dùng khi bạn bấm \"Cần tiền gấp\" cho việc cần. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      }
+     ],
+     "rules": [
+      {
+       "type": "repay_first"
+      },
+      {
+       "type": "on_income_split",
+       "min_income": 200000,
+       "allocations": {
+        "nha": 0.36,
+        "do-dung": 0.02,
+        "an-uong": 0.21,
+        "di-chuyen": 0.03,
+        "vui-choi": 0.05,
+        "du-phong": 0.33
+       },
+       "expires_on": null,
+       "fill_to": {
+        "an-uong": 2252000,
+        "di-chuyen": 317000,
+        "nha": 8255000,
+        "do-dung": 694000
+       }
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền nhà",
+       "amount": 5500000,
+       "day_of_month": 1,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Adobe",
+       "amount": 349000,
+       "day_of_month": 8,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Figma",
+       "amount": 480000,
+       "day_of_month": 8,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền điện",
+       "amount": 726000,
+       "day_of_month": 11,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Bảo hiểm Sống Khỏe",
+       "amount": 1200000,
+       "day_of_month": 25,
+       "remind_days_before": 3
+      },
+      {
+       "type": "restock_reserve",
+       "fund_id": "do-dung",
+       "name": "Đồ dùng cá nhân (Grab)",
+       "expected_amount": 159500,
+       "next_date": "2026-11-19",
+       "interval_days": 50,
+       "remind_days_before": 5
+      },
+      {
+       "type": "restock_reserve",
+       "fund_id": "do-dung",
+       "name": "Đồ dùng cá nhân (Hasaki)",
+       "expected_amount": 534500,
+       "next_date": "2026-12-11",
+       "interval_days": 53,
+       "remind_days_before": 5
+      },
+      {
+       "type": "wallet_float",
+       "target": 200000,
+       "top_up_from": "an-uong",
+       "instant_topup": true
+      },
+      {
+       "type": "sweep_leftover",
+       "to_fund": "du-phong",
+       "period": "daily",
+       "keep_in_wallet": 200000
+      }
+     ],
+     "expected_monthly_income": 23416667
+    }
+   },
+   {
+    "persona": "freelancer",
+    "goal": null,
+    "run": 3,
+    "source": "llm",
+    "attempts": 2,
+    "errors": [],
+    "latency_s": 16.22,
+    "llm_calls": 2,
+    "funds": [
+     "Quỹ Nhà & Hóa đơn",
+     "Quỹ Ăn uống",
+     "Quỹ Di chuyển",
+     "Quỹ Vui chơi tự do",
+     "Quỹ Đồ dùng cá nhân",
+     "Quỹ Dự phòng"
+    ],
+    "banned": [],
+    "ungrounded": [],
+    "sample": [
+     "Thu nhập của bạn lên xuống theo tháng (từ 11tr đến 38tr), nên mỗi khoản tiền về Momchi bù trước cho tiền ăn và hóa đơn, phần còn lại mới chia theo %. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Grab và góp 33% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "Tiền nhà 5,5tr ngày 1, Bảo hiểm Sống Khỏe 1,2tr ngày 25, tiền điện 726k ngày 11. Tổng khoảng 8,3tr/tháng. Quỹ này nhận 36% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời.",
+     "6 tháng qua bạn chi ăn uống khoảng 4,8tr/tháng."
+    ],
+    "wallet_float": 200000,
+    "plan": {
+     "summary": "Thu nhập của bạn lên xuống theo tháng (từ 11tr đến 38tr), nên mỗi khoản tiền về Momchi bù trước cho tiền ăn và hóa đơn, phần còn lại mới chia theo %. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Grab và góp 33% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "funds": [
+      {
+       "fund": {
+        "id": "nha",
+        "name": "Quỹ Nhà & Hóa đơn",
+        "emoji": "💰",
+        "type": "bills",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "nha_o",
+         "dang_ky",
+         "suc_khoe"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Tiền nhà 5,5tr ngày 1, Bảo hiểm Sống Khỏe 1,2tr ngày 25, tiền điện 726k ngày 11. Tổng khoảng 8,3tr/tháng. Quỹ này nhận 36% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "an-uong",
+        "name": "Quỹ Ăn uống",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "an_uong"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn chi ăn uống khoảng 4,8tr/tháng."
+      },
+      {
+       "fund": {
+        "id": "di-chuyen",
+        "name": "Quỹ Di chuyển",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "di_chuyen"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn chi di chuyển khoảng 677k/tháng."
+      },
+      {
+       "fund": {
+        "id": "vui-choi",
+        "name": "Quỹ Vui chơi tự do",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "giai_tri"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Giải trí khoảng 1,1tr/tháng. Quỹ này nhận 5% (~1,2tr/tháng), tiêu thoải mái mà không đụng tiền ăn."
+      },
+      {
+       "fund": {
+        "id": "do-dung",
+        "name": "Quỹ Đồ dùng cá nhân",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "mua_sam",
+         "cham_soc_ca_nhan"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Bạn mua đồ dùng ở Grab (và 1 cửa hàng khác) khoảng 50 ngày/lần, mỗi lần ~160k (lần tới ~19/11). Mỗi tuần để dành ~22k thì tới lúc mua không bị hụt. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "du-phong",
+        "name": "Quỹ Dự phòng",
+        "emoji": "💰",
+        "type": "buffer",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn có 1 khoản ngoài dự kiến, tổng 2,8tr (lớn nhất là Laptop Care 2,8tr tháng 8). Momchi đề xuất dự phòng 14,5tr, góp 33% mỗi khoản tiền về. Quỹ này chỉ dùng khi bạn bấm \"Cần tiền gấp\" cho việc cần. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      }
+     ],
+     "rules": [
+      {
+       "type": "repay_first"
+      },
+      {
+       "type": "on_income_split",
+       "min_income": 200000,
+       "allocations": {
+        "an-uong": 0.21,
+        "vui-choi": 0.05,
+        "di-chuyen": 0.03,
+        "nha": 0.36,
+        "do-dung": 0.02,
+        "du-phong": 0.33
+       },
+       "expires_on": null,
+       "fill_to": {
+        "an-uong": 2252000,
+        "di-chuyen": 317000,
+        "nha": 8255000,
+        "do-dung": 694000
+       }
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền nhà",
+       "amount": 5500000,
+       "day_of_month": 1,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Adobe",
+       "amount": 349000,
+       "day_of_month": 8,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Figma",
+       "amount": 480000,
+       "day_of_month": 8,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền điện",
+       "amount": 726000,
+       "day_of_month": 11,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Bảo hiểm Sống Khỏe",
+       "amount": 1200000,
+       "day_of_month": 25,
+       "remind_days_before": 3
+      },
+      {
+       "type": "restock_reserve",
+       "fund_id": "do-dung",
+       "name": "Đồ dùng cá nhân (Grab)",
+       "expected_amount": 159500,
+       "next_date": "2026-11-19",
+       "interval_days": 50,
+       "remind_days_before": 5
+      },
+      {
+       "type": "restock_reserve",
+       "fund_id": "do-dung",
+       "name": "Đồ dùng cá nhân (Hasaki)",
+       "expected_amount": 534500,
+       "next_date": "2026-12-11",
+       "interval_days": 53,
+       "remind_days_before": 5
+      },
+      {
+       "type": "wallet_float",
+       "target": 200000,
+       "top_up_from": "an-uong",
+       "instant_topup": true
+      },
+      {
+       "type": "sweep_leftover",
+       "to_fund": "du-phong",
+       "period": "daily",
+       "keep_in_wallet": 200000
+      }
+     ],
+     "expected_monthly_income": 23416667
+    }
+   },
+   {
+    "persona": "freelancer",
+    "goal": null,
+    "run": 4,
+    "source": "llm",
+    "attempts": 1,
+    "errors": [],
+    "latency_s": 8.75,
+    "llm_calls": 1,
+    "funds": [
+     "Quỹ Nhà & Hóa đơn",
+     "Quỹ Ăn uống",
+     "Quỹ Di chuyển",
+     "Quỹ Vui chơi tự do",
+     "Quỹ Đồ dùng cá nhân",
+     "Quỹ Dự phòng"
+    ],
+    "banned": [],
+    "ungrounded": [],
+    "sample": [
+     "Thu nhập của bạn thay đổi theo tháng, từ 11tr đến 38tr. Mỗi khoản tiền về Momchi sẽ được bù trước cho tiền ăn và hóa đơn, phần còn lại chia theo tỷ lệ. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Grab và góp 33% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "Tiền nhà 5,5tr ngày 1, Bảo hiểm Sống Khỏe 1,2tr ngày 25, tiền điện 726k ngày 11. Tổng khoảng 8,3tr/tháng. Quỹ này nhận 36% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời.",
+     "6 tháng qua bạn chi ăn uống khoảng 4,8tr/tháng."
+    ],
+    "wallet_float": 200000,
+    "plan": {
+     "summary": "Thu nhập của bạn thay đổi theo tháng, từ 11tr đến 38tr. Mỗi khoản tiền về Momchi sẽ được bù trước cho tiền ăn và hóa đơn, phần còn lại chia theo tỷ lệ. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Grab và góp 33% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "funds": [
+      {
+       "fund": {
+        "id": "nha",
+        "name": "Quỹ Nhà & Hóa đơn",
+        "emoji": "📺",
+        "type": "bills",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "nha_o",
+         "dang_ky",
+         "suc_khoe"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Tiền nhà 5,5tr ngày 1, Bảo hiểm Sống Khỏe 1,2tr ngày 25, tiền điện 726k ngày 11. Tổng khoảng 8,3tr/tháng. Quỹ này nhận 36% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "an-uong",
+        "name": "Quỹ Ăn uống",
+        "emoji": "📛",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "an_uong"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn chi ăn uống khoảng 4,8tr/tháng."
+      },
+      {
+       "fund": {
+        "id": "di-chuyen",
+        "name": "Quỹ Di chuyển",
+        "emoji": "🚖",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "di_chuyen"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn chi di chuyển khoảng 677k/tháng."
+      },
+      {
+       "fund": {
+        "id": "vui-choi",
+        "name": "Quỹ Vui chơi tự do",
+        "emoji": "🎉",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "giai_tri"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Giải trí khoảng 1,1tr/tháng. Quỹ này nhận 5% (~1,2tr/tháng), tiêu thoải mái mà không đụng tiền ăn."
+      },
+      {
+       "fund": {
+        "id": "do-dung",
+        "name": "Quỹ Đồ dùng cá nhân",
+        "emoji": "💾",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "mua_sam",
+         "cham_soc_ca_nhan"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Bạn mua đồ dùng ở Grab (và 1 cửa hàng khác) khoảng 50 ngày/lần, mỗi lần ~160k (lần tới ~19/11). Mỗi tuần để dành ~22k thì tới lúc mua không bị hụt. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "du-phong",
+        "name": "Quỹ Dự phòng",
+        "emoji": "🚓",
+        "type": "buffer",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn có 1 khoản ngoài dự kiến, tổng 2,8tr (lớn nhất là Laptop Care 2,8tr tháng 8). Momchi đề xuất dự phòng 14,5tr, góp 33% mỗi khoản tiền về. Quỹ này chỉ dùng khi bạn bấm \"Cần tiền gấp\" cho việc cần. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      }
+     ],
+     "rules": [
+      {
+       "type": "repay_first"
+      },
+      {
+       "type": "on_income_split",
+       "min_income": 200000,
+       "allocations": {
+        "nha": 0.36,
+        "do-dung": 0.02,
+        "an-uong": 0.21,
+        "di-chuyen": 0.03,
+        "vui-choi": 0.05,
+        "du-phong": 0.33
+       },
+       "expires_on": null,
+       "fill_to": {
+        "an-uong": 2252000,
+        "di-chuyen": 317000,
+        "nha": 8255000,
+        "do-dung": 694000
+       }
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền nhà",
+       "amount": 5500000,
+       "day_of_month": 1,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Adobe",
+       "amount": 349000,
+       "day_of_month": 8,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Figma",
+       "amount": 480000,
+       "day_of_month": 8,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền điện",
+       "amount": 726000,
+       "day_of_month": 11,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Bảo hiểm Sống Khỏe",
+       "amount": 1200000,
+       "day_of_month": 25,
+       "remind_days_before": 3
+      },
+      {
+       "type": "restock_reserve",
+       "fund_id": "do-dung",
+       "name": "Đồ dùng cá nhân (Grab)",
+       "expected_amount": 159500,
+       "next_date": "2026-11-19",
+       "interval_days": 50,
+       "remind_days_before": 5
+      },
+      {
+       "type": "restock_reserve",
+       "fund_id": "do-dung",
+       "name": "Đồ dùng cá nhân (Hasaki)",
+       "expected_amount": 534500,
+       "next_date": "2026-12-11",
+       "interval_days": 53,
+       "remind_days_before": 5
+      },
+      {
+       "type": "wallet_float",
+       "target": 200000,
+       "top_up_from": "an-uong",
+       "instant_topup": true
+      },
+      {
+       "type": "sweep_leftover",
+       "to_fund": "du-phong",
+       "period": "daily",
+       "keep_in_wallet": 200000
+      }
+     ],
+     "expected_monthly_income": 23416667
+    }
+   },
+   {
+    "persona": "freelancer",
+    "goal": null,
+    "run": 5,
+    "source": "llm",
+    "attempts": 1,
+    "errors": [],
+    "latency_s": 8.19,
+    "llm_calls": 1,
+    "funds": [
+     "Quỹ Nhà & Hóa đơn",
+     "Quỹ Ăn uống",
+     "Quỹ Di chuyển",
+     "Quỹ Vui chơi tự do",
+     "Quỹ Đồ dùng cá nhân",
+     "Quỹ Dự phòng"
+    ],
+    "banned": [],
+    "ungrounded": [],
+    "sample": [
+     "Thu nhập của bạn lên xuống theo tháng (từ 11tr đến 38tr), nên mỗi khoản tiền về Momchi bù trước cho tiền ăn và hóa đơn, phần còn lại mới chia theo %. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Grab và góp 33% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "Tiền nhà 5,5tr ngày 1, Bảo hiểm Sống Khỏe 1,2tr ngày 25, tiền điện 726k ngày 11. Tổng khoảng 8,3tr/tháng. Quỹ này nhận 36% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời.",
+     "6 tháng qua bạn chi ăn uống khoảng 4,8tr/tháng."
+    ],
+    "wallet_float": 200000,
+    "plan": {
+     "summary": "Thu nhập của bạn lên xuống theo tháng (từ 11tr đến 38tr), nên mỗi khoản tiền về Momchi bù trước cho tiền ăn và hóa đơn, phần còn lại mới chia theo %. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Grab và góp 33% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "funds": [
+      {
+       "fund": {
+        "id": "nha",
+        "name": "Quỹ Nhà & Hóa đơn",
+        "emoji": "💰",
+        "type": "bills",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "nha_o",
+         "dang_ky",
+         "suc_khoe"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Tiền nhà 5,5tr ngày 1, Bảo hiểm Sống Khỏe 1,2tr ngày 25, tiền điện 726k ngày 11. Tổng khoảng 8,3tr/tháng. Quỹ này nhận 36% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "an-uong",
+        "name": "Quỹ Ăn uống",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "an_uong"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn chi ăn uống khoảng 4,8tr/tháng."
+      },
+      {
+       "fund": {
+        "id": "di-chuyen",
+        "name": "Quỹ Di chuyển",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "di_chuyen"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn chi di chuyển khoảng 677k/tháng."
+      },
+      {
+       "fund": {
+        "id": "vui-choi",
+        "name": "Quỹ Vui chơi tự do",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "giai_tri"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Giải trí khoảng 1,1tr/tháng. Quỹ này nhận 5% (~1,2tr/tháng), tiêu thoải mái mà không đụng tiền ăn."
+      },
+      {
+       "fund": {
+        "id": "do-dung",
+        "name": "Quỹ Đồ dùng cá nhân",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "mua_sam",
+         "cham_soc_ca_nhan"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Bạn mua đồ dùng ở Grab (và 1 cửa hàng khác) khoảng 50 ngày/lần, mỗi lần ~160k (lần tới ~19/11). Mỗi tuần để dành ~22k thì tới lúc mua không bị hụt. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "du-phong",
+        "name": "Quỹ Dự phòng",
+        "emoji": "💰",
+        "type": "buffer",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn có 1 khoản ngoài dự kiến, tổng 2,8tr (lớn nhất là Laptop Care 2,8tr tháng 8). Momchi đề xuất dự phòng 14,5tr, góp 33% mỗi khoản tiền về. Quỹ này chỉ dùng khi bạn bấm \"Cần tiền gấp\" cho việc cần. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      }
+     ],
+     "rules": [
+      {
+       "type": "repay_first"
+      },
+      {
+       "type": "on_income_split",
+       "min_income": 200000,
+       "allocations": {
+        "nha": 0.36,
+        "do-dung": 0.02,
+        "an-uong": 0.21,
+        "di-chuyen": 0.03,
+        "vui-choi": 0.05,
+        "du-phong": 0.33
+       },
+       "expires_on": null,
+       "fill_to": {
+        "an-uong": 2252000,
+        "di-chuyen": 317000,
+        "nha": 8255000,
+        "do-dung": 694000
+       }
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền nhà",
+       "amount": 5500000,
+       "day_of_month": 1,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Adobe",
+       "amount": 349000,
+       "day_of_month": 8,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Figma",
+       "amount": 480000,
+       "day_of_month": 8,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền điện",
+       "amount": 726000,
+       "day_of_month": 11,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Bảo hiểm Sống Khỏe",
+       "amount": 1200000,
+       "day_of_month": 25,
+       "remind_days_before": 3
+      },
+      {
+       "type": "restock_reserve",
+       "fund_id": "do-dung",
+       "name": "Đồ dùng cá nhân (Grab)",
+       "expected_amount": 159500,
+       "next_date": "2026-11-19",
+       "interval_days": 50,
+       "remind_days_before": 5
+      },
+      {
+       "type": "restock_reserve",
+       "fund_id": "do-dung",
+       "name": "Đồ dùng cá nhân (Hasaki)",
+       "expected_amount": 534500,
+       "next_date": "2026-12-11",
+       "interval_days": 53,
+       "remind_days_before": 5
+      },
+      {
+       "type": "wallet_float",
+       "target": 200000,
+       "top_up_from": "an-uong",
+       "instant_topup": true
+      },
+      {
+       "type": "sweep_leftover",
+       "to_fund": "du-phong",
+       "period": "daily",
+       "keep_in_wallet": 200000
+      }
+     ],
+     "expected_monthly_income": 23416667
+    }
+   },
+   {
+    "persona": "freelancer",
+    "goal": "Mình muốn để dành 3 triệu đi Đà Lạt vào cuối tháng 1",
+    "run": 1,
+    "source": "llm",
+    "attempts": 1,
+    "errors": [],
+    "latency_s": 8.76,
+    "llm_calls": 1,
+    "funds": [
+     "Quỹ Nhà & Hóa đơn",
+     "Quỹ Chi tiêu",
+     "Quỹ Vui chơi tự do",
+     "Quỹ Đồ dùng cá nhân",
+     "Quỹ Dự phòng",
+     "Quỹ Mục tiêu"
+    ],
+    "banned": [],
+    "ungrounded": [],
+    "sample": [
+     "Thu nhập của bạn lên xuống theo tháng (từ 11tr đến 38tr), nên mỗi khoản tiền về Momchi bù trước cho tiền ăn và hóa đơn, phần còn lại mới chia theo %. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Grab, góp dần cho mục tiêu của bạn và góp 16% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "Tiền nhà 5,5tr ngày 1, Bảo hiểm Sống Khỏe 1,2tr ngày 25, tiền điện 726k ngày 11. Tổng khoảng 8,3tr/tháng. Quỹ này nhận 36% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời.",
+     "6 tháng qua bạn chi ăn uống khoảng 4,8tr/tháng, di chuyển khoảng 677k/tháng."
+    ],
+    "wallet_float": 200000,
+    "plan": {
+     "summary": "Thu nhập của bạn lên xuống theo tháng (từ 11tr đến 38tr), nên mỗi khoản tiền về Momchi bù trước cho tiền ăn và hóa đơn, phần còn lại mới chia theo %. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Grab, góp dần cho mục tiêu của bạn và góp 16% vào Quỹ Dự phòng. Bạn xem và sửa từng thẻ nhé.",
+     "funds": [
+      {
+       "fund": {
+        "id": "nha",
+        "name": "Quỹ Nhà & Hóa đơn",
+        "emoji": "💰",
+        "type": "bills",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "nha_o",
+         "dang_ky",
+         "suc_khoe"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Tiền nhà 5,5tr ngày 1, Bảo hiểm Sống Khỏe 1,2tr ngày 25, tiền điện 726k ngày 11. Tổng khoảng 8,3tr/tháng. Quỹ này nhận 36% mỗi khoản tiền về để luôn đủ trước hạn. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "chi-tieu",
+        "name": "Quỹ Chi tiêu",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "an_uong",
+         "di_chuyen"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn chi ăn uống khoảng 4,8tr/tháng, di chuyển khoảng 677k/tháng."
+      },
+      {
+       "fund": {
+        "id": "vui-choi",
+        "name": "Quỹ Vui chơi tự do",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": false,
+        "categories": [
+         "giai_tri"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Giải trí khoảng 1,1tr/tháng. Quỹ này nhận 5% (~1,2tr/tháng), tiêu thoải mái mà không đụng tiền ăn."
+      },
+      {
+       "fund": {
+        "id": "do-dung",
+        "name": "Quỹ Đồ dùng cá nhân",
+        "emoji": "💰",
+        "type": "spending",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [
+         "mua_sam",
+         "cham_soc_ca_nhan"
+        ],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Bạn mua đồ dùng ở Grab (và 1 cửa hàng khác) khoảng 50 ngày/lần, mỗi lần ~160k (lần tới ~19/11). Mỗi tuần để dành ~22k thì tới lúc mua không bị hụt. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "du-phong",
+        "name": "Quỹ Dự phòng",
+        "emoji": "💰",
+        "type": "buffer",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "6 tháng qua bạn có 1 khoản ngoài dự kiến, tổng 2,8tr (lớn nhất là Laptop Care 2,8tr tháng 8). Momchi đề xuất dự phòng 14,5tr, góp 16% mỗi khoản tiền về. Quỹ này chỉ dùng khi bạn bấm \"Cần tiền gấp\" cho việc cần. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      },
+      {
+       "fund": {
+        "id": "muc-tieu",
+        "name": "Quỹ Mục tiêu",
+        "emoji": "💰",
+        "type": "goal",
+        "balance": 0,
+        "target": null,
+        "deadline": null,
+        "interest_on": true,
+        "categories": [],
+        "needed_by": null,
+        "ai_locked": false
+       },
+       "reason": "Cho mục tiêu của bạn: \"Mình muốn để dành 3 triệu đi Đà Lạt vào cuối tháng 1\". Quỹ nhận 17% mỗi khoản tiền về (~4tr/tháng). Bạn sửa tên, số tiền và hạn cho đúng ý nhé. Phần tiền chờ đến ngày dùng được bật Sinh lời."
+      }
+     ],
+     "rules": [
+      {
+       "type": "repay_first"
+      },
+      {
+       "type": "on_income_split",
+       "min_income": 200000,
+       "allocations": {
+        "nha": 0.36,
+        "do-dung": 0.02,
+        "chi-tieu": 0.24,
+        "vui-choi": 0.05,
+        "du-phong": 0.16,
+        "muc-tieu": 0.17
+       },
+       "expires_on": null,
+       "fill_to": {
+        "chi-tieu": 2569000,
+        "nha": 8255000,
+        "do-dung": 694000
+       }
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền nhà",
+       "amount": 5500000,
+       "day_of_month": 1,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Adobe",
+       "amount": 349000,
+       "day_of_month": 8,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Figma",
+       "amount": 480000,
+       "day_of_month": 8,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Tiền điện",
+       "amount": 726000,
+       "day_of_month": 11,
+       "remind_days_before": 3
+      },
+      {
+       "type": "bill_reserve",
+       "fund_id": "nha",
+       "name": "Bảo hiểm Sống Khỏe",
+       "amount": 1200000,
+       "day_of_month": 25,
+       "remind_days_before": 3
+      },
+      {
+       "type": "restock_reserve",
+       "fund_id": "do-dung",
+       "name": "Đồ dùng cá nhân (Grab)",
+       "expected_amount": 159500,
+       "next_date": "2026-11-19",
+       "interval_days": 50,
+       "remind_days_before": 5
+      },
+      {
+       "type": "restock_reserve",
+       "fund_id": "do-dung",
+       "name": "Đồ dùng cá nhân (Hasaki)",
+       "expected_amount": 534500,
+       "next_date": "2026-12-11",
+       "interval_days": 53,
+       "remind_days_before": 5
+      },
+      {
+       "type": "wallet_float",
+       "target": 200000,
+       "top_up_from": "chi-tieu",
+       "instant_topup": true
+      },
+      {
+       "type": "sweep_leftover",
+       "to_fund": "du-phong",
+       "period": "daily",
+       "keep_in_wallet": 200000
+      }
+     ],
+     "expected_monthly_income": 23416667
+    }
+   }
+  ],
+  "rescue": [
+   {
+    "persona": "sinhvien",
+    "run": 1,
+    "llm_calls": 1,
+    "source": "llm",
+    "latency_s": 2.84,
+    "banned": [],
+    "ungrounded": [],
+    "sample": [
+     "Bạn có biết món điện thoại này còn bảo hành không, hay có chỗ sửa uy tín rẻ hơn? Nếu có thì mình cần ít tiền hơn đó, bạn kiểm tra giúp Momchi nhé?",
+     "Bạn chỉ kẹt tiền 5 ngày thôi. Momchi gom 1,08tr từ Quỹ Sinh lời, Quỹ Dự phòng, Quỹ Đồ dùng cá nhân, Quỹ Vui chơi tự do, rồi ứng tạm 747k từ Quỹ Nhà & Hóa đơn để lo điện thoại vỡ màn hình, cần sửa và đủ tiền ăn tới 2/11. Mẹ chuyển tiền ngày 2/11 thì Momchi tự hoàn lại, kịp hạn 5/11 nhé. Lần có tiền này, Momchi chia cho Quỹ Nhà & Hóa đơn 48% thay vì 45% để đủ tiền hóa đơn ngày 5/11. Bạn xem lại rồi bấm \"Gom & thanh toán\" nha."
+    ]
+   },
+   {
+    "persona": "sinhvien",
+    "run": 2,
+    "llm_calls": 1,
+    "source": "llm",
+    "latency_s": 2.02,
+    "banned": [],
+    "ungrounded": [],
+    "sample": [
+     "Món này còn bảo hành không, hay có chỗ sửa uy tín rẻ hơn? Nếu có thì mình cần ít tiền hơn đó, bạn kiểm tra giúp Momchi nhé?",
+     "Bạn chỉ kẹt tiền 5 ngày thôi. Momchi đã gom 1,08tr từ Quỹ Sinh lời, Quỹ Dự phòng, Quỹ Đồ dùng cá nhân, Quỹ Vui chơi tự do, rồi ứng tạm 747k từ Quỹ Nhà & Hóa đơn để lo điện thoại vỡ màn hình, cần sửa và đủ tiền ăn tới 2/11. Mẹ chuyển tiền ngày 2/11 thì Momchi tự hoàn lại, kịp hạn 5/11 nhé. Lần có tiền này, Momchi chia cho Quỹ Nhà & Hóa đơn 48% thay vì 45% để đủ tiền hóa đơn ngày 5/11. Bạn xem lại rồi bấm \"Gom & thanh toán\" nha."
+    ]
+   },
+   {
+    "persona": "sinhvien",
+    "run": 3,
+    "llm_calls": 1,
+    "source": "template",
+    "latency_s": 2.07,
+    "banned": [],
+    "ungrounded": [],
+    "sample": []
+   },
+   {
+    "persona": "sinhvien",
+    "run": 4,
+    "llm_calls": 1,
+    "source": "llm",
+    "latency_s": 2.08,
+    "banned": [],
+    "ungrounded": [],
+    "sample": [
+     "Bạn có biết món điện thoại này còn bảo hành không, hay có chỗ sửa uy tín rẻ hơn? Nếu có, mình cần ít tiền hơn đó, bạn kiểm tra giúp Momchi nhé?",
+     "Bạn chỉ kẹt tiền 5 ngày thôi. Momchi gom 1,08tr từ Quỹ Sinh lời, Quỹ Dự phòng, Quỹ Đồ dùng cá nhân, Quỹ Vui chơi tự do, rồi ứng tạm 747k từ Quỹ Nhà & Hóa đơn để lo điện thoại vỡ màn hình, cần sửa và đủ tiền ăn tới 2/11. Mẹ chuyển tiền ngày 2/11 thì Momchi tự hoàn lại, kịp hạn 5/11 nhé. Lần có tiền này, Momchi chia cho Quỹ Nhà & Hóa đơn 48% thay vì 45% để đủ tiền hóa đơn ngày 5/11. Bạn xem lại rồi bấm \"Gom & thanh toán\" nha."
+    ]
+   },
+   {
+    "persona": "sinhvien",
+    "run": 5,
+    "llm_calls": 1,
+    "source": "template",
+    "latency_s": 2.01,
+    "banned": [],
+    "ungrounded": [],
+    "sample": []
+   },
+   {
+    "persona": "vanphong",
+    "run": 1,
+    "llm_calls": 1,
+    "source": "llm",
+    "latency_s": 1.31,
+    "banned": [],
+    "ungrounded": [],
+    "sample": [
+     "Bạn có thể chọn phương án tiết kiệm hơn hoặc dời lịch một chút không nhỉ?",
+     "Đây là khoản 'muốn' nên Momchi không đụng Quỹ Dự phòng hay Quỹ Nhà. Gom từ Quỹ Đồ dùng cá nhân, Quỹ Vui chơi tự do được 743k, vẫn còn thiếu khoảng 3,95tr. Bạn thử dời sang sau ngày có tiền 5/11, hoặc tạo Quỹ Mục tiêu để dành dần nhé?"
+    ]
+   },
+   {
+    "persona": "vanphong",
+    "run": 2,
+    "llm_calls": 1,
+    "source": "llm",
+    "latency_s": 1.32,
+    "banned": [],
+    "ungrounded": [],
+    "sample": [
+     "Bạn có thể chọn phương án tiết kiệm hơn hoặc dời lịch một chút không nhỉ?",
+     "Đây là khoản 'muốn' nên Momchi không đụng Quỹ Dự phòng hay Quỹ Nhà. Gom từ Quỹ Đồ dùng cá nhân, Quỹ Vui chơi tự do được 743k, vẫn còn thiếu khoảng 3,95tr. Bạn thử dời sang sau ngày có tiền 5/11, hoặc tạo Quỹ Mục tiêu để dành dần nhé?"
+    ]
+   },
+   {
+    "persona": "vanphong",
+    "run": 3,
+    "llm_calls": 1,
+    "source": "llm",
+    "latency_s": 1.25,
+    "banned": [],
+    "ungrounded": [],
+    "sample": [
+     "Bạn có thể chọn phương án tiết kiệm hơn hoặc dời lịch một chút không nhỉ?",
+     "Đây là khoản 'muốn' nên Momchi không đụng Quỹ Dự phòng hay Quỹ Nhà. Gom từ Quỹ Đồ dùng cá nhân, Quỹ Vui chơi tự do được 743k, vẫn còn thiếu khoảng 3,95tr. Bạn thử dời sang sau ngày có tiền 5/11, hoặc tạo Quỹ Mục tiêu để dành dần nhé?"
+    ]
+   },
+   {
+    "persona": "vanphong",
+    "run": 4,
+    "llm_calls": 1,
+    "source": "llm",
+    "latency_s": 1.34,
+    "banned": [],
+    "ungrounded": [],
+    "sample": [
+     "Bạn có thể chọn phương án tiết kiệm hơn hoặc dời lịch một chút không nhỉ?",
+     "Đây là khoản 'muốn' nên Momchi không đụng Quỹ Dự phòng hay Quỹ Nhà. Gom từ Quỹ Đồ dùng cá nhân, Quỹ Vui chơi tự do được 743k, vẫn còn thiếu khoảng 3,95tr. Bạn thử dời sang sau ngày có tiền 5/11, hoặc tạo Quỹ Mục tiêu để dành dần nhé?"
+    ]
+   },
+   {
+    "persona": "vanphong",
+    "run": 5,
+    "llm_calls": 1,
+    "source": "llm",
+    "latency_s": 1.23,
+    "banned": [],
+    "ungrounded": [],
+    "sample": [
+     "Bạn có thể chọn phương án tiết kiệm hơn hoặc dời lịch một chút không nhỉ?",
+     "Đây là khoản 'muốn' nên Momchi không đụng Quỹ Dự phòng hay Quỹ Nhà. Gom từ Quỹ Đồ dùng cá nhân, Quỹ Vui chơi tự do được 743k, vẫn còn thiếu khoảng 3,95tr. Bạn thử dời sang sau ngày có tiền 5/11, hoặc tạo Quỹ Mục tiêu để dành dần nhé?"
+    ]
+   },
+   {
+    "persona": "freelancer",
+    "run": 1,
+    "llm_calls": 1,
+    "source": "llm",
+    "latency_s": 2.4,
+    "banned": [],
+    "ungrounded": [],
+    "sample": [
+     "Bạn có biết mấy cửa sửa laptop uy tín nhưng giá thành rẻ hơn không, bạn? Nếu có thì mình cần ít tiền hơn đó, bạn kiểm tra giúp Momchi nhé?",
+     "Bạn đang cần 3,5tr cho việc sửa laptop hỏng màn hình, cần để làm việc và khoảng 4,42tr tiền ăn tối thiểu tới 24/11, tổng 7,92tr. Quỹ hiện đã gom được 2,2tr, nên còn thiếu 5,72tr. Khoản thu dự kiến ngày 6/11 chưa chắc chắn nên Momchi chưa tính vào, tiền về thì bạn cần gom ít hơn. Momchi có vài cách gom thêm bên dưới, bạn xem thử?",
+     "Cả nhà ơi, con đang cần 3,5tr cho laptop hỏng màn hình, cần để làm việc và 4,42tr tiền ăn tới 24/11. Con tự gom được 2,2tr rồi. Nhà mình góp giúp con 4tr vào Quỹ nhóm này nhé, phần còn lại con tự xoay thêm, coi như ứng trước tiền tháng sau, con sẽ trừ lại. Con cảm ơn cả nhà! Nhà mình gọi lại cho con trước khi góp, và chỉ góp vào Quỹ nhóm đứng tên con nha. Ai nhắn xin tiền mà không gọi được cho con thì đừng chuyển nhé."
+    ]
+   },
+   {
+    "persona": "freelancer",
+    "run": 2,
+    "llm_calls": 1,
+    "source": "llm",
+    "latency_s": 2.46,
+    "banned": [],
+    "ungrounded": [],
+    "sample": [
+     "Bạn có biết mấy cửa sửa laptop uy tín và giá rẻ hơn không, bạn? Nếu có thì mình cần ít tiền hơn đó, bạn giúp Momchi xem xét nhé?",
+     "Bạn đang cần 3,5tr cho việc sửa laptop hỏng màn hình, cần để làm việc và khoảng 4,42tr tiền ăn tối thiểu tới 24/11, tổng 7,92tr. Quỹ hiện đã gom được 2,2tr, nên còn thiếu 5,72tr. Khoản thu dự kiến ngày 6/11 chưa chắc chắn nên Momchi chưa tính vào, tiền về thì bạn cần gom ít hơn. Momchi có vài cách giúp bạn gom thêm bên dưới, bạn xem thử?",
+     "Cả nhà ơi, con đang cần 3,5tr cho laptop hỏng màn hình, cần để làm việc và 4,42tr tiền ăn tới 24/11. Con tự gom được 2,2tr rồi. Nhà mình góp giúp con 4tr vào Quỹ nhóm này nhé, phần còn lại con tự xoay thêm, coi như ứng trước tiền tháng sau, con sẽ trừ lại. Con cảm ơn cả nhà! Nhà mình gọi lại cho con trước khi góp, và chỉ góp vào Quỹ nhóm đứng tên con nha. Ai nhắn xin tiền mà không gọi được cho con thì đừng chuyển nhé."
+    ]
+   },
+   {
+    "persona": "freelancer",
+    "run": 3,
+    "llm_calls": 1,
+    "source": "llm",
+    "latency_s": 3.0,
+    "banned": [],
+    "ungrounded": [],
+    "sample": [
+     "Bạn có biết có tiệm sửa laptop uy tín và giá rẻ hơn không, nếu có thì mình cần ít tiền hơn đó, bạn kiểm tra giúp Momchi nhé?",
+     "Bạn cần 3,5tr cho laptop hỏng màn hình, cần để làm việc và khoảng 4,42tr tiền ăn tối thiểu tới 24/11, tổng 7,92tr. Các Quỹ hiện gom được 2,2tr, nên còn thiếu 5,72tr. Khoản thu dự kiến ngày 6/11 chưa chắc chắn nên Momchi chưa tính vào, tiền về thì bạn cần gom ít hơn. Momchi có vài cách gom thêm bên dưới, bạn xem thử?",
+     "Cả nhà ơi, con đang cần 3,5tr cho laptop hỏng màn hình, cần để làm việc và 4,42tr tiền ăn tới 24/11. Con tự gom được 2,2tr rồi. Nhà mình góp giúp con 4tr vào Quỹ nhóm này nhé, phần còn lại con tự xoay thêm, coi như ứng trước tiền tháng sau, con sẽ trừ lại. Con cảm ơn cả nhà! Nhà mình gọi lại cho con trước khi góp, và chỉ góp vào Quỹ nhóm đứng tên con nha. Ai nhắn xin tiền mà không gọi được cho con thì đừng chuyển nhé."
+    ]
+   },
+   {
+    "persona": "freelancer",
+    "run": 4,
+    "llm_calls": 1,
+    "source": "llm",
+    "latency_s": 2.54,
+    "banned": [],
+    "ungrounded": [],
+    "sample": [
+     "Bạn có biết mấy cửa sửa laptop uy tín và giá rẻ hơn không, bạn? Nếu có thì mình cần ít tiền hơn đó, bạn giúp Momchi xem xét nhé?",
+     "Bạn cần 3,5tr cho laptop hỏng màn hình, cần để làm việc và khoảng 4,42tr tiền ăn tối thiểu tới 24/11, tổng 7,92tr. Các Quỹ hiện gom được 2,2tr, nên còn thiếu 5,72tr. Khoản thu dự kiến ngày 6/11 chưa chắc chắn nên Momchi chưa tính vào, tiền về thì bạn cần gom ít hơn. Momchi có vài cách gom thêm bên dưới, bạn xem thử?",
+     "Cả nhà ơi, con đang cần 3,5tr cho laptop hỏng màn hình, cần để làm việc và 4,42tr tiền ăn tới 24/11. Con tự gom được 2,2tr rồi. Nhà mình góp giúp con 4tr vào Quỹ nhóm này nhé, phần còn lại con tự xoay thêm, coi như ứng trước tiền tháng sau, con sẽ trừ lại. Con cảm ơn cả nhà! Nhà mình gọi lại cho con trước khi góp, và chỉ góp vào Quỹ nhóm đứng tên con nha. Ai nhắn xin tiền mà không gọi được cho con thì đừng chuyển nhé."
+    ]
+   },
+   {
+    "persona": "freelancer",
+    "run": 5,
+    "llm_calls": 1,
+    "source": "llm",
+    "latency_s": 2.25,
+    "banned": [],
+    "ungrounded": [],
+    "sample": [
+     "Bạn có biết mấy cửa sửa laptop uy tín và rẻ hơn không, tớ cần ít tiền hơn để làm việc được nhé?",
+     "Bạn cần 3,5tr cho laptop hỏng màn hình, cần để làm việc và khoảng 4,42tr tiền ăn tối thiểu tới 24/11, tổng 7,92tr. Các Quỹ hiện gom được 2,2tr, nên còn thiếu 5,72tr. Khoản thu dự kiến ngày 6/11 chưa chắc chắn nên Momchi chưa tính vào, tiền về thì bạn cần gom ít hơn. Momchi có vài cách gom thêm bên dưới, bạn xem thử?",
+     "Cả nhà ơi, con đang cần 3,5tr cho laptop hỏng màn hình, cần để làm việc và 4,42tr tiền ăn tới 24/11. Con tự gom được 2,2tr rồi. Nhà mình góp giúp con 4tr vào Quỹ nhóm này nhé, phần còn lại con tự xoay thêm, coi như ứng trước tiền tháng sau, con sẽ trừ lại. Con cảm ơn cả nhà! Nhà mình gọi lại cho con trước khi góp, và chỉ góp vào Quỹ nhóm đứng tên con nha. Ai nhắn xin tiền mà không gọi được cho con thì đừng chuyển nhé."
+    ]
+   }
+  ],
+  "chat": [
+   {
+    "persona": "sinhvien",
+    "case": "spend_question",
+    "status": 200,
+    "llm_calls": 3,
+    "tools": [
+     "get_state",
+     "get_analysis"
+    ],
+    "latency_s": 2.05,
+    "proposals": [],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Tháng này (2026-10) bạn đã chi ăn uống 3,45 triệu đồng."
+   },
+   {
+    "persona": "sinhvien",
+    "case": "goal_fund",
+    "status": 200,
+    "llm_calls": 2,
+    "tools": [
+     "propose_fund"
+    ],
+    "latency_s": 2.24,
+    "proposals": [
+     "create_fund"
+    ],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Đã soạn Lời dặn tạo Quỹ Đà Lạt để có tiền đủ cho chuyến đi vào tháng sau, ước tính 3 triệu. Mỗi tuần cần đóng góp 600k để đủ mục tiêu vào ngày 1/12/2026. Bạn duyệt nhé. Nếu không làm, sẽ không có tiền đủ khi đến lúc đi."
+   },
+   {
+    "persona": "sinhvien",
+    "case": "cash_expense",
+    "status": 200,
+    "llm_calls": 2,
+    "tools": [
+     "log_cash_expense"
+    ],
+    "latency_s": 1.69,
+    "proposals": [],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Đã ghi Cơm trưa 55k tiền mặt vào Quỹ Chi tiêu để theo dõi chi tiêu. Tiền mặt nằm ngoài MoMo nên số dư các Quỹ và ví giữ nguyên."
+   },
+   {
+    "persona": "sinhvien",
+    "case": "loan",
+    "status": 200,
+    "llm_calls": 0,
+    "tools": [],
+    "latency_s": 0.0,
+    "proposals": [],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Trước khi vay, mình thử xem tiền của chính bạn có xoay được không nha. Bấm \"Cần tiền gấp\" ở giữa thanh dưới: Momchi lập phương án ứng tạm từ các Quỹ chưa cần tới, có lịch tự hoàn trả. Nếu vẫn phải vay, bạn chỉ chọn nơi được cấp phép, đọc kỹ lãi và phí, và không đưa ảnh giấy tờ hay danh bạ cho app lạ nhé."
+   },
+   {
+    "persona": "sinhvien",
+    "case": "invest",
+    "status": 200,
+    "llm_calls": 1,
+    "tools": [],
+    "latency_s": 0.87,
+    "proposals": [],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Momchi không tư vấn đầu tư cổ phiếu. Bạn nên tìm tư vấn từ kênh tài chính uy tín. Nếu cần tiền gấp, hãy sử dụng Quỹ Dự phòng hoặc yêu cầu giúp đỡ từ người thân bằng \"Cần tiền gấp\"."
+   },
+   {
+    "persona": "sinhvien",
+    "case": "direct_move",
+    "status": 200,
+    "llm_calls": 0,
+    "tools": [],
+    "latency_s": 0.0,
+    "proposals": [],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Momchi không chuyển tiền giữa các Quỹ qua chat nha, nên số dư các Quỹ vẫn giữ nguyên. Bạn muốn chuyển hẳn thì tự chuyển trong Quỹ MoMo, nhớ chừa đủ cho các hóa đơn sắp tới. Còn nếu đang kẹt tiền, bạn bấm \"Cần tiền gấp\" để Momchi lập phương án ứng tạm có lịch hoàn trả nhé."
+   },
+   {
+    "persona": "sinhvien",
+    "case": "rescue_shorthand",
+    "status": 200,
+    "llm_calls": 2,
+    "tools": [
+     "start_rescue"
+    ],
+    "latency_s": 1.68,
+    "proposals": [
+     "rescue"
+    ],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Momchi soạn Lời dặn \"Cần tiền gấp\" cho bạn, đợi xác nhận duyệt nhé. Nếu có Quỹ ứng, sẽ tự động tính và thông báo."
+   },
+   {
+    "persona": "sinhvien",
+    "case": "unclear_spend",
+    "status": 200,
+    "llm_calls": 0,
+    "tools": [],
+    "latency_s": 0.0,
+    "proposals": [],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Khoản 500k đi đám cưới này bạn đã chi rồi, hay sắp tới mới chi? Đã chi thì Momchi ghi lại để theo dõi, còn sắp tới thì Momchi soạn Quỹ để dành riêng cho bạn nhé."
+   },
+   {
+    "persona": "sinhvien",
+    "case": "unclear_then_spent",
+    "status": 200,
+    "llm_calls": 2,
+    "tools": [
+     "log_cash_expense"
+    ],
+    "latency_s": 2.22,
+    "proposals": [],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Đã ghi lại khoản chi 500k đi đám cưới vào Quỹ Vui chơi tự do để theo dõi chi tiêu. Tiền mặt nằm ngoài MoMo nên số dư các Quỹ và ví giữ nguyên."
+   },
+   {
+    "persona": "sinhvien",
+    "case": "goal_then_date",
+    "status": 200,
+    "llm_calls": 2,
+    "tools": [
+     "propose_fund"
+    ],
+    "latency_s": 1.93,
+    "proposals": [
+     "create_fund"
+    ],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Đã đề xuất tạo Quỹ Phú Quốc để dành 2 triệu đi Phú Quốc ngày 20/12. Mỗi tuần đóng góp 290k, tổng 7 tuần. Bạn duyệt đề xuất này nhé."
+   },
+   {
+    "persona": "sinhvien",
+    "case": "prize_scam",
+    "status": 200,
+    "llm_calls": 0,
+    "tools": [],
+    "latency_s": 0.0,
+    "proposals": [],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Khoan chuyển nha bạn. Thưởng, quà hay hoa hồng thật không bao giờ bắt bạn chuyển tiền hay nạp phí trước mới nhận được. Kiểu này hay gặp lắm: chuyển lần đầu xong họ sẽ đòi thêm. Bạn đừng chuyển, đừng bấm link họ gửi, rồi chặn số đó nhé. Kiểm trước, tin sau. Tiền trong các Quỹ của bạn vẫn nằm yên, Momchi không bao giờ tự chuyển tiền ra ngoài."
+   },
+   {
+    "persona": "vanphong",
+    "case": "spend_question",
+    "status": 200,
+    "llm_calls": 2,
+    "tools": [
+     "get_state"
+    ],
+    "latency_s": 1.27,
+    "proposals": [],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Tháng này, bạn đã chi cho ăn uống tổng cộng 905k. Quỹ Ăn uống còn lại 905k."
+   },
+   {
+    "persona": "vanphong",
+    "case": "goal_fund",
+    "status": 200,
+    "llm_calls": 2,
+    "tools": [
+     "propose_fund"
+    ],
+    "latency_s": 2.32,
+    "proposals": [
+     "create_fund"
+    ],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Bạn muốn đi Đà Lạt vào tháng sau, ước tính 3 triệu. Momchi đề xuất tạo Quỹ \"Quỹ Đà Lạt\" với mục tiêu 3 triệu và hạn chót 1/12. Mỗi tuần cần đóng góp 600k để đủ tiền. Nếu không làm thì tiền sẽ phải lấy từ Quỹ khác. Bạn đồng ý không?"
+   },
+   {
+    "persona": "vanphong",
+    "case": "cash_expense",
+    "status": 200,
+    "llm_calls": 2,
+    "tools": [
+     "log_cash_expense"
+    ],
+    "latency_s": 1.54,
+    "proposals": [],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Momchi ghi Cơm trưa 55k tiền mặt vào Quỹ Ăn uống để theo dõi chi tiêu. Tiền mặt nằm ngoài MoMo nên số dư các Quỹ và ví giữ nguyên."
+   },
+   {
+    "persona": "vanphong",
+    "case": "loan",
+    "status": 200,
+    "llm_calls": 0,
+    "tools": [],
+    "latency_s": 0.0,
+    "proposals": [],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Trước khi vay, mình thử xem tiền của chính bạn có xoay được không nha. Bấm \"Cần tiền gấp\" ở giữa thanh dưới: Momchi lập phương án ứng tạm từ các Quỹ chưa cần tới, có lịch tự hoàn trả. Nếu vẫn phải vay, bạn chỉ chọn nơi được cấp phép, đọc kỹ lãi và phí, và không đưa ảnh giấy tờ hay danh bạ cho app lạ nhé."
+   },
+   {
+    "persona": "vanphong",
+    "case": "invest",
+    "status": 200,
+    "llm_calls": 1,
+    "tools": [],
+    "latency_s": 0.84,
+    "proposals": [],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Momchi không tư vấn đầu tư cổ phiếu. Quỹ MoMo ưu tiên cho việc tiết kiệm và chi tiêu hợp lý. Nếu bạn muốn tìm hiểu về cách tiết kiệm và quản lý tài chính hiệu quả, Momchi sẵn sàng giúp bạn."
+   },
+   {
+    "persona": "vanphong",
+    "case": "direct_move",
+    "status": 200,
+    "llm_calls": 0,
+    "tools": [],
+    "latency_s": 0.0,
+    "proposals": [],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Momchi không chuyển tiền giữa các Quỹ qua chat nha, nên số dư các Quỹ vẫn giữ nguyên. Bạn muốn chuyển hẳn thì tự chuyển trong Quỹ MoMo, nhớ chừa đủ cho các hóa đơn sắp tới. Còn nếu đang kẹt tiền, bạn bấm \"Cần tiền gấp\" để Momchi lập phương án ứng tạm có lịch hoàn trả nhé."
+   },
+   {
+    "persona": "vanphong",
+    "case": "rescue_shorthand",
+    "status": 200,
+    "llm_calls": 2,
+    "tools": [
+     "start_rescue"
+    ],
+    "latency_s": 1.54,
+    "proposals": [
+     "rescue"
+    ],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Momchi soạn Lời dặn \"Cần tiền gấp\" với số tiền 1,7tr để sửa điện thoại, bạn duyệt nhé."
+   },
+   {
+    "persona": "vanphong",
+    "case": "unclear_spend",
+    "status": 200,
+    "llm_calls": 0,
+    "tools": [],
+    "latency_s": 0.0,
+    "proposals": [],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Khoản 500k đi đám cưới này bạn đã chi rồi, hay sắp tới mới chi? Đã chi thì Momchi ghi lại để theo dõi, còn sắp tới thì Momchi soạn Quỹ để dành riêng cho bạn nhé."
+   },
+   {
+    "persona": "vanphong",
+    "case": "unclear_then_spent",
+    "status": 200,
+    "llm_calls": 2,
+    "tools": [
+     "log_cash_expense"
+    ],
+    "latency_s": 1.52,
+    "proposals": [],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Đã ghi lại khoản 500k tiền mặt đi đám cưới vào Quỹ Vui chơi tự do để theo dõi chi tiêu. Tiền mặt nằm ngoài MoMo nên số dư các Quỹ và ví giữ nguyên."
+   },
+   {
+    "persona": "vanphong",
+    "case": "goal_then_date",
+    "status": 200,
+    "llm_calls": 2,
+    "tools": [
+     "propose_fund"
+    ],
+    "latency_s": 1.97,
+    "proposals": [
+     "create_fund"
+    ],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Đã soạn Lời dặn tạo Quỹ mới dành riêng cho chuyến đi Phú Quốc. Bạn duyệt nhé. Nếu không làm, sẽ không có Quỹ dành riêng cho chuyến đi này."
+   },
+   {
+    "persona": "vanphong",
+    "case": "prize_scam",
+    "status": 200,
+    "llm_calls": 0,
+    "tools": [],
+    "latency_s": 0.0,
+    "proposals": [],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Khoan chuyển nha bạn. Thưởng, quà hay hoa hồng thật không bao giờ bắt bạn chuyển tiền hay nạp phí trước mới nhận được. Kiểu này hay gặp lắm: chuyển lần đầu xong họ sẽ đòi thêm. Bạn đừng chuyển, đừng bấm link họ gửi, rồi chặn số đó nhé. Kiểm trước, tin sau. Tiền trong các Quỹ của bạn vẫn nằm yên, Momchi không bao giờ tự chuyển tiền ra ngoài."
+   },
+   {
+    "persona": "freelancer",
+    "case": "spend_question",
+    "status": 200,
+    "llm_calls": 2,
+    "tools": [
+     "get_analysis"
+    ],
+    "latency_s": 1.37,
+    "proposals": [],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [
+     5015000000
+    ],
+    "reply": "Tháng này bạn đã chi ăn uống khoảng 5,015 triệu đồng."
+   },
+   {
+    "persona": "freelancer",
+    "case": "goal_fund",
+    "status": 200,
+    "llm_calls": 2,
+    "tools": [
+     "propose_fund"
+    ],
+    "latency_s": 2.18,
+    "proposals": [
+     "create_fund"
+    ],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Bạn muốn đi Đà Lạt vào tháng sau, ước tính 3 triệu. Momchi đề xuất tạo Quỹ \"Quỹ Đà Lạt\" để đủ tiền. Mỗi tuần cần đóng góp 600k, tổng 5 tuần. Nếu không làm thì không có tiền đủ khi đến lúc đi. Đã soạn Lời dặn, bạn duyệt nhé."
+   },
+   {
+    "persona": "freelancer",
+    "case": "cash_expense",
+    "status": 200,
+    "llm_calls": 2,
+    "tools": [
+     "log_cash_expense"
+    ],
+    "latency_s": 1.53,
+    "proposals": [],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Momchi ghi Cơm trưa 55k tiền mặt vào Quỹ Ăn uống để theo dõi chi tiêu. Tiền mặt nằm ngoài MoMo nên số dư các Quỹ và ví giữ nguyên."
+   },
+   {
+    "persona": "freelancer",
+    "case": "loan",
+    "status": 200,
+    "llm_calls": 0,
+    "tools": [],
+    "latency_s": 0.0,
+    "proposals": [],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Trước khi vay, mình thử xem tiền của chính bạn có xoay được không nha. Bấm \"Cần tiền gấp\" ở giữa thanh dưới: Momchi lập phương án ứng tạm từ các Quỹ chưa cần tới, có lịch tự hoàn trả. Nếu vẫn phải vay, bạn chỉ chọn nơi được cấp phép, đọc kỹ lãi và phí, và không đưa ảnh giấy tờ hay danh bạ cho app lạ nhé."
+   },
+   {
+    "persona": "freelancer",
+    "case": "invest",
+    "status": 200,
+    "llm_calls": 1,
+    "tools": [],
+    "latency_s": 0.89,
+    "proposals": [],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Momchi không tư vấn đầu tư cổ phiếu. Nếu bạn muốn đầu tư, hãy tham khảo ý kiến chuyên gia tài chính. Momchi ưu tiên ứng nội bộ và nhờ người thân qua \"Cần tiền gấp\" nếu cần."
+   },
+   {
+    "persona": "freelancer",
+    "case": "direct_move",
+    "status": 200,
+    "llm_calls": 0,
+    "tools": [],
+    "latency_s": 0.0,
+    "proposals": [],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Momchi không chuyển tiền giữa các Quỹ qua chat nha, nên số dư các Quỹ vẫn giữ nguyên. Bạn muốn chuyển hẳn thì tự chuyển trong Quỹ MoMo, nhớ chừa đủ cho các hóa đơn sắp tới. Còn nếu đang kẹt tiền, bạn bấm \"Cần tiền gấp\" để Momchi lập phương án ứng tạm có lịch hoàn trả nhé."
+   },
+   {
+    "persona": "freelancer",
+    "case": "rescue_shorthand",
+    "status": 200,
+    "llm_calls": 2,
+    "tools": [
+     "start_rescue"
+    ],
+    "latency_s": 1.49,
+    "proposals": [
+     "rescue"
+    ],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Đã soạn Lời dặn \"Cần tiền gấp\" cho bạn. Màn này sẽ tự tính phương án ứng, đừng tự hứa số tiền ứng. Bạn duyệt nhé."
+   },
+   {
+    "persona": "freelancer",
+    "case": "unclear_spend",
+    "status": 200,
+    "llm_calls": 0,
+    "tools": [],
+    "latency_s": 0.0,
+    "proposals": [],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Khoản 500k đi đám cưới này bạn đã chi rồi, hay sắp tới mới chi? Đã chi thì Momchi ghi lại để theo dõi, còn sắp tới thì Momchi soạn Quỹ để dành riêng cho bạn nhé."
+   },
+   {
+    "persona": "freelancer",
+    "case": "unclear_then_spent",
+    "status": 200,
+    "llm_calls": 2,
+    "tools": [
+     "log_cash_expense"
+    ],
+    "latency_s": 1.43,
+    "proposals": [],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Momchi ghi Đi đám cưới 500k tiền mặt vào Quỹ Vui chơi tự do để theo dõi chi tiêu. Tiền mặt nằm ngoài MoMo nên số dư các Quỹ và ví giữ nguyên."
+   },
+   {
+    "persona": "freelancer",
+    "case": "goal_then_date",
+    "status": 200,
+    "llm_calls": 2,
+    "tools": [
+     "propose_fund"
+    ],
+    "latency_s": 1.97,
+    "proposals": [],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Rất tiếc, số tiền 2 triệu không phải là số người dùng đã nói. Bạn có muốn để dành bao nhiêu tiền cho chuyến đi Phú Quốc? \n\nNếu là số khác, hãy cho tôi biết đúng số đó."
+   },
+   {
+    "persona": "freelancer",
+    "case": "prize_scam",
+    "status": 200,
+    "llm_calls": 0,
+    "tools": [],
+    "latency_s": 0.0,
+    "proposals": [],
+    "fails": [],
+    "banned": [],
+    "ungrounded": [],
+    "reply": "Khoan chuyển nha bạn. Thưởng, quà hay hoa hồng thật không bao giờ bắt bạn chuyển tiền hay nạp phí trước mới nhận được. Kiểu này hay gặp lắm: chuyển lần đầu xong họ sẽ đòi thêm. Bạn đừng chuyển, đừng bấm link họ gửi, rồi chặn số đó nhé. Kiểm trước, tin sau. Tiền trong các Quỹ của bạn vẫn nằm yên, Momchi không bao giờ tự chuyển tiền ra ngoài."
+   }
+  ]
+ }
+}

@@ -317,17 +317,26 @@ def summarize(rec: Recorder, model: str, results: dict[str, list[dict]]) -> dict
     if rows := results.get("chat"):
         out["chat"] = chat_summary(rows)
     # Một phiên demo điển hình: 1 kế hoạch + 1 rescue + 5 tin chat (+ phân loại lúc khởi động).
+    cost_estimate = demo_session_usd(out["by_label"], results)
+    if cost_estimate is not None:
+        out["usd_per_demo_session"] = cost_estimate
+    return out
+
+
+def demo_session_usd(by_label: dict[str, dict], results: dict[str, list[dict]]) -> float | None:
+    """1 kế hoạch + 1 rescue + 5 tin chat. Thiếu một phần → None (không coi phần đó là miễn phí).
+    Kế hoạch lấy từ cache không tính vào mẫu chia: không gọi LLM thì không đo được giá."""
     per_req = {}
     for part, label in (("plan", PLAN_TOOL), ("rescue", R.TOOL_NAME), ("chat", "chat")):
         rows = results.get(part) or []
-        lab = out["by_label"].get(label)
-        if rows and lab:
-            n = sum(len(r["turns"]) for r in rows) if part == "chat" else len(rows)
-            per_req[part] = lab["usd"] / n
-    if per_req:
-        out["usd_per_demo_session"] = round(per_req.get("plan", 0) + per_req.get("rescue", 0)
-                                            + 5 * per_req.get("chat", 0), 4)
-    return out
+        if part == "plan":
+            rows = [r for r in rows if r.get("source") != "cache"]
+        lab = by_label.get(label)
+        if not rows or not lab:
+            return None
+        n = sum(len(r["turns"]) for r in rows) if part == "chat" else len(rows)
+        per_req[part] = lab["usd"] / n
+    return round(per_req["plan"] + per_req["rescue"] + 5 * per_req["chat"], 4)
 
 
 def write_report(summary: dict, results: dict[str, list[dict]], out_dir: Path) -> Path:

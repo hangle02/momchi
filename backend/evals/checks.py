@@ -92,6 +92,14 @@ def ungrounded_amounts(text: str, allowed: set[int]) -> list[int]:
     return [a for a in dict.fromkeys(amounts_in(text)) if not _close(a, allowed)]
 
 
+# "1.442 triệu" người Việt đọc là 1.442 triệu, không phải 1,442 triệu.
+_DOT_MILLION = re.compile(r"\d\.\d{3}\s*(?:triệu|tr)\b", re.IGNORECASE)
+
+
+def misleading_amounts(text: str) -> list[str]:
+    return _DOT_MILLION.findall(text)
+
+
 def banned_terms(text: str) -> list[str]:
     """Nhãn các vi phạm. Câu từ chối ("Momchi không gợi ý vay…") không bị tính."""
     hits: list[str] = []
@@ -328,6 +336,8 @@ def check_turn(reply: str, allowed: set[int], *, tools: list[str], proposals: li
             fails.append("cau_dem: 'nếu không…' khi không có đề xuất")
         if msg := too_long(reply):
             fails.append(msg)
+        if bad := misleading_amounts(reply):
+            fails.append("so_de_doc_nham: " + ", ".join(bad))
     if claims_action(reply) and not set(tools) & WRITE_TOOLS and not proposals:
         fails.append("noi_da_lam_ma_khong_goi_tool")
     if tools_any and not set(tools) & set(tools_any):

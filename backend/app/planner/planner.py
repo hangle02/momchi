@@ -20,9 +20,9 @@ from typing import Any, Literal
 from pydantic import ValidationError
 
 from app.llm.client import LLMClient, LLMResponse, get_llm
-from app.models import Analysis, Plan
+from app.models import Analysis, Category, FundType, OnIncomeSplit, Plan
 from app.planner.context import PlanContext, build_context, clean_goal
-from app.planner.fallback import fallback_plan
+from app.planner.fallback import FILL_DAYS, bills_forecast, bills_reason, fallback_plan
 from app.planner.interest import apply_interest_policy
 from app.planner.prompt import SYSTEM_PROMPT, TOOL_NAME, plan_tool, retry_message, user_message
 from app.planner.validator import validate_plan
@@ -105,10 +105,94 @@ def save_plan(persona: str, plan: Plan, today: date, wallet_float: int | None,
 
 
 def _normalize(plan: Plan, ctx: PlanContext) -> Plan:
-    """Số do code quyết định: thu nhập/tháng và số dư Quỹ (= 0 khi mới lập kế hoạch)."""
+    """Số do code quyết định: thu nhập/tháng, số dư Quỹ (= 0 khi mới lập kế hoạch) và mức bù
+    Quỹ hóa đơn (tiền nhà + hóa đơn dự đoán, xem `_fill_bills`)."""
     funds = [i.model_copy(update={"fund": i.fund.model_copy(update={"balance": 0})})
              for i in plan.funds]
-    return plan.model_copy(update={"funds": funds, "expected_monthly_income": ctx.income})
+    plan = plan.model_copy(update={"funds": funds, "expected_monthly_income": ctx.income})
+    return _fill_bills(plan, ctx)
+
+
+def _fill_bills(plan: Plan, ctx: PlanContext) -> Plan:
+    """Quỹ hóa đơn không nhận % thu nhập: mỗi khoản về bù nó tới đúng tiền nhà + hóa đơn dự
+    đoán của một tháng (`fill_to`), nên không dồn thừa. Kế hoạch còn chia % cho Quỹ hóa đơn (VD
+    LLM viết kiểu cũ) thì bỏ % đó và nâng tỉ lệ các Quỹ khác theo thu nhập / phần còn lại, để mỗi
+    Quỹ vẫn nhận gần đúng số tiền LLM định (tổng tỉ lệ không vượt mức cũ, tối đa 1)."""
+    idx = next((i for i, r in enumerate(plan.rules)
+                if isinstance(r, OnIncomeSplit) and r.expires_on is None), None)
+    if idx is None:
+        return plan
+    split: OnIncomeSplit = plan.rules[idx]
+    need = {i.fund.id: bills_forecast(ctx, list(i.fund.categories)) for i in plan.funds
+            if i.fund.type == FundType.BILLS}
+    need = {fid: v for fid, v in need.items() if v > 0}
+    if not need:
+        return plan
+    old_alloc = dict(split.allocations)
+    old_total = sum(old_alloc.values())
+    rescale = any(old_alloc.get(fid, 0) > 0 or fid not in split.fill_to for fid in need)
+    fill = dict(split.fill_to)
+    for fid, v in need.items():
+        if fid in fill:
+            fill[fid] = v
+        elif ctx.income_type == "regular":
+            fill = {fid: v, **fill}  # thu nhập đều: Quỹ hóa đơn bù trước tiên
+        else:
+            fill[fid] = v
+    if ctx.income_type != "regular":
+        fill = _variable_order(plan, ctx, fill, set(need))
+    alloc = {fid: r for fid, r in old_alloc.items() if fid not in need}
+    rest = sum(alloc.values())
+    base = ctx.income - sum(need.values())
+    # Tổng tỉ lệ cũ > 1 là kế hoạch sai: không nâng tỉ lệ, để validator báo lại cho LLM sửa.
+    if rescale and rest > 0 and base > 0 and old_total <= 1 + 1e-9:
+        # Kế hoạch cũ chia hết (≈100%) thì vẫn chia hết; không thì nâng theo thu nhập / phần còn
+        # lại (mỗi Quỹ giữ số tiền LLM định). Tỉ lệ giữa các Quỹ giữ nguyên.
+        target = old_total if old_total >= 0.99 else min(old_total, rest * ctx.income / base)
+        alloc = {fid: int(r * target / rest * 10_000) / 10_000 for fid, r in alloc.items()}
+        drift = round(round(target, 4) - sum(alloc.values()), 4)  # phần lẻ do làm tròn xuống
+        if drift > 0:
+            top = max(alloc, key=lambda k: alloc[k])
+            alloc[top] = round(alloc[top] + drift, 4)
+    rules = list(plan.rules)
+    rules[idx] = split.model_copy(update={"allocations": alloc, "fill_to": fill})
+    funds = []
+    for i in plan.funds:
+        if i.fund.id in need:  # mục tiêu của Quỹ = đúng mức bù
+            update: dict = {"fund": i.fund.model_copy(update={"target": need[i.fund.id]})}
+            if rescale:  # lý do cũ ("nhận 54% mỗi khoản tiền về") không còn đúng: viết lại
+                update["reason"] = bills_reason(ctx, list(i.fund.categories))
+            i = i.model_copy(update=update)
+        funds.append(i)
+    return plan.model_copy(update={"rules": rules, "funds": funds})
+
+
+ESSENTIAL_CATS = {Category.FOOD, Category.TRANSPORT}
+
+
+def _variable_order(plan: Plan, ctx: PlanContext, fill: dict[str, int],
+                    bills: set[str]) -> dict[str, int]:
+    """Thu nhập không đều: thứ tự bù như bản nháp — chi thiết yếu ~FILL_DAYS ngày → hóa đơn →
+    đồ dùng. Quỹ thiết yếu nhận ra theo danh mục (Quỹ chi tiêu có ăn uống / di chuyển), không theo
+    id, để kế hoạch LLM đặt id khác vẫn không để Quỹ Nhà nuốt hết các khoản về nhỏ. Mức bù LLM đã
+    đặt thì giữ."""
+    spending = [i.fund for i in plan.funds if i.fund.type == FundType.SPENDING]
+    first: dict[str, int] = {}
+    for f in spending:
+        if ESSENTIAL_CATS & set(f.categories):
+            floor = sum(ctx.spend_avg.get(c, 0) for c in f.categories) * FILL_DAYS / 30
+            first[f.id] = fill.get(f.id) or -(-round(floor) // 1000) * 1000
+    cycle_cats = {c.category for c in ctx.cycles}
+    last: dict[str, int] = {}
+    for f in spending:
+        mine = [c for c in ctx.cycles if c.category in f.categories]
+        if f.id not in first and cycle_cats & set(f.categories) and mine:
+            last[f.id] = fill.get(f.id) or -(-sum(c.typical_amount for c in mine) // 1000) * 1000
+    mid = {fid: v for fid, v in fill.items() if fid not in first and fid not in last}
+    out = {fid: v for fid, v in first.items() if v > 0}
+    out |= {fid: mid[fid] for fid in mid if fid in bills} | {fid: v for fid, v in mid.items()
+                                                             if fid not in bills}
+    return out | {fid: v for fid, v in last.items() if v > 0}
 
 
 def _extract(resp: LLMResponse) -> tuple[Any | None, dict | None]:
@@ -181,7 +265,7 @@ def generate_plan(
     started = _now()
     ctx = build_context(analysis, today, goal, wallet_float)
     if (saved := load_saved_plan(persona, ctx, today, goal, wallet_float)) is not None:
-        saved = apply_interest_policy(saved)
+        saved = apply_interest_policy(saved)  # plan_cache lưu trước khi có Sinh lời; idempotent
         _CACHE[key] = (saved.model_copy(deep=True), "cache")
         return PlanResult(saved, "cache", 0, [])
     draft = apply_interest_policy(fallback_plan(ctx))

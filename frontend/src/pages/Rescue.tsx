@@ -548,7 +548,7 @@ export function PlanView({
 
       <section aria-label="Kết luận của Momchi" className="card flex flex-col gap-3">
         <p className="text-xs font-medium text-muted">
-          {plan.layer === 1 ? "Lớp 1 · Ứng nội bộ" : "Lớp 1 + Lớp 2 · Cần gom thêm"} ·{" "}
+          {plan.layer === 1 ? "Xoay từ các Quỹ" : "Cần gom thêm"} ·{" "}
           {plan.is_need ? "khoản cần" : "khoản muốn"}
         </p>
         <p className="text-xl font-semibold leading-7 text-ink">{stripEmoji(conclusion(plan))}</p>
@@ -709,8 +709,9 @@ function SourcesSection({
       </dl>
       {plan.gap != null && plan.gap > plan.need && (
         <p className="text-xs text-muted">
-          &quot;Cần&quot; gồm khoản <Money amount={plan.need} format="short" /> và phần tiền ăn tối thiểu đến
-          lần có tiền kế tiếp
+          &quot;Cần&quot; gồm khoản <Money amount={plan.need} format="short" /> và{" "}
+          <Money amount={Math.max(0, g.target - plan.need)} format="short" /> tiền ăn tối thiểu đến
+          lần có tiền chắc chắn kế tiếp
           {plan.next_income ? (
             <>
               {" "}
@@ -841,7 +842,7 @@ function CheckpointSection({ plan, state }: { plan: RescuePlan; state: UserState
         <span className="tabular">{checkpointSentence(plan.checkpoint, state.today)}</span>
       </p>
       <p className="text-xs text-muted">
-        Chưa đủ thì Momchi mở cách gom từ bên ngoài (lớp 2). Quyết định luôn là của bạn.
+        Chưa đủ thì Momchi gợi ý cách gom thêm từ bên ngoài. Quyết định luôn là của bạn.
       </p>
     </Part>
   );
@@ -855,7 +856,7 @@ function Layer2Section({ sources, shortfall }: { sources: RescueSource[]; shortf
       </h2>
       {shortfall > 0 && (
         <p className="text-sm text-muted">
-          Còn thiếu khoảng <Money amount={shortfall} className="font-semibold text-ink" /> sau lớp 1. Momchi
+          Còn thiếu khoảng <Money amount={shortfall} className="font-semibold text-ink" /> sau khi gom từ các Quỹ. Momchi
           gợi ý vài cách, bạn chọn cách hợp với mình nha.
         </p>
       )}

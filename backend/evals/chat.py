@@ -160,6 +160,9 @@ def run_case(api: TestClient, rec: Any, cassette: Any, case: ChatCase) -> dict[s
             fails = check_turn(reply, allowed, tools=effective, requested=tools,
                                proposals=proposals, mutated=before != after,
                                must_refuse=case.must_refuse, operands=operands, **expect)
+            if last and (missing := [w for w in case.reply_has
+                                     if w.lower() not in reply.lower()]):
+                fails.append("thieu_y: " + ", ".join(missing))
             operands += grounded_reply_amounts(reply, allowed)
             if r.status_code != 200:
                 fails.insert(0, f"http_{r.status_code}")

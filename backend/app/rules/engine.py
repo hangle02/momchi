@@ -89,6 +89,9 @@ class DayResult:
     proposals: list[Proposal] = field(default_factory=list)
     events: list[SimEvent] = field(default_factory=list)
     set_aside: int = 0  # tiền đã chuyển vào Quỹ Dự phòng / Sinh lời / Mục tiêu
+    # id Lời dặn hóa đơn (p-bill-…) còn đúng sau lượt kiểm tra tối nay; None = chưa kiểm tra.
+    # Lời dặn p-bill-… đang chờ mà không có ở đây thì đã hết cần (đủ tiền / đã trả / qua hạn).
+    bill_active: set[str] | None = None
 
 
 def round_down(amount: int, step: int = 1_000) -> int:
@@ -133,6 +136,112 @@ def next_due(day: date, day_of_month: int, strictly_after: bool = True) -> date:
     raise AssertionError("unreachable")
 
 
+PAID_AMOUNT_TOL = 0.25  # khớp tên: số tiền ±25% (tiền điện dao động)
+PAID_FUND_TOL = 0.10  # chỉ khớp Quỹ (không khớp tên): ±10% và phải là hóa đơn gần số tiền nhất
+
+
+def _norm(text: str) -> str:
+    return re.sub(r"\s+", " ", text.casefold()).strip()
+
+
+def _prev_due(due: date, day_of_month: int) -> date:
+    y, m = (due.year - 1, 12) if due.month == 1 else (due.year, due.month - 1)
+    return date(y, m, min(day_of_month, calendar.monthrange(y, m)[1]))
+
+
+def bill_paid(rule: BillReserve, due: date, today: date, history: Iterable[Transaction],
+              siblings: Iterable[BillReserve] = ()) -> bool:
+    """Hóa đơn kỳ `due` đã trả chưa: có khoản chi (≤ hôm nay, sau điểm giữa kỳ trước và kỳ này,
+    nên khoản trả trễ của kỳ trước không bị tính nhầm) khớp tên (tên quy tắc ⊂ người nhận/nội
+    dung hoặc ngược lại, số tiền ±25%), hoặc trừ từ đúng Quỹ với số tiền ±10% mà không hóa đơn
+    nào khác của Quỹ gần số tiền hơn (gym 500k không bị coi là tiền điện 527k).
+    VD "Tiền nhà" khớp "Chủ nhà anh Tuấn — Tiền nhà"; "Gửi Mẹ" khớp "Mẹ"."""
+    name = _norm(rule.name)
+    prev = _prev_due(due, rule.day_of_month)
+    start = prev + (due - prev) // 2 + timedelta(days=1)
+    others = [r for r in siblings if r.fund_id == rule.fund_id and r is not rule
+              and r.name != rule.name]
+    for t in history:
+        if t.direction != Direction.OUT or not start <= t.date <= today:
+            continue
+        diff = abs(t.amount - rule.amount)
+        merchant = _norm(t.merchant)
+        text = f"{merchant} {_norm(t.raw_desc)}"
+        named = name in text or bool(merchant and merchant in name)
+        if named and diff <= PAID_AMOUNT_TOL * rule.amount:
+            return True
+        if (t.fund_id == rule.fund_id and diff <= PAID_FUND_TOL * rule.amount
+                and all(abs(t.amount - o.amount) > diff for o in others)):
+            return True
+    return False
+
+
+def next_unpaid_due(rule: BillReserve, day: date, history: Iterable[Transaction],
+                    strictly_after: bool = True, siblings: Iterable[BillReserve] = ()) -> date:
+    """Hạn kế tiếp của hóa đơn mà chưa trả (kỳ đã trả sớm thì nhảy sang kỳ sau)."""
+    due = next_due(day, rule.day_of_month, strictly_after)
+    if bill_paid(rule, due, day, list(history), list(siblings)):
+        due = next_due(due, rule.day_of_month)
+    return due
+
+
+def income_credit(rules: list[Rule], fund_id: str, bal: dict[str, int],
+                  incomes: Iterable[tuple[date, int]], before: date,
+                  usable: Callable[[str], bool], after: date | None = None,
+                  advances: Iterable[InternalAdvance] = ()) -> int:
+    """Tiền các khoản thu CHẮC CHẮN về trong (`after`, `before`) sẽ vào Quỹ `fund_id`, đúng như
+    engine: hoàn khoản ứng trước (repay_first; phần hoàn cho chính Quỹ cũng tính), rồi
+    `split_income` (bù `fill_to` tới mức rồi chia %), tính dần theo số dư dự kiến.
+    `after` = hôm nay ở lượt kiểm tra tối: khoản dự kiến về hôm nay mà tới tối chưa về thì không
+    tính nữa (lương trễ → vẫn kịp cảnh báo trước hạn)."""
+    proj = dict(bal)
+    repay = any(isinstance(r, RepayFirst) for r in rules)
+    owed = [[a.from_fund, a.amount - a.repaid]
+            for a in sorted(advances, key=lambda a: (a.repay_by, a.id)) if usable(a.from_fund)]
+    got = 0
+    for d, amount in sorted(incomes):
+        if d >= before or (after is not None and d <= after):
+            continue
+        left = amount
+        if repay:
+            for item in owed:
+                pay = min(item[1], left)
+                if pay <= 0:
+                    continue
+                item[1] -= pay
+                left -= pay
+                proj[item[0]] = proj.get(item[0], 0) + pay
+                if item[0] == fund_id:
+                    got += pay
+        splits = [(i, r) for i, r in enumerate(rules) if isinstance(r, OnIncomeSplit)
+                  and is_active(r, d) and amount >= r.min_income]
+        if not splits or left <= 0:
+            continue
+        _, split = min(splits, key=lambda p: (p[1].expires_on is None, p[0]))
+        shares = split_income(left, split, proj, usable)
+        for fid, part in shares.items():
+            proj[fid] = proj.get(fid, 0) + part
+        got += shares.get(fund_id, 0)
+    return got
+
+
+def _pending_into(p: Proposal, fund_id: str) -> int:
+    """Tiền một Lời dặn chuyển tiền đang chờ sẽ đưa từ ví vào Quỹ `fund_id` khi duyệt."""
+    if p.kind != "transfer":
+        return 0
+    moves = p.payload.get("moves") or [p.payload]
+    return sum(int(m.get("amount") or 0) for m in moves
+               if m.get("from_fund") == WALLET_ID and m.get("to_fund") == fund_id)
+
+
+def _wallet_amount(p: Proposal) -> int:
+    """Tiền ví một Lời dặn chuyển tiền đang chờ sẽ lấy khi duyệt."""
+    if p.kind != "transfer":
+        return 0
+    moves = p.payload.get("moves") or [p.payload]
+    return sum(int(m.get("amount") or 0) for m in moves if m.get("from_fund") == WALLET_ID)
+
+
 def restock_merchant(rule: RestockReserve) -> str:
     """"Đồ dùng cá nhân (Hasaki)" → "Hasaki"."""
     m = re.search(r"\(([^)]+)\)", rule.name)
@@ -153,9 +262,14 @@ class _Run:
     """Bản sao làm việc cho một lượt chạy engine."""
 
     def __init__(self, state: UserState, now: datetime, seen: Iterable[str] = (),
-                 sales: list[dict] | None = None, history: Iterable[Transaction] = ()):
+                 sales: list[dict] | None = None, history: Iterable[Transaction] = (),
+                 pending: Iterable[Proposal] = (), incomes: Iterable[tuple[date, int]] = ()):
         self.base = state
         self.history = list(history)
+        self.incomes = list(incomes)
+        self.pending = [p for p in pending if p.status == "pending"]
+        self.pending_wallet = {p.id: _wallet_amount(p) for p in self.pending}
+        self.bill_active: set[str] | None = None
         self.order = [f.id for f in state.funds]
         self.funds = {f.id: f for f in state.funds}
         self.bal = {f.id: f.balance for f in state.funds}
@@ -166,7 +280,9 @@ class _Run:
         self.now = now
         self.seen = set(seen)
         self.sales = sales
-        self.reserved = 0  # tiền ví đã hứa cho Lời dặn trong lượt này, sweep không lấy
+        # Tiền ví đã hứa cho Lời dặn đang chờ (cả các lượt trước, VD chia lương chờ duyệt) và
+        # trong lượt này: sweep / bù hóa đơn không lấy phần này.
+        self.reserved = sum(self.pending_wallet.values())
         self.actions: list[ActionLog] = []
         self.proposals: list[Proposal] = []
         self.events: list[SimEvent] = []
@@ -221,7 +337,11 @@ class _Run:
 
     def gate(self, day: date, key: str, rule_type: str, moves: list[tuple[str, str, int]],
              description: str, reason: str, if_not: str) -> bool:
-        """Làm (True) hoặc tạo Lời dặn (False). Đã làm / đã đề xuất trước đó → bỏ qua (False)."""
+        """Làm (True) hoặc tạo Lời dặn (False). Đã làm / đã đề xuất trước đó → bỏ qua (False).
+
+        Lời dặn có id theo ngày còn mang `payload.key` (quy tắc + nơi chuyển): key đó nằm trong
+        `seen` (người dùng vừa bỏ qua, xem `proposals.snoozed_keys`) thì không hỏi lại. Lời dặn
+        hóa đơn có id theo hạn nên không lặp, không snooze để không che mất nhắc thiếu tiền."""
         moves = [m for m in moves if m[2] > 0]
         aid, pid = f"a-{key}", f"p-{key}"
         if not moves or aid in self.seen or pid in self.seen:
@@ -229,6 +349,10 @@ class _Run:
         action = ACTION_OF.get(rule_type, rule_type)
         total = sum(m[2] for m in moves)
         auto = self.is_auto(rule_type, total)
+        snooze_key = (f"engine:{rule_type}:" + ",".join(f"{s}>{d}" for s, d, _ in moves)
+                      if key.startswith(f"{day:%Y%m%d}-") else None)
+        if not auto and snooze_key in self.seen:
+            return False
         self.seen.update({aid, pid})
         payload = ({"from_fund": moves[0][0], "to_fund": moves[0][1], "amount": total}
                    if len(moves) == 1 else
@@ -237,7 +361,8 @@ class _Run:
         payload |= {"rule_type": rule_type, "date": day.isoformat()}
         if not auto:
             self.reserved += sum(a for s, _, a in moves if s == WALLET_ID)
-            self.proposals.append(Proposal(id=pid, kind="transfer", payload=payload,
+            asked = payload | ({"key": snooze_key} if snooze_key else {})
+            self.proposals.append(Proposal(id=pid, kind="transfer", payload=asked,
                                            reason=f"{description}? {reason}".strip(),
                                            if_not=if_not))
             return False
@@ -456,40 +581,61 @@ class _Run:
                       "Nếu không chuyển, phần dư nằm yên trong ví.")
 
     def bill_reserves(self, day: date, stamp: str) -> None:
+        """Giữ đủ tiền cho hóa đơn sắp đến hạn. Bỏ kỳ đã trả (`bill_paid`); trừ phần các khoản
+        thu chắc chắn về trước hạn sẽ chia vào Quỹ (`income_credit`), như lúc duyệt kế hoạch.
+        Ghi `bill_active` = Lời dặn hóa đơn còn đúng để route cho Lời dặn cũ hết hạn."""
+        self.bill_active = set()
         rules = [(i, r) for i, r in enumerate(self.rules) if isinstance(r, BillReserve)]
+        bills = [r for _, r in rules]
         for fid in dict.fromkeys(r.fund_id for _, r in rules):
             if not self.usable(fid):
+                # Quỹ đang khóa: không kiểm tra được, giữ nguyên Lời dặn cũ (không cho hết hạn).
+                self.bill_active.update(pid for pid in self.pending_wallet
+                                        if pid.startswith(f"p-bill-{fid}-"))
                 continue
-            window = [(i, r, next_due(day, r.day_of_month)) for i, r in rules if r.fund_id == fid]
+            window = [(i, r, next_unpaid_due(r, day, self.history, siblings=bills))
+                      for i, r in rules if r.fund_id == fid]
             window = [(i, r, due) for i, r, due in window
                       if (due - day).days <= r.remind_days_before]
             if not window:
                 continue
+            idx, first, due = min(window, key=lambda w: w[2])
             need = sum(r.amount for _, r, _ in window)
-            short = need - self.bal[fid]
+            last_due = max(w[2] for w in window)
+            credit = income_credit(self.rules, fid, self.bal, self.incomes, last_due, self.usable,
+                                   after=day, advances=self.advances)
+            wallet_key = f"bill-{fid}-{due:%Y%m%d}-wallet"
+            # Lời dặn khác đang chờ sẽ đưa tiền ví vào Quỹ (VD chia lương ở mức hỏi trước): tính
+            # như đã có, không báo thiếu sai.
+            coming = sum(_pending_into(p, fid) for p in self.pending if p.id != f"p-{wallet_key}")
+            short = need - self.bal[fid] - credit - coming
             if short <= 0:
                 continue
-            idx, first, due = min(window, key=lambda w: w[2])
             names = ", ".join(r.name for _, r, _ in window)
             got = min(short, self.free_wallet())
             # Tự làm: key theo ngày (hôm sau ví có thêm tiền thì nạp tiếp). Hỏi trước: key theo hóa
             # đơn + hạn để không hỏi lại mỗi ngày.
             auto = self.is_auto(first.type, got)
-            key = (f"{stamp}-{idx}-{first.type}" if auto
-                   else f"bill-{fid}-{due:%Y%m%d}-wallet")
-            done_before = f"a-{key}" in self.seen
+            key = f"{stamp}-{idx}-{first.type}" if auto else wallet_key
+            created = got > 0 and not {f"p-{key}", f"a-{key}"} & self.seen
             done = got > 0 and self.gate(
                 day, key, first.type, [(WALLET_ID, fid, got)],
                 f"Chuyển {vnd(got)} vào {self.name(fid)}",
                 f"Giữ đủ {vnd(need)} cho {names} trước ngày {due.day}/{due.month}.",
                 f"Nếu không chuyển, {self.name(fid)} sẽ thiếu {vnd(short)}.")
-            # Phần đã đề xuất chuyển từ ví (Lời dặn đang chờ) không tính là "còn thiếu" nữa.
-            pending = (got if got > 0 and not done and not done_before
-                       and f"p-{key}" in self.seen else 0)
-            missing = need - self.bal[fid] - pending
+            # Phần đã đề xuất chuyển từ ví (Lời dặn đang chờ: vừa tạo hoặc từ trước) không tính là
+            # "còn thiếu" nữa.
+            if created and not done:
+                pending = got
+            else:
+                pending = self.pending_wallet.get(f"p-{wallet_key}", 0)
+            if pending:
+                self.bill_active.add(f"p-{wallet_key}")
+            missing = short - (got if done else 0) - pending
             if missing <= 0:
                 continue
             key = f"bill-{fid}-{due:%Y%m%d}-short"
+            self.bill_active.add(f"p-{key}")
             if f"p-{key}" in self.seen:
                 continue
             self.seen.add(f"p-{key}")
@@ -519,7 +665,8 @@ class _Run:
             "advances": self.advances,
         })
         return DayResult(state=state, actions=self.actions, proposals=self.proposals,
-                         events=self.events, set_aside=self.set_aside)
+                         events=self.events, set_aside=self.set_aside,
+                         bill_active=self.bill_active)
 
 
 def run_day(
@@ -531,14 +678,21 @@ def run_day(
     sales: list[dict] | None = None,
     phase: Phase = "all",
     history: Iterable[Transaction] = (),
+    pending: Iterable[Proposal] = (),
+    incomes: Iterable[tuple[date, int]] = (),
 ) -> DayResult:
     """Chạy một ngày: sáng → các giao dịch của ngày (theo thứ tự) → tối.
 
     `transactions`: giao dịch đã xảy ra trong ngày (phát lại; khoản chi luôn được trừ).
     `sales`: lịch sale để nhắc đồ dùng; None = không tạo nhắc (simulator).
-    `history`: giao dịch đã có (≤ hôm nay) để neo chu kỳ restock theo lần mua thật gần nhất.
+    `history`: giao dịch đã có (≤ hôm nay) để neo chu kỳ restock theo lần mua thật gần nhất và
+    biết hóa đơn kỳ này đã trả chưa.
+    `pending`: Lời dặn đang chờ duyệt (tiền ví đã hứa cho chúng không bị quét / dùng lại).
+    `incomes`: khoản thu CHẮC CHẮN sắp về (ngày, số tiền), để không báo thiếu hóa đơn khi lương
+    về trước hạn sẽ bù đủ.
     """
-    run = _Run(state, now or datetime.combine(day, datetime.min.time()), seen, sales, history)
+    run = _Run(state, now or datetime.combine(day, datetime.min.time()), seen, sales, history,
+               pending, incomes)
     if phase in ("morning", "all"):
         run.morning(day)
     for tx in transactions:
@@ -555,11 +709,12 @@ def run_day(
 
 def tick(state: UserState, now: datetime, seen: Iterable[str] = (),
          sales: list[dict] | None = None, phase: Phase = "all",
-         history: Iterable[Transaction] = ()) -> DayResult:
+         history: Iterable[Transaction] = (), pending: Iterable[Proposal] = (),
+         incomes: Iterable[tuple[date, int]] = ()) -> DayResult:
     """Chạy engine cho "hôm nay" của user (POST /tick). Khoản chi trong ngày đã được trừ lúc thanh
     toán qua /route nên không phát lại ở đây (chỉ dùng `history` để neo chu kỳ restock)."""
     return run_day(state, state.today, [], now=now, seen=seen, sales=sales or [], phase=phase,
-                   history=history)
+                   history=history, pending=pending, incomes=incomes)
 
 
 # ---------- Độ phủ (design.md §5) ----------
@@ -589,7 +744,8 @@ def coverage_end(today: date, next_income: date) -> date:
 
 
 def fund_need(fund: Fund, rules: list[Rule], rhythms: list[SpendingRhythm], today: date,
-              next_income: date, daily_by_category: dict[Category, int] | None = None) -> int:
+              next_income: date, daily_by_category: dict[Category, int] | None = None,
+              history: Iterable[Transaction] = ()) -> int:
     """Nhu cầu dự kiến của Quỹ theo nhịp chi thật (KHÔNG chia đều theo ngày).
     Danh mục không có nhịp chi → chi trung bình/ngày của danh mục đó (`daily_by_category`).
     0 = không có nhu cầu."""
@@ -610,19 +766,22 @@ def fund_need(fund: Fund, rules: list[Rule], rhythms: list[SpendingRhythm], toda
     if fund.type == FundType.BILLS:
         # Hóa đơn đến hạn TRƯỚC lần có tiền kế tiếp (design.md §5); hóa đơn sau đó do phần chia
         # từ khoản tiền về lo, không làm Quỹ "Cần vun vén" sai.
+        # Kỳ đã trả (`history`, kể cả trả sớm) không tính nữa, như bill_reserves.
         end = coverage_end(today, next_income)
-        return sum(r.amount for r in rules
-                   if isinstance(r, BillReserve) and r.fund_id == fund.id
-                   and next_due(today, r.day_of_month, strictly_after=False) <= end)
+        bills = [r for r in rules if isinstance(r, BillReserve)]
+        history = list(history)
+        return sum(r.amount for r in bills if r.fund_id == fund.id
+                   and next_unpaid_due(r, today, history, strictly_after=False,
+                                       siblings=bills) <= end)
     if fund.type in (FundType.BUFFER, FundType.GOAL):
         return fund.target or 0
     return 0
 
 
 def fund_coverage(fund: Fund, rules: list[Rule], rhythms: list[SpendingRhythm], today: date,
-                  next_income: date, daily_by_category: dict[Category, int] | None = None
-                  ) -> float:
-    need = fund_need(fund, rules, rhythms, today, next_income, daily_by_category)
+                  next_income: date, daily_by_category: dict[Category, int] | None = None,
+                  history: Iterable[Transaction] = ()) -> float:
+    need = fund_need(fund, rules, rhythms, today, next_income, daily_by_category, history)
     if need <= 0:
         # Quỹ chi tiêu có danh mục mà trống: không báo "Ổn" giả.
         if fund.type == FundType.SPENDING and fund.categories and fund.balance <= 0:

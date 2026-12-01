@@ -78,7 +78,7 @@ function Detail({ user, state, fund }: { user: string; state: UserState; fund: F
   );
   // Độ phủ tính theo quy tắc ĐÃ DUYỆT (state.rules). Câu người dùng sửa chỉ lưu cục bộ nên chỉ
   // hiển thị kèm nhãn "chưa áp dụng", không đổi các con số.
-  const cov = analysis ? fundCoverageInfo(state, analysis, fund.id) : null;
+  const cov = analysis ? fundCoverageInfo(state, analysis, fund.id, data.data?.[1] ?? []) : null;
   const info = cov?.info ?? null;
   const coverage = fund.type === "saving" ? NO_NEED_COVERAGE : (cov?.coverage ?? null);
   const status = coverage == null ? null : fundStatus(coverage);

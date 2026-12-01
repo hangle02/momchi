@@ -1,17 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
   addDays,
+  billPaid,
   categoryDailyAverage,
   coverageMap,
-  fundCoverageInfo,
-  incomeToday,
-  settleTodayIncome,
   expectedSpend,
   fundCoverage,
+  fundCoverageInfo,
   fundNeedInfo,
+  incomeToday,
   nextIncomeDate,
   NO_NEED_COVERAGE,
   safeUntil,
+  settleTodayIncome,
   weekdayOf,
 } from "../../src/lib/coverage";
 import type { Analysis, Fund, Rule, SpendingRhythm, UserState } from "../../src/lib/types";
@@ -166,6 +167,15 @@ describe("safeUntil (an tâm đến ngày …)", () => {
       analysis({ rhythms: [daily], upcoming_income: up }),
     );
     expect(s).toMatchObject({ untilIncome: true, date: addDays(MON, 10), missing: 0 });
+  });
+
+  it("lần có tiền tiếp theo chưa chắc → nextIncomeCertain false (Home nói rõ 'nếu về đúng hẹn')", () => {
+    const st = state({ funds: [fund({ balance: 500_000 })], wallet_balance: 0 });
+    const sure = safeUntil(st, analysis({ rhythms: [daily], upcoming_income: up }));
+    expect(sure.nextIncomeCertain).toBe(true);
+    const freelance = [{ ...up[0], certainty: 0.5, source: "Khách" }];
+    const unsure = safeUntil(st, analysis({ rhythms: [daily], upcoming_income: freelance }));
+    expect(unsure).toMatchObject({ nextIncome: addDays(MON, 10), nextIncomeCertain: false });
   });
 
   it("thiếu: ngày cuối còn đủ + phần còn thiếu, tính cả ví", () => {
@@ -345,5 +355,29 @@ describe("Quỹ chi tiêu không có nhịp chi (mirror backend fund_need)", () 
     const f = fund({ id: "x", categories: ["suc_khoe"], balance: 0 });
     expect(fundCoverage(f, [], [], T, FRI, {})).toBe(0);
     expect(fundCoverage({ ...f, balance: 10_000 }, [], [], T, FRI, {})).toBe(NO_NEED_COVERAGE);
+  });
+});
+
+describe("hóa đơn đã trả (mirror engine.bill_paid)", () => {
+  const rent = { type: "bill_reserve", fund_id: "nha", name: "Tiền nhà", amount: 4_500_000, day_of_month: 6, remind_days_before: 3 } as const;
+  const gym = { type: "bill_reserve", fund_id: "nha", name: "California Fitness", amount: 500_000, day_of_month: 1, remind_days_before: 3 } as const;
+  const power = { type: "bill_reserve", fund_id: "nha", name: "Tiền điện", amount: 527_000, day_of_month: 12, remind_days_before: 3 } as const;
+  const tx = (date: string, amount: number, merchant: string, raw = "", fund_id: string | null = null) => ({
+    id: date + merchant, date, amount, direction: "out" as const, merchant, raw_desc: raw,
+    channel: "linked" as const, category: null, is_recurring: false, is_unexpected: false, fund_id,
+  });
+
+  it("khớp tên hoặc Quỹ, bỏ khoản trả trễ của kỳ trước, không nhầm gym với tiền điện", () => {
+    expect(billPaid(rent, "2026-11-06", "2026-11-05", [tx("2026-11-05", 4_500_000, "Chủ nhà", "Tiền nhà")])).toBe(true);
+    expect(billPaid(rent, "2026-11-06", "2026-11-05", [tx("2026-10-12", 4_500_000, "Chủ nhà", "Tiền nhà")])).toBe(false);
+    const gymPaid = [tx("2026-12-01", 500_000, "California Fitness", "", "nha")];
+    expect(billPaid(power, "2026-12-12", "2026-12-10", gymPaid, [gym, power])).toBe(false);
+  });
+
+  it("độ phủ Quỹ Nhà không tính kỳ đã trả sớm", () => {
+    const fund = { id: "nha", name: "Quỹ Nhà", emoji: "", type: "bills" as const, balance: 700_000, target: null, interest_on: false, categories: [], ai_locked: false };
+    const paid = [tx("2026-11-03", 4_500_000, "Chủ nhà", "Tiền nhà", "nha")];
+    expect(fundNeedInfo(fund, [rent], [], "2026-11-03", "2026-12-05").need).toBe(4_500_000);
+    expect(fundNeedInfo(fund, [rent], [], "2026-11-03", "2026-12-05", {}, paid).need).toBe(0);
   });
 });

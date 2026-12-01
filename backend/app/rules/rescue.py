@@ -59,7 +59,7 @@ from app.models import (
     Transaction,
     UserState,
 )
-from app.rules.engine import FULL_AUTO, next_due, round_down, run_day
+from app.rules.engine import FULL_AUTO, next_due, round_down, run_day, split_income
 from app.rules.payment import vnd
 
 log = logging.getLogger(__name__)
@@ -384,9 +384,50 @@ def checkpoint_for(dues: dict[str, date], day: date) -> date | None:
 # ---------- 3. Lớp 2 ----------
 
 
+# Lý do "cần tiền gấp" → câu hỏi lại và cách "giảm số tiền cần chi" hợp với lý do. Trước đây luôn là
+# "còn bảo hành / sửa tiệm uy tín", kể cả "Đi bệnh viện" (demo 30/11).
+_REPAIR_RE = re.compile(r"\b(?:sửa|hỏng|hư|vỡ|bể|bảo hành|thay màn|thay pin)\b", re.IGNORECASE)
+_HEALTH_RE = re.compile(
+    r"\b(?:bệnh viện|viện phí|khám|ốm|bệnh|thuốc|nha khoa|răng|sốt|cấp cứu|phẫu thuật|mổ|"
+    r"sinh con|xét nghiệm|bác sĩ|nằm viện|nhập viện|chữa bệnh)\b", re.IGNORECASE)
+_STUDY_RE = re.compile(r"\b(?:học phí|học|thi|trường|khóa học|giáo trình)\b", re.IGNORECASE)
+_DEVICE_RE = re.compile(r"\b(?:điện thoại|laptop|máy|xe|tủ lạnh|ống nước)\b", re.IGNORECASE)
+
+# kind → (nhãn cách giảm, câu hỏi lại)
+NEED_TEXTS: dict[str, tuple[str, str]] = {
+    "repair": ("Chọn cách rẻ hơn (còn bảo hành, sửa tiệm uy tín…)",
+               "Món này còn bảo hành không, hay có chỗ sửa uy tín rẻ hơn? Nếu có thì mình cần ít "
+               "tiền hơn đó, bạn kiểm tra giúp Momchi nhé?"),
+    "health": ("Hỏi BHYT / bảo hiểm sức khỏe chi trả một phần",
+               "Bạn có thẻ BHYT hay bảo hiểm sức khỏe không? Hỏi trước xem được chi trả bao nhiêu "
+               "thì mình cần ít tiền hơn đó, bạn kiểm tra giúp Momchi nhé?"),
+    "study": ("Hỏi trường cho đóng nhiều đợt, miễn giảm hay học bổng",
+              "Trường có cho đóng nhiều đợt, miễn giảm hay học bổng không? Nếu có thì mình cần ít "
+              "tiền hơn đó, bạn hỏi giúp Momchi nhé?"),
+    "other": ("Tìm cách rẻ hơn hoặc trả làm nhiều lần",
+              "Khoản này có cách nào rẻ hơn, hay trả làm nhiều lần được không? Nếu có thì mình cần "
+              "ít tiền hơn đó, bạn kiểm tra giúp Momchi nhé?"),
+    "want": ("Chọn phương án tiết kiệm hơn hoặc dời lịch",
+             "Mình có thể chọn phương án tiết kiệm hơn hoặc dời lịch một chút không nhỉ?"),
+}
+
+
+def need_kind(reason: str, is_need: bool) -> str:
+    """"repair" | "health" | "study" | "other" | "want" (khoản "muốn")."""
+    if not is_need:
+        return "want"
+    if _HEALTH_RE.search(reason):  # trước sửa chữa: "sửa răng" là chuyện sức khỏe
+        return "health"
+    if _REPAIR_RE.search(reason):
+        return "repair"
+    if _STUDY_RE.search(reason):
+        return "study"
+    return "repair" if _DEVICE_RE.search(reason) else "other"
+
+
 def layer2(state: UserState, analysis: Analysis, gap: Gap, is_need: bool, missing: int,
            daily_by_category: dict[Category, int] | None = None,
-           deadline: date | None = None) -> list[RescueSource]:
+           deadline: date | None = None, reason: str = "") -> list[RescueSource]:
     """Các cách gom thêm, theo mức "ít đau" tăng dần. Quỹ nhóm tạm định cỡ cho phần còn thiếu sau
     kỳ vọng (số tiền × độ chắc chắn) của các cách trước, tối đa GROUP_FUND_MAX. `credit` (vay) là
     phương án cuối: chỉ khi tổng số tiền mọi nguồn khác có thể có trước `deadline` (checkpoint,
@@ -405,8 +446,7 @@ def layer2(state: UserState, analysis: Analysis, gap: Gap, is_need: bool, missin
     add(RescueSource(
         kind="reduce_need", amount=round_down(int(gap.need * REDUCE_NEED_RATIO)),
         available_on=day, certainty=REDUCE_NEED_CERTAINTY,
-        label=("Chọn cách rẻ hơn (còn bảo hành, sửa tiệm uy tín…) — ước tính bớt ~30%"
-               if is_need else "Chọn phương án tiết kiệm hơn hoặc dời lịch — ước tính bớt ~30%")))
+        label=f"{NEED_TEXTS[need_kind(reason, is_need)][0]} — ước tính bớt ~30%"))
 
     fund = essential_fund(state)
     days = (gap.next_income - day).days
@@ -444,7 +484,9 @@ def layer2(state: UserState, analysis: Analysis, gap: Gap, is_need: bool, missin
                          label=f"Nhắc {rc.who} trả {vnd(rc.amount)} ({rc.note or 'khoản trả hộ'})"))
 
     if is_need:
-        rest = min(GROUP_FUND_MAX, _ceil_k(int(missing - expected)))
+        # Làm tròn lên 100k: thẻ hiện "1,3tr" thì tin nhờ cũng là 1,3tr (trước: thẻ 1,2tr mà tin
+        # ghi 1,22tr).
+        rest = min(GROUP_FUND_MAX, -(-int(missing - expected) // 100_000) * 100_000)
         if rest > 0:
             add(RescueSource(kind="group_fund", amount=rest,
                              available_on=day + timedelta(days=GROUP_FUND_DAYS),
@@ -600,17 +642,28 @@ def bills_split(state: UserState, analysis: Analysis, advances: list[InternalAdv
     total_in = sum(i.amount for i in incomes)
     owed = sum(a.amount - a.repaid for a in state.advances) + sum(a.amount for a in advances)
     ratio = base_split.allocations.get(adv.from_fund, 0.0) if base_split else 0.0
-    estimate = (funds[adv.from_fund].balance - adv.amount + min(adv.amount, total_in)
-                + int(ratio * max(0, total_in - owed)))
+    # Số dư dự kiến của Quỹ sau khoản thu: hoàn ứng trước, rồi phần chia như engine (bù
+    # `fill_to` tới mức rồi mới chia %). Quỹ khác coi như 0đ (tới ngày tiền về chúng đã tiêu
+    # gần hết, engine bù chúng nhiều hơn) để không đánh giá cao phần còn lại cho Quỹ Nhà.
+    bal = {f.id: 0 for f in state.funds}
+    bal[adv.from_fund] = funds[adv.from_fund].balance - adv.amount + min(adv.amount, total_in)
+    share = (split_income(max(0, total_in - owed), base_split, bal, lambda _fid: True)
+             .get(adv.from_fund, 0) if base_split else 0)
+    estimate = bal[adv.from_fund] + share
+    # Hóa đơn đến hạn hôm nay coi như đã trả / đã tính trong số dư (như project_detail).
     need = sum(r.amount for r in state.rules
                if isinstance(r, BillReserve) and r.fund_id == adv.from_fund
-               and next_due(day, r.day_of_month, strictly_after=False) <= due)
+               and next_due(day, r.day_of_month) <= due)
     delta = _ceil_k(max(0, need - estimate)) + max(0, extra)
     if delta <= 0:
         return None, 0
     if base_split is None or not incomes:
         return None, delta
-    base = incomes[0].amount - owed
+    # Phần chia theo %: khoản thu đầu tiên trừ hoàn ứng và phần bù `fill_to` (engine bù trước).
+    first = max(0, incomes[0].amount - owed)
+    filled = split_income(first, base_split.model_copy(update={"allocations": {}}), bal,
+                          lambda _fid: True)
+    base = first - sum(filled.values())
     spend = {fid: r for fid, r in base_split.allocations.items()
              if fid in funds and funds[fid].type == FundType.SPENDING and not funds[fid].ai_locked
              and r > 0}
@@ -626,7 +679,7 @@ def bills_split(state: UserState, analysis: Analysis, advances: list[InternalAdv
     alloc[adv.from_fund] = round(ratio + sum(spend.values()) - sum(alloc[f] for f in spend), 6)
     uncovered = 0 if moved >= want else _ceil_k(int((want - moved) * base))
     rule = OnIncomeSplit(min_income=max(min_income, round_down(incomes[0].amount // 2)),
-                         allocations=alloc, expires_on=due)
+                         allocations=alloc, fill_to=dict(base_split.fill_to), expires_on=due)
     return rule, uncovered
 
 
@@ -673,6 +726,7 @@ def plan_rescue(
     bills_cap: int | None = None
     extra = 0
     projected = False
+    last_uncovered: int | None = None
     for _ in range(MAX_FIX_ROUNDS):
         projected = False
         l1 = layer1(state, analysis, gap, is_need, reason, plan_id, bills_cap)
@@ -681,7 +735,7 @@ def plan_rescue(
         checkpoint = checkpoint_for(l1.dues, day)
         if shortfall > 0:
             sources += layer2(state, analysis, gap, is_need, shortfall, daily_by_category,
-                              deadline=checkpoint or gap.next_income)
+                              deadline=checkpoint or gap.next_income, reason=reason)
         adv = _bills_advance(l1.advances, state)
         split, uncovered = bills_split(state, analysis, l1.advances, day,
                                        l1.dues.get(adv.from_fund) if adv else None, extra)
@@ -691,7 +745,11 @@ def plan_rescue(
             on_date=day, gap=gap.gap, next_income=gap.next_income, pay_now=l1.total >= amount,
             income_split=split, payment=payment,
         )
-        if adv is not None and uncovered > 0:  # chia tạm không đủ bù: ứng Quỹ Nhà ít lại
+        # Chia tạm không đủ bù: ứng Quỹ Nhà ít lại — chỉ khi lần giảm trước có làm phần thiếu nhỏ
+        # đi (phần thiếu không do khoản ứng gây ra thì giảm ứng mãi cũng vô ích).
+        if adv is not None and uncovered > 0 and (last_uncovered is None
+                                                  or uncovered < last_uncovered):
+            last_uncovered = uncovered
             bills_cap = adv.amount - _advance_cut(state, adv, uncovered)
             extra = 0
             continue
@@ -706,6 +764,15 @@ def plan_rescue(
         bill_short = sum(r.amount for r in risks if r.kind == "bill" and r.fund_id == adv.from_fund)
         if bill_short > 0 and split is not None:
             extra += bill_short  # chia tạm thêm cho đủ (làm tròn, ví đệm…)
+            continue
+        if bill_short > 0:
+            # Không chia tạm được (VD Quỹ Nhà bù tới mức, khoản thu không đủ): ứng Quỹ Nhà ít lại
+            # kể cả khi đang ở lớp 2, không để phương án biết trước là thiếu tiền hóa đơn.
+            cap = max(0, adv.amount - _advance_cut(state, adv, bill_short))
+            if cap == bills_cap:  # không giảm thêm được
+                break
+            bills_cap = cap
+            extra = 0
             continue
         if shortfall > 0:
             # Thiếu thật (lớp 2): ví âm vì tiền ăn còn thiếu, giảm ứng Quỹ Nhà chỉ làm thiếu thêm.
@@ -744,18 +811,23 @@ Dùng chữ "Quỹ", không dùng "Hũ".
 
 Người dùng vừa bấm "Cần tiền gấp". Code đã tính xong phương án (số liệu trong tin nhắn). Việc của \
 bạn là gọi tool {TOOL_NAME} đúng một lần với:
-- question: MỘT câu hỏi lại giúp giảm số tiền cần chi (VD "Máy còn bảo hành không?"), kết thúc "?".
+- question: MỘT câu hỏi lại giúp giảm số tiền cần chi, hợp với loai_ly_do, kết thúc "?". \
+repair: bảo hành, tiệm sửa uy tín; health: BHYT, bảo hiểm sức khỏe; study: đóng nhiều đợt, miễn \
+giảm, học bổng; other: cách rẻ hơn, trả nhiều lần; want: phương án rẻ hơn, dời lịch. Chỉ nói \
+chuyện sửa chữa / bảo hành khi loai_ly_do là repair.
 - summary: 2–4 câu. Nói rõ đây là "chỉ kẹt tiền vài ngày" (situation=timing) hay "thật sự thiếu" \
 (situation=shortage); nếu là khoản "muốn" thì nói Momchi không đụng Quỹ Dự phòng và Quỹ Nhà. \
 Kết bằng việc để người dùng quyết.
-- family_message: tin nhờ gia đình góp vào Quỹ nhóm tạm (chỉ khi có nguồn group_fund), xưng "con", \
-có thể ghi "ứng trước tiền tháng sau". Người dùng TỰ GỬI. Không viết lời dặn gọi lại xác minh: \
-code tự gắn câu đó vào cuối tin.
+- family_message: tin nhờ gia đình góp vào Quỹ nhóm tạm (chỉ khi có nguồn group_fund), tối đa 3 \
+câu, xưng "con", có thể ghi "ứng trước tiền tháng sau". Người dùng TỰ GỬI. Không viết lời dặn gọi \
+lại xác minh: code tự gắn câu đó vào cuối tin.
 - receivable_messages: {{tên người nợ: tin nhắc nhẹ nhàng}} cho từng khoản collect_receivable. \
 Người dùng TỰ GỬI.
 
 Nguyên tắc bắt buộc:
 - Chỉ dùng số liệu và ngày được cung cấp, viết số tiền đúng như chuỗi đã định dạng. Không bịa số.
+- Có tach_so_can_gom thì summary phải nói rõ ý đó (khoản cần chi + tiền ăn tối thiểu = tổng), \
+vì tổng lớn hơn số người dùng nhập. Có khoan_thu_chua_tinh thì nhắc khoản đó chưa được tính.
 - Không tư vấn đầu tư. Không gợi ý vay hay trả sau, trừ khi có nguồn credit (khi đó chỉ nói đó là \
 phương án cuối).
 - Bản nháp đi kèm là câu mẫu cứng của code. Hãy VIẾT LẠI question và summary bằng lời của bạn, \
@@ -775,11 +847,14 @@ def _facts(plan: RescuePlan, state: UserState) -> dict[str, Any]:
     names = {f.id: f.name for f in state.funds} | {WALLET_ID: "Ví MoMo"}
     return {
         "can_chi": money(plan.need), "ly_do": plan.reason,
+        "loai_ly_do": need_kind(plan.reason, plan.is_need),
         "loai": "cần" if plan.is_need else "muốn",
         "situation": "timing" if plan.layer == 1 and plan.advances else (
             "covered" if plan.layer == 1 else "shortage"),
         "khoang_thieu": money(max(0, plan.gap)), "con_thieu_sau_lop_1": money(plan.shortfall),
         "lan_co_tien_ke_tiep": _d(plan.next_income) if plan.next_income else None,
+        "tach_so_can_gom": _need_breakdown(plan).strip() or None,
+        "khoan_thu_chua_tinh": _uncertain_note(plan).strip() or None,
         "thanh_toan_ngay": plan.pay_now,
         "nguon": [{"loai": s.kind, "ten": s.label, "so_tien": money(s.amount),
                    "ngay": _d(s.available_on), "chac_chan": s.certainty} for s in plan.sources],
@@ -828,8 +903,37 @@ def _split_note(plan: RescuePlan, state: UserState) -> str:
         return ""
     fid, old, new = info
     name = next((f.name for f in state.funds if f.id == fid), fid)
+    fill = plan.income_split.fill_to.get(fid, 0)
+    if fill > 0 and old <= 0:  # Quỹ Nhà bình thường chỉ được bù tới mức, không nhận %
+        return (f"Lần có tiền này, ngoài phần bù cho đủ {money(fill)}, Momchi chia thêm "
+                f"{new * 100:.0f}% cho {name} để đủ tiền hóa đơn ngày "
+                f"{_d(plan.income_split.expires_on)}. ")
     return (f"Lần có tiền này, Momchi chia cho {name} {new * 100:.0f}% thay vì {old * 100:.0f}% "
             f"để đủ tiền hóa đơn ngày {_d(plan.income_split.expires_on)}. ")
+
+
+def _need_breakdown(plan: RescuePlan) -> str:
+    """Tách "cần gom" thành khoản cần chi + tiền ăn tối thiểu, để người dùng không thấy số lớn hơn
+    số mình nhập mà không rõ vì sao. Rỗng khi không phải gom thêm tiền ăn."""
+    need, food, _, _ = family_numbers(plan)
+    if not food or plan.next_income is None:
+        return ""
+    return (f"Bạn cần {money(need)} cho {plan.reason.lower()} và khoảng {money(food)} tiền ăn tối "
+            f"thiểu tới {_d(plan.next_income)}, tổng {money(need + food)}. ")
+
+
+def _uncertain_note(plan: RescuePlan) -> str:
+    """Khoản thu chưa chắc về trước mốc tiền ăn: nói rõ là chưa tính (Tổng quan có thể vẫn hiện
+    "An tâm đến" ngày đó)."""
+    if plan.next_income is None:
+        return ""
+    early = sorted((s for s in plan.sources
+                    if s.kind == "extra_income" and s.available_on < plan.next_income),
+                   key=lambda s: s.available_on)
+    if not early:
+        return ""
+    return (f"Khoản thu dự kiến ngày {_d(early[0].available_on)} chưa chắc chắn nên Momchi chưa "
+            "tính vào, tiền về thì bạn cần gom ít hơn. ")
 
 
 def fallback_texts(plan: RescuePlan, state: UserState, gap: Gap,
@@ -861,21 +965,19 @@ def fallback_texts(plan: RescuePlan, state: UserState, gap: Gap,
                    f"{plan.reason.lower()}, vẫn giữ đủ tiền ăn tới {nxt}. "
                    "Bạn chỉnh thanh kéo nếu muốn rồi bấm \"Gom & thanh toán\" nha.")
     elif plan.pay_now:
-        summary = (f"Tháng này thật sự thiếu {money(plan.shortfall)}. Momchi ứng trước "
-                   f"{money(l1)} để bạn lo {plan.reason.lower()}, mình cần gom thêm trước ngày "
-                   f"{nxt}. "
+        summary = (f"Tháng này thật sự thiếu {money(plan.shortfall)}. {_need_breakdown(plan)}"
+                   f"Momchi ứng trước {money(l1)} để bạn lo {plan.reason.lower()}, mình cần gom "
+                   f"thêm trước ngày {nxt}. {_uncertain_note(plan)}"
                    "Momchi có vài cách bên dưới, bạn chọn cách hợp nhất nhé?")
     elif plan.is_need:
-        summary = (f"Tiếc quá! Các Quỹ hiện gom được {money(l1)}, tháng này còn thiếu "
-                   f"{money(plan.shortfall)}. Mình cùng xoay nhé: Momchi có vài cách gom thêm bên "
-                   "dưới, bạn xem thử?")
+        summary = (f"Tiếc quá! {_need_breakdown(plan)}Các Quỹ hiện gom được {money(l1)}, nên còn "
+                   f"thiếu {money(plan.shortfall)}. {_uncertain_note(plan)}Momchi có vài cách gom "
+                   "thêm bên dưới, bạn xem thử?")
     else:
         summary = (f"{want_note}Gom từ {from_txt or 'các Quỹ'} được {money(l1)}, vẫn còn thiếu "
                    f"khoảng {money(plan.shortfall)}. Bạn thử dời sang sau ngày có tiền {nxt}, hoặc "
                    "tạo Quỹ Mục tiêu để dành dần nhé?")
-    question = ("Món này còn bảo hành không, hay có chỗ sửa uy tín rẻ hơn? Nếu có thì mình cần "
-                "ít tiền hơn đó, bạn kiểm tra giúp Momchi nhé?" if plan.is_need else
-                "Mình có thể chọn phương án tiết kiệm hơn hoặc dời lịch một chút không nhỉ?")
+    question = NEED_TEXTS[need_kind(plan.reason, plan.is_need)][1]
     family = ""
     group = next((s for s in plan.sources if s.kind == "group_fund"), None)
     if group:
@@ -898,9 +1000,8 @@ def family_numbers(plan: RescuePlan) -> tuple[int, int, int, int]:
 
 # "Kiểm trước tin sau" ngay trong lời nhờ thật: dạy người thân nhận ra lời nhờ giả. Code gắn vào
 # (kể cả khi LLM viết lại tin), không phụ thuộc LLM.
-VERIFY_LINE = ("Cả nhà gọi lại cho con trước khi góp nha, và chỉ góp vào Quỹ nhóm đứng tên con. "
-               "Ai nhắn xin tiền mà không gọi được cho con, hoặc bảo chuyển vào tài khoản lạ, "
-               "thì đừng chuyển nhé.")
+VERIFY_LINE = ("Nhà mình gọi lại cho con trước khi góp, và chỉ góp vào Quỹ nhóm đứng tên con nha. "
+               "Ai nhắn xin tiền mà không gọi được cho con thì đừng chuyển nhé.")
 
 
 def with_verify_line(message: str) -> str:
@@ -915,12 +1016,11 @@ def family_message(plan: RescuePlan, group: RescueSource) -> str:
     need, food, l1, short = family_numbers(plan)
     nxt = _d(plan.next_income) if plan.next_income else "lần có tiền tới"
     food_txt = f" và {money(food)} tiền ăn tới {nxt}" if food else ""
-    ask = (f"Nhà mình góp giúp con khoảng {money(group.amount)} vào Quỹ nhóm này nhé"
+    ask = (f"Nhà mình góp giúp con {money(group.amount)} vào Quỹ nhóm này nhé"
            + (", phần còn lại con tự xoay thêm" if group.amount < short else ""))
-    return (f"Cả nhà ơi, con đang gặp chuyện: {plan.reason.lower()}. Con cần "
-            f"{money(need)}{food_txt}, tổng {money(need + food)}. Con đã tự gom được "
-            f"{money(l1)}, còn thiếu {money(short)}. {ask}, coi như ứng trước tiền tháng sau, "
-            "con sẽ trừ lại. Con cảm ơn cả nhà nhiều!")
+    got = f" Con tự gom được {money(l1)} rồi." if l1 else ""
+    return (f"Cả nhà ơi, con đang cần {money(need)} cho {plan.reason.lower()}{food_txt}.{got} "
+            f"{ask}, coi như ứng trước tiền tháng sau, con sẽ trừ lại. Con cảm ơn cả nhà!")
 
 
 def _with_texts(plan: RescuePlan, texts: RescueTexts) -> RescuePlan:

@@ -100,4 +100,11 @@ describe("rulesOfFund", () => {
     expect(rulesOfFund(rules, "an-uong").map((r) => r.index)).toEqual([0, 2]);
     expect(rulesOfFund(rules, "nha").map((r) => r.index)).toEqual([0, 1]);
   });
+
+  it("Quỹ hóa đơn chỉ có mức bù (fill_to) vẫn thấy quy tắc chia tiền", () => {
+    const rules: Rule[] = [
+      { type: "on_income_split", min_income: 500_000, allocations: { "an-uong": 1 }, fill_to: { nha: 8_100_000 } },
+    ];
+    expect(rulesOfFund(rules, "nha").map((r) => r.index)).toEqual([0]);
+  });
 });

@@ -85,7 +85,8 @@ def test_freelancer_food_covers_14_days_of_essentials():
     assert food > 1_000_000
     assert bal(after, "an-uong") >= food
     assert bal(after, "di-chuyen") >= move
-    # Tiền nhà đến hạn 1/12 (ngoài cửa sổ) không còn được giữ trước hết.
+    # Không có khoản thu chắc chắn: chỉ giữ hóa đơn trong 14 ngày, tiền nhà 1/12 (ngoài cửa sổ)
+    # không bị khóa sớm (như chi thiết yếu cũng chỉ giữ 14 ngày).
     rent = max(r.amount for r in plan.rules if isinstance(r, BillReserve))
     assert bal(after, "nha") < rent
 
@@ -126,8 +127,9 @@ def test_bill_after_certain_income_holds_only_the_gap():
     _, _, plan, _ = approve("sinhvien")
     mom = [(TODAY, 4_500_000)]
     holds = {fid: h for _, fid, h in bill_holds(plan, TODAY, TODAY, mom)}
-    # trọ 5/11 2,8tr + điện nước 10/11 349k, mẹ chuyển hôm nay: 45% × 4,5tr = 2.025k vào Quỹ Nhà
-    assert holds["nha"] == 2_800_000 + 349_000 - 2_025_000
+    # trọ 5/11 2,8tr + điện nước 10/11 349k, mẹ chuyển hôm nay 4,5tr: bù Quỹ Chi tiêu 1.417k
+    # trước (fill_to), phần còn lại 3.083k bù Quỹ Nhà (mức bù 3,4tr) → chỉ giữ phần thiếu.
+    assert holds["nha"] == 2_800_000 + 349_000 - (4_500_000 - 1_417_000)
 
 
 # ---------- 2. Thanh toán thất bại luôn có bước tiếp ----------
@@ -162,6 +164,8 @@ def test_freelancer_drained_funds_grabmart_fails_with_next_step():
              ("GrabBike", "GrabBike - chuyến xe", bal(st, "di-chuyen"), "linked"),
              ("CGV", "CGV - vé xem phim QR", bal(st, "vui-choi"), "confirm")]
     for m, d, a, ch in spend:
+        if a <= 0:  # Quỹ đã 0đ
+            continue
         res = pay("freelancer", h, m, d, a, ch)
         assert res["status"] == "applied", res["message"]
     st = UserState.model_validate(client.get("/api/users/freelancer/state", headers=h).json())

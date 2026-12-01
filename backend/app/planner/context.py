@@ -127,6 +127,8 @@ class PlanContext:
     months: int  # số tháng dùng để tính trung bình chi
     recurring: tuple[RecurringPayment, ...]
     spend_avg: dict[Category, int]  # chi TB/tháng theo danh mục, đã bỏ khoản bất thường
+    # Chi từng tháng đã trọn theo danh mục (đã bỏ khoản bất thường), để dự đoán cận trên hóa đơn.
+    spend_months: tuple[dict[Category, int], ...]
     rhythms: tuple[SpendingRhythm, ...]
     cycles: tuple[RestockCycle, ...]
     unexpected: tuple[Transaction, ...]
@@ -180,6 +182,14 @@ def build_context(
         totals[cat] = totals.get(cat, 0) - t.amount
     n = max(1, len(spend_months))
     spend_avg = {c: round(v / n) for c, v in totals.items() if v > 0}
+    per_month: list[dict[Category, int]] = []
+    for m in spend_months:
+        month = dict(analysis.spending_by_category[m])
+        for t in unexpected:
+            if _month(t.date) == m:
+                cat = t.category or Category.OTHER
+                month[cat] = month.get(cat, 0) - t.amount
+        per_month.append(month)
     if income <= 0:  # không có thu nhập: tính % trên mức chi để tỉ lệ vẫn có nghĩa
         income = max(1, sum(spend_avg.values()))
 
@@ -199,7 +209,7 @@ def build_context(
         goal_fund=wants_goal_fund(goal), daily_amount=daily_amount_hint(goal),
         income=income, income_type=analysis.income_type,
         income_min=min(incomes), income_max=max(incomes), months=len(spend_months),
-        recurring=tuple(analysis.recurring), spend_avg=spend_avg,
+        recurring=tuple(analysis.recurring), spend_avg=spend_avg, spend_months=tuple(per_month),
         rhythms=tuple(analysis.rhythms), cycles=tuple(analysis.restock_cycles),
         unexpected=unexpected, unexpected_monthly=unexpected_monthly,
         buffer_target=buffer_target,

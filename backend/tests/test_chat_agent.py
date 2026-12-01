@@ -9,7 +9,14 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app.agent.loop import AI_DOWN_TEXT, LIMIT_TEXT, MAX_ROUNDS, history_messages, run_chat
+from app.agent.loop import (
+    AI_DOWN_TEXT,
+    CLAIM_FAIL_TEXT,
+    LIMIT_TEXT,
+    MAX_ROUNDS,
+    history_messages,
+    run_chat,
+)
 from app.agent.prompt import SYSTEM_PROMPT, TOOL_SPECS
 from app.agent.proposals import ApplyError, apply_proposal, is_snoozed, reject_proposal
 from app.agent.tools import AgentContext, parse_vnd_all, slug, weekly_contribution
@@ -89,6 +96,12 @@ def test_parse_vnd_and_slug():
     assert parse_vnd_all("Tháng sau mình đi Đà Lạt 3 triệu") == [3_000_000]
     assert parse_vnd_all("1,5tr với 200 nghìn, 55.000đ") == [1_500_000, 200_000, 55_000]
     assert parse_vnd_all("5 người, ngày 5/11") == []
+    # Nói tắt "1tr7" (demo 30/11: Momchi hỏi lại "bao nhiêu" vì không đọc được)
+    assert parse_vnd_all("Mình cần tiền gấp 1tr7 để sửa điện thoại") == [1_700_000]
+    assert parse_vnd_all("2tr750 và 1k5, 3 củ") == [2_750_000, 1_500, 3_000_000]
+    # Ngày không phải tiền
+    assert parse_vnd_all("2026-12-03") == []
+    assert parse_vnd_all("Quỹ Bonding 200k trước 3/12/2026") == [200_000]
     assert slug("Quỹ Đà Lạt") == "da-lat"
 
 
@@ -267,6 +280,7 @@ def test_llm_error_falls_back(mock_llm, monkeypatch):
             raise RuntimeError("throttled")
 
     _, h = seeded()
+    mock_llm()  # để fixture trả lại client cũ, không rò Boom sang test sau
     monkeypatch.setattr(llm_client, "_client", Boom())  # không để lọt sang test sau
     msg = chat("sinhvien", h, "Cơm trưa 55k")
     assert "55k" in msg.text
@@ -281,14 +295,14 @@ def test_duplicate_pending_and_snooze(mock_llm):
             "deadline": "2026-12-01", "reason": "r", "if_not": "n"}
     mock_llm(tool_use("propose_fund", args), LLMResponse(text="ok"),
              tool_use("propose_fund", args), LLMResponse(text="ok"))
-    first = chat("sinhvien", h, "Đi Đà Lạt 3 triệu").proposals[0]
-    again = chat("sinhvien", h, "Đi Đà Lạt 3 triệu").proposals[0]
+    first = chat("sinhvien", h, "Tháng sau đi Đà Lạt 3 triệu").proposals[0]
+    again = chat("sinhvien", h, "Tháng sau đi Đà Lạt 3 triệu").proposals[0]
     assert again.id == first.id  # đang chờ duyệt: không tạo bản trùng
     client.post(f"/api/users/sinhvien/proposals/{first.id}/reject", headers=h)
     llm = mock_llm(tool_use("propose_fund", args), LLMResponse(text="ok"),
                    tool_use("propose_fund", {**args, "user_asked_again": True}),
                    LLMResponse(text="ok"))
-    assert chat("sinhvien", h, "Đi Đà Lạt 3 triệu").proposals == []
+    assert chat("sinhvien", h, "Tháng sau đi Đà Lạt 3 triệu").proposals == []
     err = llm.calls[1]["messages"][-1]["content"][0]["toolResult"]
     assert err["status"] == "error" and "bỏ qua" in err["content"][0]["json"]["errors"][0]
     assert chat("sinhvien", h, "Mình muốn tạo lại Quỹ Đà Lạt 3 triệu").proposals
@@ -792,6 +806,34 @@ def test_repeated_false_claim_is_never_shown(mock_llm):
     assert len(llm.calls) == 2  # chỉ nhắc một lần
     assert "đã ghi" not in msg.text.lower() and "ghi nhận rồi" not in msg.text.lower()
     assert get_store().list_appended_transactions(uid) == []
+    assert msg.text == CLAIM_FAIL_TEXT  # nói thật là chưa làm được, không "chưa hiểu"
+
+
+def test_unclear_spend_asks_by_code_then_followup_uses_previous_amount(mock_llm):
+    """Demo 30/11: "Đi đám cưới 500k" bị tạo Quỹ; "Đi bonding 200k" → hỏi hạn → trả lời ngày thì
+    mất ý. Giờ code hỏi "đã chi hay sắp chi", và câu trả lời dùng được số tiền ở tin trước."""
+    uid, h = seeded()
+    llm = mock_llm()
+    ask = chat("sinhvien", h, "Đi đám cưới 500k")
+    assert "đã chi rồi, hay sắp tới" in ask.text and ask.proposals == []
+    assert llm.calls == []  # code hỏi, không gọi AI
+    mock_llm(tool_use("log_cash_expense", {"description": "Đi đám cưới", "amount": 500_000}),
+             LLMResponse(text="Momchi ghi 500k đi đám cưới rồi nha."))
+    chat("sinhvien", h, "Đã chi rồi")
+    [tx] = get_store().list_appended_transactions(uid)
+    assert tx.amount == 500_000
+
+
+def test_previous_amount_only_after_a_question(mock_llm):
+    uid, h = seeded()
+    mock_llm(tool_use("log_cash_expense", {"description": "Cơm", "amount": 55_000}),
+             LLMResponse(text="Momchi ghi Cơm 55k rồi nha."))
+    chat("sinhvien", h, "Cơm trưa 55k")
+    # Momchi không hỏi gì: tin sau không được ghi lại 55k lần nữa
+    mock_llm(tool_use("log_cash_expense", {"description": "Cơm", "amount": 55_000}),
+             LLMResponse(text="ok"))
+    chat("sinhvien", h, "ừ")
+    assert len(get_store().list_appended_transactions(uid)) == 1
 
 
 def test_claims_action_only_flags_momchi_claims():

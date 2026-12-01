@@ -54,7 +54,9 @@ function FundList({ user, state }: { user: string; state: UserState }) {
   const [pickerFundId, setPickerFundId] = useState<string | null>(null);
 
   const rules = useMemo(() => effectiveRules(state.rules, act), [state.rules, act]);
-  const coverage = analysis.data ? coverageMap({ ...state, rules }, analysis.data) : {};
+  const coverage = analysis.data
+    ? coverageMap({ ...state, rules }, analysis.data, cash.data ?? [])
+    : {};
   const float = walletFloatTarget(rules);
   const total = state.funds.reduce((s, f) => s + f.balance, 0);
 

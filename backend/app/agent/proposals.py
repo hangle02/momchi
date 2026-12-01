@@ -92,6 +92,17 @@ def is_snoozed(proposals: list[Proposal], key: str, today: date, snooze_days: in
     return None
 
 
+def snoozed_keys(proposals: list[Proposal], today: date, snooze_days: int) -> set[str]:
+    """Mọi `payload.key` còn trong hạn snooze (không phụ thuộc thứ tự store trả về)."""
+    keys = set()
+    for p in proposals:
+        key, day = p.payload.get("key"), p.decided_on or p.created_on
+        if (key and day and p.status == ProposalStatus.REJECTED
+                and (today - day).days < snooze_days):
+            keys.add(key)
+    return keys
+
+
 def uncharge_confirm(p: Proposal) -> Proposal:
     """Sau khi hoàn tác việc trừ Quỹ của một giao dịch: Lời dặn hỏi Quỹ không còn "tạm trừ" nữa."""
     return p.model_copy(update={"payload": {**p.payload, "charged_fund": None},

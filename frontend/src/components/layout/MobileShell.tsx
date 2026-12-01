@@ -24,10 +24,10 @@ import { PauseNotice } from "./PauseButton";
 const NAV: { to: string; label: string; icon: IconName; count?: "proposals" }[] = [
   { to: "/home", label: "Tổng quan", icon: "house" },
   { to: "/funds", label: "Quỹ", icon: "funds" },
+  { to: "/history", label: "Lịch sử", icon: "list" },
   { to: "/actions", label: "Lời dặn", icon: "inbox", count: "proposals" },
   { to: "/chat", label: "Hỏi Momchi", icon: "chat" },
   { to: "/rescue", label: "Cần tiền gấp", icon: "lifebuoy" },
-  { to: "/permissions", label: "Quyền của Momchi", icon: "permissions" },
 ];
 
 let personasCache: Promise<Persona[]> | null = null;
@@ -38,7 +38,7 @@ onSignOut(() => {
   accountChecked = false;
 });
 
-function usePersona(id: string | null): Persona | null {
+export function usePersona(id: string | null): Persona | null {
   const [p, setP] = useState<Persona | null>(null);
   useEffect(() => {
     if (!id) return;
@@ -75,7 +75,7 @@ function useAccountCheck(account: AccountView | null) {
 }
 
 /** Ai đang dùng: tài khoản thật (`acct:`), tài khoản demo, hay khách chọn hồ sơ mẫu. */
-interface Who {
+export interface Who {
   user: string | null;
   /** Tài khoản thật đang đăng nhập đúng id `user`. */
   real: AccountView | null;
@@ -83,7 +83,7 @@ interface Who {
   demo: AccountView | null;
 }
 
-function useWho(): Who {
+export function useWho(): Who {
   const user = getCurrentUser();
   const account = getAuth()?.account ?? null;
   const real = account && account.kind === "real" && isRealUser(user) ? account : null;
@@ -92,7 +92,7 @@ function useWho(): Who {
 }
 
 /** Pending Lời dặn, refreshed on every navigation and whenever the user state changes. */
-function usePendingCount(user: string | null): number {
+export function usePendingCount(user: string | null): number {
   const { pathname } = useLocation();
   const { state } = useUserState(user);
   const [n, setN] = useState(0);
@@ -123,7 +123,7 @@ function Avatar({ name }: { name: string }) {
 
 /** Hàng tài khoản (docs/accounts-spec.md §3.2). Tài khoản thật: tên gọi + @username + Đăng xuất.
  *  Khách / demo: tên hồ sơ + "Đổi hồ sơ" + "Tạo tài khoản". */
-function ProfileRow({ who, persona }: { who: Who; persona: Persona | null }) {
+export function ProfileRow({ who, persona }: { who: Who; persona: Persona | null }) {
   const navigate = useNavigate();
   if (who.real) {
     const name = who.real.display_name || who.real.username;
@@ -187,7 +187,7 @@ function ProfileRow({ who, persona }: { who: Who; persona: Persona | null }) {
 const DEMO_NOTE = "Bản mô phỏng, không phải sản phẩm chính thức của MoMo.";
 
 /** Chân sidebar / sheet: "Bản demo" cho khách và demo, "Sổ của bạn" cho tài khoản thật. */
-function ShellFoot({ who, onDone }: { who: Who; onDone?: () => void }) {
+export function ShellFoot({ who, onDone }: { who: Who; onDone?: () => void }) {
   return (
     <>
       {who.real ? <AccountBar onDone={onDone} /> : <DemoBar onDone={onDone} />}
@@ -204,7 +204,7 @@ function Sidebar({ who, persona, pending }: { who: Who; persona: Persona | null;
         <span className="text-base font-semibold text-ink">Momchi</span>
       </Link>
 
-      <ProfileRow who={who} persona={persona} />
+      <MeLink who={who} persona={persona} />
 
       <nav aria-label="Điều hướng chính" className="flex flex-col gap-0.5">
         {NAV.map((n) => (
@@ -233,10 +233,38 @@ function Sidebar({ who, persona, pending }: { who: Who; persona: Persona | null;
         Thanh toán
       </NavLink>
 
-      <div className="mt-auto flex flex-col gap-4">
-        <ShellFoot who={who} />
-      </div>
+      <p className="mt-auto px-1 text-xs text-muted">{who.real ? REAL_DISCLAIMER : DEMO_NOTE}</p>
     </aside>
+  );
+}
+
+/** Đầu sidebar: người đang dùng = tab "Tôi" (hồ sơ, cài đặt AI, tài khoản / bản demo). */
+function MeLink({ who, persona }: { who: Who; persona: Persona | null }) {
+  // Hồ sơ mẫu "An — nhân viên văn phòng": chỉ hiện tên gọi "An".
+  const full = who.real ? who.real.display_name || who.real.username : (persona?.name ?? "…");
+  const name = full.split(" — ")[0].trim() || full;
+  const sub = who.real
+    ? `@${who.real.username}`
+    : who.demo
+      ? `Tài khoản demo @${who.demo.username}`
+      : "Hồ sơ dùng thử";
+  return (
+    <NavLink
+      to="/me"
+      aria-label={`${name}: hồ sơ và cài đặt`}
+      className={({ isActive }) =>
+        `flex min-h-11 items-center gap-3 rounded-xl px-2 py-1.5 ${
+          isActive ? "bg-active" : "hover:bg-raised"
+        }`
+      }
+    >
+      <Avatar name={name} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium text-ink">{name}</span>
+        <span className="block truncate text-xs text-muted">{sub}</span>
+      </span>
+      <Icon name="chevron-right" size={16} className="text-muted" />
+    </NavLink>
   );
 }
 
@@ -307,7 +335,7 @@ function BottomNav() {
         Thanh toán
       </NavLink>
       {item("/chat", "Hỏi Momchi", "chat")}
-      {item("/permissions", "Quyền", "permissions")}
+      {item("/me", "Tôi", "user")}
     </nav>
   );
 }

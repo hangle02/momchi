@@ -111,6 +111,9 @@ class AgentContext:
     created: list[Proposal] = field(default_factory=list)  # Lời dặn mới trong lượt chat
     new_id: Callable[[str], str] = lambda prefix: f"{prefix}-{uuid.uuid4().hex[:10]}"
     current_text: str | None = None  # chỉ tin nhắn hiện tại; None = dùng user_text
+    # Tin trước của user khi Momchi vừa hỏi lại ("đã chi rồi hay sắp đi?"): tin hiện tại không có
+    # số tiền thì được dùng số tiền ở tin đó (một lần). None = không có câu hỏi đang chờ.
+    followup_text: str | None = None
     llm_budget: LLMBudget | None = None  # run_chat đặt; route dùng để phân loại bằng LLM
     used_amounts: list[int] = field(default_factory=list)  # số tiền đã dùng trong lượt này
     # Ghi giao dịch tiền mặt vào store (routes tiêm vào); None = chỉ trả kết quả (test).
@@ -125,8 +128,11 @@ class AgentContext:
     transactions: Callable[[], list[Transaction]] | None = None
 
     def amount_available(self, amount: int) -> bool:
-        """`amount` có trong tin nhắn hiện tại và chưa dùng hết số lần xuất hiện."""
+        """`amount` có trong tin nhắn hiện tại (hoặc tin trước, nếu đây là câu trả lời cho câu
+        Momchi vừa hỏi và không có số tiền nào) và chưa dùng hết số lần xuất hiện."""
         said = parse_vnd_all(self.user_text if self.current_text is None else self.current_text)
+        if not said and self.followup_text:
+            said = parse_vnd_all(self.followup_text)
         return said.count(amount) > self.used_amounts.count(amount)
 
     def take_amount(self, amount: int) -> None:
@@ -161,9 +167,13 @@ class AgentContext:
 
 # ---------- tiện ích ----------
 
+# Nhóm 3: kiểu nói tắt "1tr7" = 1,7tr, "2tr750" = 2,75tr, "1k5" = 1.500đ (chữ số sau đơn vị).
 _AMOUNT_RE = re.compile(
-    r"(\d+(?:[.,]\d+)*)\s*(k|nghìn|nghin|ngàn|ngan|tr|triệu|trieu|củ|cu|đ|d|vnd|vnđ)?(?![\w])",
+    r"(\d+(?:[.,]\d+)*)\s*(k|nghìn|nghin|ngàn|ngan|tr|triệu|trieu|củ|cu|đ|d|vnd|vnđ)?"
+    r"(\d{1,3})?(?![\w])",
     re.IGNORECASE)
+# Ngày ("2026-12-03", "3/12", "3/12/2026") không phải tiền: bỏ trước khi tìm số tiền.
+_DATE_RE = re.compile(r"\b\d{4}-\d{1,2}-\d{1,2}\b|\b\d{1,2}/\d{1,2}(?:/\d{2,4})?\b")
 
 
 # "1tr2" = 1,2 triệu, "2tr50" = 2,5 triệu, "1 củ 5" = 1,5 triệu (cách nói hằng ngày).
@@ -172,13 +182,19 @@ _TR_TAIL_RE = re.compile(r"(\d+)\s*(?:tr|triệu|trieu|củ|cu)\s*(\d{1,3})(?![\
 
 def parse_vnd_all(text: str) -> list[int]:
     """Mọi số tiền trong câu tiếng Việt: "55k", "3 triệu", "1,5tr", "200 nghìn", "55.000đ",
-    "1tr2"."""
+    "1tr2", "1 củ 5", "1k5"."""
     text = _TR_TAIL_RE.sub(
         lambda m: f"{int(m.group(1)) * 1_000_000 + int(m.group(2).ljust(3, '0')) * 1_000}đ",
         text)
     out = []
-    for m in _AMOUNT_RE.finditer(text):
-        num, unit = m.group(1), (m.group(2) or "").lower()
+    for m in _AMOUNT_RE.finditer(_DATE_RE.sub(" ", text)):
+        num, unit, tail = m.group(1), (m.group(2) or "").lower(), m.group(3)
+        if tail and unit in ("tr", "triệu", "trieu", "củ", "cu", "k") and num.isdigit():
+            mult = 1_000 if unit == "k" else 1_000_000
+            out.append(int(round((int(num) + int(tail) / 10 ** len(tail)) * mult)))
+            continue
+        if tail:  # "55đ12": không phải cách viết tiền
+            continue
         if unit in ("tr", "triệu", "trieu", "củ", "cu"):
             mult = 1_000_000
         elif unit in ("k", "nghìn", "nghin", "ngàn", "ngan"):
@@ -628,6 +644,11 @@ def propose_income_share(ctx: AgentContext, args: dict) -> dict:
     fund = _find_fund(ctx, _require_text(args, "fund"))
     if fund.ai_locked:
         raise ToolError(f"{fund.name} đang khóa với Momchi, không đổi tỉ lệ được.")
+    if fund.type == FundType.BILLS:
+        # Quỹ hóa đơn được bù tới mức dự đoán (fill_to), thêm % sẽ làm Quỹ dồn thừa mỗi tháng.
+        raise ToolError(f"{fund.name} không nhận % tiền về: mỗi lần có tiền, Momchi chỉ bù cho đủ "
+                        "tiền nhà + hóa đơn dự đoán của một tháng. Nói với người dùng điều đó; "
+                        "nếu tiền nhà/hóa đơn đổi, Momchi sẽ tính lại mức bù khi lập lại kế hoạch.")
     try:
         pct = float(args.get("percent"))
     except (TypeError, ValueError) as exc:

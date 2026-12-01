@@ -8,7 +8,7 @@
         "emoji": "🏠",
         "type": "bills",
         "balance": 0,
-        "target": 8100000,
+        "target": 8200000,
         "deadline": null,
         "interest_on": false,
         "categories": [
@@ -21,7 +21,7 @@
         "needed_by": "2026-11-06",
         "ai_locked": false
       },
-      "reason": "Tiền nhà 4,5tr và gửi mẹ 2tr ngày 6, điện ~530k, internet 220k, gym 500k, YouTube 260k. Tổng khoảng 8tr/tháng nên Quỹ này nhận 54% lương."
+      "reason": "Tiền nhà 4,5tr ngày 6, gửi Mẹ 2tr ngày 6, tiền điện 527k ngày 12. Tổng khoảng 8tr/tháng. Mỗi lần có tiền về, Momchi chỉ bù Quỹ này cho đủ 8,2tr (tháng hóa đơn cao nhất), vừa một tháng tiền nhà và hóa đơn, không để dồn thừa."
     },
     {
       "fund": {
@@ -121,14 +121,16 @@
       "type": "on_income_split",
       "min_income": 500000,
       "allocations": {
-        "nha": 0.54,
-        "an-uong": 0.26,
-        "di-chuyen": 0.04,
-        "vui-choi": 0.06,
-        "do-dung": 0.04,
-        "du-phong": 0.06
+        "an-uong": 0.5654,
+        "di-chuyen": 0.0869,
+        "vui-choi": 0.1304,
+        "do-dung": 0.0869,
+        "du-phong": 0.1304
       },
-      "expires_on": null
+      "expires_on": null,
+      "fill_to": {
+        "nha": 8200000
+      }
     },
     {
       "type": "bill_reserve",

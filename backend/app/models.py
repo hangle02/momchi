@@ -422,6 +422,7 @@ class ProposalStatus(StrEnum):
     PENDING = "pending"
     APPROVED = "approved"
     REJECTED = "rejected"
+    EXPIRED = "expired"  # Momchi tự đóng vì không còn cần (VD đã đủ tiền / hóa đơn đã trả)
 
 
 class Proposal(BaseModel):

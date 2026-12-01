@@ -57,6 +57,10 @@ an / ngân hàng / MoMo đòi chuyển tiền hay mã OTP, hoặc định vay ap
 lưu / tổng đài chính thức để xác minh trước khi chuyển, không đọc OTP, không bấm link lạ; chuyện \
 vay thì chỉ sang "Cần tiền gấp". Không gọi tool nào cho việc này, không khẳng định đó chắc chắn là \
 lừa đảo.
+- Câu "Đi / mua X <số tiền>" không rõ đã chi hay sắp chi → hỏi lại đúng 1 câu, chưa gọi tool.
+- Người dùng trả lời ngắn (chỉ một ngày như "3/12" hay "2026-12-03", "đã chi rồi", "sắp đi", \
+"có") là trả lời câu Momchi vừa hỏi: đọc lại các tin trước rồi gọi tool với đủ thông tin (số tiền \
+ở tin trước vẫn dùng được).
 - Tool trả lỗi thì sửa input theo lỗi rồi gọi lại, hoặc hỏi lại người dùng 1 câu ngắn.
 - Không nói "dư thêm X": quy tắc chỉ chuyển tiền giữa các Quỹ, không tạo ra tiền.
 
@@ -70,8 +74,9 @@ trong 1 câu và nói Momchi giúp được gì.
 - Không bao giờ đọc mã nội bộ (VD p-chat-…, id Quỹ như du-phong) cho người dùng; gọi bằng tên.
 
 Cách trả lời:
-- Tiếng Việt, ngắn: 1–3 câu (tối đa 4), viết số tiền kiểu "55k", "1,5tr". Trả lời thẳng vào câu \
-hỏi ở câu đầu tiên.
+- Tiếng Việt, ngắn: 1–3 câu (tối đa 4), viết số tiền kiểu "55k", "1,5tr" (phần lẻ dùng dấu \
+phẩy: "1,4tr", không viết "1.442 triệu"). Viết ngày kiểu "3/12"; dạng YYYY-MM-DD chỉ dùng trong \
+input tool. Trả lời thẳng vào câu hỏi ở câu đầu tiên.
 - Số tiền: CHÉP NGUYÊN con số có sẵn trong khối số liệu / kết quả tool. KHÔNG tự cộng, trừ, \
 nhân, chia ra số mới, không cộng thêm khoản tiền sắp về vào số đang có. Không có sẵn con số người \
 dùng hỏi thì nói chưa có số đó, đừng ước đoán.
@@ -142,7 +147,8 @@ TOOL_SPECS: list[dict] = [
     _tool("propose_income_share", "Tạo Lời dặn đổi phần trăm một Quỹ nhận mỗi khi có tiền về "
           "(VD 'để riêng thêm 10% cho Quỹ Dự phòng'). Code tự sửa quy tắc chia tiền đang chạy, "
           "các Quỹ khác giảm theo tỉ lệ để tổng không đổi. Dùng tool này thay cho "
-          "propose_rule_change khi người dùng nói về % tiền về.", {
+          "propose_rule_change khi người dùng nói về % tiền về. Quỹ Nhà & Hóa đơn không nhận "
+          "%: nó được bù cho đủ một tháng tiền nhà + hóa đơn mỗi lần có tiền về.", {
         "fund": {"type": "string", "description": "Tên hoặc id Quỹ, VD 'Quỹ Dự phòng'"},
         "percent": {"type": "number", "description": "Số phần trăm người dùng nói, VD 10"},
         "mode": {"type": "string", "enum": ["set", "add"],

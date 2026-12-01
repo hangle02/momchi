@@ -431,8 +431,35 @@ def _nha_after_mom(st: UserState, analysis: Analysis, daily: dict, day: date, un
     return out
 
 
-def test_bug1_bills_fund_covers_rent_after_repay_and_split():
+# Quy tắc chia kiểu cũ (Quỹ Nhà nhận 45%, chưa có mức bù): vẫn phải chạy đúng với kế hoạch cũ
+# người dùng đã duyệt trước khi Quỹ Nhà chuyển sang bù tới mức.
+OLD_SPLIT = {"nha": 0.45, "chi-tieu": 0.42, "vui-choi": 0.03, "do-dung": 0.03, "du-phong": 0.05,
+             "sinh-loi": 0.02}
+
+
+def _old_style(state: UserState) -> UserState:
+    rules = [r.model_copy(update={"allocations": OLD_SPLIT, "fill_to": {}})
+             if r.type == "on_income_split" else r for r in state.rules]
+    return state.model_copy(update={"rules": rules})
+
+
+def test_bills_fund_with_fill_covers_rent_without_temp_split():
+    """Kế hoạch mới (Quỹ Nhà bù tới 3,5tr): tiền mẹ 2/11 bù Quỹ Nhà đủ trọ 5/11, không cần
+    chia tạm, phương án không có rủi ro."""
     plan, state, analysis = make_plan("sinhvien")
+    assert plan.risks == [] and plan.layer == 1 and plan.income_split is None
+    st = R.remember_plan(state, plan)
+    res = R.confirm_rescue(st, plan.id, {}, now(st.today))
+    _, _, daily, day, _ = inputs("sinhvien")
+    nha = _nha_after_mom(res.state, analysis, daily, day, date(2026, 11, 6))
+    assert nha[date(2026, 11, 5)] >= 2_800_000
+
+
+def test_bug1_bills_fund_covers_rent_after_repay_and_split():
+    state, analysis, daily, day, sc = inputs("sinhvien")
+    state = _old_style(state)
+    plan = R.plan_rescue(state, analysis, sc["amount"], sc["reason"], sc["is_need"], day,
+                         plan_id="rescue-sinhvien", daily_by_category=daily)
     assert plan.risks == [] and plan.layer == 1
     split = plan.income_split
     assert split is not None and split.expires_on == date(2026, 11, 5)
@@ -447,7 +474,6 @@ def test_bug1_bills_fund_covers_rent_after_repay_and_split():
     st = R.remember_plan(state, plan)
     res = R.confirm_rescue(st, plan.id, {}, now(st.today))
     assert any(r.type == "on_income_split" and r.expires_on for r in res.state.rules)
-    _, _, daily, day, _ = inputs("sinhvien")
     assert R.project(res.state, analysis, day, date(2026, 11, 6), daily) == []
     nha = _nha_after_mom(res.state, analysis, daily, day, date(2026, 11, 6))
     assert nha[date(2026, 11, 5)] >= 2_800_000  # đủ tiền trọ trước khi trừ
@@ -461,7 +487,7 @@ def test_bug1_bills_fund_covers_rent_after_repay_and_split():
 def test_bug1_without_split_room_reduces_bills_advance():
     state, analysis, daily, day, sc = inputs("sinhvien")
     # Quỹ chi tiêu không còn trong quy tắc chia → không chia tạm được → giảm ứng Quỹ Nhà
-    rules = [r.model_copy(update={"allocations": {"nha": 0.45, "du-phong": 0.55}})
+    rules = [r.model_copy(update={"allocations": {"nha": 0.45, "du-phong": 0.55}, "fill_to": {}})
              if r.type == "on_income_split" else r for r in state.rules]
     st = state.model_copy(update={"rules": rules})
     plan = R.plan_rescue(st, analysis, sc["amount"], sc["reason"], True, day,
@@ -638,3 +664,61 @@ def test_bug7_no_certain_income_uses_30_days():
     first_uncertain = min(i.date for i in analysis.upcoming_income)
     assert nxt != first_uncertain  # không lấy ngày khoản thu không chắc làm mốc
     assert any(s.kind == "extra_income" for s in plan.sources)
+
+
+def test_shortage_summary_explains_total_and_uncertain_income():
+    """Người dùng nhập 3,5tr mà màn hình báo cần 7,99tr: câu tóm tắt phải tách khoản cần chi +
+    tiền ăn, và nói khoản thu chưa chắc (Tổng quan vẫn tính "An tâm đến" ngày đó) chưa được tính."""
+    plan, state, analysis = make_plan("freelancer")
+    need, food, l1, short = R.family_numbers(plan)
+    assert food > 0 and need + food == l1 + short
+    assert f"Bạn cần {R.money(need)}" in plan.summary
+    assert f"{R.money(food)} tiền ăn tối thiểu tới {R._d(plan.next_income)}" in plan.summary
+    assert f"tổng {R.money(need + food)}" in plan.summary
+    first = min(i.date for i in analysis.upcoming_income)
+    assert f"dự kiến ngày {R._d(first)} chưa chắc chắn" in plan.summary
+    facts = R._facts(plan, state)
+    assert facts["tach_so_can_gom"] and facts["khoan_thu_chua_tinh"]
+
+
+def test_breakdown_absent_when_no_food_money_needed():
+    plan, state, _ = make_plan("vanphong")  # khoản "muốn": không gom thêm tiền ăn vào câu
+    assert "tiền ăn tối thiểu" not in plan.summary
+    assert R._facts(plan, state)["khoan_thu_chua_tinh"] is None
+
+
+@pytest.mark.parametrize("reason,is_need,kind", [
+    ("Đi bệnh viện", True, "health"), ("Sửa răng", True, "health"),
+    ("Thuốc cho mẹ", True, "health"),
+    ("Sửa điện thoại", True, "repair"), ("laptop hỏng màn hình, cần để làm việc", True, "repair"),
+    ("Sửa xe", True, "repair"), ("Học phí kỳ này", True, "study"), ("Đám giỗ ông", True, "other"),
+    ("Mua máy ảnh", False, "want"),
+])
+def test_need_kind(reason, is_need, kind):
+    assert R.need_kind(reason, is_need) == kind
+
+
+def test_hospital_never_gets_repair_advice():
+    """Demo 30/11: "Đi bệnh viện" 10tr được khuyên "tìm tiệm sửa chữa uy tín"."""
+    state, analysis, daily, day, _ = inputs("freelancer")
+    plan = R.plan_rescue(state, analysis, 10_000_000, "Đi bệnh viện", True, day,
+                         plan_id="rescue-hospital", daily_by_category=daily)
+    texts = [plan.question, plan.summary, *(s.label for s in plan.sources)]
+    assert not any(w in t.lower() for t in texts for w in ("bảo hành", "sửa", "tiệm"))
+    assert "BHYT" in plan.question
+    reduce = next(s for s in plan.sources if s.kind == "reduce_need")
+    assert reduce.label.startswith("Hỏi BHYT")
+    assert R._facts(plan, state)["loai_ly_do"] == "health"
+
+
+def test_family_message_short_and_matches_card():
+    """Demo 30/11: tin nhờ "Con cần 1,7tr, tổng 1,7tr", thẻ ghi 1,2tr mà tin ghi 1,22tr, 6 câu."""
+    state, analysis, daily, day, _ = inputs("freelancer")
+    plan = R.plan_rescue(state, analysis, 1_700_000, "Sửa điện thoại", True, day,
+                         plan_id="rescue-family", daily_by_category=daily)
+    group = next(s for s in plan.sources if s.kind == "group_fund")
+    assert group.amount % 100_000 == 0  # thẻ (1 chữ số lẻ) và tin cùng một số
+    body = group.message.removesuffix(R.VERIFY_LINE).strip()
+    assert "tổng" not in body and "còn thiếu" not in body
+    assert body.count(".") + body.count("!") <= 4
+    assert R.money(group.amount) in body

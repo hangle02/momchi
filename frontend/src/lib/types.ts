@@ -150,7 +150,7 @@ export interface AutonomySettings {
   snooze_days: number;
 }
 
-export type ProposalStatus = "pending" | "approved" | "rejected";
+export type ProposalStatus = "pending" | "approved" | "rejected" | "expired";
 
 export type ProposalKind =
   | "create_fund"

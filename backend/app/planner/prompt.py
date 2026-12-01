@@ -45,6 +45,13 @@ def plan_tool() -> dict:
     }}
 
 
+# Nova Lite hay nộp `funds: [{}, {}, …]` hoặc quên "reason" ở Quỹ cuối. Bung `$ref` trong schema đã
+# thử và tệ hơn (3/18 đúng ngay lần đầu so với 11/18); câu nhắc này đo được 30/36 (29/11).
+ITEM_SHAPE = ('Mỗi phần tử của "funds" phải điền đủ, KHÔNG để {}. Dạng: {"fund": {"id": "...", '
+              '"name": "...", "type": "...", "categories": [...]}, "reason": "..."}. Chép đủ từ '
+              'bản nháp rồi viết lại reason. Quỹ nào cũng phải có "reason", kể cả Quỹ cuối cùng.')
+
+
 def constraints(ctx: PlanContext) -> list[str]:
     out = [
         f"{MIN_FUNDS}–{MAX_FUNDS} Quỹ, id duy nhất, chữ thường và '-', không dùng 'vi'.",
@@ -52,10 +59,12 @@ def constraints(ctx: PlanContext) -> list[str]:
         "Chỉ Quỹ spending/bills có categories; mỗi danh mục thuộc tối đa 1 Quỹ.",
         f"Danh mục chi chính {[c.value for c in ctx.main_categories]} mỗi cái thuộc đúng 1 Quỹ.",
         "Có đúng 1 on_income_split; tổng allocations ≤ 1; không số âm; mọi fund_id tồn tại.",
+        "Quỹ bills KHÔNG có allocation: code tự đặt on_income_split.fill_to cho nó bằng tiền nhà "
+        "+ hóa đơn dự đoán một tháng (mỗi khoản về chỉ bù tới mức đó, không dồn thừa). "
+        "allocations là tỉ lệ của phần thu nhập còn lại sau khi bù Quỹ bills.",
         f"Quỹ Dự phòng nhận ≥ {max(1, ctx.unexpected_monthly)}/tháng "
-        f"(allocation × {ctx.income}).",
-        "Mọi khoản định kỳ thuộc một Quỹ; Quỹ bills nhận allocation × thu nhập ≥ tổng khoản định "
-        "kỳ của nó.",
+        "(allocation × phần thu nhập còn lại sau khi bù Quỹ bills).",
+        "Mọi khoản định kỳ thuộc một Quỹ.",
         f"Đúng 1 wallet_float target = {ctx.wallet_float}, top_up_from là Quỹ spending; đúng 1 "
         f"sweep_leftover keep_in_wallet = {ctx.wallet_float}, to_fund là Quỹ saving/buffer/goal.",
         "bill_reserve trỏ Quỹ bills; goal_contribution trỏ Quỹ goal; "
@@ -69,7 +78,8 @@ def constraints(ctx: PlanContext) -> list[str]:
         out.append("Mỗi chu kỳ mua có restock_reserve với đúng expected_amount/next_date/"
                    "interval_days ở 'chu_ky_mua', fund_id là Quỹ chứa danh mục đó.")
     if ctx.wants_daily:
-        out.append("Có thể thêm daily_allowance: amount × 30 ≤ allocation[from_fund] × thu nhập.")
+        out.append("Có thể thêm daily_allowance: amount × 30 ≤ allocation[from_fund] × phần "
+                   "thu nhập còn lại sau khi bù Quỹ bills.")
     if not ctx.goal_fund:
         out.append("Người dùng chưa nói mục tiêu để dành: KHÔNG thêm Quỹ Mục tiêu (type goal) "
                    "và không thêm goal_contribution.")
@@ -128,6 +138,7 @@ def user_message(ctx: PlanContext, draft: Plan) -> str:
         f"{json.dumps(facts(ctx), ensure_ascii=False)}\n\n"
         "Ràng buộc (code sẽ kiểm tra):\n" + "\n".join(f"- {c}" for c in constraints(ctx)) +
         f"\n\nBản nháp của code:\n{draft.model_dump_json(exclude_none=True)}\n\n"
+        f"{ITEM_SHAPE}\n"
         f"Hãy gọi {TOOL_NAME} với kế hoạch cuối cùng."
     )
 
