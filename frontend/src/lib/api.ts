@@ -23,6 +23,8 @@ import type {
   RescueRequest,
   RouteResult,
   ReceiptRead,
+  MonthReport,
+  UnlockAsk,
   RoutingOverride,
   SimulatePaymentRequest,
   TransferCheck,
@@ -152,6 +154,30 @@ export const api = {
   /** Chốt chặn chuyển tiền: chỉ chấm dấu hiệu, không chuyển tiền. */
   transferCheck: (userId: string, body: TransferCheckRequest) =>
     post<TransferCheck>(`${u(userId)}/transfer-check`, body),
+  /** Tổng kết tháng (mặc định tháng trước). */
+  monthReport: (userId: string, month?: string) =>
+    request<MonthReport>(`${u(userId)}/month-report${month ? `?month=${encodeURIComponent(month)}` : ""}`),
+  /** Biến đề xuất chỉnh tỉ lệ thành Lời dặn chờ duyệt (409 nếu Quỹ không có đề xuất). */
+  applyMonthSuggestion: (userId: string, fundId: string, percent: number, month?: string) =>
+    post<Proposal>(
+      `${u(userId)}/month-report/suggestion${month ? `?month=${encodeURIComponent(month)}` : ""}`,
+      { fund_id: fundId, percent },
+    ),
+  /** Khóa để dành tới `until` (hoặc kéo dài). Bỏ khóa chỉ khi đã hết hạn. */
+  setSavingLock: (userId: string, fundId: string, until: string) =>
+    put<UserState>(`${u(userId)}/funds/${encodeURIComponent(fundId)}/saving-lock`, { until }),
+  clearSavingLock: (userId: string, fundId: string) =>
+    request<UserState>(`${u(userId)}/funds/${encodeURIComponent(fundId)}/saving-lock`, { method: "DELETE" }),
+  /** Xin mở trước hạn: chờ 24 giờ, chưa chuyển tiền. 422 sai tên Quỹ / lý do ngắn / số tiền. */
+  askUnlock: (userId: string, fundId: string, body: UnlockAsk) =>
+    post<UserState>(`${u(userId)}/funds/${encodeURIComponent(fundId)}/saving-lock/unlock`, body),
+  cancelUnlock: (userId: string, fundId: string) =>
+    request<UserState>(`${u(userId)}/funds/${encodeURIComponent(fundId)}/saving-lock/unlock`, {
+      method: "DELETE",
+    }),
+  /** Hết giờ chờ: rút số đã xin về ví (409 nếu chưa tới giờ). */
+  completeUnlock: (userId: string, fundId: string) =>
+    post<UserState>(`${u(userId)}/funds/${encodeURIComponent(fundId)}/saving-lock/unlock/complete`),
   addRoutingOverride: (userId: string, override: RoutingOverride) =>
     post<RoutingOverride[]>(`${u(userId)}/routing-overrides`, override),
 

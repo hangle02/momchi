@@ -54,6 +54,63 @@ export interface Fund {
   categories: string[];
   needed_by?: string | null;
   ai_locked: boolean;
+  /** Người dùng khóa để dành (khác ai_locked): trước `until` không lấy tiền ra được. */
+  saving_lock?: SavingLock | null;
+}
+
+export interface MonthFund {
+  fund_id: string;
+  name: string;
+  budget: number;
+  spent: number;
+  status: "over" | "ok" | "under";
+}
+
+export interface MonthSuggestion {
+  fund_id: string;
+  name: string;
+  current_pct: number;
+  suggested_pct: number;
+  months_over: number;
+  avg_spent: number;
+  budget: number;
+}
+
+/** GET /month-report: tổng kết tháng (code tính, không AI). */
+export interface MonthReport {
+  month: string;
+  partial: boolean;
+  income: number;
+  spent: number;
+  fixed_count: number;
+  fixed_total: number;
+  funds: MonthFund[];
+  routed: number;
+  topups: number;
+  splits: number;
+  undone: number;
+  saved: number;
+  suggestions: MonthSuggestion[];
+}
+
+export interface UnlockRequest {
+  amount: number;
+  reason: string;
+  end_lock: boolean;
+  requested_at: string;
+  ready_at: string;
+}
+
+export interface SavingLock {
+  until: string;
+  unlock?: UnlockRequest | null;
+}
+
+export interface UnlockAsk {
+  amount: number;
+  reason: string;
+  confirm_name: string;
+  end_lock?: boolean;
 }
 
 export interface RescueScenario {

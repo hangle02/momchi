@@ -274,7 +274,7 @@ def _candidates(state: UserState, day: date, is_need: bool) -> list[tuple[int, i
     """(tầng, −hạn, hạng loại, Quỹ) — sort tăng dần = thứ tự lấy tiền."""
     out = []
     for i, f in enumerate(state.funds):
-        if f.ai_locked or f.balance <= 0:
+        if f.ai_locked or f.locked_on(day) or f.balance <= 0:
             continue
         if f.type == FundType.BUFFER and not is_need:
             continue  # "muốn": không dùng Dự phòng
@@ -1237,6 +1237,9 @@ def _adjusted(state: UserState, plan: RescuePlan, adjustments: dict[str, int],
         name = "Ví" if f is None else f.name
         if f is not None and f.ai_locked and amount > 0:
             raise RescueError(422, f"{f.name} đang khóa với Momchi.")
+        if f is not None and f.locked_on(state.today) and amount > 0:
+            raise RescueError(422, f"{f.name} đang khóa để dành. Muốn dùng thì mở khóa ở trang "
+                                   "Quỹ nha.")
         if (f is not None and not plan.is_need and amount > 0
                 and f.type in (FundType.BUFFER, FundType.BILLS)):
             raise RescueError(422, "Khoản \"muốn\" không dùng Quỹ Dự phòng hay ứng Quỹ Nhà nha.")

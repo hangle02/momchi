@@ -118,6 +118,7 @@ class _Wallet:
     """Số dư làm việc: kiểm tra từng chuyển tiền không làm âm nơi gửi."""
 
     def __init__(self, state: UserState):
+        self.today = state.today
         self.funds = {f.id: f for f in state.funds}
         self.bal = {f.id: f.balance for f in state.funds} | {WALLET_ID: state.wallet_balance}
 
@@ -137,6 +138,9 @@ class _Wallet:
         self.check(dst)
         if src == dst or amount <= 0:
             return
+        if src != WALLET_ID and self.funds[src].locked_on(self.today):
+            raise ApplyError(409, f"{self.funds[src].name} đang khóa để dành nên Momchi không lấy "
+                                  "tiền ra được. Muốn dùng thì mở khóa ở trang Quỹ nha.")
         if self.bal[src] < amount:
             raise ApplyError(409, f"{self.name(src)} chỉ còn {vnd(self.bal[src])}, chưa đủ "
                                   f"{vnd(amount)}. Momchi giữ nguyên để không Quỹ nào bị âm nha.")
@@ -331,6 +335,8 @@ def _routing_confirm(state: UserState, p: Proposal, now: datetime, decision: Pro
         raise ApplyError(422, "Bạn chọn Quỹ cho khoản này nhé.")
     if fund.ai_locked:
         raise ApplyError(409, f"{fund.name} đang khóa với Momchi, bạn chọn Quỹ khác nha.")
+    if fund.locked_on(state.today):
+        raise ApplyError(409, f"{fund.name} đang khóa để dành, bạn chọn Quỹ khác nha.")
     if fund.type not in (FundType.SPENDING, FundType.BILLS):
         raise ApplyError(422, f"{fund.name} không dùng để trả khoản chi hằng ngày, bạn chọn Quỹ "
                               "chi tiêu nha.")

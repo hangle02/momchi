@@ -36,7 +36,7 @@ export const ACTION_ROWS: ActionRow[] = [
   {
     id: "income_split",
     label: "Chia tiền khi có tiền về",
-    hint: "Chia khoản thu vào các Quỹ theo tỉ lệ bạn đã duyệt.",
+    hint: "Chia khoản thu vào các Quỹ theo tỉ lệ bạn đã duyệt. Khi để Tự làm, việc này không bị hạn mức mỗi lần chặn (tiền chỉ đi giữa các Quỹ của bạn).",
   },
   {
     id: "goal_contribution",

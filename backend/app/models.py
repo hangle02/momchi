@@ -76,6 +76,43 @@ class FundType(StrEnum):
     BUFFER = "buffer"  # dự phòng cho chi bất ngờ
 
 
+UNLOCK_WAIT_HOURS = 24  # mở khóa để dành trước hạn: phải chờ chừng này giờ
+
+
+class UnlockRequest(BaseModel):
+    """Xin mở Quỹ khóa để dành trước hạn. Chỉ rút được `amount` về ví sau `ready_at`."""
+
+    amount: VND = Field(ge=0)
+    reason: str
+    end_lock: bool = False  # rút xong thì bỏ khóa luôn
+    requested_at: datetime
+    ready_at: datetime
+
+
+class SavingLock(BaseModel):
+    """Khóa để dành do NGƯỜI DÙNG đặt (khác `ai_locked` chỉ khóa với Momchi): trước `until`, Quỹ
+    không là nguồn trừ tiền ở đâu cả (thanh toán, chọn Quỹ, ứng cứu, quy tắc, chat). Tiền vào vẫn
+    bình thường. Muốn dùng sớm: xin mở (`unlock`), chờ UNLOCK_WAIT_HOURS rồi rút đúng số đã xin."""
+
+    until: date
+    unlock: UnlockRequest | None = None
+
+
+class SavingLockSet(BaseModel):
+    """PUT /users/{id}/funds/{fund_id}/saving-lock: khóa để dành tới hết ngày trước `until`."""
+
+    until: date
+
+
+class UnlockAsk(BaseModel):
+    """POST .../saving-lock/unlock: xin mở trước hạn (phải gõ lại đúng tên Quỹ)."""
+
+    amount: VND = Field(0, ge=0)
+    reason: str = Field(max_length=200)
+    confirm_name: str = Field(max_length=60)
+    end_lock: bool = False
+
+
 class Fund(BaseModel):
     id: str
     name: str
@@ -90,6 +127,11 @@ class Fund(BaseModel):
     # Ngày gần nhất Quỹ cần đủ tiền (VD hạn trả trọ) — rescue ưu tiên ứng từ Quỹ có needed_by xa.
     needed_by: date | None = None
     ai_locked: bool = False  # người dùng khóa Quỹ này với Momchi (VD Quỹ học phí)
+    saving_lock: SavingLock | None = None  # người dùng khóa để dành (không cho lấy tiền ra)
+
+    def locked_on(self, day: date) -> bool:
+        """Đang khóa để dành vào ngày `day`: không được lấy tiền ra khỏi Quỹ."""
+        return self.saving_lock is not None and day < self.saving_lock.until
 
 
 # ---------- Quy tắc Quỹ (phần Momchi bổ sung) ----------
@@ -361,6 +403,11 @@ ActionType = Literal[
     "bill_reserve", "restock_reserve", "payment_routing", "wallet_float", "repay_advance",
 ]
 
+# Việc chỉ chuyển tiền giữa ví và các Quỹ của chính người dùng, đúng tỉ lệ họ đã duyệt: khi người
+# dùng đã chọn "Tự làm, báo sau" cho việc này thì không bị `max_auto_amount` chặn (lương 10tr vẫn tự
+# chia). Vẫn hoàn tác được 24 giờ; mặc định vẫn là hỏi trước.
+UNCAPPED_AUTO = frozenset({"income_split"})
+
 # Những việc Momchi KHÔNG BAO GIỜ tự làm, bất kể mức tự động.
 NEVER_AUTO = frozenset({
     "external_payment", "advance_from_bills", "create_fund", "close_fund",
@@ -377,13 +424,60 @@ class AutonomySettings(BaseModel):
         }
     )  # trừ đúng Quỹ + ví đệm: user bật ở onboarding vì là chuyển nội bộ & hoàn tác được
     default_level: AutonomyLevel = AutonomyLevel.ASK_FIRST
-    max_auto_amount: VND = 300_000  # hạn mức mỗi lần tự động
+    max_auto_amount: VND = 300_000  # hạn mức mỗi lần tự động (trừ UNCAPPED_AUTO)
     snooze_days: int = 7  # đề xuất bị bỏ qua thì không hỏi lại trong N ngày
 
     def level_for(self, action: str) -> AutonomyLevel:
         if self.paused:
             return AutonomyLevel.SUGGEST_ONLY
         return self.per_action.get(action, self.default_level)
+
+
+class MonthFund(BaseModel):
+    """Một Quỹ chi tiêu trong tổng kết tháng: ngân sách theo kế hoạch so với chi thật."""
+
+    fund_id: str
+    name: str
+    budget: VND
+    spent: VND
+    status: Literal["over", "ok", "under"]
+
+
+class MonthSuggestion(BaseModel):
+    """Quỹ vượt ngân sách nhiều tháng liền: đề xuất tăng tỉ lệ khi có tiền về."""
+
+    fund_id: str
+    name: str
+    current_pct: float
+    suggested_pct: float
+    months_over: int
+    avg_spent: VND
+    budget: VND
+
+
+class MonthReport(BaseModel):
+    """GET /users/{id}/month-report: tổng kết một tháng (code tính, không AI)."""
+
+    month: str  # YYYY-MM
+    partial: bool  # tháng đang chạy (chưa hết tháng)
+    income: VND
+    spent: VND
+    fixed_count: int
+    fixed_total: VND
+    funds: list[MonthFund]
+    routed: int  # số lần Momchi trừ đúng Quỹ
+    topups: int  # số lần nạp ví đệm
+    splits: int  # số lần chia tiền về
+    undone: int  # số việc người dùng hoàn tác
+    saved: VND  # tiền Momchi chuyển vào Quỹ Mục tiêu / Dự phòng / Tiết kiệm
+    suggestions: list[MonthSuggestion]
+
+
+class MonthSuggestionApply(BaseModel):
+    """POST /users/{id}/month-report/suggestion: biến đề xuất thành Lời dặn chờ duyệt."""
+
+    fund_id: str
+    percent: float = Field(gt=0, le=90)
 
 
 class ActionLog(BaseModel):

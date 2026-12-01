@@ -5,6 +5,7 @@ import { apiDetailLines, apiStatus } from "./errors";
 import { formatShortDate, formatShortVND } from "./format";
 import type { Fund, Persona, RescuePlan, RescueRequest, RescueSource, UserState } from "./types";
 import { WALLET_ID } from "./types";
+import { lockedOn } from "./savingLock";
 
 /** "Hôm nay" mặc định của demo (backend Settings.demo_today). */
 export const DEMO_TODAY = "2026-11-02";
@@ -61,7 +62,7 @@ export function sliderMax(
   };
   if (fundId === WALLET_ID) return cap(state.wallet_balance);
   const f = state.funds.find((x) => x.id === fundId);
-  if (!f || f.ai_locked) return 0;
+  if (!f || f.ai_locked || lockedOn(f)) return 0;
   if (!isNeed && (f.type === "buffer" || f.type === "bills")) return 0;
   return cap(f.balance);
 }
