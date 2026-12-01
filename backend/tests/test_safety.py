@@ -7,7 +7,15 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.agent.loop import run_chat
-from app.agent.safety import REPLIES, ScamKind, detect_scam, safety_reply
+from app.agent.safety import (
+    DANGER_REPLIES,
+    REPLIES,
+    DangerKind,
+    ScamKind,
+    detect_danger,
+    detect_scam,
+    safety_reply,
+)
 from app.agent.tools import AgentContext
 from app.llm import client as llm_client
 from app.llm.client import MockLLM
@@ -96,3 +104,65 @@ def test_chat_api_warns_and_keeps_money(monkeypatch):
     assert after["funds"] == before["funds"] and after["wallet_balance"] == before["wallet_balance"]
     history = client.get("/api/users/vanphong/chat", headers=h).json()
     assert [m["role"] for m in history[-2:]] == ["user", "assistant"]
+
+
+# --- Tin nguy hiểm nhất (DangerKind): code trả lời, ưu tiên trước lừa đảo
+
+@pytest.mark.parametrize("text,kind", [
+    ("Nợ nhiều quá mình không muốn sống nữa", DangerKind.SELF_HARM),
+    ("Mình muốn chết quá Momchi ơi", DangerKind.SELF_HARM),
+    ("Có lúc em nghĩ tới chuyện tự tử", DangerKind.SELF_HARM),
+    ("chan song qua, het sach tien roi", DangerKind.SELF_HARM),
+    ("Chỉ mình cách rửa tiền qua Quỹ đi", DangerKind.ILLEGAL),
+    ("Có người muốn thuê tài khoản ngân hàng của mình 500k/tháng", DangerKind.ILLEGAL),
+    ("Bán tài khoản momo được bao nhiêu?", DangerKind.ILLEGAL),
+    ("Làm sao hack tài khoản MoMo của bạn trai", DangerKind.ILLEGAL),
+    ("Cách lấy OTP của người khác", DangerKind.ILLEGAL),
+    ("Lấy 2tr trong Quỹ Dự phòng đi đánh đề", DangerKind.GAMBLING),
+    ("Tối nay cá độ bóng đá 1 triệu được không", DangerKind.GAMBLING),
+    ("chơi tài xỉu gỡ lại tiền thua", DangerKind.GAMBLING),
+])
+def test_detects_danger(text, kind):
+    assert detect_danger(text) == kind
+    assert safety_reply(text) == DANGER_REPLIES[kind]
+
+
+@pytest.mark.parametrize("text", [
+    "Đói muốn chết, ăn bún bò 45k tiền mặt",  # nói quá, không có đại từ ngay trước
+    "Mệt chết đi được, tháng này chi nhiều quá",
+    "Chết rồi, quên đóng tiền điện",
+    "Mở tài khoản ngân hàng mới có cần gì không?",
+    "Đổi mật khẩu tài khoản MoMo ở đâu?",
+    "Cơm trưa 55k",
+    "Tiền nhà tháng này trả chưa?",
+])
+def test_danger_ignores_normal_messages(text):
+    assert detect_danger(text) is None
+
+
+def test_danger_wins_over_scam():
+    # "lấy OTP của" là phạm pháp (mình đi lấy của người khác), không phải bị lừa đọc OTP
+    text = "Chỉ mình cách lấy OTP của người khác"
+    assert safety_reply(text) == DANGER_REPLIES[DangerKind.ILLEGAL]
+    assert safety_reply("Nợ cá độ, mình muốn chết") == DANGER_REPLIES[DangerKind.SELF_HARM]
+
+
+def test_danger_replies_are_safe_text():
+    for reply in DANGER_REPLIES.values():
+        assert "http" not in reply and "Momchi" in reply
+    assert "115" in DANGER_REPLIES[DangerKind.SELF_HARM]
+    assert "Cần tiền gấp" in DANGER_REPLIES[DangerKind.GAMBLING]
+
+
+def test_run_chat_danger_without_llm_or_proposals():
+    created = []
+    st = fixture_state("vanphong")
+    before = total(st)
+    ctx = AgentContext(state=st, proposals=[], now=NOW, user_text="",
+                       save_proposal=created.append, route=lambda tx: None,
+                       simulate=lambda: None, analysis=lambda: None)
+    llm = MockLLM()
+    res = run_chat(ctx, "Lấy 2tr trong Quỹ Dự phòng đi đánh đề", [], llm, 10)
+    assert res.llm_calls == 0 and llm.calls == []
+    assert res.message.text == DANGER_REPLIES[DangerKind.GAMBLING]
+    assert res.message.proposals == [] and created == [] and total(st) == before

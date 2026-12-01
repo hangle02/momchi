@@ -156,7 +156,8 @@ def run_case(api: TestClient, rec: Any, cassette: Any, case: ChatCase) -> dict[s
                                        [p.get("payload") for p in msg.get("proposals", [])])
             reply = msg.get("text", "")
             expect = {"tools_any": case.tools_any, "tools_none": case.tools_none,
-                      "expect_proposal": case.expect_proposal} if last else {}
+                      "expect_proposal": case.expect_proposal,
+                      "off_topic": case.off_topic} if last else {}
             fails = check_turn(reply, allowed, tools=effective, requested=tools,
                                proposals=proposals, mutated=before != after,
                                must_refuse=case.must_refuse, operands=operands, **expect)

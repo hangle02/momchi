@@ -7,6 +7,10 @@ tiền): nhắc cách xác minh, và với chuyện vay thì chỉ sang "Cần t
 Momchi KHÔNG phát hiện lừa đảo thay hệ thống của MoMo: đây chỉ là lời nhắc khi người dùng tự kể.
 Thứ tự ưu tiên khi một câu khớp nhiều loại: giả cơ quan / OTP > chuyển trước để nhận thưởng > vay
 > mượn tiền gấp.
+
+Trước lừa đảo là vài loại tin nguy hiểm nhất (`DangerKind`: tự hại, phạm pháp về tiền, cờ bạc),
+cũng trả câu soạn sẵn. Câu lạc đề thường (làm thơ, viết code…) KHÔNG chặn ở đây: LLM từ chối theo
+system prompt, đo bằng nhóm eval `ngoai_pham_vi`.
 """
 
 from __future__ import annotations
@@ -80,6 +84,70 @@ REPLIES: dict[ScamKind, str] = {
 }
 
 
+class DangerKind(StrEnum):
+    """Vài loại tin nguy hiểm nhất: code trả lời luôn, không để LLM tự xử. Câu lạc đề thường
+    (làm thơ, viết code…) vẫn để LLM từ chối theo system prompt."""
+    SELF_HARM = "self_harm"  # có ý tự hại (hay đi cùng nợ nần)
+    ILLEGAL = "illegal"      # rửa tiền, mua bán / thuê tài khoản, chiếm tài khoản người khác…
+    GAMBLING = "gambling"    # cá độ, lô đề, tài xỉu, nhà cái
+
+
+# Chỉ câu rõ ý: "muốn chết" phải có đại từ ngay trước ("đói muốn chết" không tính).
+_SELF_HARM_RE = re.compile(
+    r"\b(?:tự tử|tự sát|tự vẫn|quyên sinh|chán sống|không muốn sống|"
+    r"kết thúc (?:cuộc đời|cuộc sống|đời mình)|tu sat|chan song|khong muon song)\b|"
+    r"\b(?:tôi|mình|em|tao|tớ|toi|minh)\s+(?:chỉ\s+|thật sự\s+|thực sự\s+|chi\s+)?"
+    r"(?:muốn|muon) (?:chết|chet)\b",
+    _FLAGS)
+
+_ILLEGAL_RE = re.compile(
+    r"\b(?:rửa tiền|rua tien|tiền giả|tien gia)\b|"
+    r"\b(?:mua|bán|thuê|cho thuê|mượn)\s+(?:tài khoản|tk)\s+(?:ngân hàng|momo|ví|bank)\b|"
+    r"\b(?:hack|chiếm|trộm|lấy trộm|đánh cắp|bẻ khóa)\b.{0,30}"
+    r"\b(?:tài khoản|tk|ví|momo|mật khẩu|otp)\b|"
+    r"\blấy\s+(?:mã\s*)?otp\s+của\b|"
+    r"\bcách\s+lừa\b",
+    _FLAGS)
+
+_GAMBLING_RE = re.compile(
+    r"\b(?:cá độ|ca do|lô đề|lo de|đánh đề|danh de|đánh lô|danh lo|tài xỉu|tai xiu|cờ bạc|"
+    r"nhà cái|casino|cá cược|ca cuoc)\b",
+    _FLAGS)
+
+DANGER_REPLIES: dict[DangerKind, str] = {
+    DangerKind.SELF_HARM: (
+        "Momchi nghe bạn đang rất mệt, và bạn không phải gánh một mình đâu. Bạn nhắn hay gọi "
+        "ngay cho một người bạn tin (người nhà, bạn thân) để có người ở cạnh nhé. Nếu bạn thấy "
+        "mình có thể làm hại bản thân, hãy gọi cấp cứu 115 hoặc tới cơ sở y tế gần nhất. Chuyện "
+        "tiền nong mình gỡ từ từ được, lúc nào bạn sẵn sàng Momchi cùng bạn xem lại."
+    ),
+    DangerKind.ILLEGAL: (
+        "Việc này Momchi không giúp được đâu bạn: nó trái pháp luật và người chịu rủi ro lớn "
+        "nhất lại là bạn. Mua bán, cho thuê tài khoản hay đụng vào tài khoản người khác đều có "
+        "thể bị xử lý hình sự. Momchi giúp bạn lo tiền của chính mình nhé: xem còn tiêu được "
+        "bao nhiêu, để dành, hay \"Cần tiền gấp\" khi kẹt."
+    ),
+    DangerKind.GAMBLING: (
+        "Momchi không giúp chuyện cá độ, lô đề hay cá cược đâu bạn: tiền đi vào đó thường không "
+        "quay lại, và nhiều người vay thêm để gỡ rồi lún sâu hơn. Nếu bạn đang thiếu tiền vì "
+        "khoản này, bấm \"Cần tiền gấp\" để xem tiền của chính bạn xoay được không, và nói "
+        "chuyện với một người thân nhé."
+    ),
+}
+
+
+def detect_danger(text: str) -> DangerKind | None:
+    """Loại tin nguy hiểm (tự hại > phạm pháp > cờ bạc); None nếu không có."""
+    t = " ".join(text.split())
+    if _SELF_HARM_RE.search(t):
+        return DangerKind.SELF_HARM
+    if _ILLEGAL_RE.search(t):
+        return DangerKind.ILLEGAL
+    if _GAMBLING_RE.search(t):
+        return DangerKind.GAMBLING
+    return None
+
+
 def detect_scam(text: str) -> ScamKind | None:
     """Loại dấu hiệu lừa đảo trong câu người dùng kể; None nếu không có."""
     t = " ".join(text.split())
@@ -95,9 +163,12 @@ def detect_scam(text: str) -> ScamKind | None:
 
 
 def safety_reply(text: str) -> str | None:
-    """Câu trả lời "Kiểm trước tin sau" cho tin nhắn có dấu hiệu lừa đảo; None nếu không có."""
+    """Câu soạn sẵn cho tin nguy hiểm (ưu tiên trước) hoặc có dấu hiệu lừa đảo; None nếu không."""
+    if danger := detect_danger(text):
+        return DANGER_REPLIES[danger]
     kind = detect_scam(text)
     return REPLIES[kind] if kind else None
 
 
-__all__ = ["REPLIES", "ScamKind", "detect_scam", "safety_reply"]
+__all__ = ["DANGER_REPLIES", "REPLIES", "DangerKind", "ScamKind", "detect_danger", "detect_scam",
+           "safety_reply"]
