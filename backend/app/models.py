@@ -440,7 +440,9 @@ class MonthFund(BaseModel):
     name: str
     budget: VND
     spent: VND
-    status: Literal["over", "ok", "under"]
+    # saving: Quỹ mua theo chu kỳ đang để dành cho lần mua tới (không phải "dư").
+    status: Literal["over", "ok", "under", "saving"]
+    note: str | None = None  # một câu theo nhịp chi / lý do vượt (code viết từ số liệu)
 
 
 class MonthSuggestion(BaseModel):
@@ -455,11 +457,24 @@ class MonthSuggestion(BaseModel):
     budget: VND
 
 
+class PlanEffect(BaseModel):
+    """Chạy lại đúng tháng đó với kế hoạch hiện tại (bộ mô phỏng): kế hoạch giúp được gì so với
+    chi chung một ví (chi chung thì không có khoản nào được để riêng)."""
+
+    set_aside: VND  # để riêng được vào Dự phòng / Sinh lời / Mục tiêu
+    bills_ok: bool  # Quỹ Nhà & Hóa đơn luôn đủ khi tới hạn
+    warnings: int  # số ngày ví âm (tiền căng), Momchi báo trước để xoay
+    days: int  # số ngày đã chạy lại
+
+
 class MonthReport(BaseModel):
     """GET /users/{id}/month-report: tổng kết một tháng (code tính, không AI)."""
 
     month: str  # YYYY-MM
     partial: bool  # tháng đang chạy (chưa hết tháng)
+    headline: str = ""  # câu kết luận (code viết từ số liệu)
+    fixed_names: list[str] = Field(default_factory=list)
+    plan_effect: PlanEffect | None = None
     income: VND
     spent: VND
     fixed_count: int

@@ -308,7 +308,7 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
             <MoneyCalendar state={view} analysis={analysis} proposals={pending as Proposal[]} />
           )}
 
-          <MonthReportCard user={user} today={state.today} />
+          <MonthReportCard user={user} today={state.today} funds={state.funds} />
 
           <section aria-labelledby="funds-grid" className="flex flex-col gap-3">
             <div className="flex min-h-10 items-center justify-between gap-3">

@@ -7,11 +7,13 @@ POST/PUT chỉ trả lại kết quả "như thể" đã làm.
 """
 
 import base64
+import calendar
 import json
+import logging
 import re
 import secrets
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -63,6 +65,7 @@ from app.models import (
     PaymentChannel,
     Plan,
     PlanApproveRequest,
+    PlanEffect,
     PlanRequest,
     Proposal,
     ProposalDecision,
@@ -130,6 +133,7 @@ from app.state import (
 from app.store import get_store, personas
 from app.store.synth import ProfileSpec, encode_profile_id
 
+log = logging.getLogger(__name__)
 router = APIRouter()
 
 FIXTURE_DIR = Path(__file__).resolve().parents[2] / "data" / "fixtures"
@@ -721,9 +725,42 @@ def add_routing_override(uid: CurrentUser, override: RoutingOverride) -> list[Ro
 def _month_report(uid: str, month: str | None) -> tuple[UserState, MonthReport]:
     store = get_store()
     state = load_state(store, uid)
-    labeled, _ = label_transactions(store.get_transactions(uid), state.today, allow_llm=False)
+    stored = store.get_transactions(uid)
+    txs = [t for t in stored if t.date <= state.today]
+    labeled, _ = label_transactions(txs, state.today, allow_llm=False)
+    analysis = analyze(txs, state.today, allow_llm=False)
     m = report_month(state.today, month)
-    return state, month_report(state, labeled, store.list_actions(uid), m)
+    effect = _plan_effect(uid, state, m, labeled, analysis, stored)
+    return state, month_report(state, labeled, store.list_actions(uid), m, analysis, effect)
+
+
+def _plan_effect(uid: str, state: UserState, month: str, labeled: list[Transaction],
+                 analysis: Analysis, stored: list[Transaction]) -> PlanEffect | None:
+    """Chạy lại đúng tháng `month` (tới hôm qua) với kế hoạch hiện tại: để riêng được bao nhiêu,
+    hóa đơn có luôn đủ không, Momchi báo trước mấy lần. Chưa có kế hoạch / chưa có ngày → None."""
+    if not state.plan_approved or not state.funds:
+        return None
+    y, mo = int(month[:4]), int(month[5:7])
+    start = date(y, mo, 1)
+    end = min(date(y, mo, calendar.monthrange(y, mo)[1]), state.today - timedelta(days=1))
+    if end < start:
+        return None
+    current = state.wallet_balance + sum(f.balance for f in state.funds)
+    nxt = sorted(i.date for i in analysis.upcoming_income if i.date > end)
+    try:
+        sim = run_simulation(_plan_for_simulation(uid, state), labeled, start, end,
+                             start_total(current, stored, start), rhythms=analysis.rhythms,
+                             next_income=nxt[0] if nxt else None, user_id=uid,
+                             overrides=state.overrides)
+    except Exception:  # noqa: BLE001 — mô phỏng lỗi thì thẻ vẫn hiện phần còn lại
+        log.exception("month report: mô phỏng lỗi")
+        return None
+    bills = {f.id for f in state.funds if f.type == FundType.BILLS}
+    short = [e for e in sim.events if e.kind in ("low_balance", "shortfall")]
+    return PlanEffect(set_aside=sim.set_aside,
+                      bills_ok=not any(e.fund_id in bills for e in short),
+                      warnings=len({e.date for e in short if e.kind == "shortfall"}),
+                      days=len(sim.days))
 
 
 @router.get("/users/{user_id}/month-report")

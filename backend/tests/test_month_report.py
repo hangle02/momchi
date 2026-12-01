@@ -115,3 +115,48 @@ def test_current_month_counts_momchi_actions_and_saved():
     assert rep["partial"] is True
     assert rep["splits"] >= 1
     assert rep["saved"] >= want > 0  # phần chia vào Quỹ Dự phòng
+
+
+# ---------- Câu kết luận, nhịp chi, nhờ kế hoạch ----------
+
+
+def test_short_money():
+    from app.analyzer.month_report import short
+
+    assert short(1_279_000) == "1,3tr" and short(2_000_000) == "2tr"
+    assert short(620_000) == "620k" and short(0) == "0đ"
+
+
+def test_headline_and_over_note_name_the_merchants():
+    uid, h, _ = _guest()
+    _starve(uid)
+    rep = client.get(f"/api/users/{P}/month-report", headers=h).json()
+    assert rep["headline"].startswith(f"Tháng {int(rep['month'][5:])} bạn giữ được kế hoạch")
+    over = next(f for f in rep["funds"] if f["fund_id"] == "vui-choi")
+    assert over["status"] == "over"
+    assert over["note"].startswith("Chủ yếu do ")  # cửa hàng tăng chi so với 3 tháng trước
+    assert "Vui chơi tự do" in rep["headline"] and "phần vượt lấy từ ví" in rep["headline"]
+
+
+def test_rhythm_notes_use_weekly_market_and_restock_cycle():
+    _, h, _ = _guest()
+    rep = client.get(f"/api/users/{P}/month-report", headers=h).json()
+    notes = {f["fund_id"]: f["note"] or "" for f in rep["funds"]}
+    # An đi chợ chủ nhật; mua Watsons theo chu kỳ ~1 tháng.
+    assert any("Đi chợ chủ nhật" in n for n in notes.values())
+    assert any("Watsons" in n for n in notes.values())
+
+
+def test_plan_effect_replays_the_month():
+    _, h, _ = _guest()
+    rep = client.get(f"/api/users/{P}/month-report", headers=h).json()
+    e = rep["plan_effect"]
+    assert e is not None and e["days"] >= 28
+    assert e["set_aside"] >= 0 and isinstance(e["bills_ok"], bool) and e["warnings"] >= 0
+    assert rep["fixed_names"] and len(rep["fixed_names"]) <= 3
+
+
+def test_no_plan_effect_before_plan_approved():
+    session = str(uuid.uuid4())
+    rep = client.get(f"/api/users/{P}/month-report", headers={"X-Demo-Session": session}).json()
+    assert rep["plan_effect"] is None and rep["funds"] == []

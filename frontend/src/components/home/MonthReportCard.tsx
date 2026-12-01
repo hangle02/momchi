@@ -3,34 +3,42 @@ import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
 import { apiDetailLines } from "../../lib/errors";
 import { formatShortVND } from "../../lib/format";
+import { monthLabel } from "../../lib/history";
 import {
-  barPct,
-  fundLine,
+  bullet,
+  effectLines,
+  fixedLine,
   momchiLine,
   reportMonths,
-  reportTitle,
-  STATUS_TEXT,
+  statusTag,
   suggestionLine,
 } from "../../lib/monthReport";
-import type { MonthFund } from "../../lib/types";
+import type { Fund, MonthFund } from "../../lib/types";
+import FundMark from "../funds/FundMark";
 import { useAsync } from "../../lib/useAsync";
+import Icon from "../ui/icons";
 import { Skeleton } from "../ui/States";
 
-const STATUS_CLASS: Record<MonthFund["status"], string> = {
-  over: "bg-coral-soft text-coral-text",
-  ok: "bg-mint-soft text-mint-text",
-  under: "bg-raised text-muted",
+const TAG_CLASS: Record<MonthFund["status"], string> = {
+  over: "text-coral-text",
+  ok: "text-mint-text",
+  under: "text-muted",
+  saving: "text-brand-text",
 };
+// Phần trong kế hoạch: xanh (đúng / còn dư), hồng nhạt (đang để dành); phần vượt luôn đỏ, nối sau vạch.
 const BAR_CLASS: Record<MonthFund["status"], string> = {
-  over: "bg-coral",
+  over: "bg-mint",
   ok: "bg-mint",
-  under: "bg-muted/50",
+  under: "bg-mint/60",
+  saving: "bg-brand/50",
 };
 
-/** Tổng kết tháng (Tổng quan): kế hoạch Quỹ có giữ được không, Momchi đã làm gì, đề xuất chỉnh %. */
-export default function MonthReportCard({ user, today }: { user: string; today: string }) {
+/** Tổng kết tháng (Tổng quan): một câu kết luận, mỗi Quỹ một câu theo nhịp chi, kế hoạch giúp được gì,
+ *  và đề xuất chỉnh % thành Lời dặn. Số liệu do backend tính, không AI. */
+export default function MonthReportCard({ user, today, funds }: { user: string; today: string; funds: Fund[] }) {
   const months = reportMonths(today);
-  const [month, setMonth] = useState(months[0].month);
+  const [idx, setIdx] = useState(months.length - 2); // tháng trước (đã trọn)
+  const month = months[idx];
   const data = useAsync(() => api.monthReport(user, month), [user, month]);
   const [sent, setSent] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState<string | null>(null);
@@ -50,26 +58,38 @@ export default function MonthReportCard({ user, today }: { user: string; today: 
     }
   };
 
+  const effect = r ? effectLines(r) : [];
+  const did = r ? momchiLine(r) : null;
+  const fixed = r ? fixedLine(r) : null;
+
   return (
-    <section aria-labelledby="month-report" className="card flex flex-col gap-3.5">
+    <section aria-labelledby="month-report" className="card flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="month-report" className="card-title">
-          {r ? reportTitle(r) : "Tổng kết tháng"}
+          Tổng kết tháng
         </h2>
-        <div className="flex gap-1" role="group" aria-label="Chọn tháng">
-          {months.map((m) => (
-            <button
-              key={m.month}
-              type="button"
-              aria-pressed={month === m.month}
-              onClick={() => setMonth(m.month)}
-              className={`min-h-9 rounded-full px-3 text-xs font-semibold ${
-                month === m.month ? "bg-ink text-surface" : "bg-raised text-ink"
-              }`}
-            >
-              {m.label}
-            </button>
-          ))}
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            disabled={idx <= 0}
+            onClick={() => setIdx((i) => Math.max(0, i - 1))}
+            aria-label="Tháng trước"
+            className="flex size-8 items-center justify-center rounded-full border border-control bg-surface text-ink hover:bg-raised disabled:opacity-40"
+          >
+            <Icon name="chevron-right" size={14} className="rotate-180" />
+          </button>
+          <span className="min-w-[96px] text-center text-xs font-bold text-ink" aria-live="polite">
+            {monthLabel(month)}
+          </span>
+          <button
+            type="button"
+            disabled={idx >= months.length - 1}
+            onClick={() => setIdx((i) => Math.min(months.length - 1, i + 1))}
+            aria-label="Tháng sau"
+            className="flex size-8 items-center justify-center rounded-full border border-control bg-surface text-ink hover:bg-raised disabled:opacity-40"
+          >
+            <Icon name="chevron-right" size={14} />
+          </button>
         </div>
       </div>
 
@@ -78,43 +98,80 @@ export default function MonthReportCard({ user, today }: { user: string; today: 
 
       {r && (
         <>
-          <p className="text-sm text-muted">
-            Tiền về <strong className="tabular font-semibold text-mint-text">+{formatShortVND(r.income)}</strong> · Đã
-            chi <strong className="tabular font-semibold text-ink">{formatShortVND(r.spent)}</strong> ·{" "}
-            {r.fixed_count} khoản cố định <span className="tabular">{formatShortVND(r.fixed_total)}</span>
-          </p>
+          <div className="flex flex-col gap-1.5">
+            <p className="text-base leading-7 font-medium text-ink">{r.headline}</p>
+            <p className="tabular text-xs text-muted">
+              Tiền về +{formatShortVND(r.income)} · Đã chi {formatShortVND(r.spent)}
+            </p>
+          </div>
 
           {r.funds.length > 0 && (
-            <ul className="flex flex-col gap-2.5" aria-label="Các Quỹ so với kế hoạch">
-              {r.funds.map((f) => (
-                <li key={f.fund_id} className="flex flex-col gap-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-sm font-medium text-ink">{f.name}</span>
-                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS_CLASS[f.status]}`}>
-                      {STATUS_TEXT[f.status]}
-                    </span>
-                  </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-raised" aria-hidden>
-                    <div className={`h-full rounded-full ${BAR_CLASS[f.status]}`} style={{ width: `${barPct(f)}%` }} />
-                  </div>
-                  <span className="tabular text-xs text-muted">{fundLine(f)}</span>
-                </li>
-              ))}
+            <ul className="flex flex-col divide-y divide-line/70" aria-label="Từng Quỹ chi tiêu">
+              {r.funds.map((f) => {
+                const fund = funds.find((x) => x.id === f.fund_id);
+                const b = bullet(f);
+                return (
+                  <li key={f.fund_id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+                    {fund && <FundMark fund={fund} size={32} className="mt-0.5 shrink-0" />}
+                    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="truncate text-sm font-semibold text-ink">{f.name.replace(/^Quỹ /, "")}</span>
+                        <span className={`shrink-0 text-xs font-semibold ${TAG_CLASS[f.status]}`}>{statusTag(f)}</span>
+                      </div>
+                      <div
+                        className="relative h-2 rounded-full bg-raised"
+                        role="img"
+                        aria-label={`Đã chi ${formatShortVND(f.spent)} trên kế hoạch ${formatShortVND(f.budget)}`}
+                      >
+                        <div
+                          className={`absolute inset-y-0 left-0 rounded-full ${BAR_CLASS[f.status]}`}
+                          style={{ width: `${b.fill}%` }}
+                        />
+                        {b.over > 0 && b.mark != null && (
+                          <div
+                            className="absolute inset-y-0 rounded-r-full bg-coral"
+                            style={{ left: `${b.mark}%`, width: `${b.over}%` }}
+                          />
+                        )}
+                        {b.mark != null && b.mark < 100 && (
+                          <div
+                            className="absolute -top-1 -bottom-1 w-0.5 rounded-full bg-ink/50"
+                            style={{ left: `calc(${b.mark}% - 1px)` }}
+                          />
+                        )}
+                      </div>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="min-w-0 text-xs leading-5 text-muted">{f.note ?? ""}</span>
+                        <span className="tabular shrink-0 text-xs text-muted">
+                          <span className="font-semibold text-ink">{formatShortVND(f.spent)}</span> /{" "}
+                          {formatShortVND(f.budget)}
+                        </span>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           )}
-          <p className="text-xs text-muted">So với kế hoạch Quỹ hiện tại, theo tiền về thật trong tháng.</p>
+          {fixed && <p className="text-xs text-muted">{fixed}</p>}
 
-          <div className="well flex flex-col gap-1">
-            <p className="text-sm text-ink">
-              {momchiLine(r) ?? "Tháng này Momchi chưa làm việc gì thay bạn. Kế hoạch chạy càng lâu, phần này càng đầy."}
-            </p>
-            {r.saved > 0 && (
-              <p className="text-sm text-mint-text">
-                Để dành thêm <strong className="tabular font-semibold">{formatShortVND(r.saved)}</strong> vào Quỹ Dự
-                phòng, Mục tiêu.
+          {(effect.length > 0 || did) && (
+            <div className="well flex flex-col gap-1.5">
+              <p className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+                <Icon name="sparkle" size={15} className="text-brand-text" />
+                Nhờ kế hoạch Quỹ
               </p>
-            )}
-          </div>
+              {effect.map((line) => (
+                <p key={line} className="text-sm text-ink">
+                  {line}
+                </p>
+              ))}
+              {did && <p className="text-sm text-ink">{did}</p>}
+              {r.saved > 0 && (
+                <p className="text-sm text-mint-text">Momchi đã chuyển {formatShortVND(r.saved)} vào Quỹ để dành.</p>
+              )}
+            </div>
+          )}
 
           {r.suggestions.map((s) => (
             <div key={s.fund_id} className="flex flex-col gap-2 rounded-xl border border-line p-3">

@@ -1,6 +1,11 @@
 """Tổng kết tháng: kế hoạch Quỹ tháng này có giữ được không (Moni lo "tiền đi đâu", Momchi lo
 "kế hoạch có đứng vững không"). Code tính hết, không gọi AI, không bịa số.
 
+- Câu kết luận: giữ được mấy Quỹ, Quỹ nào vượt, phần vượt lấy từ đâu. Câu của Quỹ vượt nói vượt vì
+  cửa hàng nào (so với trung bình 3 tháng trước).
+- Mỗi Quỹ một câu theo NHỊP chi: Quỹ mua theo chu kỳ (Watsons ~31 ngày) đang để dành cho lần mua tới
+  thì là "đang để dành", không phải "dư"; Quỹ đi chợ theo tuần thì đếm số tuần đi chợ đều.
+
 - Mỗi Quỹ chi tiêu: ngân sách tháng theo kế hoạch hiện tại so với chi thật theo danh mục của Quỹ.
   Ngân sách = phần bù trước cho Quỹ (`fill_to`) + tỉ lệ chia × (tiền về thật trong tháng − tổng
   phần bù trước), đúng như Momchi chia mỗi lần có tiền về (khoản làm thêm cũng được chia).
@@ -13,6 +18,7 @@
 
 from __future__ import annotations
 
+import calendar
 import math
 from collections import defaultdict
 from datetime import date
@@ -20,13 +26,16 @@ from datetime import date
 from app.analyzer.income import month_key
 from app.models import (
     ActionLog,
+    Analysis,
     Category,
     Direction,
+    Fund,
     FundType,
     MonthFund,
     MonthReport,
     MonthSuggestion,
     OnIncomeSplit,
+    PlanEffect,
     Transaction,
     UserState,
 )
@@ -37,6 +46,94 @@ OVER_RATIO = 1.05  # vượt quá 5% mới tính là vượt
 TREND_MONTHS = 3
 MAX_STEP_PCT = 15  # mỗi lần đề xuất tăng tối đa 15 điểm %
 SHARE_MAX_PCT = 90
+WEEKDAY = ["thứ 2", "thứ 3", "thứ 4", "thứ 5", "thứ 6", "thứ 7", "chủ nhật"]
+DRIVER_MONTHS = 3
+
+
+def short(v: int) -> str:
+    """1279000 → "1,3tr"; 620000 → "620k"; 0 → "0đ"."""
+    v = round(v)
+    if abs(v) >= 1_000_000:
+        x = f"{v / 1_000_000:.1f}".rstrip("0").rstrip(".")
+        return x.replace(".", ",") + "tr"
+    if abs(v) >= 1000:
+        return f"{round(v / 1000)}k"
+    return f"{v}đ"
+
+
+def _month_label(month: str, partial: bool) -> str:
+    return f"Tháng {int(month[5:7])}" + (" tới hôm nay" if partial else "")
+
+
+def _fund_txs(cats: list[str], txs: list[Transaction], month: str) -> list[Transaction]:
+    keep = {Category(c) for c in cats}
+    return [t for t in txs if t.direction == Direction.OUT and month_key(t.date) == month
+            and (t.category or Category.OTHER) in keep]
+
+
+def drivers(cats: list[str], txs: list[Transaction], month: str, n: int = 2) -> list[str]:
+    """Cửa hàng làm Quỹ tăng chi nhiều nhất so với trung bình 3 tháng trước: "4 lần CGV (620k)"."""
+    cur: dict[str, list[int]] = defaultdict(list)
+    for t in _fund_txs(cats, txs, month):
+        cur[t.merchant].append(t.amount)
+    prev: dict[str, int] = defaultdict(int)
+    m = month
+    for _ in range(DRIVER_MONTHS):
+        m = prev_month(m)
+        for t in _fund_txs(cats, txs, m):
+            prev[t.merchant] += t.amount
+    ranked = sorted(((sum(a) - prev[k] / DRIVER_MONTHS, k, a) for k, a in cur.items()),
+                    key=lambda x: -x[0])
+    out = []
+    for delta, merchant, amounts in ranked[:n]:
+        if delta <= 0:
+            break
+        times = f"{len(amounts)} lần " if len(amounts) > 1 else ""
+        out.append(f"{times}{merchant} ({short(sum(amounts))})")
+    return out
+
+
+def rhythm_note(f: Fund, txs: list[Transaction], month: str, analysis: Analysis | None,
+                spent: int, budget: int) -> tuple[str | None, bool]:
+    """(câu theo nhịp chi, đang để dành cho lần mua theo chu kỳ?)."""
+    if analysis is None:
+        return None, False
+    cats = {Category(c) for c in f.categories}
+    for c in analysis.restock_cycles:
+        if c.category not in cats:
+            continue
+        bought = [t for t in _fund_txs(f.categories, txs, month) if t.merchant == c.merchant]
+        nxt = f"{c.next_date.day}/{c.next_date.month}"
+        if bought:
+            return (f"Đã mua {c.merchant} {short(sum(t.amount for t in bought))}, đúng chu kỳ "
+                    f"~{c.interval_days} ngày. Lần tới khoảng {nxt}."), False
+        if spent < budget:
+            return (f"Đang để dành cho lần mua {c.merchant} khoảng {nxt}: hiện có "
+                    f"{short(f.balance)} / {short(c.typical_amount)}."), True
+    for r in analysis.rhythms:
+        if r.category not in cats or r.cadence != "weekly_lump" or r.lump_weekday is None:
+            continue
+        days = sorted({t.date for t in _fund_txs(f.categories, txs, month)})
+        if not days:
+            return None, False
+        weeks = {d.isocalendar()[:2] for d in _month_days(month, max(t.date for t in txs))
+                 if d.weekday() == r.lump_weekday}
+        lumps = [t for t in _fund_txs(f.categories, txs, month)
+                 if t.date.weekday() == r.lump_weekday and t.amount >= r.typical_lump * 0.5]
+        hit = {t.date.isocalendar()[:2] for t in lumps}
+        if weeks and lumps:
+            avg = sum(t.amount for t in lumps) / len(lumps)
+            return (f"Đi chợ {WEEKDAY[r.lump_weekday]} đều {len(hit & weeks)}/{len(weeks)} tuần, "
+                    f"mỗi lần khoảng {short(avg)}."), False
+    return None, False
+
+
+def _month_days(month: str, data_end: date) -> list[date]:
+    """Các ngày của tháng, không quá ngày có dữ liệu cuối (tháng đang chạy chỉ tới hôm nay)."""
+    start = date(int(month[:4]), int(month[5:7]), 1)
+    end = date(start.year, start.month, calendar.monthrange(start.year, start.month)[1])
+    end = min(end, data_end)
+    return [date.fromordinal(o) for o in range(start.toordinal(), end.toordinal() + 1)]
 
 
 def prev_month(m: str) -> str:
@@ -84,7 +181,8 @@ def _moves(a: ActionLog) -> list[tuple[str, str, int]]:
 
 
 def month_report(state: UserState, txs: list[Transaction], actions: list[ActionLog],
-                 month: str) -> MonthReport:
+                 month: str, analysis: Analysis | None = None,
+                 plan_effect: PlanEffect | None = None) -> MonthReport:
     """`txs`: giao dịch ĐÃ gán danh mục (analyzer.label_transactions), tới hôm nay."""
     split = _split(state)
     base = split_base(state, txs, month)
@@ -106,8 +204,15 @@ def month_report(state: UserState, txs: list[Transaction], actions: list[ActionL
         used = _fund_spent(f.categories, by_cat)
         status = ("over" if budget and used > budget * OVER_RATIO
                   else "under" if budget and used < budget * 0.8 else "ok")
+        if status == "over":
+            why = drivers(f.categories, txs, month)
+            note = f"Chủ yếu do {' và '.join(why)}." if why else None
+        else:
+            note, saving = rhythm_note(f, txs, month, analysis, used, budget)
+            if saving:
+                status = "saving"
         funds.append(MonthFund(fund_id=f.id, name=f.name, budget=budget, spent=used,
-                               status=status))
+                               status=status, note=note))
         sug = _suggest(state, f.id, f.name, f.categories, alloc[f.id], txs, month)
         if sug:
             suggestions.append(sug)
@@ -120,13 +225,39 @@ def month_report(state: UserState, txs: list[Transaction], actions: list[ActionL
     count = defaultdict(int)
     for a in done:
         count[a.action] += 1
+    partial = month == month_key(state.today)
+    names: list[str] = []
+    for t in sorted(fixed, key=lambda t: -t.amount):
+        if t.merchant not in names:
+            names.append(t.merchant)
     return MonthReport(
-        month=month, partial=month == month_key(state.today), income=income, spent=spent,
+        month=month, partial=partial, income=income, spent=spent,
+        headline=headline(funds, len(fixed), month, partial),
+        fixed_names=names[:3], plan_effect=plan_effect,
         fixed_count=len(fixed), fixed_total=sum(t.amount for t in fixed),
         funds=funds, routed=count["payment_routing"], topups=count["wallet_float"],
         splits=count["income_split"], undone=sum(1 for a in mine if a.undone), saved=saved,
         suggestions=suggestions,
     )
+
+
+def headline(funds: list[MonthFund], fixed_count: int, month: str, partial: bool) -> str:
+    """Một câu kết luận, chỉ dùng số đã tính. Lý do vượt nằm ở câu của từng Quỹ."""
+    label = _month_label(month, partial)
+    if not funds:
+        return f"{label}: chưa có kế hoạch Quỹ để so."
+    over = sorted((f for f in funds if f.status == "over"), key=lambda f: -(f.spent - f.budget))
+    kept = len(funds) - len(over)
+    s = f"{label} bạn giữ được kế hoạch {kept}/{len(funds)} Quỹ chi tiêu"
+    s += f", đã trả {fixed_count} khoản cố định." if fixed_count else "."
+    if not over:
+        return s + " Không Quỹ nào vượt."
+    names = [f.name.removeprefix("Quỹ ") for f in over]
+    joined = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " và " + names[-1]
+    excess = sum(f.spent - f.budget for f in over)
+    s += (f" {joined} vượt {'tổng ' if len(over) > 1 else ''}{short(excess)}; phần vượt lấy từ "
+          "ví nên tiền dư để dành ít đi chừng đó.")
+    return s
 
 
 def _suggest(state: UserState, fid: str, name: str, cats: list[str], share: float,
