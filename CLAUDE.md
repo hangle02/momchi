@@ -21,6 +21,7 @@ File này chỉ thêm phần thực hành cho Claude Code.
 | Test + typecheck frontend | `cd frontend && npx tsc -b --noEmit && npx vitest run` (~5s) |
 | Build production | `cd frontend && npx vite build` |
 | Eval LLM (miễn phí) | `cd backend && uv run python -m evals.run --provider mock` |
+| Eval phát lại câu trả lời Bedrock đã ghi (miễn phí, không mạng) | `cd backend && uv run python -m evals.run --provider replay` (cassette ở `evals/cassettes/<model>/`; đổi prompt/tool spec làm khóa đổi → `no_cassette`, phải ghi lại bằng Bedrock) |
 | Eval LLM thật (**tốn tiền, hỏi trước**) | `cd backend && LLM_PROVIDER=bedrock uv run python -m evals.run --yes` |
 
 - `LLM_PROVIDER` mặc định là `mock` (`backend/app/config.py`). Chỉ đặt `bedrock` khi người dùng bảo, vì gọi Bedrock tốn tiền thật từ ngân sách 20$.
@@ -41,6 +42,7 @@ Bản đồ module + bảng API: `.kiro/steering/structure.md` (chưa có các p
   - `rules/transfer_guard.py` (`POST /users/{id}/transfer-check`, UI `TransferTry.tsx`): chấm dấu hiệu trước khi chuyển tiền; chỉ cảnh báo, không chặn, không đổi state.
   - `planner/interest.py`: quyết Quỹ nào bật Sinh lời, áp sau validator cho kế hoạch LLM, bản mẫu và plan cache.
 - **LLM luôn có đường lui bằng code**: `llm/client.py` chọn `BedrockLLM` hoặc `MockLLM` theo `LLM_PROVIDER`; mọi chỗ gọi LLM (planner, routing_llm, rescue, agent) đều có fallback, nên test chạy hết với mock. Giới hạn của mock: chat chỉ trả câu dự phòng (vẫn ghi được khoản tiền mặt), còn đề xuất Quỹ mới qua chat cần AI thật. Không thấy đề xuất ở local thì chưa chắc là bug.
+- **Trần lượt LLM** (giữ ngân sách): `GuardedLLM` trong `llm/client.py` giới hạn phần của khách và tổng toàn hệ thống mỗi ngày, còn trần theo từng user do `api/routes.py` tính rồi truyền vào `LLMBudget`/`BudgetedLLM` (`agent/tools.py`); các con số nằm trong `config.py`; `CallerMiddleware` (`main.py`) đánh dấu request không đi qua `/api/users/acct:` là khách. Hết lượt thì ném `LLMLimitReached` và nơi gọi rơi về fallback, nên câu trả lời "ngây ngô" trên bản deploy có thể là do hết trần.
 - **Deploy**: React (S3 + CloudFront) → API Gateway → Lambda (FastAPI + Mangum) → DynamoDB; Bedrock qua Converse API. Template SAM ở `infra/`.
 - **Frontend phản chiếu backend**: `src/lib/types.ts` ↔ `app/models.py`, `src/lib/coverage.ts` ↔ `rules/engine.py`; gọi API qua `src/lib/api.ts`. Đổi model thì đổi cả hai phía.
 - **AI Lab** (`api/devtrace.py`, `llm/trace.py`, trang `AiLab.tsx`): ghi vết lời gọi LLM, chỉ bật khi store là `memory`.
