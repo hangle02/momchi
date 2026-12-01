@@ -19,6 +19,15 @@ Parameters:
   BudgetEmail:
     Type: String
     Description: Email nhận cảnh báo chi phí (5$ / 10$ / 15$ trên tổng 20$)
+  LambdaRoleArn:
+    Type: String
+    Default: ""
+    Description: ARN role có sẵn cho Lambda (account không cho iam:CreateRole, VD user hackathon).
+      Role cần trust lambda.amazonaws.com + quyền CloudWatch Logs, DynamoDB, bedrock:InvokeModel.
+      Bỏ trống thì SAM tự tạo role với các quyền dưới.
+
+Conditions:
+  UseExistingRole: !Not [!Equals [!Ref LambdaRoleArn, ""]]
 
 Globals:
   Function:
@@ -67,6 +76,8 @@ Resources:
           STORE_BACKEND: dynamodb # Lambda nhiều instance: memory không giữ được phiên demo
           DYNAMODB_TABLE: !Ref Table
           CORS_ORIGINS: '["*"]' # demo không dùng cookie; siết lại bằng domain CloudFront nếu cần
+      # Có LambdaRoleArn thì dùng role đó (Policies bên dưới bị bỏ qua), không thì SAM tự tạo.
+      Role: !If [UseExistingRole, !Ref LambdaRoleArn, !Ref AWS::NoValue]
       Policies:
         - DynamoDBCrudPolicy: { TableName: !Ref Table }
         - Statement:
