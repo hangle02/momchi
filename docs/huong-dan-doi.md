@@ -85,7 +85,7 @@ Nguyên tắc: **B0 làm đầu tiên**. Có hợp đồng API và fixture thì 
 - Branch `main` luôn deploy được. Mỗi người làm trên `feat/<spec>-<mô-tả>`, PR nhỏ, 1 người review.
 - Commit message: `feat(rescue): ứng nội bộ từ Quỹ Nhà`, `fix(fe): …`.
 - **Không commit** `.env`, `node_modules/`, `.venv/`, khóa AWS.
-- Deploy chỉ do người phụ trách infra chạy (`./scripts/deploy.sh`), sau khi `main` pass test.
+- Deploy chỉ do người phụ trách infra chạy (`./scripts/deploy.sh`, xem [deploy.md](deploy.md)), sau khi `main` pass test.
 
 ## 5. Ngân sách AWS (20$): ai cũng phải biết
 

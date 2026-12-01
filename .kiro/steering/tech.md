@@ -47,4 +47,4 @@ inclusion: always
 - Sinh lại dữ liệu persona: `cd backend && uv run python ../scripts/gen_synthetic.py` (kèm bộ eval phân loại `backend/data/eval/messy.json`)
 - Eval LLM: `cd backend && uv run python -m evals.run --provider mock` (miễn phí);
   Bedrock thật thêm `LLM_PROVIDER=bedrock … --yes` (tốn tiền, hỏi người phụ trách AI trước)
-- Deploy: `./scripts/deploy.sh`
+- Deploy: `./scripts/deploy.sh` (hướng dẫn: `docs/deploy.md`)

@@ -710,9 +710,10 @@ Sinh lại dữ liệu demo: `cd backend && uv run python ../scripts/gen_synthet
 
 ## Deploy lên AWS
 
-Yêu cầu thêm AWS CLI và SAM CLI.
-1. Lần đầu: `cd infra && sam build && sam deploy --guided`. Stack name: `momchi`. Nhập email nhận cảnh báo ngân sách.
-2. Các lần sau: `./scripts/deploy.sh`. Script lần lượt build/deploy backend, build frontend với URL API, upload lên S3 và invalidate CloudFront.
+Hướng dẫn đầy đủ (CloudShell, lần đầu, mỗi lần sửa code, lỗi hay gặp): [docs/deploy.md](docs/deploy.md).
+Tóm tắt: lần đầu tạo `infra/samconfig.toml` (stack `momchi`, email cảnh báo ngân sách, role Lambda có sẵn nếu
+account không cho tạo role); các lần sau `git pull && ./scripts/deploy.sh`. Script tự lo Python 3.12, xuất
+`requirements.txt`, build/deploy backend, build frontend với URL API, upload lên S3, invalidate CloudFront và gọi thử `/api/health`.
 
 Kiến trúc: React (S3 + CloudFront) → API Gateway HTTP API → Lambda (FastAPI + Mangum) → DynamoDB.
 AI gọi Amazon Bedrock qua Converse API. Ngân sách được giám sát bằng AWS Budgets.
