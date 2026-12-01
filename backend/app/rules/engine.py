@@ -417,7 +417,7 @@ class _Run:
                     self.gate(day, f"{stamp}-{idx}-{r.type}", r.type,
                               [(r.top_up_from, WALLET_ID, got)],
                               f"Nạp {vnd(got)} từ {src} về ví",
-                              f"Giữ ví đệm {vnd(r.target)} cho Grab, Shopee… tự trừ.",
+                              f"Giữ {vnd(r.target)} tiền lẻ trong ví cho Grab, Shopee… tự trừ.",
                               "Nếu không nạp, đơn tự trừ ví có thể không thành công.")
         for idx, r in enumerate(self.rules):
             if (isinstance(r, DailyAllowance) and is_active(r, day)
@@ -581,7 +581,8 @@ class _Run:
             got = self.free_wallet()
             self.gate(day, f"{stamp}-{idx}-{r.type}", r.type, [(WALLET_ID, r.to_fund, got)],
                       f"Chuyển {vnd(got)} phần dư trong ví sang {self.name(r.to_fund)}",
-                      f"Ví vẫn giữ lại {vnd(self.keep_in_wallet())} làm ví đệm.",
+                      f"Ví vẫn giữ lại {vnd(self.keep_in_wallet())} tiền lẻ cho Grab, Shopee… "
+                      "tự trừ.",
                       "Nếu không chuyển, phần dư nằm yên trong ví.")
 
     def bill_reserves(self, day: date, stamp: str) -> None:

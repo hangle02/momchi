@@ -215,10 +215,10 @@ describe("ví đệm và keep_in_wallet luôn bằng nhau", () => {
 
   it("keep_in_wallet chỉ đọc: không sửa trực tiếp được", () => {
     const sweep = sweeps(plan)[0];
-    expect(fieldSpec(sweep, "keep_in_wallet")?.readOnlyNote).toContain("ví đệm");
+    expect(fieldSpec(sweep, "keep_in_wallet")?.readOnlyNote).toContain("tiền lẻ trong ví");
     const res = applyRuleEdit(sweep, "keep_in_wallet", "50k");
     expect(res).toHaveProperty("error");
-    expect((res as { error: string }).error).toContain("ví đệm");
+    expect((res as { error: string }).error).toContain("tiền lẻ trong ví");
   });
 
   it("sửa wallet_float.target thì mọi sweep_leftover.keep_in_wallet đi theo", () => {
@@ -287,7 +287,7 @@ describe("applyRuleEdit: tiền phải > 0 khi backend yêu cầu", () => {
 });
 
 describe("xóa Quỹ liên quan ví đệm", () => {
-  it("Quỹ nạp ví đệm bị xóa: chuyển sang Quỹ chi tiêu có tỉ lệ chia lớn nhất, giữ quy tắc", () => {
+  it("Quỹ nạp lại tiền lẻ trong ví bị xóa: chuyển sang Quỹ chi tiêu có tỉ lệ chia lớn nhất, giữ quy tắc", () => {
     expect(floatRule(vanphong).top_up_from).toBe("vui-choi");
     const next = removeFund(vanphong, "vui-choi");
     expect(next.funds.some((f) => f.fund.id === "vui-choi")).toBe(false);
@@ -321,7 +321,7 @@ describe("xóa Quỹ liên quan ví đệm", () => {
     expect(canRemoveFund(p.funds.find((f) => f.fund.type === "bills")!.fund, p)).toBe(true);
   });
 
-  it("xác nhận nêu danh mục hết được tự trừ và nơi nạp ví đệm mới", () => {
+  it("xác nhận nêu danh mục hết được tự trừ và nơi nạp lại tiền lẻ trong ví mới", () => {
     const impact = removalImpact(vanphong, "vui-choi");
     expect(impact.categories).toEqual(["giai_tri", "mua_sam"]);
     expect(impact.floatMovesTo?.id).toBe("an-uong");

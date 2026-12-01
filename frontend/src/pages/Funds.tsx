@@ -222,7 +222,7 @@ function FundList({ user, state }: { user: string; state: UserState }) {
                     Đệm <Money amount={float} format="short" /> cho Grab, Shopee…
                   </>
                 ) : (
-                  "Chưa đặt ví đệm"
+                  "Chưa đặt mức tiền lẻ trong ví"
                 )}
               </span>
             </div>

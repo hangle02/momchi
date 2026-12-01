@@ -77,6 +77,17 @@ def test_active_lock_can_extend_not_shorten():
         days=120)
 
 
+def test_ai_lock_toggles_and_keeps_money():
+    uid, h = _guest()
+    st = _state(uid)
+    r = client.put(f"/api/users/{P}/funds/{FID}/ai-lock", headers=h, json={"locked": True})
+    assert r.status_code == 200, r.text
+    assert next(f for f in r.json()["funds"] if f["id"] == FID)["ai_locked"] is True
+    assert r.json()["wallet_balance"] + sum(f["balance"] for f in r.json()["funds"]) == total(st)
+    r = client.put(f"/api/users/{P}/funds/{FID}/ai-lock", headers=h, json={"locked": False})
+    assert next(f for f in r.json()["funds"] if f["id"] == FID)["ai_locked"] is False
+
+
 def test_clear_only_after_expiry():
     uid, _ = _guest()
     st = _locked(uid, days=10)

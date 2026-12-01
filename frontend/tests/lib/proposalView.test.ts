@@ -148,7 +148,7 @@ describe("proposalTitle", () => {
   });
   it("raise_autonomy gọi tên việc", () => {
     expect(proposalTitle(p("raise_autonomy", { action: "wallet_float" }), funds)).toBe(
-      "Cho Momchi tự nạp ví đệm, báo sau",
+      "Cho Momchi tự nạp lại tiền lẻ trong ví, báo sau",
     );
   });
   it("quy tắc để ProposalCard tự hiện", () => {

@@ -41,7 +41,7 @@ import type {
 } from "../lib/types";
 import { WALLET_ID } from "../lib/types";
 import { useAsync } from "../lib/useAsync";
-import { refreshState, useUserState } from "../lib/userState";
+import { refreshState, setUserState, useUserState } from "../lib/userState";
 
 interface PermissionsData {
   proposals: Proposal[];
@@ -247,7 +247,7 @@ export function PermissionsView({
         </ul>
       </SettingsRow>
 
-      <LockedFunds state={state} />
+      <LockedFunds user={user} state={state} />
       <WalletFloat user={user} state={state} />
 
       <SettingsRow
@@ -387,11 +387,24 @@ function Chips({
   );
 }
 
-function LockedFunds({ state }: { state: UserState }) {
+function LockedFunds({ user, state }: { user: string; state: UserState }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const toggle = async (fundId: string, locked: boolean) => {
+    setBusy(fundId);
+    setError(null);
+    try {
+      setUserState(user, await api.setAiLock(user, fundId, locked));
+    } catch {
+      setError("Momchi chưa đổi được, bạn thử lại sau nha.");
+    } finally {
+      setBusy(null);
+    }
+  };
   return (
     <SettingsRow
-      title="Quỹ khóa với Momchi"
-      desc="Quỹ khóa thì Momchi không bao giờ chạm vào (VD Quỹ học phí). Hiện bạn chưa đổi khóa được ở đây."
+      title="Khóa với Momchi (mức 1)"
+      desc="Momchi không tự chuyển tiền vào hay ra Quỹ đã khóa, bạn vẫn dùng bình thường. Muốn khóa cả bạn (khóa để dành), vào trang của Quỹ đó."
     >
       {state.funds.length === 0 ? (
         <p className="text-sm text-muted">Chưa có Quỹ nào.</p>
@@ -403,23 +416,37 @@ function LockedFunds({ state }: { state: UserState }) {
               className="flex min-h-14 items-center gap-3 border-b border-line text-sm last:border-b-0"
             >
               <FundMark fund={f} size={32} />
-              <span className="flex min-w-0 flex-1 flex-col">
+              <Link to={`/funds/${encodeURIComponent(f.id)}`} className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-ink">{f.name}</span>
                 <span className={`text-xs ${f.ai_locked ? "font-medium text-ink" : "text-muted"}`}>
-                  {f.ai_locked ? "Đang khóa" : "Momchi được dùng"}
+                  {f.saving_lock && f.saving_lock.until > state.today
+                    ? "Đang khóa để dành (mức 2)"
+                    : f.ai_locked
+                      ? "Đang khóa với Momchi"
+                      : "Momchi được dùng"}
                 </span>
-              </span>
-              <span
-                aria-hidden
-                className={`relative h-4 w-7 shrink-0 rounded-full ${f.ai_locked ? "bg-ink" : "bg-control"}`}
+              </Link>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={f.ai_locked}
+                aria-label={`Khóa ${f.name} với Momchi`}
+                disabled={busy === f.id}
+                onClick={() => toggle(f.id, !f.ai_locked)}
+                className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${f.ai_locked ? "bg-ink" : "bg-control"}`}
               >
                 <span
-                  className={`absolute top-0.5 size-3 rounded-full bg-surface ${f.ai_locked ? "left-3.5" : "left-0.5"}`}
+                  className={`absolute top-0.5 size-5 rounded-full bg-surface transition-all ${f.ai_locked ? "left-[22px]" : "left-0.5"}`}
                 />
-              </span>
+              </button>
             </li>
           ))}
         </ul>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-coral-text">
+          {error}
+        </p>
       )}
     </SettingsRow>
   );
@@ -462,7 +489,7 @@ function WalletFloat({ user, state }: { user: string; state: UserState }) {
 
   let body: ReactNode;
   if (!state.plan_approved || state.funds.length === 0) {
-    body = <p className="text-sm text-muted">Bạn duyệt kế hoạch Quỹ xong thì Momchi mới có ví đệm nha.</p>;
+    body = <p className="text-sm text-muted">Bạn duyệt kế hoạch Quỹ xong thì Momchi mới giữ tiền lẻ trong ví giúp bạn nha.</p>;
   } else {
     body = (
       <>
@@ -475,11 +502,11 @@ function WalletFloat({ user, state }: { user: string; state: UserState }) {
                 Shopee… Mỗi lần ví bị trừ, Momchi nạp lại từ đúng Quỹ.
               </>
             ) : (
-              "Chưa có quy tắc ví đệm nào."
+              "Chưa có quy tắc tiền lẻ trong ví nào."
             )}
           </p>
         </div>
-        <div role="group" aria-label="Chọn mức ví đệm mới" className="flex flex-wrap gap-2">
+        <div role="group" aria-label="Chọn mức tiền lẻ trong ví mới" className="flex flex-wrap gap-2">
           {FLOAT_CHOICES.filter((n) => n !== target).map((n) => (
             <button
               key={n}
@@ -498,7 +525,7 @@ function WalletFloat({ user, state }: { user: string; state: UserState }) {
 
   return (
     <SettingsRow
-      title="Mức ví đệm"
+      title="Mức tiền lẻ trong ví"
       desc="Momchi không tự đổi quy tắc: bạn chọn mức, Momchi soạn Lời dặn, bạn duyệt mới đổi."
     >
       <div className="flex flex-col gap-3">
@@ -551,7 +578,7 @@ export function FloatNoProposal({ amount }: { amount: number }) {
         </Link>
       }
     >
-      Momchi chưa soạn sẵn được Lời dặn đổi ví đệm thành {formatShortVND(amount)}. Bạn qua phần Hỏi Momchi,
+      Momchi chưa soạn sẵn được Lời dặn đổi mức tiền lẻ trong ví thành {formatShortVND(amount)}. Bạn qua phần Hỏi Momchi,
       Momchi đã điền sẵn câu này, bạn gửi là Momchi soạn tiếp nha.
     </MomchiBubble>
   );

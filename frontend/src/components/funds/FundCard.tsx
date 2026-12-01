@@ -7,6 +7,7 @@ import FundMark from "./FundMark";
 import Icon from "../ui/icons";
 import Money from "../ui/Money";
 import RuleSentence from "../rules/RuleSentence";
+import { lockedOn } from "../../lib/savingLock";
 import StatusBadge from "../ui/StatusBadge";
 
 interface FundCardProps {
@@ -85,11 +86,18 @@ export default function FundCard({
 
       {gap && <p className="text-sm font-medium text-ink">{gap}</p>}
 
-      {fund.ai_locked && (
-        <p className="flex items-center gap-1.5 text-xs font-medium text-muted">
+      {lockedOn(fund, today) ? (
+        <p className="flex items-center gap-1.5 text-xs font-medium text-ink">
           <Icon name="lock" size={12} />
-          Khóa với Momchi
+          Khóa để dành tới {formatShortDate(fund.saving_lock!.until)}
         </p>
+      ) : (
+        fund.ai_locked && (
+          <p className="flex items-center gap-1.5 text-xs font-medium text-muted">
+            <Icon name="lock" size={12} />
+            Khóa với Momchi
+          </p>
+        )
       )}
 
       {rule && (

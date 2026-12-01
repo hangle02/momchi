@@ -85,7 +85,7 @@ export default function ApproveStep({
             Cho Momchi tự trừ đúng Quỹ khi bạn thanh toán?
           </p>
           <p id={switchDesc} className="mt-1 text-sm text-muted">
-            VD đặt GrabFood thì tính vào Quỹ Ăn uống, GrabBike vào Quỹ Di chuyển, và nạp lại ví đệm từ
+            VD đặt GrabFood thì tính vào Quỹ Ăn uống, GrabBike vào Quỹ Di chuyển, và nạp lại tiền lẻ trong ví từ
             đúng Quỹ đó. Đây chỉ là chuyển tiền giữa các Quỹ của chính bạn, mỗi lần đều ghi vào Nhật ký
             và hoàn tác được.
           </p>

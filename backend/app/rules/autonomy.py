@@ -48,7 +48,7 @@ ACTION_LABELS = {
     "bill_reserve": "giữ đủ tiền hóa đơn",
     "restock_reserve": "để dành đồ dùng cá nhân",
     "payment_routing": "trừ đúng Quỹ khi thanh toán",
-    "wallet_float": "nạp ví đệm",
+    "wallet_float": "nạp lại tiền lẻ trong ví",
     "repay_advance": "hoàn khoản ứng",
 }
 

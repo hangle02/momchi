@@ -63,6 +63,13 @@ def set_lock(state: UserState, fund_id: str, until: date) -> UserState:
     return state.model_copy(update={"funds": _replace(state, fund, saving_lock=new)})
 
 
+def set_ai_lock(state: UserState, fund_id: str, locked: bool) -> UserState:
+    """Khóa mức 1 "khóa với Momchi": Momchi không tự chuyển tiền vào / ra Quỹ, người dùng vẫn dùng
+    bình thường. Bật tắt ngay (chỉ giới hạn Momchi, không giới hạn người dùng)."""
+    fund = _fund(state, fund_id)
+    return state.model_copy(update={"funds": _replace(state, fund, ai_locked=locked)})
+
+
 def clear_lock(state: UserState, fund_id: str) -> UserState:
     """Bỏ khóa đã hết hạn. Còn hạn thì phải xin mở (chờ 24 giờ), không bỏ thẳng được."""
     fund = _fund(state, fund_id)
@@ -126,4 +133,4 @@ def total(state: UserState) -> int:
 
 
 __all__ = ["LOCKABLE", "LockError", "cancel_unlock", "clear_lock", "complete_unlock",
-           "request_unlock", "set_lock", "total"]
+           "request_unlock", "set_ai_lock", "set_lock", "total"]

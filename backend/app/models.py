@@ -104,6 +104,12 @@ class SavingLockSet(BaseModel):
     until: date
 
 
+class AiLockSet(BaseModel):
+    """PUT /users/{id}/funds/{fund_id}/ai-lock: khóa mức 1 (Momchi không tự chuyển vào / ra Quỹ)."""
+
+    locked: bool
+
+
 class UnlockAsk(BaseModel):
     """POST .../saving-lock/unlock: xin mở trước hạn (phải gõ lại đúng tên Quỹ)."""
 
