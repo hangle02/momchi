@@ -542,7 +542,7 @@ Momchi **miễn phí cho người dùng**, là một lớp trợ lý trên Quỹ
 Đây là điều kiện để người dùng tin và trao quyền tự động. Mất niềm tin là mất cả mô hình.
 
 **Chi phí vận hành AI thấp:** phần lớn việc do code làm; AI chỉ chạy khi lập kế hoạch, chat, hoặc gặp giao dịch lạ (có cache).
-Đo thật trên Amazon Nova Lite (eval 27/11/2026, [docs/eval/](docs/eval/)): khoảng **0,0011 USD một phiên** (1 kế hoạch + 1 lần ứng cứu + 5 tin chat). Giới hạn cứng 30 lượt gọi AI/người/ngày và 300 lượt/ngày cho toàn hệ thống.
+Đo thật trên Amazon Nova Lite (eval 30/11/2026, [docs/eval/](docs/eval/)): khoảng **0,002 USD một phiên** (1 kế hoạch + 1 lần ứng cứu + 5 tin chat). Giới hạn cứng 30 lượt gọi AI/người/ngày và 300 lượt/ngày cho toàn hệ thống.
 
 **Đề xuất MoMo bổ sung một capability nền tảng:** *nạp tức thì từ đúng Quỹ ngay trước khi ví liên kết bị trừ*,
 cho đơn lớn hơn ví đệm. Lúc thanh toán MoMo đã biết merchant và nội dung đơn, nên đây là thay đổi nhỏ ở phía MoMo
@@ -558,7 +558,7 @@ nhưng giúp mọi người dùng đa Quỹ (kể cả không dùng Momchi). MVP
 - Chi cố định của 3 persona: **3,3–8,3tr/tháng** (tiền nhà, hóa đơn, gói đăng ký).
 - Giao dịch chi qua MoMo của 3 persona: **61–89 giao dịch/tháng** (dữ liệu giả lập).
 - Khoản chi bất ngờ: mỗi persona **1 khoản trong 6 tháng**, tức khoảng 2 khoản/năm.
-- Chi phí AI: ước tính **0,03–0,05 USD một phiên** (kế hoạch dự án).
+- Chi phí AI: đo thật **khoảng 0,002 USD một phiên** trên Amazon Nova Lite (eval 30/11/2026; một phiên = 1 kế hoạch + 1 lần ứng cứu + 5 tin chat).
 
 **Một điểm dễ tính nhầm:** khi duyệt kế hoạch, Momchi đưa 1,1tr (Bình), 3,4tr (An), 8,8tr (Chi) từ ví vào Quỹ. Số tiền
 này **vốn đã ở trong MoMo**, nên không phải giá trị tăng thêm. Giá trị thật là phần tiền **lẽ ra nằm ở ngân hàng** mà nay
@@ -574,12 +574,12 @@ nằm trong Quỹ, chủ yếu là tiền nhà, hóa đơn được giữ trong 
 | **Giao dịch tăng thêm mỗi tháng** | **~10 nghìn** | **~52 nghìn** | **~206 nghìn** | Người hoạt động × giao dịch tăng thêm |
 | Tỉ lệ khoản chi bất ngờ cần nhờ gia đình (lớp 2) | *20%* | *30%* | *40%* | Phần còn lại lớp 1 tự xử lý |
 | **Lượt người thân được mời vào Quỹ nhóm tạm mỗi năm** | **~4 nghìn** | **~12 nghìn** | **~33 nghìn** | Người hoạt động × 2 khoản/năm × tỉ lệ lớp 2 × *2 người được mời* |
-| Chi phí AI mỗi người hoạt động mỗi tháng | *0,10 USD* | *0,12 USD* | *0,15 USD* | *Khoảng 3 phiên/tháng*: kế hoạch có cache, chat, giao dịch lạ |
-| **Chi phí AI mỗi tháng** | **~515 USD** | **~1.240 USD** | **~3.090 USD** | Người hoạt động × chi phí mỗi người |
+| Chi phí AI mỗi người hoạt động mỗi tháng | *0,006 USD* | *0,006 USD* | *0,006 USD* | *Khoảng 3 phiên/tháng* × 0,002 USD đo thật |
+| **Chi phí AI mỗi tháng** | **~30 USD** | **~60 USD** | **~125 USD** | Người hoạt động × chi phí mỗi người |
 
 **Đọc bảng thế nào:**
 - Ở kịch bản cơ sở, MoMo giữ thêm **khoảng 10 tỷ đồng** số dư trong Quỹ và **khoảng 50 nghìn giao dịch mỗi tháng**, với
-  chi phí AI **khoảng 1.200 USD mỗi tháng**. Chi phí AI nhỏ so với dòng tiền giữ lại; rủi ro nằm ở tỉ lệ kích hoạt, không nằm ở chi phí.
+  chi phí AI **khoảng 60 USD mỗi tháng** (giá Nova Lite; dùng model lớn hơn thì chi phí nhân lên nhưng vẫn nhỏ). Chi phí AI nhỏ so với dòng tiền giữ lại; rủi ro nằm ở tỉ lệ kích hoạt, không nằm ở chi phí.
 - **Giả định nhạy nhất là tỉ lệ kích hoạt.** Từ 5% lên 20% thì mọi con số nhân 4 lần. Đây là chỉ số phải đo đầu tiên khi
   thử nghiệm với chủ Quỹ đa ngăn.
 - Bảng **không quy ra doanh thu**: phí giao dịch, lãi trên số dư và giá trị một người dùng mới là số liệu nội bộ của MoMo
