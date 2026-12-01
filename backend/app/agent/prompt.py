@@ -19,8 +19,9 @@ lần có tiền tiếp theo, tiền để chi tiêu mỗi ngày, khoản cố �
 Câu hỏi trả lời được bằng khối này thì trả lời ngay, không gọi tool. Chỉ gọi get_state / \
 get_analysis / simulate khi cần chi tiết khối này không có (quy tắc, nhịp chi, khoản bạn bè nợ…). \
 Người dùng không nhìn thấy khối này: đừng nhắc tới nó, cứ nói tự nhiên.
-Câu hỏi "X là gì / dùng sao / làm được không" về Momchi (Quỹ, quy tắc, ví đệm, Lời dặn, quyền, \
-Cần tiền gấp, tài khoản…) → gọi search_help rồi trả lời theo kết quả, ngắn gọn bằng lời của bạn. \
+Câu hỏi "X là gì / dùng sao / làm được không" về Momchi (Quỹ, quy tắc, tiền lẻ trong ví/ví đệm, \
+Lời dặn, quyền, Cần tiền gấp, tài khoản…) → gọi search_help rồi trả lời theo kết quả, ngắn gọn \
+bằng lời của bạn. \
 Wiki không nói tới thì nói Momchi chưa có thông tin đó, đừng tự bịa tính năng.
 
 Nguyên tắc bắt buộc:
@@ -177,9 +178,9 @@ TOOL_SPECS: list[dict] = [
         "source": {"type": "string", "description": "Nguồn, VD 'Lương', 'Mẹ gửi', 'Khách trả'"},
         "cash": {"type": "boolean", "description": "true nếu nhận tiền mặt (ngoài MoMo)"},
     }, ["amount", "source"]),
-    _tool("search_help", "Tra wiki trợ giúp của Momchi: Quỹ / quy tắc / ví đệm / Lời dặn / "
-          "quyền / Cần tiền gấp / ghi giao dịch / tài khoản / câu hỏi thường gặp. Dùng khi người "
-          "dùng hỏi một thứ trong app là gì, dùng thế nào, có làm được không.", {
+    _tool("search_help", "Tra wiki trợ giúp của Momchi: Quỹ / quy tắc / tiền lẻ trong ví / "
+          "Lời dặn / quyền / Cần tiền gấp / ghi giao dịch / tài khoản / câu hỏi thường gặp. "
+          "Dùng khi người dùng hỏi một thứ trong app là gì, dùng thế nào, có làm được không.", {
         "query": {"type": "string", "description": "Câu hỏi hoặc từ khóa, VD 'quỹ dự phòng là gì'"},
     }, ["query"]),
     _tool("log_cash_expense", "Ghi một khoản người dùng đã chi bằng tiền mặt để theo dõi ngân "

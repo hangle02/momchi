@@ -20,7 +20,7 @@ export const ACTION_ROWS: ActionRow[] = [
   },
   {
     id: "wallet_float",
-    label: "Nạp ví đệm",
+    label: "Nạp lại tiền lẻ trong ví",
     hint: "Giữ sẵn một khoản nhỏ trong ví cho Grab, Shopee… rồi nạp lại từ đúng Quỹ.",
   },
   {
@@ -138,7 +138,7 @@ export const FLOAT_CHOICES = [100_000, 150_000, 200_000, 300_000];
 
 /** Câu gửi cho Momchi trong chat để soạn Lời dặn đổi ví đệm (Momchi không tự đổi quy tắc). */
 export function walletFloatAsk(amount: number): string {
-  return `Đổi mức ví đệm thành ${formatShortVND(amount)}`;
+  return `Đổi mức tiền lẻ trong ví (ví đệm) thành ${formatShortVND(amount)}`;
 }
 
 /** Cho phép PUT /autonomy: chuẩn hóa số (hạn mức, ngày) về số nguyên không âm. */

@@ -131,11 +131,11 @@ def test_headline_and_over_note_name_the_merchants():
     uid, h, _ = _guest()
     _starve(uid)
     rep = client.get(f"/api/users/{P}/month-report", headers=h).json()
-    assert rep["headline"].startswith(f"Tháng {int(rep['month'][5:])} bạn giữ được kế hoạch")
+    assert rep["headline"].startswith(f"Tháng {int(rep['month'][5:])}: ")
     over = next(f for f in rep["funds"] if f["fund_id"] == "vui-choi")
     assert over["status"] == "over"
     assert over["note"].startswith("Chủ yếu do ")  # cửa hàng tăng chi so với 3 tháng trước
-    assert "Vui chơi tự do" in rep["headline"] and "phần vượt lấy từ ví" in rep["headline"]
+    assert "Vui chơi tự do" in rep["headline"] and "Quỹ đúng kế hoạch" in rep["headline"]
 
 
 def test_rhythm_notes_use_weekly_market_and_restock_cycle():
@@ -160,3 +160,25 @@ def test_no_plan_effect_before_plan_approved():
     session = str(uuid.uuid4())
     rep = client.get(f"/api/users/{P}/month-report", headers={"X-Demo-Session": session}).json()
     assert rep["plan_effect"] is None and rep["funds"] == []
+
+
+def test_headline_opens_with_wins_and_compares_last_month():
+    from app.analyzer.month_report import headline
+    from app.models import MonthFund, PlanEffect
+
+    funds = [MonthFund(fund_id="a", name="Quỹ Ăn uống", budget=100, spent=90, status="ok"),
+             MonthFund(fund_id="v", name="Quỹ Vui chơi", budget=100_000, spent=300_000,
+                       status="over")]
+    eff = PlanEffect(set_aside=838_000, bills_ok=True, warnings=0, days=31)
+    h = headline(funds, 6, "2026-10", False, eff)
+    assert h.startswith("Tháng 10: tiền nhà, hóa đơn đủ khi tới hạn và để riêng được 838k.")
+    assert h.endswith("1/2 Quỹ đúng kế hoạch; Vui chơi vượt 200k.")
+    ok = headline([funds[0]], 6, "2026-10", False, None)
+    assert ok == "Tháng 10: đã trả 6 khoản cố định. Cả 1 Quỹ chi tiêu đều đúng kế hoạch."
+
+
+def test_headline_says_less_than_last_month_when_improving():
+    uid, h, _ = _guest()
+    _starve(uid)
+    rep = client.get(f"/api/users/{P}/month-report", headers=h).json()
+    assert "tháng 9" in rep["headline"]  # so với tháng trước (ít hơn hoặc nhiều hơn)

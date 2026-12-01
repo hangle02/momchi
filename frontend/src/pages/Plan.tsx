@@ -443,7 +443,7 @@ function PlanFundCard(p: PlanFundCardProps) {
   const blockedNote = !removable
     ? fund.type === "buffer"
       ? "Kế hoạch luôn giữ Quỹ Dự phòng để đỡ bạn khi có chuyện bất ngờ."
-      : "Kế hoạch cần giữ ít nhất một Quỹ chi tiêu để Momchi trừ đúng Quỹ và nạp lại ví đệm."
+      : "Kế hoạch cần giữ ít nhất một Quỹ chi tiêu để Momchi trừ đúng Quỹ và nạp lại tiền lẻ trong ví."
     : null;
 
   return (
@@ -487,7 +487,7 @@ function PlanFundCard(p: PlanFundCardProps) {
           )}
           {p.impact.floatMovesTo && (
             <p className="text-sm text-ink">
-              Ví đệm sẽ được nạp lại từ <strong>{p.impact.floatMovesTo.name}</strong> thay cho Quỹ này.
+              Tiền lẻ trong ví sẽ được nạp lại từ <strong>{p.impact.floatMovesTo.name}</strong> thay cho Quỹ này.
             </p>
           )}
           <div className="flex items-center gap-2">

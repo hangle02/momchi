@@ -83,7 +83,7 @@ export function effectLines(r: MonthReport): string[] {
 export function momchiLine(r: MonthReport): string | null {
   const parts: string[] = [];
   if (r.routed) parts.push(`trừ đúng Quỹ ${r.routed} lần`);
-  if (r.topups) parts.push(`nạp ví đệm ${r.topups} lần`);
+  if (r.topups) parts.push(`nạp lại tiền lẻ trong ví ${r.topups} lần`);
   if (r.splits) parts.push(`chia tiền về ${r.splits} lần`);
   if (parts.length === 0) return null;
   const s = parts.join(" · ");

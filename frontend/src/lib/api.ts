@@ -163,6 +163,9 @@ export const api = {
       `${u(userId)}/month-report/suggestion${month ? `?month=${encodeURIComponent(month)}` : ""}`,
       { fund_id: fundId, percent },
     ),
+  /** Khóa mức 1: Momchi không tự chuyển tiền vào / ra Quỹ (bạn vẫn dùng được). */
+  setAiLock: (userId: string, fundId: string, locked: boolean) =>
+    put<UserState>(`${u(userId)}/funds/${encodeURIComponent(fundId)}/ai-lock`, { locked }),
   /** Khóa để dành tới `until` (hoặc kéo dài). Bỏ khóa chỉ khi đã hết hạn. */
   setSavingLock: (userId: string, fundId: string, until: string) =>
     put<UserState>(`${u(userId)}/funds/${encodeURIComponent(fundId)}/saving-lock`, { until }),

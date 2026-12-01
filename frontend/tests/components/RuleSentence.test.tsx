@@ -76,7 +76,7 @@ const CASES: { rule: Rule; text: string; fields: string[] }[] = [
       period: "daily",
       keep_in_wallet: 20_000,
     },
-    text: "Cuối ngày, phần dư trong ví (giữ lại 20k, theo mức ví đệm) chuyển sang Quỹ Sinh lời",
+    text: "Cuối ngày, phần dư trong ví (giữ lại 20k, theo mức tiền lẻ trong ví) chuyển sang Quỹ Sinh lời",
     fields: ["period"],
   },
   {
@@ -217,7 +217,7 @@ describe("RuleSentence (design.md §6)", () => {
         },
         CTX,
       ),
-    ).toBe("Cuối tuần, phần dư trong ví (giữ lại 0đ, theo mức ví đệm) chuyển sang Quỹ Sinh lời");
+    ).toBe("Cuối tuần, phần dư trong ví (giữ lại 0đ, theo mức tiền lẻ trong ví) chuyển sang Quỹ Sinh lời");
     expect(
       ruleText(
         {

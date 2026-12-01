@@ -50,6 +50,7 @@ from app.models import (
     MERCHANT_MAX,
     RAW_DESC_MAX,
     ActionLog,
+    AiLockSet,
     Analysis,
     AutonomySettings,
     Category,
@@ -116,6 +117,7 @@ from app.rules.saving_lock import (
     clear_lock,
     complete_unlock,
     request_unlock,
+    set_ai_lock,
     set_lock,
 )
 from app.rules.simulator import simulate as run_simulation
@@ -825,6 +827,12 @@ def _lock_call(uid: str, fn) -> UserState:
 def put_saving_lock(uid: CurrentUser, fund_id: str, body: SavingLockSet) -> UserState:
     """Khóa để dành tới `until` (hoặc kéo dài khóa đang có)."""
     return _lock_call(uid, lambda s: set_lock(s, fund_id, body.until))
+
+
+@router.put("/users/{user_id}/funds/{fund_id}/ai-lock")
+def put_ai_lock(uid: CurrentUser, fund_id: str, body: AiLockSet) -> UserState:
+    """Khóa mức 1: Momchi không tự chuyển tiền vào / ra Quỹ (người dùng vẫn dùng được)."""
+    return _lock_call(uid, lambda s: set_ai_lock(s, fund_id, body.locked))
 
 
 @router.delete("/users/{user_id}/funds/{fund_id}/saving-lock")

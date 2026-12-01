@@ -130,7 +130,7 @@ describe("ProposalList", () => {
     const out = list([
       prop({ kind: "raise_autonomy", payload: { action: "wallet_float", to_level: "auto_notify" } }),
     ]);
-    expect(out).toContain("Cho Momchi tự nạp ví đệm, báo sau");
+    expect(out).toContain("Cho Momchi tự nạp lại tiền lẻ trong ví, báo sau");
   });
 });
 
@@ -392,7 +392,7 @@ describe("Permissions: ví đệm khi chat không tạo được Lời dặn", (
   it("giọng Momchi + nút sang /chat, không có câu 'chưa hiểu'", () => {
     const out = html(<FloatNoProposal amount={300_000} />);
     expect(out).toContain('href="/chat"');
-    expect(out).toContain("Momchi chưa soạn sẵn được Lời dặn đổi ví đệm thành 300k");
+    expect(out).toContain("Momchi chưa soạn sẵn được Lời dặn đổi mức tiền lẻ trong ví thành 300k");
     expect(out).not.toContain("chưa hiểu");
   });
 });
@@ -554,7 +554,7 @@ describe("Permissions", () => {
     const out = view();
     for (const label of [
       "Trừ đúng Quỹ khi thanh toán",
-      "Nạp ví đệm",
+      "Nạp lại tiền lẻ trong ví",
       "Chuyển hạn mức ngày về ví",
       "Quét phần dư cuối ngày",
       "Chia tiền khi có tiền về",
@@ -579,7 +579,7 @@ describe("Permissions", () => {
       ...state,
       rules: [{ type: "wallet_float", target: 200_000, top_up_from: "chi-tieu", instant_topup: true }],
     });
-    expect(out).toContain("Quỹ khóa với Momchi");
+    expect(out).toContain("Khóa với Momchi (mức 1)");
     expect(out).toContain("Đang khóa");
     expect(out).toContain("Momchi đang giữ sẵn");
     expect(out).toContain("Đổi thành 150k");

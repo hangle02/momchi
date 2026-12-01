@@ -50,7 +50,7 @@ describe("ACTION_ROWS", () => {
     expect(NEVER_AUTO_TEXT).toHaveLength(5);
   });
   it("actionLabel rơi về id khi lạ", () => {
-    expect(actionLabel("wallet_float")).toBe("Nạp ví đệm");
+    expect(actionLabel("wallet_float")).toBe("Nạp lại tiền lẻ trong ví");
     expect(actionLabel("la")).toBe("la");
   });
 });
@@ -96,6 +96,6 @@ describe("câu chữ", () => {
   it("maxAutoLabel / walletFloatAsk", () => {
     expect(maxAutoLabel(300_000)).toBe("Tối đa 300k mỗi lần");
     expect(maxAutoLabel(0)).toBe("Không tự làm khoản nào");
-    expect(walletFloatAsk(200_000)).toBe("Đổi mức ví đệm thành 200k");
+    expect(walletFloatAsk(200_000)).toBe("Đổi mức tiền lẻ trong ví (ví đệm) thành 200k");
   });
 });

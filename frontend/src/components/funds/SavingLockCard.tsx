@@ -20,12 +20,13 @@ import { formatMoneyInput, moneyValue } from "../onboarding/CreateProfile";
 import { FIELD } from "../ui/fields";
 import Icon from "../ui/icons";
 
-/** Khóa để dành trên trang Quỹ: khóa tới một ngày; mở sớm phải gõ lý do + tên Quỹ và chờ 24 giờ. */
+/** "Khóa Quỹ" trên trang Quỹ, hai mức: (1) khóa với Momchi — Momchi không tự chuyển vào / ra, bạn vẫn
+ *  dùng; (2) khóa để dành — cả bạn cũng không lấy ra tới ngày hẹn, mở sớm phải chờ 24 giờ. */
 export default function SavingLockCard({ user, state, fund }: { user: string; state: UserState; fund: Fund }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
-  if (!canLock(fund)) return null;
+  const lockable = canLock(fund);
 
   const today = state.today;
   const lock = fund.saving_lock ?? null;
@@ -50,19 +51,50 @@ export default function SavingLockCard({ user, state, fund }: { user: string; st
     <section aria-labelledby="saving-lock" className="card flex flex-col gap-3">
       <h2 id="saving-lock" className="card-title flex items-center gap-2">
         <Icon name="lock" size={18} className="text-muted" />
-        Khóa để dành
+        Khóa Quỹ
       </h2>
 
-      {!active && (
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-ink">Mức 1 · Khóa với Momchi</p>
+          <p className="text-xs leading-5 text-muted">
+            Momchi không tự chuyển tiền vào hay ra Quỹ này. Bạn vẫn dùng bình thường.
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={fund.ai_locked}
+          aria-label="Khóa với Momchi"
+          disabled={busy}
+          onClick={() => run(() => api.setAiLock(user, fund.id, !fund.ai_locked))}
+          className={`relative mt-1 h-6 w-11 shrink-0 rounded-full transition-colors ${
+            fund.ai_locked ? "bg-ink" : "bg-control"
+          }`}
+        >
+          <span
+            className={`absolute top-0.5 size-5 rounded-full bg-surface transition-all ${
+              fund.ai_locked ? "left-[22px]" : "left-0.5"
+            }`}
+          />
+        </button>
+      </div>
+
+      <div className="border-t border-line" />
+      <div>
+        <p className="text-sm font-semibold text-ink">Mức 2 · Khóa để dành</p>
+        <p className="text-xs leading-5 text-muted">
+          {lockable
+            ? `Cả bạn cũng không lấy ra được tới ngày hẹn. Muốn dùng sớm phải nêu lý do và chờ ${UNLOCK_WAIT_HOURS} giờ.`
+            : "Quỹ này không khóa để dành được vì phải luôn sẵn tiền cho hóa đơn hoặc lúc cần gấp."}
+        </p>
+      </div>
+
+      {lockable && !active && (
         <>
-          {lock ? (
+          {lock && (
             <p className="text-sm text-ink">
               Khóa đã hết hạn ngày {formatFullDate(lock.until)}. Tiền trong Quỹ dùng bình thường được rồi.
-            </p>
-          ) : (
-            <p className="text-sm text-muted">
-              Tiền chỉ vào, không ra cho tới ngày bạn chọn: không thanh toán, không chuyển, Momchi cũng không ứng
-              từ Quỹ này. Muốn dùng sớm phải nêu lý do và chờ {UNLOCK_WAIT_HOURS} giờ.
             </p>
           )}
           <div className="flex flex-wrap gap-2" role="group" aria-label="Khóa tới">

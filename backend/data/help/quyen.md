@@ -10,7 +10,7 @@ keywords: quyen, quyen cua momchi, autonomy, muc tu dong, chi goi y, hoi truoc, 
 Có 3 mức. "Chỉ gợi ý": hiện chạy giống "Hỏi trước", Momchi vẫn soạn Lời dặn và chỉ làm khi bạn bấm "Duyệt". "Hỏi trước" (mặc định): mọi việc thành Lời dặn, bạn duyệt một chạm. "Tự làm, báo sau": Momchi tự chạy quy tắc bạn đã duyệt, trong hạn mức, rồi báo và cho bạn hoàn tác trong 24 giờ. Bạn chọn mức riêng cho từng loại việc.
 
 ## Momchi có những loại việc nào để tôi chọn mức?
-Chín loại: trừ đúng Quỹ khi thanh toán, nạp ví đệm, chuyển hạn mức ngày về ví, quét phần dư cuối ngày, chia tiền khi có tiền về, góp Quỹ Mục tiêu, giữ đủ tiền hóa đơn, để dành đồ dùng cá nhân, và hoàn khoản ứng. Mặc định hai việc "Trừ đúng Quỹ" và "Nạp ví đệm" ở mức "Tự làm, báo sau" vì chỉ là chuyển nội bộ và hoàn tác được. Các việc còn lại là "Hỏi trước".
+Chín loại: trừ đúng Quỹ khi thanh toán, nạp lại tiền lẻ trong ví, chuyển hạn mức ngày về ví, quét phần dư cuối ngày, chia tiền khi có tiền về, góp Quỹ Mục tiêu, giữ đủ tiền hóa đơn, để dành đồ dùng cá nhân, và hoàn khoản ứng. Mặc định hai việc "Trừ đúng Quỹ" và "Nạp tiền lẻ trong ví" ở mức "Tự làm, báo sau" vì chỉ là chuyển nội bộ và hoàn tác được. Các việc còn lại là "Hỏi trước".
 
 ## Hạn mức mỗi lần tự động là gì?
 keywords: hạn mức, giới hạn, 300k, tối đa mỗi lần

@@ -128,7 +128,7 @@ export const EVENT_META: Record<SimEventKind, { glyph: IconName; label: string }
   bill_reserve: { glyph: "house", label: "Giữ tiền hóa đơn" },
   goal_contribution: { glyph: "flag", label: "Góp mục tiêu" },
   restock_reserve: { glyph: "bottle", label: "Để dành đồ dùng" },
-  wallet_float: { glyph: "wallet", label: "Nạp ví đệm" },
+  wallet_float: { glyph: "wallet", label: "Nạp lại tiền lẻ trong ví" },
   repay_advance: { glyph: "undo", label: "Hoàn khoản ứng" },
   low_balance: { glyph: "alert", label: "Quỹ không đủ" },
   shortfall: { glyph: "alert", label: "Ví bị âm" },

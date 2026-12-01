@@ -232,7 +232,7 @@ def month_report(state: UserState, txs: list[Transaction], actions: list[ActionL
             names.append(t.merchant)
     return MonthReport(
         month=month, partial=partial, income=income, spent=spent,
-        headline=headline(funds, len(fixed), month, partial),
+        headline=headline(funds, len(fixed), month, partial, plan_effect, state, txs),
         fixed_names=names[:3], plan_effect=plan_effect,
         fixed_count=len(fixed), fixed_total=sum(t.amount for t in fixed),
         funds=funds, routed=count["payment_routing"], topups=count["wallet_float"],
@@ -241,23 +241,49 @@ def month_report(state: UserState, txs: list[Transaction], actions: list[ActionL
     )
 
 
-def headline(funds: list[MonthFund], fixed_count: int, month: str, partial: bool) -> str:
-    """Một câu kết luận, chỉ dùng số đã tính. Lý do vượt nằm ở câu của từng Quỹ."""
+def fund_excess(state: UserState, txs: list[Transaction], month: str, fid: str) -> int:
+    """Số tiền Quỹ `fid` chi vượt ngân sách trong `month` (0 nếu không vượt)."""
+    split = _split(state)
+    f = next((x for x in state.funds if x.id == fid), None)
+    if split is None or f is None or fid not in split.allocations:
+        return 0
+    budget = split.fill_to.get(fid, 0) + split.allocations[fid] * split_base(state, txs, month)
+    return max(0, round(_fund_spent(f.categories, _spent_by_cat(txs, month)) - budget))
+
+
+def headline(funds: list[MonthFund], fixed_count: int, month: str, partial: bool,
+             effect: PlanEffect | None = None, state: UserState | None = None,
+             txs: list[Transaction] | None = None) -> str:
+    """Câu kết luận, chỉ dùng số đã tính. Mở bằng điều làm được (tiền nhà đủ, để riêng được bao
+    nhiêu), rồi mới tới Quỹ vượt, kèm so với tháng trước. Lý do vượt nằm ở câu của từng Quỹ."""
     label = _month_label(month, partial)
     if not funds:
         return f"{label}: chưa có kế hoạch Quỹ để so."
+    wins = []
+    if effect and effect.bills_ok:
+        wins.append("tiền nhà, hóa đơn đủ khi tới hạn")
+    elif fixed_count:
+        wins.append(f"đã trả {fixed_count} khoản cố định")
+    if effect and effect.set_aside > 0:
+        wins.append(f"để riêng được {short(effect.set_aside)}")
     over = sorted((f for f in funds if f.status == "over"), key=lambda f: -(f.spent - f.budget))
     kept = len(funds) - len(over)
-    s = f"{label} bạn giữ được kế hoạch {kept}/{len(funds)} Quỹ chi tiêu"
-    s += f", đã trả {fixed_count} khoản cố định." if fixed_count else "."
+    s = f"{label}: {' và '.join(wins)}." if wins else f"{label}:"
     if not over:
-        return s + " Không Quỹ nào vượt."
+        return f"{s} Cả {len(funds)} Quỹ chi tiêu đều đúng kế hoạch."
+    s += f" {kept}/{len(funds)} Quỹ đúng kế hoạch"
     names = [f.name.removeprefix("Quỹ ") for f in over]
     joined = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " và " + names[-1]
     excess = sum(f.spent - f.budget for f in over)
-    s += (f" {joined} vượt {'tổng ' if len(over) > 1 else ''}{short(excess)}; phần vượt lấy từ "
-          "ví nên tiền dư để dành ít đi chừng đó.")
-    return s
+    s += f"; {joined} vượt {'tổng ' if len(over) > 1 else ''}{short(excess)}"
+    if state is not None and txs is not None:
+        prev = prev_month(month)
+        before = sum(fund_excess(state, txs, prev, f.fund_id) for f in over)
+        if before > excess:
+            s += f", ít hơn tháng {int(prev[5:])} ({short(before)})"
+        elif before and before < excess:
+            s += f", nhiều hơn tháng {int(prev[5:])} ({short(before)})"
+    return s + "."
 
 
 def _suggest(state: UserState, fid: str, name: str, cats: list[str], share: float,
