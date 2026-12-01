@@ -462,6 +462,17 @@ describe("DoneCard (Peak-End)", () => {
 // ---------- Hỏi Momchi / Lời dặn / Quyền ----------
 
 describe("Chat", () => {
+  it("chưa duyệt kế hoạch: vẫn chat được, nói trước là chưa soạn được Lời dặn", () => {
+    const noPlan = { ...state, plan_approved: false, funds: [], rules: [] };
+    const out = html(<ChatView user="sinhvien" state={noPlan} initial={[]} />);
+    expect(out).toContain("Bạn chưa duyệt kế hoạch Quỹ nên Momchi chưa soạn được Lời dặn");
+    expect(out).toContain('href="/insights"');
+    expect(out).toContain("Duyệt kế hoạch trước");
+    expect(out).toContain("<textarea");
+    const withPlan = html(<ChatView user="sinhvien" state={state} initial={[]} />);
+    expect(withPlan).not.toContain("Duyệt kế hoạch trước");
+  });
+
   it("gợi ý câu mẫu, bong bóng hai bên, Lời dặn ngay trong chat", () => {
     const out = html(
       <ChatView

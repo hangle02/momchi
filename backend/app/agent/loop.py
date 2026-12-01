@@ -110,6 +110,21 @@ CLAIM_NUDGE = ("Bạn vừa nói là đã làm xong nhưng chưa gọi tool nào
                "Nếu cần làm thì gọi đúng tool bây giờ; nếu không thì trả lời lại, đừng nói là "
                "đã làm.")
 
+# Câu trả lời nói Momchi soạn / mời duyệt Lời dặn ("Momchi soạn Quỹ Bonding, bạn duyệt nhé"). Chỉ
+# đúng khi lượt này thật sự tạo Lời dặn; không thì người dùng chẳng có gì để duyệt (demo 1/12: chưa
+# duyệt kế hoạch, tool lỗi nhưng model vẫn nói "Momchi soạn … bạn duyệt nhé"). "Momchi soạn sẵn"
+# (tin nhắn mẫu) và "Momchi có thể soạn" (lời mời) không tính.
+_PROPOSAL_CLAIM_RE = re.compile(
+    r"\bMomchi\s+(?:đã\s+)?soạn\b(?!\s+sẵn)|"
+    r"\b(?:bạn|hãy)\s+(?:hãy\s+)?duyệt\s+(?:nhé|nha|giúp|đi|ngay|thôi)\b", re.IGNORECASE)
+PROPOSAL_NUDGE = ("Bạn vừa nói Momchi đã soạn Lời dặn và mời duyệt, nhưng lượt này chưa có Lời dặn "
+                  "nào được tạo (chưa gọi tool, hoặc tool báo lỗi). Nếu cần thì gọi đúng tool bây "
+                  "giờ; nếu tool báo lỗi thì nói thật với người dùng vì sao chưa soạn được. Đừng "
+                  "nói là đã soạn.")
+NO_PLAN_TEXT = ("Bạn chưa duyệt kế hoạch Quỹ nên Momchi chưa soạn Lời dặn được. Bạn vào bước "
+                "\"Momchi hiểu bạn\", duyệt kế hoạch xong rồi nhắn lại Momchi nhé. Trong lúc đó, "
+                "bạn vẫn ghi nhanh được kiểu \"Cơm trưa 55k\".")
+
 
 MAX_SENTENCES = 4
 _SENTENCE_RE = re.compile(r"(?<=[.!?])\s+(?=\S)")
@@ -248,6 +263,21 @@ def no_tool_turn(text: str) -> bool:
 
 def claims_action(text: str) -> bool:
     return bool(_CLAIM_RE.search(text))
+
+
+def claims_proposal(text: str) -> bool:
+    return bool(_PROPOSAL_CLAIM_RE.search(text))
+
+
+def _false_claim(final: str, ctx: AgentContext, tools_ran: bool) -> str | None:
+    """Câu nhắc model nếu câu trả lời nói đã làm mà không đúng, None nếu câu trả lời ổn."""
+    if ctx.created:
+        return None
+    if claims_proposal(final):  # cụ thể hơn: nói rõ chưa có Lời dặn nào
+        return PROPOSAL_NUDGE
+    if claims_action(final) and not tools_ran:
+        return CLAIM_NUDGE
+    return None
 
 
 class _LLMCallFailed(Exception):
@@ -421,12 +451,12 @@ def run_chat(ctx: AgentContext, text: str, history: list[ChatMessage], llm: LLMC
                     final = (resp.text or "").strip()
                     if _is_placeholder(final):
                         final = None
-                    elif (claims_action(final) and not tools_ran and not ctx.created
-                          and not nudged):
-                        # Nói "đã ghi/đã soạn" mà chưa có tool nào chạy: nhắc một lần.
+                    elif not nudged and (nudge := _false_claim(final, ctx, tools_ran)):
+                        # Nói "đã ghi" mà chưa có tool nào chạy, hoặc mời duyệt Lời dặn chưa
+                        # được tạo: nhắc một lần.
                         nudged = True
                         messages.append({"role": "assistant", "content": [{"text": final}]})
-                        messages.append({"role": "user", "content": [{"text": CLAIM_NUDGE}]})
+                        messages.append({"role": "user", "content": [{"text": nudge}]})
                         final = None
                         continue
                     break
@@ -459,7 +489,7 @@ def run_chat(ctx: AgentContext, text: str, history: list[ChatMessage], llm: LLMC
         except Exception:  # noqa: BLE001 — lỗi trong tool / store (LLM vẫn chạy): không đổ cho AI
             log.exception("chat lỗi khi chạy tool")
             final = None
-    if final and claims_action(final) and not tools_ran and not ctx.created:
+    if final and _false_claim(final, ctx, tools_ran):
         # Nhắc rồi vẫn nói sai: không đưa câu đó cho người dùng, để code tự xử lý bên dưới.
         log.warning("chat bỏ câu trả lời nói đã làm mà không có tool nào chạy")
         final = None
@@ -477,6 +507,8 @@ def run_chat(ctx: AgentContext, text: str, history: list[ChatMessage], llm: LLMC
         else:
             fallback = (LIMIT_TEXT if limited else TIMEOUT_TEXT if timed_out
                         else AI_DOWN_TEXT if ai_down
+                        else NO_PLAN_TEXT if dropped_claim and not (
+                            ctx.state.plan_approved and ctx.state.funds)
                         else CLAIM_FAIL_TEXT if dropped_claim
                         else TOOL_FAIL_TEXT if tool_errors else OFFLINE_TEXT)
             final = quick_reply(ctx, text) or fallback

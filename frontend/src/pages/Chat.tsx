@@ -129,6 +129,7 @@ export function ChatView({
           <MomchiBubble>
             Momchi đây! Bạn muốn chỉnh kế hoạch, hỏi chi tiêu hay ghi nhanh tiền mặt?
           </MomchiBubble>
+          {!(state.plan_approved && state.funds.length > 0) && <NoPlanNote />}
 
           <ol
             role="log"
@@ -265,6 +266,25 @@ export function ChatView({
         <ChatRail state={state} />
       </div>
     </div>
+  );
+}
+
+/** Chưa duyệt kế hoạch: chat vẫn hỏi được, ghi được tiền mặt, nhưng chưa soạn được Lời dặn
+ *  (tạo Quỹ, Cần tiền gấp…) vì chưa có Quỹ. Nói trước để người dùng không chờ thẻ duyệt. */
+function NoPlanNote() {
+  return (
+    <section
+      aria-label="Chưa có kế hoạch Quỹ"
+      className="flex flex-col items-start gap-1 rounded-2xl border border-line bg-surface px-4 py-3 sm:ml-10"
+    >
+      <p className="text-sm leading-6 text-ink">
+        Bạn chưa duyệt kế hoạch Quỹ nên Momchi chưa soạn được Lời dặn (tạo Quỹ, Cần tiền gấp). Bạn
+        vẫn hỏi chi tiêu và ghi tiền mặt được nhé.
+      </p>
+      <Link to="/insights" className="btn-text flex min-h-10 items-center text-sm">
+        Duyệt kế hoạch trước
+      </Link>
+    </section>
   );
 }
 

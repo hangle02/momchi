@@ -849,3 +849,54 @@ def test_claims_action_only_flags_momchi_claims():
     assert claims_action("Ok bạn. Đã chuyển 2tr sang Quỹ Nhà.")
     assert not claims_action("Tháng trước bạn đã chuyển 2tr vào Quỹ Nhà.")
     assert not claims_action("Momchi soạn Lời dặn tạo Quỹ Đà Lạt, bạn duyệt nhé?")
+
+
+# ---------- Mời duyệt Lời dặn chưa được tạo (deploy 1/12: chưa duyệt kế hoạch) ----------
+
+
+def test_claims_proposal_flags_invites_to_approve():
+    from app.agent.loop import claims_proposal
+
+    assert claims_proposal("Momchi soạn Quỹ để dành \"Quỹ Bonding\" 200k, bạn duyệt nhé.")
+    assert claims_proposal("Momchi đã soạn Lời dặn mở 'Cần tiền gấp' 1tr7. Bạn hãy duyệt nhé.")
+    assert claims_proposal("Lời dặn ở dưới, bạn duyệt giúp Momchi nha.")
+    assert not claims_proposal("Momchi soạn sẵn tin nhắn cho gia đình, bạn tự gửi nha.")
+    assert not claims_proposal("Momchi có thể soạn Quỹ Đà Lạt nếu bạn muốn.")
+    assert not claims_proposal("Quỹ Ăn uống còn 300k, đủ tới ngày lương.")
+
+
+def test_invite_to_approve_without_plan_says_approve_plan_first(mock_llm):
+    from app.agent.loop import NO_PLAN_TEXT, PROPOSAL_NUDGE
+
+    uid, h = seeded(plan_approved=False, funds=[], rules=[])
+    claim = "Momchi soạn Lời dặn mở 'Cần tiền gấp' cho bạn, bạn duyệt nhé."
+    llm = mock_llm(LLMResponse(text=claim), LLMResponse(text=claim))
+    msg = chat("sinhvien", h, "Sao tiền mình hết nhanh vậy?")
+    assert len(llm.calls) == 2  # nhắc một lần
+    assert llm.calls[1]["messages"][-1]["content"][0]["text"] == PROPOSAL_NUDGE
+    assert msg.proposals == [] and msg.text == NO_PLAN_TEXT
+    assert get_store().list_proposals(uid) == []
+
+
+def test_invite_to_approve_after_failed_tool_is_not_shown(mock_llm):
+    """Tool lỗi (không tạo gì) rồi model vẫn mời duyệt: nhắc, model nói thật thì giữ câu đó."""
+    from app.agent.loop import PROPOSAL_NUDGE
+
+    uid, h = seeded()
+    honest = "Momchi chưa tạo được Quỹ này vì thiếu số tiền. Bạn muốn để dành bao nhiêu?"
+    llm = mock_llm(tool_use("propose_fund", {"name": "Sinh nhật mẹ", "type": "sai"}),
+                   LLMResponse(text="Momchi soạn Quỹ Sinh nhật mẹ rồi, bạn duyệt nha."),
+                   LLMResponse(text=honest))
+    msg = chat("sinhvien", h, "Mình muốn để dành cho sinh nhật mẹ")
+    assert llm.calls[2]["messages"][-1]["content"][0]["text"] == PROPOSAL_NUDGE
+    assert msg.proposals == [] and msg.text == honest
+
+
+def test_invite_to_approve_kept_when_proposal_exists(mock_llm):
+    uid, h = seeded()
+    mock_llm(tool_use("propose_fund", {"name": "Đà Lạt", "type": "goal", "target": 3_000_000,
+                                       "reason": "Đi Đà Lạt", "if_not": "Dễ thiếu tiền"}),
+             LLMResponse(text="Momchi soạn Quỹ Đà Lạt rồi nè, bạn duyệt nhé."))
+    msg = chat("sinhvien", h, "Tháng sau mình đi Đà Lạt 3 triệu")
+    assert [p.kind for p in msg.proposals] == ["create_fund"]
+    assert "bạn duyệt" in msg.text

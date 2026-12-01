@@ -7,7 +7,7 @@ gắn cho mỗi Quỹ một **quy tắc** dễ hiểu, **trừ đúng Quỹ** kh
 Người dùng luôn là chủ: Momchi viết nháp, người dùng ký duyệt.
 
 - **Chủ đề MoMo Tech Day:** Trợ lý AI (trợ lý tài chính, kết hợp trợ lý thanh toán), có lớp an toàn chạm chủ đề Chống lừa đảo (xem [mục 6](#6-an-tâm-khi-cần-tiền-gấp-lớp-an-toàn-của-momchi)).
-- **Link dùng thử:** _(điền URL CloudFront sau khi deploy)_
+- **Link dùng thử:** <https://ds6tf6pztawun.cloudfront.net/>
 - **Tài khoản thử:**
   - **Dùng thử không cần đăng ký:** màn đầu tiên có 3 thẻ hồ sơ demo: Bình (sinh viên), An (văn phòng), Chi (freelancer).
   - **Tài khoản demo** (đăng nhập được, mật khẩu chung `momchi2026`): `demo_an` (An, văn phòng) · `demo_binh` (Bình, sinh viên) · `demo_chi` (Chi, freelancer). Mỗi trình duyệt một phiên riêng nên nhiều người dùng chung tài khoản demo không đè dữ liệu của nhau; ngày "hôm nay" là ngày demo 2/11/2026 (đổi được).
