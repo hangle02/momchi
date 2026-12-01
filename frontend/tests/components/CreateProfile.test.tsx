@@ -4,6 +4,11 @@ import { api } from "../../src/lib/api";
 import CreateProfile, {
   DEFAULT_FORM,
   EMPTY_CUSTOM,
+  customCount,
+  otherItems,
+  presetItem,
+  saveDraft,
+  toDraft,
   toCustom,
   validateCustom,
   createErrorText,
@@ -134,5 +139,53 @@ describe("Khoản trả hằng tháng tự thêm", () => {
     expect(html).toContain("Thêm khoản khác");
     expect(html).toContain("Khoản trả hằng tháng");
     expect(html.match(/btn-primary/g)?.length).toBe(1);
+  });
+});
+
+describe("Sửa khoản trả hằng tháng", () => {
+  const netflix = { kind: "preset", id: "netflix" } as const;
+
+  it("khoản có sẵn hiện giá gợi ý, chưa sửa thì gửi theo mã", () => {
+    expect(presetItem(DEFAULT_FORM, "netflix")).toEqual({ name: "Netflix", amount: 108_000, day: 15, category: "dang_ky" });
+    const spec = toSpec(DEFAULT_FORM);
+    expect(spec.subscriptions).toEqual(["netflix"]);
+    expect(spec.custom_subscriptions).toEqual([]);
+  });
+
+  it("sửa giá / ngày khoản có sẵn → gửi như khoản tự thêm, không gửi mã nữa", () => {
+    const f = saveDraft(DEFAULT_FORM, netflix, { ...toDraft(presetItem(DEFAULT_FORM, "netflix")), amount: "260.000", day: 3 });
+    expect(presetItem(f, "netflix")).toMatchObject({ amount: 260_000, day: 3 });
+    const spec = toSpec(f);
+    expect(spec.subscriptions).toEqual([]);
+    expect(spec.custom_subscriptions).toEqual([{ name: "Netflix", amount: 260_000, day: 3, category: "dang_ky" }]);
+    expect(customCount(f)).toBe(1);
+  });
+
+  it("sửa về đúng giá gợi ý thì lại gửi theo mã", () => {
+    const f1 = saveDraft(DEFAULT_FORM, netflix, { ...toDraft(presetItem(DEFAULT_FORM, "netflix")), amount: "260.000" });
+    const f2 = saveDraft(f1, netflix, toDraft({ name: "Netflix", amount: 108_000, day: 15, category: "dang_ky" }));
+    expect(f2.edited).toEqual({});
+    expect(toSpec(f2).subscriptions).toEqual(["netflix"]);
+  });
+
+  it("sửa khoản tự thêm thay tại chỗ, không tạo khoản mới", () => {
+    const f1 = { ...DEFAULT_FORM, custom: [{ name: "Claude", amount: 600_000, day: 1, category: "dang_ky" as const }] };
+    const f2 = saveDraft(f1, { kind: "custom", name: "Claude" }, { ...toDraft(f1.custom[0]), amount: "500.000", day: 10 });
+    expect(f2.custom).toEqual([{ name: "Claude", amount: 500_000, day: 10, category: "dang_ky" }]);
+  });
+
+  it("kiểm tra trùng tên bỏ qua chính khoản đang sửa", () => {
+    const f = { ...DEFAULT_FORM, custom: [{ name: "Claude", amount: 600_000, day: 1, category: "dang_ky" as const }] };
+    const self = toDraft(f.custom[0]);
+    expect(validateCustom(self, otherItems(f, { kind: "custom", name: "Claude" }))).toEqual({});
+    expect(validateCustom({ ...self, name: "netflix" }, otherItems(f, { kind: "custom", name: "Claude" })).name).toBe(
+      "Khoản này bạn thêm rồi.",
+    );
+  });
+
+  it("danh sách có nút Sửa cho khoản đã tick", () => {
+    const html = renderToStaticMarkup(<CreateProfile submit={async () => {}} />);
+    expect(html).toContain('aria-label="Sửa khoản Netflix"');
+    expect(html).toContain("108.000 đ");
   });
 });
