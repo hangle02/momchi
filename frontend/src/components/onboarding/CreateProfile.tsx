@@ -14,6 +14,8 @@ export interface ProfileForm {
   rent_day: number;
   daily_spend: string;
   subscriptions: string[];
+  /** Khoản có sẵn người dùng đã sửa (giá, ngày, tên…): id → khoản; gửi lên như khoản tự thêm. */
+  edited: Record<string, CustomSubscription>;
   custom: CustomSubscription[];
   cooks: boolean;
   balance: string;
@@ -27,6 +29,7 @@ export const DEFAULT_FORM: ProfileForm = {
   rent_day: 5,
   daily_spend: "120.000",
   subscriptions: ["netflix"],
+  edited: {},
   custom: [],
   cooks: false,
   balance: "3.000.000",
@@ -42,14 +45,61 @@ export const LIMITS: Record<MoneyKey, { min: number; max: number; label: string 
   balance: { min: 0, max: 500_000_000, label: "Số tiền bạn đang có" },
 };
 
-const SUBS: [string, string][] = [
-  ["netflix", "Netflix"],
-  ["spotify", "Spotify"],
-  ["youtube", "YouTube Premium"],
-  ["icloud", "iCloud"],
-  ["gym", "Phòng gym"],
-  ["internet", "Internet"],
+/** Khoản có sẵn. Tiền, ngày, loại trùng `SUBSCRIPTIONS` ở backend/app/store/synth.py (đổi thì sửa cả hai). */
+export const SUBS: { id: string; item: CustomSubscription }[] = [
+  { id: "netflix", item: { name: "Netflix", amount: 108_000, day: 15, category: "dang_ky" } },
+  { id: "spotify", item: { name: "Spotify", amount: 59_000, day: 22, category: "dang_ky" } },
+  { id: "youtube", item: { name: "YouTube Premium", amount: 79_000, day: 18, category: "dang_ky" } },
+  { id: "icloud", item: { name: "iCloud", amount: 19_000, day: 20, category: "dang_ky" } },
+  { id: "gym", item: { name: "Phòng gym", amount: 500_000, day: 1, category: "suc_khoe" } },
+  { id: "internet", item: { name: "Internet", amount: 220_000, day: 14, category: "hoa_don" } },
 ];
+const PRESET = new Map(SUBS.map((s) => [s.id, s.item]));
+
+/** Khoản đang dùng của một khoản có sẵn: bản đã sửa, không thì mặc định. */
+export function presetItem(f: ProfileForm, id: string): CustomSubscription {
+  return f.edited[id] ?? PRESET.get(id)!;
+}
+
+/** Số khoản sẽ gửi lên dạng tự thêm (khoản có sẵn đã sửa + khoản tự thêm); backend giới hạn MAX_CUSTOM. */
+export function customCount(f: ProfileForm): number {
+  return f.subscriptions.filter((id) => f.edited[id]).length + f.custom.length;
+}
+
+/** Ai đang được sửa trong form khoản trả hằng tháng. */
+export type DraftTarget = { kind: "new" } | { kind: "preset"; id: string } | { kind: "custom"; name: string };
+
+/** Mọi khoản đang hiện trong danh sách, trừ khoản đang sửa: để kiểm tra trùng tên. */
+export function otherItems(f: ProfileForm, target: DraftTarget): CustomSubscription[] {
+  const presets = f.subscriptions
+    .filter((id) => !(target.kind === "preset" && target.id === id))
+    .map((id) => presetItem(f, id));
+  const custom = f.custom.filter((c) => !(target.kind === "custom" && target.name === c.name));
+  return [...presets, ...custom];
+}
+
+/** Lưu khoản vừa nhập / sửa vào form. Khoản có sẵn sửa về đúng mặc định thì thôi coi là đã sửa. */
+export function saveDraft(f: ProfileForm, target: DraftTarget, d: CustomDraft): ProfileForm {
+  const item = toCustom(d);
+  if (target.kind === "preset") {
+    const def = PRESET.get(target.id)!;
+    const same =
+      def.name === item.name && def.amount === item.amount && def.day === item.day && def.category === item.category;
+    const edited = { ...f.edited };
+    if (same) delete edited[target.id];
+    else edited[target.id] = item;
+    return { ...f, edited };
+  }
+  if (target.kind === "custom") {
+    return { ...f, custom: f.custom.map((c) => (c.name === target.name ? item : c)) };
+  }
+  return { ...f, custom: [...f.custom, item] };
+}
+
+/** Khoản → bản nháp để sửa. */
+export function toDraft(c: CustomSubscription): CustomDraft {
+  return { name: c.name, amount: VND.format(c.amount), day: c.day, category: c.category };
+}
 
 /** Loại của khoản tự thêm: quyết định Momchi xếp nó vào Quỹ nào. */
 export const CUSTOM_CATEGORIES: [CustomSubscriptionCategory, string][] = [
@@ -138,8 +188,9 @@ export function toSpec(f: ProfileForm): ProfileSpec {
     rent: moneyValue(f.rent) ?? 0,
     rent_day: f.rent_day,
     daily_spend: moneyValue(f.daily_spend) ?? 0,
-    subscriptions: f.subscriptions,
-    custom_subscriptions: f.custom,
+    // Khoản có sẵn chưa sửa gửi theo mã; đã sửa thì gửi như khoản tự thêm (đúng tiền, ngày người dùng nhập).
+    subscriptions: f.subscriptions.filter((id) => !f.edited[id]),
+    custom_subscriptions: [...f.subscriptions.filter((id) => f.edited[id]).map((id) => f.edited[id]), ...f.custom],
     cooks: f.cooks,
     balance: moneyValue(f.balance) ?? 0,
   };
@@ -231,6 +282,7 @@ export default function CreateProfile({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState<CustomDraft | null>(null);
+  const [target, setTarget] = useState<DraftTarget>({ kind: "new" });
   const [draftTouched, setDraftTouched] = useState(false);
 
   const set = <K extends keyof ProfileForm>(k: K, v: ProfileForm[K]) => setForm((f) => ({ ...f, [k]: v }));
@@ -245,11 +297,10 @@ export default function CreateProfile({
     let toSend = form;
     if (draft && (draft.name.trim() || draft.amount)) {
       setDraftTouched(true);
-      if (Object.keys(validateCustom(draft, form.custom)).length > 0) return;
-      toSend = { ...form, custom: [...form.custom, toCustom(draft)] };
+      if (Object.keys(draftCheck(draft)).length > 0) return;
+      toSend = saveDraft(form, target, draft);
       setForm(toSend);
-      setDraft(null);
-      setDraftTouched(false);
+      closeDraft();
     }
     setBusy(true);
     setError(null);
@@ -261,19 +312,113 @@ export default function CreateProfile({
     }
   };
 
-  const draftErrors = draft && draftTouched ? validateCustom(draft, form.custom) : {};
-  const addCustom = () => {
+  // Sửa một khoản có sẵn lần đầu cũng thành khoản tự thêm: chặn nếu đã đủ MAX_CUSTOM.
+  const draftCheck = (d: CustomDraft) => {
+    const errors = validateCustom(d, otherItems(form, target));
+    const grows = target.kind === "new" || (target.kind === "preset" && !form.edited[target.id]);
+    if (!errors.name && grows && customCount(form) >= MAX_CUSTOM)
+      errors.name = `Momchi nhận tối đa ${MAX_CUSTOM} khoản tự thêm hoặc đã sửa nha.`;
+    return errors;
+  };
+  const draftErrors = draft && draftTouched ? draftCheck(draft) : {};
+  const closeDraft = () => {
+    setDraft(null);
+    setTarget({ kind: "new" });
+    setDraftTouched(false);
+  };
+  const openDraft = (t: DraftTarget, d: CustomDraft) => {
+    setTarget(t);
+    setDraft(d);
+    setDraftTouched(false);
+  };
+  const saveCurrent = () => {
     if (!draft) return;
     setDraftTouched(true);
-    if (Object.keys(validateCustom(draft, form.custom)).length > 0) return;
-    set("custom", [...form.custom, toCustom(draft)]);
-    setDraft(null);
-    setDraftTouched(false);
+    if (Object.keys(draftCheck(draft)).length > 0) return;
+    setForm((f) => saveDraft(f, target, draft));
+    closeDraft();
   };
   const categoryLabel = (c: CustomSubscriptionCategory) => CUSTOM_CATEGORIES.find(([id]) => id === c)?.[1] ?? "";
 
+  const removePreset = (id: string) => {
+    setForm((f) => {
+      const edited = { ...f.edited };
+      delete edited[id];
+      return { ...f, subscriptions: f.subscriptions.filter((s) => s !== id), edited };
+    });
+    if (target.kind === "preset" && target.id === id) closeDraft();
+  };
   const toggleSub = (id: string) =>
-    set("subscriptions", form.subscriptions.includes(id) ? form.subscriptions.filter((s) => s !== id) : [...form.subscriptions, id]);
+    form.subscriptions.includes(id) ? removePreset(id) : set("subscriptions", [...form.subscriptions, id]);
+
+  const isEditing = (t: DraftTarget) =>
+    draft !== null &&
+    t.kind === target.kind &&
+    (t.kind === "new" ||
+      (t.kind === "preset" && target.kind === "preset" && t.id === target.id) ||
+      (t.kind === "custom" && target.kind === "custom" && t.name === target.name));
+
+  const rows: { key: string; item: CustomSubscription; t: DraftTarget }[] = [
+    ...SUBS.filter((s) => form.subscriptions.includes(s.id)).map((s) => ({
+      key: `p:${s.id}`,
+      item: presetItem(form, s.id),
+      t: { kind: "preset", id: s.id } as DraftTarget,
+    })),
+    ...form.custom.map((c) => ({ key: `c:${c.name}`, item: c, t: { kind: "custom", name: c.name } as DraftTarget })),
+  ];
+
+  const editor = (d: CustomDraft, saveLabel: string) => (
+    <div className="well flex flex-col gap-3" role="group" aria-label={target.kind === "new" ? "Thêm khoản trả hằng tháng" : `Sửa khoản ${d.name}`}>
+      <label className="flex flex-col gap-2 text-sm font-medium text-ink">
+        Tên khoản
+        <input
+          value={d.name}
+          maxLength={CUSTOM_LIMITS.nameMax + 10}
+          placeholder="VD: Học tiếng Anh"
+          onChange={(e) => setDraft({ ...d, name: e.target.value })}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              saveCurrent();
+            }
+          }}
+          aria-invalid={draftErrors.name ? true : undefined}
+          className={FIELD}
+        />
+        {draftErrors.name && (
+          <span role="alert" className="text-xs font-normal text-coral-text">
+            {draftErrors.name}
+          </span>
+        )}
+      </label>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <MoneyField label="Mỗi tháng" value={d.amount} error={draftErrors.amount} onChange={(v) => setDraft({ ...d, amount: v })} />
+        <DayField label="Ngày trả" value={d.day} onChange={(day) => setDraft({ ...d, day })} />
+        <label className="flex flex-col gap-2 text-sm font-medium text-ink">
+          Loại
+          <select
+            value={d.category}
+            onChange={(e) => setDraft({ ...d, category: e.target.value as CustomSubscriptionCategory })}
+            className={FIELD}
+          >
+            {CUSTOM_CATEGORIES.map(([id, label]) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={saveCurrent} className="btn btn-secondary min-h-11">
+          {saveLabel}
+        </button>
+        <button type="button" onClick={closeDraft} className="btn-text inline-flex min-h-11 items-center px-2 text-sm">
+          Thôi
+        </button>
+      </div>
+    </div>
+  );
 
   return (
     <section aria-labelledby="create-profile-title" className="card flex flex-col gap-5">
@@ -345,114 +490,72 @@ export default function CreateProfile({
 
         <fieldset className="flex flex-col gap-2">
           <legend className="text-sm font-medium text-ink">Khoản trả hằng tháng</legend>
-          <p className="text-xs text-muted">Chọn khoản có sẵn, hoặc thêm khoản của bạn: học phí, bảo hiểm, trả góp…</p>
+          <p className="text-xs text-muted">Tick khoản có sẵn rồi bấm Sửa cho đúng giá, ngày trả; hoặc thêm khoản của bạn: học phí, bảo hiểm, trả góp…</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {SUBS.map(([id, label]) => (
+            {SUBS.map(({ id, item }) => (
               <label key={id} className="flex min-h-11 items-center gap-2 text-sm text-ink">
                 <input type="checkbox" checked={form.subscriptions.includes(id)} onChange={() => toggleSub(id)} />
-                {label}
+                {item.name}
               </label>
             ))}
           </div>
 
-          {form.custom.length > 0 && (
-            <ul className="flex flex-col" aria-label="Khoản bạn tự thêm">
-              {form.custom.map((c) => (
-                <li key={c.name} className="flex min-h-11 items-center justify-between gap-3 border-t border-rule py-2 first:border-t-0">
-                  <span className="flex min-w-0 flex-col">
-                    <span className="truncate text-sm font-medium text-ink">{c.name}</span>
-                    <span className="text-xs text-muted">
-                      <span className="tabular">{VND.format(c.amount)} đ</span> · ngày {c.day} · {categoryLabel(c.category)}
+          {rows.length > 0 && (
+            <ul className="flex flex-col" aria-label="Khoản trả hằng tháng của bạn">
+              {rows.map(({ key, item, t }) =>
+                isEditing(t) && draft ? (
+                  <li key={key} className="border-t border-rule py-2 first:border-t-0">
+                    {editor(draft, "Lưu")}
+                  </li>
+                ) : (
+                  <li key={key} className="flex min-h-11 items-center justify-between gap-3 border-t border-rule py-2 first:border-t-0">
+                    <span className="flex min-w-0 flex-col">
+                      <span className="truncate text-sm font-medium text-ink">{item.name}</span>
+                      <span className="text-xs text-muted">
+                        <span className="tabular">{VND.format(item.amount)} đ</span> · ngày {item.day} · {categoryLabel(item.category)}
+                      </span>
                     </span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => set("custom", form.custom.filter((x) => x.name !== c.name))}
-                    aria-label={`Bỏ khoản ${c.name}`}
-                    className="btn-text inline-flex min-h-11 shrink-0 items-center text-sm"
-                  >
-                    Bỏ
-                  </button>
-                </li>
-              ))}
+                    <span className="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => openDraft(t, toDraft(item))}
+                        aria-label={`Sửa khoản ${item.name}`}
+                        className="btn-text inline-flex min-h-11 items-center px-2 text-sm"
+                      >
+                        Sửa
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          t.kind === "preset"
+                            ? removePreset(t.id)
+                            : set("custom", form.custom.filter((x) => x.name !== item.name))
+                        }
+                        aria-label={`Bỏ khoản ${item.name}`}
+                        className="btn-text inline-flex min-h-11 items-center px-2 text-sm"
+                      >
+                        Bỏ
+                      </button>
+                    </span>
+                  </li>
+                ),
+              )}
             </ul>
           )}
 
-          {draft ? (
-            <div className="well flex flex-col gap-3" role="group" aria-label="Thêm khoản trả hằng tháng">
-              <label className="flex flex-col gap-2 text-sm font-medium text-ink">
-                Tên khoản
-                <input
-                  value={draft.name}
-                  maxLength={CUSTOM_LIMITS.nameMax + 10}
-                  placeholder="VD: Học tiếng Anh"
-                  onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      addCustom();
-                    }
-                  }}
-                  aria-invalid={draftErrors.name ? true : undefined}
-                  className={FIELD}
-                />
-                {draftErrors.name && (
-                  <span role="alert" className="text-xs font-normal text-coral-text">
-                    {draftErrors.name}
-                  </span>
-                )}
-              </label>
-              <div className="grid gap-3 sm:grid-cols-3">
-                <MoneyField
-                  label="Mỗi tháng"
-                  value={draft.amount}
-                  error={draftErrors.amount}
-                  onChange={(v) => setDraft({ ...draft, amount: v })}
-                />
-                <DayField label="Ngày trả" value={draft.day} onChange={(d) => setDraft({ ...draft, day: d })} />
-                <label className="flex flex-col gap-2 text-sm font-medium text-ink">
-                  Loại
-                  <select
-                    value={draft.category}
-                    onChange={(e) => setDraft({ ...draft, category: e.target.value as CustomSubscriptionCategory })}
-                    className={FIELD}
-                  >
-                    {CUSTOM_CATEGORIES.map(([id, label]) => (
-                      <option key={id} value={id}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={addCustom} className="btn btn-secondary min-h-11">
-                  Thêm khoản
-                </button>
+          {draft && target.kind === "new"
+            ? editor(draft, "Thêm khoản")
+            : !draft &&
+              customCount(form) < MAX_CUSTOM && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setDraft(null);
-                    setDraftTouched(false);
-                  }}
-                  className="btn-text inline-flex min-h-11 items-center px-2 text-sm"
+                  onClick={() => openDraft({ kind: "new" }, { ...EMPTY_CUSTOM })}
+                  className="btn btn-secondary min-h-11 w-full gap-2 sm:w-fit"
                 >
-                  Thôi
+                  <Icon name="plus" size={16} />
+                  Thêm khoản khác
                 </button>
-              </div>
-            </div>
-          ) : (
-            form.custom.length < MAX_CUSTOM && (
-              <button
-                type="button"
-                onClick={() => setDraft({ ...EMPTY_CUSTOM })}
-                className="btn btn-secondary min-h-11 w-full gap-2 sm:w-fit"
-              >
-                <Icon name="plus" size={16} />
-                Thêm khoản khác
-              </button>
-            )
-          )}
+              )}
         </fieldset>
 
         <label className="flex min-h-11 items-center gap-2 text-sm font-medium text-ink">

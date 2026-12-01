@@ -79,7 +79,9 @@ describe("Lịch tiền tới ngày lương", () => {
   });
 
   it("hiện tiền về +15tr, hóa đơn và không có emoji", () => {
-    const html = renderToStaticMarkup(<MoneyCalendar state={state} analysis={analysis} proposals={[restock]} />);
+    const html = renderToStaticMarkup(
+      <MoneyCalendar state={state} analysis={analysis} proposals={[restock]} initialDetailOpen />,
+    );
     expect(html).toContain("Lịch tiền tới ngày lương");
     expect(html).toContain("+");
     expect(html).toContain("15tr");
@@ -112,45 +114,26 @@ describe("Lịch tiền tới ngày lương", () => {
       rhythms: [],
       spending_by_category: {},
     } as unknown as Analysis;
-    const html = renderToStaticMarkup(<MoneyCalendar state={state} analysis={manyAnalysis} />);
+    const html = renderToStaticMarkup(<MoneyCalendar state={state} analysis={manyAnalysis} initialDetailOpen />);
     expect(html).toContain("Chưa chắc");
     expect(html).toContain("Xem thêm");
   });
 
-  it("bản gọn (Tổng quan): có danh sách khoản sắp tới, không có lưới tháng, nút Xem lịch tháng đang đóng", () => {
-    const html = renderToStaticMarkup(
-      <MoneyCalendar state={state} analysis={analysis} proposals={[restock]} compact />,
-    );
-    expect(html).toContain("Còn 3 ngày tới 5/11");
-    expect(html).toContain("Cty TNHH ABC");
-    expect(html).toContain("Tiền nhà");
-    expect(html).toContain("Watsons");
-    expect(html).toContain("Xem lịch tháng");
-    expect(html).toContain('aria-expanded="false"');
-    expect(html).not.toContain("Tháng 11/2026");
-    expect(html).not.toContain("Tháng trước");
-    expect(html).not.toContain("T2");
-    expect(html).not.toMatch(/\p{Extended_Pictographic}/u);
-  });
-
-  it("bản gọn chỉ liệt kê tối đa 5 khoản", () => {
-    const many = {
-      upcoming_income: [3, 4, 5, 6, 7, 8, 9].map((d) => ({
-        date: `2026-11-0${d}`,
-        amount: 100_000,
-        certainty: d === 9 ? 1 : 0.6,
-        source: `Nguồn ${d}`,
-      })),
-      rhythms: [],
-      spending_by_category: {},
-    } as unknown as Analysis;
-    const html = renderToStaticMarkup(<MoneyCalendar state={state} analysis={many} compact />);
-    expect(html.match(/<li /g)).toHaveLength(5);
-  });
-
-  it("không đặt compact thì vẫn là lịch đầy đủ", () => {
-    const html = renderToStaticMarkup(<MoneyCalendar state={state} analysis={analysis} />);
+  it("mặc định: lịch tháng hiện sẵn, danh sách khoản trong tháng gập sau nút Xem chi tiết", () => {
+    const html = renderToStaticMarkup(<MoneyCalendar state={state} analysis={analysis} proposals={[restock]} />);
     expect(html).toContain("Tháng 11/2026");
+    expect(html).toContain("T2");
+    expect(html).toMatch(/Xem chi tiết \(\d+ khoản\)/);
+    expect(html).toContain('aria-expanded="false"');
     expect(html).not.toContain("Xem lịch tháng");
+  });
+
+  it("mở chi tiết thì có danh sách và nút Ẩn chi tiết", () => {
+    const html = renderToStaticMarkup(
+      <MoneyCalendar state={state} analysis={analysis} proposals={[restock]} initialDetailOpen />,
+    );
+    expect(html).toContain("Ẩn chi tiết");
+    expect(html).toContain('aria-expanded="true"');
+    expect(html).toContain("Cty TNHH ABC");
   });
 });

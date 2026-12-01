@@ -304,7 +304,7 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
               <Skeleton className="h-24 w-full" />
             </div>
           ) : (
-            <MoneyCalendar state={view} analysis={analysis} proposals={pending as Proposal[]} compact />
+            <MoneyCalendar state={view} analysis={analysis} proposals={pending as Proposal[]} />
           )}
 
           <section aria-labelledby="funds-grid" className="flex flex-col gap-3">
