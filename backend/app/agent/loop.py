@@ -23,10 +23,12 @@ from app.agent.prompt import SYSTEM_PROMPT, TOOL_SPECS
 from app.agent.safety import safety_reply
 from app.agent.tools import (
     CASH_MERCHANT,
+    INCOME_SOURCE_DEFAULT,
     READ_ONLY_TOOLS,
     AgentContext,
     LLMBudget,
     parse_vnd,
+    parse_vnd_all,
     run_tool,
 )
 from app.llm.client import LLMClient, LLMLimitReached, clean_text
@@ -54,7 +56,8 @@ AI_DOWN_TEXT = ("Momchi đang tạm mất kết nối với trợ lý AI nên ch
                 "55k\" hoặc \"Tháng sau mình đi Đà Lạt 3 triệu\".")
 MAX_TOOL_ERRORS = 2
 TOOL_STOP_NOTE = ("Tool đã lỗi nhiều lần. KHÔNG gọi tool nữa: trả lời người dùng bằng lời, nói "
-                  "rõ việc này chưa làm được và vì sao (theo lỗi), hoặc hỏi lại 1 câu.")
+                  "rõ việc này chưa làm được và vì sao bằng lời thường (không chép lỗi kỹ thuật), "
+                  "hoặc hỏi lại 1 câu.")
 TOOL_FAIL_TEXT = ("Momchi chưa làm được việc này vì nó không hợp với kế hoạch Quỹ hiện tại của "
                   "bạn. Bạn nói rõ hơn muốn đổi gì giúp Momchi nhé?")
 TIMEOUT_TEXT = ("Momchi nghĩ hơi lâu nên tạm dừng ở đây. Bạn hỏi lại ngắn gọn hơn giúp Momchi "
@@ -116,6 +119,24 @@ _ID_CLAUSE_RE = re.compile(r",?\s*(?:mã|id)(?: lời dặn| giao dịch)?(?: l�
                            re.IGNORECASE)
 
 
+# Lỗi kỹ thuật lọt vào câu trả lời (model chép nguyên lỗi tool / validator): tên trường snake_case,
+# thông báo pydantic tiếng Anh, chữ "schema"… Người dùng không hiểu, nhìn như app hỏng.
+_TECH_RE = re.compile(
+    r"\b[a-z]+_[a-z_]+\b|\bschema\b|Input should|validation error|field required|"
+    r"\bTraceback\b|\bdictionary\b|\btoolUse\b", re.IGNORECASE)
+
+
+def strip_tech_errors(text: str) -> str | None:
+    """Bỏ các câu có lỗi kỹ thuật. None = không còn câu nào có nghĩa (dùng câu soạn sẵn)."""
+    if not _TECH_RE.search(text):
+        return text
+    kept = [x for x in _SENTENCE_RE.split(text.strip()) if x.strip() and not _TECH_RE.search(x)]
+    # Câu còn lại chỉ là "Bạn có muốn thử lại không?" thì không đủ ý: trả câu soạn sẵn.
+    if not kept or all("?" in x for x in kept):
+        return None
+    return " ".join(kept).strip()
+
+
 def tidy_reply(text: str, proposed: bool) -> str:
     """Hậu kiểm bằng code (model nhỏ hay quên luật trong prompt):
     - bỏ mã nội bộ (p-chat-…): người dùng không cần, nhìn như lỗi;
@@ -164,6 +185,50 @@ def cash_fast_path(ctx: AgentContext, text: str) -> str | None:
         args["category"] = category.value
     ctx.current_text = t  # số tiền phải có trong câu (kiểm tra của log_cash_expense)
     res, ok = run_tool(ctx, "log_cash_expense", args)
+    return (res.get("message") or None) if ok else None
+
+
+# "mình vừa nhận 5tr lương", "mẹ gửi 2tr", "khách trả 3tr tiền mặt": tiền VỪA về, rõ ràng → soạn
+# Lời dặn record_income ngay bằng code (model nhỏ hay đoán sang propose_rule_change, demo 1/12).
+# Không bắt câu hỏi, tiền SẮP về, hay câu về quy tắc chia (% / mỗi lần / Quỹ).
+_INCOME_NOW_RE = re.compile(
+    r"\b(?:nhận|nhan|có lương|co luong|lĩnh lương|lãnh lương|lương về|luong ve|tiền về|tien ve|"
+    r"(?:mẹ|má|bố|ba|anh|chị|chồng|vợ|người nhà|gia đình|khách|công ty|sếp)\s+"
+    r"(?:gửi|cho|chuyển|trả|thanh toán)|được (?:thưởng|cho|lì xì)|"
+    r"(?:bạn|nó|họ)\s+trả (?:lại|nợ)|được trả (?:lại|nợ))\b", re.IGNORECASE)
+_INCOME_NOT_NOW_RE = re.compile(
+    r"[?%]|\b(?:sắp|sap|mai|tháng sau|tuần sau|năm sau|bao giờ|bh|khi nào|nếu|định|muốn|tính|"
+    r"mỗi|phần trăm|quy tắc|quỹ|chia|để dành|tiết kiệm|chuyển vào|bỏ vào|chưa|chua|không|ko)\b",
+    re.IGNORECASE)
+_INCOME_SOURCES = [
+    (re.compile(r"lương|luong", re.IGNORECASE), "Lương"),
+    (re.compile(r"thưởng", re.IGNORECASE), "Tiền thưởng"),
+    (re.compile(r"lì xì", re.IGNORECASE), "Lì xì"),
+    (re.compile(r"\b(?:mẹ|má)\b", re.IGNORECASE), "Mẹ gửi"),
+    (re.compile(r"\b(?:bố|ba)\b", re.IGNORECASE), "Bố gửi"),
+    (re.compile(r"người nhà|gia đình", re.IGNORECASE), "Gia đình gửi"),
+    (re.compile(r"khách", re.IGNORECASE), "Khách trả"),
+    (re.compile(r"trả (?:lại|nợ)", re.IGNORECASE), "Được trả lại"),
+]
+_CASH_WORD_RE = re.compile(r"\b(?:tiền mặt|tien mat|tm)\b", re.IGNORECASE)
+
+
+def income_source(text: str) -> str:
+    return next((name for pattern, name in _INCOME_SOURCES if pattern.search(text)),
+                INCOME_SOURCE_DEFAULT)
+
+
+def income_fast_path(ctx: AgentContext, text: str) -> str | None:
+    """Câu kể vừa nhận tiền + đúng một số tiền → soạn Lời dặn ghi tiền vào, không cần LLM."""
+    t = " ".join(text.split())
+    if not _INCOME_NOW_RE.search(t) or _INCOME_NOT_NOW_RE.search(t):
+        return None
+    amounts = parse_vnd_all(t)
+    if len(amounts) != 1:  # không có / nhiều số tiền: để model hỏi lại
+        return None
+    ctx.current_text = t
+    res, ok = run_tool(ctx, "log_income", {"amount": amounts[0], "source": income_source(t),
+                                           "cash": bool(_CASH_WORD_RE.search(t))})
     return (res.get("message") or None) if ok else None
 
 
@@ -324,7 +389,7 @@ def run_chat(ctx: AgentContext, text: str, history: list[ChatMessage], llm: LLMC
     ai_down = False  # gọi LLM lỗi (khóa hết hạn, mạng…): báo rõ, không giả vờ "chưa hiểu ý"
     tool_errors = 0
     text_only = no_tool_turn(text)  # hủy / giả lệnh: chỉ trả lời bằng lời
-    fast = cash_fast_path(ctx, text)
+    fast = cash_fast_path(ctx, text) or (None if text_only else income_fast_path(ctx, text))
     if fast:
         msg = ChatMessage(role="assistant", text=clean_text(fast), proposals=list(ctx.created),
                           at=ctx.now)
@@ -415,6 +480,8 @@ def run_chat(ctx: AgentContext, text: str, history: list[ChatMessage], llm: LLMC
                         else CLAIM_FAIL_TEXT if dropped_claim
                         else TOOL_FAIL_TEXT if tool_errors else OFFLINE_TEXT)
             final = quick_reply(ctx, text) or fallback
+    # Model chép lỗi kỹ thuật của tool cho người dùng: bỏ câu đó, không còn gì thì câu soạn sẵn.
+    final = strip_tech_errors(final) or (TOOL_FAIL_TEXT if tool_errors else OFFLINE_TEXT)
     # Câu của code (quick_reply, tóm tắt) cũng có tên Quỹ kèm emoji: lọc như câu của model.
     final = tidy_reply(clean_text(final), proposed=bool(ctx.created)) or final
     msg = ChatMessage(role="assistant", text=final, proposals=list(ctx.created), at=ctx.now)
@@ -422,5 +489,5 @@ def run_chat(ctx: AgentContext, text: str, history: list[ChatMessage], llm: LLMC
 
 
 __all__ = ["AI_DOWN_TEXT", "MAX_ROUNDS", "ROUND_RESERVE_S", "TOTAL_BUDGET_S", "ChatResult",
-           "cash_fast_path", "context_note", "history_messages", "no_tool_turn", "quick_reply",
-           "run_chat", "tidy_reply"]
+           "cash_fast_path", "context_note", "history_messages", "income_fast_path",
+           "no_tool_turn", "quick_reply", "run_chat", "strip_tech_errors", "tidy_reply"]

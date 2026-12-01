@@ -115,7 +115,7 @@ def test_prompt_rules_and_tools():
     assert {t["toolSpec"]["name"] for t in TOOL_SPECS} == {
         "get_state", "get_analysis", "simulate", "start_rescue", "propose_fund",
         "propose_rule_change", "log_cash_expense", "search_help", "propose_income_share",
-        "propose_transfer"}
+        "propose_transfer", "log_income"}
     for phrase in ('Xưng "Momchi"', "Không tư vấn đầu tư", "Không chủ động gợi ý vay",
                    "Chỉ dùng số liệu"):
         assert phrase in SYSTEM_PROMPT
@@ -653,10 +653,15 @@ def test_cash_amount_only_from_current_message(mock_llm):
 @pytest.mark.parametrize("text", ["Nhận lương 5tr", "Hoàn tiền 50k", "Mẹ chuyển vào 500k",
                                   "Được cho 200k", "Thưởng tết 1tr", "Linh tinh 40k"])
 def test_offline_quick_reply_ignores_income_and_unclear(text):
+    """Tiền vào không bao giờ bị ghi thành khoản chi. Câu "vừa nhận" rõ ràng thì chỉ được soạn
+    Lời dặn record_income (chờ duyệt, tests/test_chat_income.py)."""
     uid, h = seeded()
     before = api_state("sinhvien", h)
     msg = chat("sinhvien", h, text)
-    assert "ghi" not in msg.text.lower() or "chưa hiểu" in msg.text
+    if msg.proposals:
+        assert [p.kind for p in msg.proposals] == ["record_income"]
+    else:
+        assert "ghi" not in msg.text.lower() or "chưa hiểu" in msg.text
     assert get_store().list_appended_transactions(uid) == []
     assert api_state("sinhvien", h) == before
 

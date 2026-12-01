@@ -96,6 +96,12 @@ export function proposalTitle(p: Proposal, funds: Pick<Fund, "id" | "name">[]): 
       const f = funds.find((x) => x.id === pl.fund_id);
       return f ? `Chỉnh ${f.name}` : null;
     }
+    case "record_income": {
+      const amount = Number(pl.amount);
+      if (!(amount > 0)) return null;
+      const source = typeof pl.source === "string" && pl.source.trim() ? ` (${pl.source.trim()})` : "";
+      return `Ghi +${formatShortVND(amount)}${source} ${pl.cash ? "tiền mặt" : "vào ví"}`;
+    }
     default:
       return null;
   }

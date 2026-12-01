@@ -389,9 +389,15 @@ function PayShortcut({ cash }: { cash: CashSummary | null }) {
           Thanh toán
         </Link>
       </div>
-      <Link to="/history" className="btn-text inline-flex min-h-11 items-center self-start text-sm">
-        Xem lịch sử
-      </Link>
+      <div className="flex flex-wrap items-center gap-x-4">
+        <Link to="/pay?mode=income" className="btn-text inline-flex min-h-11 items-center gap-1.5 text-sm">
+          <Icon name="plus-circle" size={16} />
+          Có tiền về? Ghi tiền vào
+        </Link>
+        <Link to="/history" className="btn-text inline-flex min-h-11 items-center text-sm">
+          Xem lịch sử
+        </Link>
+      </div>
       {cash?.tracked && (
         <Link to="/cash" className="flex min-h-11 items-center gap-2 border-t border-rule pt-3 text-sm">
           <Icon name="cash" size={16} className="text-mint-text" />

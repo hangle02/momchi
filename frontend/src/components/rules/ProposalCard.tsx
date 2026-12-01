@@ -15,6 +15,7 @@ const KIND_LABEL: Record<ProposalKind, string> = {
   routing_confirm: "Xác nhận Quỹ cho khoản chi",
   raise_autonomy: "Nâng mức tự động",
   restock_reminder: "Đồ dùng sắp hết",
+  record_income: "Ghi khoản tiền vào",
 };
 
 const STATUS_LABEL = { approved: "Đã duyệt", rejected: "Đã bỏ qua", expired: "Không còn cần" } as const;

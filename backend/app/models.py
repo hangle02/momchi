@@ -435,6 +435,7 @@ class Proposal(BaseModel):
     kind: Literal[
         "create_fund", "update_fund", "add_rule", "update_rule", "remove_rule",
         "transfer", "rescue", "routing_confirm", "raise_autonomy", "restock_reminder",
+        "record_income",
     ]
     payload: dict
     reason: str

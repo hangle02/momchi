@@ -57,6 +57,8 @@ function approvedNote(p: Proposal): string {
     case "remove_rule":
     case "update_fund":
       return "Momchi đã cập nhật rồi nha.";
+    case "record_income":
+      return "Momchi đã ghi khoản tiền vào rồi nha.";
     default:
       return "Momchi ghi nhận rồi nha.";
   }
@@ -106,7 +108,9 @@ function ProposalItem({
       rememberDecided(user, next);
       await refreshState(user);
       setPicking(false);
-      onDecided(next, approve ? approvedNote(p) : snoozeNote(state.autonomy.snooze_days));
+      // Khoản tiền vào: backend trả câu nói đúng việc đã làm (chia Quỹ nào, chờ duyệt gì).
+      const result = typeof next.payload?.result === "string" ? next.payload.result : "";
+      onDecided(next, approve ? result || approvedNote(p) : snoozeNote(state.autonomy.snooze_days));
       const req = approve ? rescueRequestOf(p) : null;
       if (req) navigate("/rescue", { state: { request: req } });
     } catch (e) {

@@ -142,6 +142,16 @@ describe("Ghi giao dịch", () => {
     expect(html).toContain("Ghi lại");
     expect(html.match(/btn-primary/g)?.length).toBe(1);
   });
+
+  it("Ghi tiền vào (Thanh toán ?mode=income): mở sẵn Thu, hỏi nhận từ đâu, không chọn Quỹ", () => {
+    const html = render(
+      <RecordTransaction user="acct:lan" state={state} initialOpen preset={{ direction: "in" }} title="Ghi tiền vào" />,
+    );
+    expect(html).toContain("Ghi tiền vào");
+    expect(html).toContain("Nhận từ");
+    expect(html).not.toContain("Chi cho");
+    expect(html).not.toContain("Momchi tự chọn");
+  });
 });
 
 describe("Bắt đầu lại & câu chữ cho tài khoản thật", () => {

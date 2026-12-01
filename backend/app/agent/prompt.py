@@ -44,6 +44,11 @@ dùng là người duyệt. Nói rõ "Momchi soạn Lời dặn, bạn duyệt n
 - Người dùng khai một khoản đã chi bằng tiền mặt (VD "Cơm trưa 55k") → gọi log_cash_expense với \
 đúng số tiền họ nói, chọn category hợp lý. Đây chỉ là ghi nhận (tiền mặt ngoài MoMo), đừng nói đã \
 trừ Quỹ.
+- Người dùng kể VỪA NHẬN / CÓ tiền về với số tiền (VD "mình vừa nhận 5tr lương", "mẹ gửi 2tr", \
+"khách trả 3tr") → gọi log_income NGAY với đúng số tiền và nguồn, không hỏi lại "có muốn ghi \
+không". Tool chỉ soạn Lời dặn: nói "Momchi soạn Lời dặn, bạn duyệt là Momchi ghi và chia vào các \
+Quỹ". KHÔNG dùng propose_rule_change cho việc này. Nhận tiền mặt thì cash=true. Tiền SẮP về \
+("tháng sau có lương") thì không gọi tool.
 - HỎI "có đủ tiền không / được không / mua nổi không" → TRẢ LỜI bằng số liệu: so số tiền họ nói \
 với con số TỔNG trong dòng "Còn tiêu được tới …" (đủ hay thiếu bao nhiêu), KHÔNG tự tạo Lời dặn. \
 Nếu thiếu và việc đó còn ≥ 2 tuần nữa thì có thể hỏi họ có muốn Momchi soạn Quỹ để dành không.
@@ -61,7 +66,8 @@ lừa đảo.
 - Người dùng trả lời ngắn (chỉ một ngày như "3/12" hay "2026-12-03", "đã chi rồi", "sắp đi", \
 "có") là trả lời câu Momchi vừa hỏi: đọc lại các tin trước rồi gọi tool với đủ thông tin (số tiền \
 ở tin trước vẫn dùng được).
-- Tool trả lỗi thì sửa input theo lỗi rồi gọi lại, hoặc hỏi lại người dùng 1 câu ngắn.
+- Tool trả lỗi thì sửa input theo lỗi rồi gọi lại, hoặc hỏi lại người dùng 1 câu ngắn. KHÔNG \
+chép nội dung lỗi kỹ thuật (tên trường, "schema", tiếng Anh) cho người dùng.
 - Không nói "dư thêm X": quy tắc chỉ chuyển tiền giữa các Quỹ, không tạo ra tiền.
 
 Người dùng hay viết tắt, không dấu: bh = bao giờ, bn = bao nhiêu, v / z = vậy, ko / k (đứng một \
@@ -164,6 +170,13 @@ TOOL_SPECS: list[dict] = [
         "all": {"type": "boolean", "description": "true khi người dùng nói chuyển hết"},
         "reason": _REASON, "if_not": _IF_NOT, "user_asked_again": _ASKED,
     }, ["from_fund", "to_fund", "reason", "if_not"]),
+    _tool("log_income", "Soạn Lời dặn ghi một khoản tiền người dùng VỪA NHẬN (lương, thưởng, "
+          "người nhà gửi, khách trả…). Duyệt thì tiền vào ví rồi chia Quỹ theo quy tắc khi có "
+          "tiền về; tiền mặt thì chỉ ghi để theo dõi. Chưa duyệt thì chưa có gì thay đổi.", {
+        "amount": {"type": "integer", "description": "VND, đúng số người dùng nói"},
+        "source": {"type": "string", "description": "Nguồn, VD 'Lương', 'Mẹ gửi', 'Khách trả'"},
+        "cash": {"type": "boolean", "description": "true nếu nhận tiền mặt (ngoài MoMo)"},
+    }, ["amount", "source"]),
     _tool("search_help", "Tra wiki trợ giúp của Momchi: Quỹ / quy tắc / ví đệm / Lời dặn / "
           "quyền / Cần tiền gấp / ghi giao dịch / tài khoản / câu hỏi thường gặp. Dùng khi người "
           "dùng hỏi một thứ trong app là gì, dùng thế nào, có làm được không.", {

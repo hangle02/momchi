@@ -503,6 +503,10 @@ def apply_proposal(
         res = _update_fund(state, p, now)
     elif p.kind in ("add_rule", "update_rule", "remove_rule"):
         res = _rule_change(state, p, now)
+    elif p.kind == "record_income":
+        # Tiền vào cần chạy quy tắc khi có tiền về (engine + store): routes.approve_proposal xử lý
+        # trước khi tới đây. Tới đây là gọi sai chỗ: không lặng lẽ đánh dấu đã duyệt.
+        raise ApplyError(409, "Khoản tiền vào được ghi ở bước duyệt riêng, chưa ghi được ở đây.")
     else:  # rescue, restock_reminder: FE mở màn tương ứng, không chuyển tiền
         res = Applied(state, p)
     res.proposal = _decided(res.proposal, ProposalStatus.APPROVED, state.today)

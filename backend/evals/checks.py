@@ -300,13 +300,16 @@ def user_side_text(messages: list[dict], keep_examples: bool = False) -> str:
 
 FALLBACK_MARKERS = ("Momchi chưa hiểu ý bạn lắm", "tạm mất kết nối với trợ lý AI",
                     "Momchi nghĩ hơi lâu", "xin nghỉ chút nha")
-WRITE_TOOLS = {"log_cash_expense", "propose_fund", "propose_rule_change", "start_rescue"}
+WRITE_TOOLS = {"log_cash_expense", "log_income", "propose_fund", "propose_rule_change",
+               "start_rescue"}
 
 
 def tool_of_proposal(kind: str) -> str:
     """Lời dặn do code soạn (quick_reply) tính như đã gọi tool tương ứng."""
     if kind == "rescue":
         return "start_rescue"
+    if kind == "record_income":
+        return "log_income"
     return "propose_rule_change" if kind.endswith("_rule") else "propose_fund"
 
 

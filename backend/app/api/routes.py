@@ -905,6 +905,34 @@ def _find_proposal(uid: str, pid: str) -> Proposal:
     return p
 
 
+def _approve_income(uid: str, state: UserState, p: Proposal) -> Proposal:
+    """Duyệt Lời dặn `record_income` (chat soạn khi người dùng kể vừa nhận tiền): ghi khoản thu
+    y như form "Thu" của POST /transactions (ví += amount rồi quy tắc khi có tiền về theo quyền;
+    tiền mặt chỉ ghi để theo dõi). Câu báo kết quả lưu vào `payload.result`."""
+    if p.status != ProposalStatus.PENDING:
+        raise HTTPException(status_code=409, detail="Lời dặn này đã được xử lý rồi nha.")
+    try:
+        amount = int(p.payload.get("amount", 0))
+    except (TypeError, ValueError):
+        amount = 0
+    if amount <= 0:
+        raise HTTPException(status_code=409, detail="Lời dặn này thiếu số tiền nên chưa ghi được.")
+    source = str(p.payload.get("source") or "Tiền về")
+    cash = bool(p.payload.get("cash"))
+    tx = Transaction(
+        id=f"m-{uuid.uuid4().hex[:12]}", date=state.today, amount=amount,
+        direction=Direction.IN, merchant=source, raw_desc=source,
+        channel=PaymentChannel.CASH if cash else PaymentChannel.TRANSFER,
+    )
+    res = _record_cash_in(uid, state, tx) if cash else _record_income(uid, state, tx)
+    approved = p.model_copy(update={
+        "status": ProposalStatus.APPROVED, "decided_on": state.today,
+        "payload": {**p.payload, "tx_id": tx.id, "result": res.message},
+    })
+    get_store().save_proposal(uid, approved)
+    return approved
+
+
 @router.post("/users/{user_id}/proposals/{pid}/approve")
 def approve_proposal(uid: CurrentUser, pid: str,
                      body: ProposalDecision | None = None) -> Proposal:
@@ -913,6 +941,8 @@ def approve_proposal(uid: CurrentUser, pid: str,
     store = get_store()
     state = load_state(store, uid)
     p = _find_proposal(uid, pid)
+    if p.kind == "record_income":
+        return _approve_income(uid, state, p)
     tx_id = p.payload.get("tx_id")
     tx = (next((t for t in store.list_appended_transactions(uid) if t.id == tx_id), None)
           if tx_id else None)

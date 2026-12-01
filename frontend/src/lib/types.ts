@@ -162,7 +162,8 @@ export type ProposalKind =
   | "rescue"
   | "routing_confirm"
   | "raise_autonomy"
-  | "restock_reminder";
+  | "restock_reminder"
+  | "record_income";
 
 /** "Lời dặn của Momchi": làm gì · vì sao · nếu không làm thì sao. */
 export interface Proposal {

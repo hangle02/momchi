@@ -24,7 +24,8 @@ import { FIELD, FIELD_LABEL } from "../components/ui/fields";
  * trả. Mỗi khoản chi được Momchi trừ đúng Quỹ như thanh toán thật. Kèm: đơn ở app liên kết (ví đệm),
  * tiền mặt (chỉ theo dõi) và lối vào "Cần tiền gấp" khi không đủ tiền. */
 
-type Mode = "qr" | "manual";
+type Mode = "qr" | "manual" | "income";
+const MODES: Mode[] = ["qr", "manual", "income"];
 
 /** Mã QR mẫu: cửa hàng (trả thẳng từ Quỹ) và một QR cá nhân (đi qua chốt chặn chuyển tiền). */
 const QR_SAMPLES: { id: string; name: string; note: string; amount: number; person?: boolean }[] = [
@@ -51,7 +52,9 @@ export default function Pay() {
 function PayScreen({ user, state }: { user: string; state: UserState }) {
   const [params] = useSearchParams();
   const initial = params.get("mode");
-  const [mode, setMode] = useState<Mode | null>(initial === "qr" || initial === "manual" ? initial : null);
+  const [mode, setMode] = useState<Mode | null>(
+    MODES.includes(initial as Mode) ? (initial as Mode) : null,
+  );
   const txs = useAsync(() => api.transactions(user).catch(() => []), [user]);
   const ready = state.plan_approved && state.funds.length > 0;
   const onResult = (res: RouteResult) => {
@@ -84,6 +87,14 @@ function PayScreen({ user, state }: { user: string; state: UserState }) {
             onClick={() => setMode(mode === "manual" ? null : "manual")}
           />
         </div>
+        <ModeTile
+          icon="plus-circle"
+          title="Ghi tiền vào"
+          detail="Lương, người nhà gửi, khách trả: Momchi chia vào các Quỹ"
+          active={mode === "income"}
+          onClick={() => setMode(mode === "income" ? null : "income")}
+          compact
+        />
 
         {mode === "qr" && <QrFlow user={user} state={state} ready={ready} onResult={onResult} />}
         {mode === "manual" && (
@@ -94,6 +105,19 @@ function PayScreen({ user, state }: { user: string; state: UserState }) {
             initialOpen
             title="Nhập số tiền đã trả"
             subtitle="Chi qua MoMo hay tiền mặt đều ghi được"
+            onResult={onResult}
+            onApproved={() => void refreshState(user)}
+          />
+        )}
+        {mode === "income" && (
+          <RecordTransaction
+            key="income"
+            user={user}
+            state={state}
+            initialOpen
+            preset={{ direction: "in" }}
+            title="Ghi tiền vào"
+            subtitle="Tiền vào ví MoMo, Momchi chia vào các Quỹ theo quy tắc"
             onResult={onResult}
             onApproved={() => void refreshState(user)}
           />
@@ -129,19 +153,23 @@ function ModeTile({
   detail,
   active,
   onClick,
+  compact = false,
 }: {
   icon: IconName;
   title: string;
   detail: string;
   active: boolean;
   onClick: () => void;
+  /** Một hàng ngang (lối vào phụ dưới hai cách thanh toán). */
+  compact?: boolean;
 }) {
+  const layout = compact ? "flex-row items-center !py-3" : "min-h-[132px] flex-col items-start";
   return (
     <button
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`card flex min-h-[132px] flex-col items-start gap-3 text-left transition-colors ${
+      className={`card flex ${layout} gap-3 text-left transition-colors ${
         active ? "!border-brand ring-1 ring-brand" : "hover:border-control"
       }`}
     >

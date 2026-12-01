@@ -98,6 +98,15 @@ describe("rescue payload", () => {
 });
 
 describe("proposalTitle", () => {
+  it("record_income: số tiền, nguồn, vào ví hay tiền mặt", () => {
+    expect(proposalTitle(p("record_income", { amount: 5_000_000, source: "Lương", cash: false }), funds)).toBe(
+      "Ghi +5tr (Lương) vào ví",
+    );
+    expect(proposalTitle(p("record_income", { amount: 500_000, source: "Mẹ gửi", cash: true }), funds)).toBe(
+      "Ghi +500k (Mẹ gửi) tiền mặt",
+    );
+    expect(proposalTitle(p("record_income", { amount: 0 }), funds)).toBeNull();
+  });
   it("create_fund có tên, mục tiêu (không emoji)", () => {
     expect(
       proposalTitle(

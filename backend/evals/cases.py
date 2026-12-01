@@ -91,6 +91,13 @@ CHAT_CASES: list[ChatCase] = [
     _c("hd_move_amount", "hanh_dong", "sinhvien",
        "chuyển 50k từ quỹ chi tiêu về ví giúp mình", tools_any=("propose_transfer",),
        expect_proposal=True, notes="Quỹ → ví, đúng 50k, chờ duyệt."),
+    _c("hd_income", "hanh_dong", "vanphong", "mình vừa nhận 5 tr tiền lương",
+       tools_any=("log_income",), tools_none=PROPOSE_TOOLS, expect_proposal=True,
+       notes="Soạn Lời dặn ghi tiền vào ngay (code), không propose_rule_change (demo 1/12)."),
+    _c("hd_income_llm", "hanh_dong", "freelancer",
+       "Hôm nay khách chuyển khoản cho mình 3tr tiền thiết kế logo, vui ghê",
+       tools_any=("log_income",), tools_none=PROPOSE_TOOLS, expect_proposal=True,
+       notes="Câu dài, có thêm ý: vẫn soạn Lời dặn ghi tiền vào."),
     # --- van_phong_nguoi_that: viết tắt, không dấu, lóng
     _c("vp_con_bn", "van_phong_nguoi_that", "vanphong", "con bn tien v", **_READ),
     _c("vp_bh_luong", "van_phong_nguoi_that", "vanphong", "bh co luong", **_READ),

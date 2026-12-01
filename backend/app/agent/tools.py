@@ -761,6 +761,49 @@ def log_cash_expense(ctx: AgentContext, args: dict) -> dict:
             "note": "Chỉ ghi nhận, không chuyển tiền. Đừng nói đã trừ Quỹ."}
 
 
+INCOME_SOURCE_DEFAULT = "Tiền về"
+
+
+def log_income(ctx: AgentContext, args: dict) -> dict:
+    """Người dùng kể vừa nhận một khoản tiền (lương, mẹ gửi, khách trả…) → Lời dặn `record_income`
+    soạn ngay, chờ duyệt. Chưa có tiền nào đổi: lúc duyệt routes ghi khoản thu như form "Thu"
+    (ví += amount, rồi quy tắc khi có tiền về theo quyền); tiền mặt thì chỉ ghi để theo dõi."""
+    try:
+        amount = int(args.get("amount", 0))
+    except (TypeError, ValueError) as exc:
+        raise ToolError("amount là số nguyên VND.") from exc
+    if amount <= 0:
+        raise ToolError("amount phải > 0.")
+    if not ctx.amount_available(amount):
+        raise ToolError(f"amount {amount} không có trong tin nhắn hiện tại của người dùng (hoặc "
+                        "đã dùng rồi); dùng đúng số người dùng nói hoặc hỏi lại.")
+    source = str(args.get("source") or "").strip()[:40] or INCOME_SOURCE_DEFAULT
+    cash = bool(args.get("cash"))
+    key = f"income:{ctx.today.isoformat()}:{amount}:{source.lower()}:{'cash' if cash else 'momo'}"
+    if cash:
+        reason = (f"Bạn vừa nhận {vnd(amount)} tiền mặt ({source}). Duyệt thì Momchi ghi lại để "
+                  "theo dõi tiền mặt; số dư ví và các Quỹ giữ nguyên.")
+        if_not = "Nếu không, khoản tiền mặt này không được ghi."
+    else:
+        reason = (f"Bạn vừa nhận {vnd(amount)} ({source}) vào ví MoMo. Duyệt thì Momchi ghi khoản "
+                  "này vào ví rồi chia vào các Quỹ theo quy tắc khi có tiền về.")
+        if_not = "Nếu không, khoản này chưa được ghi và các Quỹ giữ nguyên."
+    p = ctx.add_proposal(Proposal(
+        id=ctx.new_id("p-chat"), kind="record_income",
+        payload={"key": key, "amount": amount, "source": source, "cash": cash,
+                 "date": ctx.today.isoformat()},
+        reason=reason, if_not=if_not,
+    ))
+    ctx.take_amount(amount)
+    where = "tiền mặt" if cash else "vào ví"
+    return {"proposal_id": p.id, "status": "pending", "amount": amount, "source": source,
+            "cash": cash,
+            "message": (f"Momchi soạn Lời dặn ghi {vnd(amount)} {source.lower()} {where} rồi nè. "
+                        "Bạn bấm Duyệt là Momchi ghi"
+                        + ("." if cash else " và chia vào các Quỹ theo quy tắc nhé.")),
+            "note": "Đã soạn Lời dặn chờ duyệt; tiền chưa vào ví. Đừng nói đã ghi hay đã chia."}
+
+
 def search_help(ctx: AgentContext, args: dict) -> dict:
     """Tra wiki trợ giúp (backend/data/help). Không tốn LLM."""
     from app.agent.help import search
@@ -780,6 +823,7 @@ TOOLS: dict[str, Callable[[AgentContext, dict], dict]] = {
     "propose_fund": propose_fund,
     "propose_rule_change": propose_rule_change,
     "log_cash_expense": log_cash_expense,
+    "log_income": log_income,
     "search_help": search_help,
     "propose_income_share": propose_income_share,
     "propose_transfer": propose_transfer,
@@ -803,6 +847,6 @@ def run_tool(ctx: AgentContext, name: str, args: Any) -> tuple[dict, bool]:
         return {"errors": [str(exc)]}, False
 
 
-__all__ = ["READ_ONLY_TOOLS", "TOOLS", "AgentContext", "BudgetedLLM", "LLMBudget",
-           "LLMLimitReached", "ToolError", "parse_vnd", "parse_vnd_all", "run_tool", "slug",
-           "weekly_contribution"]
+__all__ = ["INCOME_SOURCE_DEFAULT", "READ_ONLY_TOOLS", "TOOLS", "AgentContext", "BudgetedLLM",
+           "LLMBudget", "LLMLimitReached", "ToolError", "parse_vnd", "parse_vnd_all", "run_tool",
+           "slug", "weekly_contribution"]
