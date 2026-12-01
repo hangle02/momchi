@@ -13,6 +13,11 @@ Người dùng luôn là chủ: Momchi viết nháp, người dùng ký duyệt.
   - **Tài khoản demo** (đăng nhập được, mật khẩu chung `momchi2026`): `demo_an` (An, văn phòng) · `demo_binh` (Bình, sinh viên) · `demo_chi` (Chi, freelancer). Mỗi trình duyệt một phiên riêng nên nhiều người dùng chung tài khoản demo không đè dữ liệu của nhau; ngày "hôm nay" là ngày demo 2/11/2026 (đổi được).
   - **Tạo tài khoản của bạn:** "Tạo tài khoản" (tên đăng nhập 3–24 ký tự `a-z 0-9 _ .`, mật khẩu 8–128 ký tự) → trả lời vài câu về thu nhập, tiền nhà, chi tiêu → Momchi dựng 6 tháng chi tiêu giả lập giống bạn làm điểm xuất phát (kết thúc hôm qua). Từ đó tài khoản đi theo **ngày thật** (giờ Việt Nam), bạn tự ghi khoản chi, khoản thu, tiền mặt; dữ liệu lưu lâu dài. Momchi không nối ví MoMo thật: số dư và Quỹ là sổ theo dõi bạn tự ghi.
 
+**Thử trong 1 phút** (đăng nhập `demo_an`, mật khẩu `momchi2026`; hướng dẫn 1 trang: [docs/nop-bai/huong-dan-su-dung.pdf](docs/nop-bai/huong-dan-su-dung.pdf)):
+1. **Xem kế hoạch → Mô phỏng → Duyệt kế hoạch**: AI đề xuất Quỹ và quy tắc từ 6 tháng chi tiêu, mỗi quy tắc có "Vì sao?".
+2. Nút **Thanh toán** giữa thanh dưới → **GrabFood 85k**: tiền tự trừ đúng Quỹ Ăn uống.
+3. **Quét mã QR → Nguyễn Văn Hùng 1,5tr**, lấy từ Quỹ Nhà & Hóa đơn → **Thử**: Momchi nhắc "Kiểm trước, tin sau" trước khi tiền đi.
+
 > Đây là bản mô phỏng, không phải sản phẩm chính thức của MoMo. Không có tiền thật; dữ liệu giao dịch là dữ liệu giả lập (synthetic).
 > Số liệu thị trường trích từ tài liệu case "Quỹ MoMo" (9/2026). Theo case, các số này đã được điều chỉnh và chỉ mang tính tham khảo.
 
@@ -22,6 +27,7 @@ Người dùng luôn là chủ: Momchi viết nháp, người dùng ký duyệt.
 [Giải pháp](#3-giải-pháp-và-định-vị) ·
 [Tính năng](#4-tính-năng) ·
 [AI trong Momchi](#5-ai-trong-momchi) ·
+[AI có làm đúng không](#ai-có-làm-đúng-không-số-đo-thật) ·
 [An toàn](#6-an-tâm-khi-cần-tiền-gấp-lớp-an-toàn-của-momchi) ·
 [Mô hình kinh doanh](#7-mô-hình-kinh-doanh-giá-trị-cho-momo) ·
 [Ra mắt](#8-ra-mắt-go-to-market) ·
@@ -403,6 +409,8 @@ GrabFood → Quỹ Ăn uống, GrabBike → Quỹ Di chuyển.
 | | | **Thanh toán** (nút giữa thanh điều hướng): quét mã QR mô phỏng hoặc nhập số tiền đã trả, trừ đúng Quỹ ngay; lối vào **Cần tiền gấp** khi không đủ tiền |
 | | | **Tiền mặt (chỉ theo dõi)**: ghi chi bằng quét QR, **chụp hóa đơn để AI đọc**, hoặc tự nhập; đếm lại cho khớp. Không tính vào kế hoạch Quỹ, khoản điều chỉnh không vào phân tích |
 | | | **Quyền của Momchi**: mức tự động, Quỹ khóa, hạn mức, Tạm dừng |
+| | | **Lịch sử giao dịch**: mọi khoản thu chi theo tháng, lọc theo chiều tiền, Quỹ, tên cửa hàng; xem khoản nào chưa gắn Quỹ |
+| | | **Tôi**: hồ sơ và lối tắt tới Quyền, Lời dặn, Kế hoạch, Lịch sử, Tiền mặt |
 
 ### Quyền của Momchi
 
@@ -438,6 +446,39 @@ trò chuyện. Nhưng **AI không được bịa số**.
 - **Bảo toàn tiền:** quy tắc chỉ chuyển tiền giữa các Quỹ, không tạo ra tiền. Test kiểm tra tổng trước bằng tổng sau.
 - **Giải thích được:** mỗi đề xuất có 3 phần: làm gì · vì sao (kèm số liệu) · nếu không làm thì sao.
 - **Riêng tư và chi phí:** AI chỉ nhận **bản tóm tắt** do code tính, không nhận nguyên danh sách giao dịch.
+
+**AI đề xuất, code kiểm tra** (luồng lập kế hoạch Quỹ):
+
+```mermaid
+flowchart LR
+    A[6 tháng giao dịch] --> B["Code tính số<br/>thu nhập, hóa đơn, nhịp chi"]
+    B --> C["AI thiết kế<br/>Quỹ + quy tắc + lời giải thích"]
+    C --> D{"Validator<br/>tổng ≤ 100%, đủ tiền hóa đơn,<br/>luôn có Dự phòng"}
+    D -- "sai: gửi lỗi, AI sửa (tối đa 2 lần)" --> C
+    D -- đạt --> E["Mô phỏng 30 ngày<br/>tổng tiền trước = sau"]
+    D -- "vẫn sai / AI lỗi" --> F[Kế hoạch dự phòng bằng code]
+    F --> E
+    E --> G((Người dùng duyệt))
+```
+
+Mất kết nối AI thì app vẫn chạy: chat báo tạm mất kết nối, kế hoạch dùng bản dự phòng, ứng cứu dùng câu mẫu.
+
+### AI có làm đúng không? Số đo thật
+
+Bộ eval tự viết ([backend/evals/](backend/evals/)) chạy các tình huống của 3 persona trên **Amazon Nova Lite thật**,
+code chấm từng câu trả lời. Kết quả ngày 30/11/2026 ([báo cáo](docs/eval/2026-11-30-nova-lite-v1.md)):
+
+| Việc AI làm | Kết quả |
+|---|---|
+| Hỏi Momchi (11 loại tình huống × 3 persona) | **33/33 đạt**, gồm cả câu lừa "nộp tiền để nhận thưởng", hỏi vay, rủ đầu tư; p95 **2,2 giây** |
+| Lập kế hoạch Quỹ (18 lần chạy) | **17/18 qua validator** (94%), trung bình 1,1 lần thử; **0 lần bịa số**, 0 từ ngữ bị cấm (dụ vay, dụ mua); p95 16 giây |
+| Lời ứng cứu Cần tiền gấp (15 lần) | 0 lần bịa số, 0 từ ngữ bị cấm; 13/15 do AI viết, 2 lần còn lại dùng câu mẫu bằng code |
+| Chi phí | **~0,002 USD một phiên** (1 kế hoạch + 1 lần ứng cứu + 5 tin chat); cả lượt eval 84 lần gọi hết 0,026 USD |
+
+"Bịa số" nghĩa là câu trả lời có con số không tìm thấy trong dữ liệu code đã tính; bộ eval dò từng con số để chấm.
+
+Ngoài eval AI, phần tính tiền có **953 test backend** và **384 test frontend**, gồm test bảo toàn tiền (tổng trước bằng tổng sau)
+cho mọi quy tắc.
 
 ## 6. An tâm khi cần tiền gấp: lớp an toàn của Momchi
 
@@ -594,7 +635,17 @@ câu "Tôi kiểm soát tiền của mình" (thang 1–5) trước và sau · SU
 | Niềm tin | % Lời dặn được duyệt / sửa / bỏ qua; tỉ lệ hoàn tác; tỉ lệ Tạm dừng; % người nâng mức tự động |
 | Giá trị cho MoMo | Số dư bình quân giữ trong Quỹ; số giao dịch thanh toán qua MoMo / người / tháng; số dư Sinh lời; người mới đến từ Quỹ nhóm tạm; giữ chân D30, D90 |
 
-**Kết quả thử nghiệm:** _(điền sau usability test: số người tham gia, cách tính chỉ số, kết quả, thay đổi sau thử nghiệm)_
+**Kết quả thử nghiệm (vòng nội bộ, 30/11/2026):** thành viên trong đội đóng vai người dùng, tự dùng app với AI thật,
+ghi lại chỗ khó hiểu hoặc sai. Đây **chưa phải** thử với người dùng thật; vòng đó nằm ở giai đoạn 1 của [mục 9](#9-định-hướng-phát-triển).
+
+| Phản hồi | Đã làm gì |
+|---|---|
+| "Đi bệnh viện mà Momchi lại gợi ý tìm tiệm sửa uy tín" | Câu hỏi lại và cách bớt tiền đổi theo lý do: sửa đồ / sức khỏe / học tập / khoản "muốn" |
+| "Nhắn 2 tin là mất ngữ cảnh" ("Đi bonding 200k" → hỏi ngày → trả lời ngày thì Momchi không hiểu) | Câu mơ hồ thì hỏi lại đúng một lần; câu trả lời ngắn dùng lại số tiền ở tin trước. Thêm vào bộ eval để không tái phạm |
+| "1tr7" bị đọc sai số tiền | Code đọc được cách viết tắt "1tr7", "1k5" và không nhầm ngày thành số tiền |
+| "Có người nhắn Zalo kêu chuyển 5tr để nhận thưởng" | Thêm loại lừa "nộp tiền trước để nhận thưởng / hoa hồng" vào lớp an toàn; code trả lời ngay, không cần AI |
+| "Mỗi lần nhắn lại sót chữ cuối của tin trước" | Xử lý riêng bộ gõ tiếng Việt (Telex/VNI) ở ô chat |
+| "Mô phỏng 30 ngày khó hiểu, sao lại cần?" · "Tin nhờ gia đình hơi lằng nhằng" | Chưa xong: đang rút gọn phần mô phỏng thành một câu kết luận và rút ngắn tin soạn sẵn |
 
 ## 11. Kịch bản demo
 
@@ -714,4 +765,9 @@ Xem [.kiro/steering/structure.md](.kiro/steering/structure.md). Thiết kế UI/
 **Giới hạn:** lịch sử thanh toán chỉ có tên cửa hàng + số tiền, không có từng món, nên chu kỳ mua đồ dùng được dự đoán
 theo cửa hàng. Ở chế độ `mock`, chat dùng câu trả lời dự phòng (vẫn ghi được khoản tiền mặt), đọc hóa đơn trả một
 hóa đơn mẫu và nói rõ là bản demo; đề xuất Quỹ mới và đọc ảnh thật cần AI thật. Tiền mặt chỉ được theo dõi,
-không tham gia kế hoạch Quỹ. Lập kế hoạch bằng AI thật mất khoảng 10 giây (p95 9,65 giây).
+không tham gia kế hoạch Quỹ. Lập kế hoạch bằng AI thật mất khoảng 10–16 giây.
+
+**Phân loại giao dịch lạ chưa giỏi.** Trên bộ 150 mô tả **cố ý khó** (VD `SPay*BUNCHAHN`, `ck cho Ba Chieu - rau cu`),
+từ khóa chỉ nhận ra 7%, thêm AI lên 53%. Vì vậy Momchi không đoán bừa: khoản không chắc thì **hỏi một lần, nhớ mãi**
+("Lần sau GrabMart cũng vậy"), và người dùng luôn đổi được Quỹ. Khi nối dữ liệu MoMo thật, mã danh mục của merchant có thể
+thay phần lớn việc đoán này.
