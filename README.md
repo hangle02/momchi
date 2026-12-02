@@ -412,6 +412,7 @@ GrabFood → Quỹ Ăn uống, GrabBike → Quỹ Di chuyển.
 | Khóa Quỹ | Không (Quỹ rút lúc nào cũng được) | **Khóa Quỹ 2 mức** ngay trên trang Quỹ. **Mức 1 · Khóa với Momchi**: Momchi không tự chuyển tiền vào hay ra, bạn vẫn dùng. **Mức 2 · Khóa để dành**: tới ngày bạn chọn, cả bạn cũng không lấy ra (không thanh toán, không chuyển, Momchi không ứng); mở sớm phải ghi lý do, gõ lại tên Quỹ và **chờ 24 giờ** |
 | | | **Tổng kết tháng**: mở bằng điều làm được (tiền nhà đủ, để riêng được bao nhiêu), rồi Quỹ nào vượt, **vì cửa hàng nào**, so với tháng trước; mỗi Quỹ một câu theo **nhịp chi** ("đi chợ chủ nhật đều 4/4 tuần", "đang để dành cho lần mua Watsons ~7/12"); khối **Nhờ kế hoạch Quỹ** chạy lại tháng đó bằng bộ mô phỏng; Quỹ vượt **3 tháng liền** thì đề xuất chỉnh % thành Lời dặn. Code viết mọi câu, không gọi AI |
 | | | **"Hôm nay Momchi đã …"** trên Tổng quan: tóm tắt việc Momchi tự làm trong ngày, hoàn tác 1 chạm |
+| | | **Tự chạy mỗi tối, không cần mở app**: 21:00 hằng ngày Momchi chạy quy tắc cho mọi tài khoản thật (giữ tiền hóa đơn, góp Mục tiêu, cất phần dư, nạp tiền lẻ), bù những ngày lỡ. Cộng với lúc có tiền về và lúc thanh toán, Momchi giữ nhịp tiền suốt năm |
 | | | **Lịch sử giao dịch**: mọi khoản thu chi theo tháng, lọc theo chiều tiền, Quỹ, tên cửa hàng; xem khoản nào chưa gắn Quỹ |
 | | | **Tôi**: hồ sơ và lối tắt tới Quyền, Lời dặn, Kế hoạch, Lịch sử, Tiền mặt |
 
@@ -731,6 +732,8 @@ account không cho tạo role); các lần sau `git pull && ./scripts/deploy.sh`
 `requirements.txt`, build/deploy backend, build frontend với URL API, upload lên S3, invalidate CloudFront và gọi thử `/api/health`.
 
 Kiến trúc: React (S3 + CloudFront) → API Gateway HTTP API → Lambda (FastAPI + Mangum) → DynamoDB.
+Lịch chạy: EventBridge 21:00 giờ Việt Nam → Lambda `app.jobs.handler` chạy quy tắc cho mọi tài khoản thật (không gọi AI;
+chạy tay ở local: `cd backend && STORE_BACKEND=file uv run python -m app.jobs`).
 AI gọi Amazon Bedrock qua Converse API. Ngân sách được giám sát bằng AWS Budgets.
 
 ## Công nghệ sử dụng

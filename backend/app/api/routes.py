@@ -40,9 +40,9 @@ from app.agent.tools import (
 )
 from app.analyzer import analyze, label_transactions
 from app.analyzer.month_report import month_report, report_month
-from app.analyzer.patterns import load_sale_calendar
 from app.api import devtrace
 from app.config import get_settings
+from app.jobs import run_rules_today
 from app.llm import trace
 from app.llm.client import AI_STATUS, get_llm
 from app.models import (
@@ -97,7 +97,6 @@ from app.receipt import MAX_IMAGE_BYTES as RECEIPT_MAX_BYTES
 from app.receipt import ReceiptRead, ReceiptRequest, read_receipt
 from app.rules.autonomy import UndoError, raise_autonomy_proposals, undo, validate_settings
 from app.rules.engine import category_daily_average, run_day
-from app.rules.engine import tick as run_tick
 from app.rules.payment import ACTION as PAYMENT_ACTION
 from app.rules.payment import process_payment, vnd
 from app.rules.rescue import (
@@ -125,12 +124,10 @@ from app.rules.simulator import simulation_window, start_total
 from app.rules.transfer_guard import check_transfer
 from app.state import (
     InvalidSession,
-    expire_bill_proposals,
     load_state,
     reset_state,
     resolve_user_id,
     set_clock,
-    upcoming_incomes,
 )
 from app.store import get_store, personas
 from app.store.synth import ProfileSpec, encode_profile_id
@@ -391,27 +388,8 @@ def tick(uid: CurrentUser, body: TickRequest | None = None) -> TickResult:
     lại thành Lời dặn. Chạy lại cùng ngày không làm hai lần (id theo ngày + quy tắc)."""
     store = get_store()
     state = load_state(store, uid)
-    actions = store.list_actions(uid)
-    proposals = store.list_proposals(uid)
-    # Lời dặn đã hết hạn (Momchi tự đóng) không chặn việc nhắc lại nếu lại thiếu tiền.
-    # Lời dặn chuyển tiền vừa bị bỏ qua thì không hỏi lại trong hạn snooze.
-    seen = ({a.id for a in actions}
-            | {p.id for p in proposals if p.status != ProposalStatus.EXPIRED}
-            | snoozed_keys(proposals, state.today, state.autonomy.snooze_days))
-    history = [t for t in store.get_transactions(uid) if t.date <= state.today]
     phase = (body or TickRequest()).phase
-    pending = [p for p in proposals if p.status == ProposalStatus.PENDING]
-    incomes = upcoming_incomes(history, state.today) if phase in ("evening", "all") else []
-    res = run_tick(state, _now(state.today), seen=seen, sales=load_sale_calendar(),
-                   phase=phase, history=history, pending=pending, incomes=incomes)
-    store.save_state(res.state)
-    for a in res.actions:
-        store.append_action(uid, a)
-    for p in res.proposals:
-        store.save_proposal(uid, p)
-    expire_bill_proposals(store, uid, res.bill_active, state.today)
-    return TickResult(state=res.state, actions=res.actions, proposals=res.proposals,
-                      events=res.events)
+    return run_rules_today(store, uid, state, phase, _now(state.today))
 
 
 # ---------- Payment routing ----------

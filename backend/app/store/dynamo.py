@@ -25,7 +25,7 @@ from datetime import UTC, date, datetime
 from typing import Any
 
 import boto3
-from boto3.dynamodb.conditions import Key
+from boto3.dynamodb.conditions import Attr, Key
 from botocore.exceptions import ClientError
 from pydantic import BaseModel
 
@@ -212,6 +212,20 @@ class DynamoStore(Store):
 
     def save_account(self, account: Account) -> None:
         self.table.put_item(Item=_account_item(account))
+
+    def list_account_usernames(self) -> list[str]:
+        """Quét bản ghi tài khoản (pk "account#…", sk "profile"). Quy mô demo: scan là đủ."""
+        names: list[str] = []
+        kwargs: dict[str, Any] = {
+            "FilterExpression": Attr("sk").eq(ACCOUNT_SK) & Attr("pk").begins_with("account#"),
+            "ProjectionExpression": "pk",
+        }
+        while True:
+            page = self.table.scan(**kwargs)
+            names += [it["pk"].removeprefix("account#") for it in page.get("Items", [])]
+            if "LastEvaluatedKey" not in page:
+                return sorted(names)
+            kwargs["ExclusiveStartKey"] = page["LastEvaluatedKey"]
 
     def set_account_profile(self, username: str, profile: ProfileSpec | None,
                             history_end: date | None) -> None:

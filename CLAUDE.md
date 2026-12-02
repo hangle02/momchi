@@ -20,6 +20,7 @@ File này chỉ thêm phần thực hành cho Claude Code.
 | Lint backend | `cd backend && uv run ruff check .` |
 | Test + typecheck frontend | `cd frontend && npx tsc -b --noEmit && npx vitest run` (~5s) |
 | Build production | `cd frontend && npx vite build` |
+| Chạy lịch hằng ngày (như EventBridge 21:00) | `cd backend && STORE_BACKEND=file uv run python -m app.jobs` |
 | Eval LLM (miễn phí) | `cd backend && uv run python -m evals.run --provider mock` |
 | Eval phát lại câu trả lời Bedrock đã ghi (miễn phí, không mạng) | `cd backend && uv run python -m evals.run --provider replay` (cassette ở `evals/cassettes/<model>/`; đổi prompt/tool spec làm khóa đổi → `no_cassette`, phải ghi lại bằng Bedrock) |
 | Eval LLM thật (**tốn tiền, hỏi trước**) | `cd backend && LLM_PROVIDER=bedrock uv run python -m evals.run --yes` |
