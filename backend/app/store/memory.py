@@ -86,6 +86,10 @@ class MemoryStore(Store):
                 raise ValueError(f"Tài khoản {account.username} đã có")
             self.accounts[account.username] = account.model_copy(deep=True)
 
+    def list_account_usernames(self) -> list[str]:
+        with self._account_lock:
+            return sorted(self.accounts)
+
     def get_account(self, username: str) -> Account | None:
         with self._account_lock:
             account = self.accounts.get(username)

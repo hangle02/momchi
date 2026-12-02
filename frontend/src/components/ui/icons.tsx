@@ -57,7 +57,8 @@ export type IconName =
   | "plus-circle"
   | "star"
   | "qr"
-  | "cash";
+  | "cash"
+  | "family";
 
 const PATHS: Record<IconName, string> = {
   house: "M4 11.5 12 5l8 6.5M6.5 10v9h11v-9M10 19v-5h4v5",
@@ -117,6 +118,7 @@ const PATHS: Record<IconName, string> = {
   star: "M12 3.5l2.5 5.1 5.6.8-4.1 4 1 5.6-5-2.6-5 2.6 1-5.6-4.1-4 5.6-.8Z",
   qr: "M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h2.5v2.5H14ZM17.5 17.5H20V20h-2.5ZM14 20h1.5M20 14v1.5",
   cash: "M3 7h18v10H3ZM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM6.5 10v4M17.5 10v4",
+  family: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3 20a6 6 0 0 1 12 0M16.5 12a2.5 2.5 0 1 0 0-5M16 14.6a5 5 0 0 1 5 5.4",
 };
 
 export interface IconProps extends Omit<SVGProps<SVGSVGElement>, "name"> {

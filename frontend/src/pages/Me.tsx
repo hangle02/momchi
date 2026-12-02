@@ -85,6 +85,7 @@ export default function Me() {
         <ul className="flex flex-col divide-y divide-rule">
           <Row to="/history" icon="list" title="Lịch sử giao dịch" />
           <Row to="/cash" icon="cash" title="Tiền mặt" />
+          <Row to="/family" icon="family" title="Nhà Mình (bản thử)" />
         </ul>
       </section>
 

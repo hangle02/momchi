@@ -400,3 +400,80 @@ Chạy kịch bản demo trong docs/huong-dan-doi.md §7 từ đầu đến cu�
 (LLM_PROVIDER=mock). Tìm mọi chỗ còn STUB, lỗi hoặc màn còn Placeholder. Liệt kê theo thứ tự
 kịch bản, rồi sửa từng chỗ, mỗi chỗ một commit.
 ```
+
+## Nhà Mình (bản thử): việc còn lại
+
+Bối cảnh: trang `/family` chạy ở frontend, dữ liệu lưu localStorage. Logic ở `frontend/src/lib/family.ts`
+(hàm thuần, có test `frontend/tests/lib/family.test.ts`). Tiền ba mẹ gửi con đã trừ thật từ Quỹ qua
+`frontend/src/lib/familyMoney.ts` (`api.simulatePayment`, merchant `Nhà Mình · <tên con>`).
+Đính kèm `#frontend/src/lib/family.ts #frontend/src/lib/familyMoney.ts #frontend/src/components/family`.
+Kiểm tra xong: `cd frontend && npx tsc -b --noEmit && npx vitest run && npx vite build`.
+
+**NM-1 · Hoàn tác khoản gửi con (Vibe)**
+```
+Trong Nhật ký vun vén, khoản "Nhà Mình · <tên con>" có nút Hoàn tác. Hoàn tác trả tiền về Quỹ của ba mẹ
+nhưng con vẫn giữ tiền trong Nhà Mình (localStorage), nên tổng không khớp. Ẩn nút Hoàn tác và Đổi Quỹ cho
+giao dịch có merchant bắt đầu bằng "Nhà Mình · " (frontend/src/components/home/ActionLogList.tsx và mọi chỗ
+hiện nút này), thay bằng dòng muted "Đã gửi cho con, nhờ con gửi lại nếu cần". Thêm test.
+```
+
+**NM-2 · Nạp tự động cũng trừ Quỹ ba mẹ (Vibe)**
+```
+Hiện chỉ khoản ba mẹ bấm gửi mới trừ Quỹ thật. Tiền tháng (depositMonth) và tiền tuần (weeklyTopUp) chạy
+trong advanceDay/catchUpTo chỉ cộng cho con. Sửa frontend/src/pages/Family.tsx: sau mỗi lần apply
+advanceDay/catchUpTo, so incoming của con trước/sau, khoản mới có from "Ba mẹ" thì gọi payChild với Quỹ
+đầu tiên của sourceFunds; trừ lỗi thì hiện một dòng cảnh báo trên đầu trang (không phán xét), không gọi
+trùng (lưu id khoản đã trừ trong localStorage). Giữ family.ts thuần, không gọi API trong đó. Thêm test.
+```
+
+**NM-3 · Câu chữ và giao diện (Vibe)**
+```
+Rà frontend/src/components/family/* theo design.md và .taste-skill/app/momchi-ui-spec.md: không emoji,
+mỗi màn một nút chính màu hồng, câu chữ tiếng Việt thân thiện, không phán xét. Liệt kê chỗ lệch trước, rồi
+sửa. Không đổi logic trong family.ts.
+```
+
+**NM-4 · Quỹ Nhà Mình thật cho ba mẹ, backend + UI (Spec mode)**
+
+Đính kèm: `#backend/app/models.py #backend/app/agent/proposals.py #backend/app/agent/tools.py
+#backend/app/rules/engine.py #backend/app/rules/routing.py #backend/app/api/routes.py
+#frontend/src/lib/types.ts #frontend/src/lib/api.ts #frontend/src/lib/coverage.ts #frontend/src/lib/familyMoney.ts
+#frontend/src/pages/Family.tsx #frontend/src/components/family #frontend/src/pages/Funds.tsx #frontend/src/lib/fundStyle.ts`
+Phụ thuộc: làm sau NM-1, NM-2.
+
+```
+Thêm "Quỹ Nhà Mình": một Quỹ MoMo thật của ba mẹ, để dành tiền cho con. Mọi khoản ba mẹ gửi con
+(gửi tay, thưởng, nạp tiền tháng/tuần của Nhà Mình) lấy từ Quỹ này trước.
+
+Backend
+1. Không thêm FundType mới: Quỹ Nhà Mình là Fund id "nha-minh", type "spending", tên "Quỹ Nhà Mình",
+   categories ["chuyen_tien"]. Viết hằng FAMILY_FUND_ID trong models.py.
+2. Tạo Quỹ chỉ qua Lời dặn (Proposal kind "create_fund", create_fund nằm trong NEVER_AUTO): thêm endpoint
+   POST /users/{id}/family/fund-proposal {monthly_amount, day} trả Proposal "Tạo Quỹ Nhà Mình, mỗi tháng
+   để riêng <x> vào ngày <d>" (làm gì · vì sao · nếu không làm thì sao), tái dùng _create_fund trong
+   agent/proposals.py. Đã có Quỹ hoặc đã có Lời dặn đang chờ thì trả 409. Không gọi LLM.
+3. Khi duyệt: tạo Quỹ số dư 0 và một quy tắc nạp hằng tháng (dùng loại rule có sẵn: goal_contribution
+   hoặc bill_reserve, chọn cái hợp với engine.py, ghi lý do trong design.md của spec).
+4. Routing: giao dịch merchant bắt đầu "Nhà Mình · " (kênh transfer) và không có fund_id thì trừ Quỹ
+   Nhà Mình; Quỹ không đủ thì theo luật cũ (ví đệm chịu phần thiếu, không lấy Quỹ Nhà/Mục tiêu/Dự phòng).
+5. Bảo toàn tiền: tổng trước = tổng sau cho tạo Quỹ, nạp quy tắc, trừ khi gửi con. Test trong
+   backend/tests/test_family_fund.py: tạo qua Lời dặn, 409 khi trùng, routing đúng Quỹ, Quỹ thiếu,
+   không tự tạo khi autonomy auto_notify.
+
+Frontend
+6. types.ts + api.ts: hàm familyFundProposal(user, body). Nếu đổi engine.py thì sửa cả coverage.ts.
+7. familyMoney.ts: sourceFunds đưa "nha-minh" lên đầu; payChild không đổi chữ ký.
+8. Trang /family (góc Ba mẹ), ngay dưới thẻ của con: thẻ "Quỹ Nhà Mình"
+   - chưa có Quỹ: một câu giải thích + MoneyField "Mỗi tháng để riêng" + chọn ngày + nút phụ
+     "Gửi thành Lời dặn" (Lời dặn chờ duyệt thì hiện "Đang chờ bạn duyệt trong Lời dặn" + link /actions);
+   - đã có: số dư (Money 24/600), quy tắc bằng câu dễ hiểu (RuleSentence), "Đã gửi con tháng này <x>".
+9. Trang Quỹ (/funds): thêm nhóm "Nhà Mình" cạnh "Quỹ nhóm đang tham gia": dòng Quỹ Nhà Mình (FundMark
+   + số dư) và mỗi con một dòng (Avatar + tên + tổng các ngăn của con từ loadFamily), bấm vào mở
+   /family?child=<id>. Chưa có con và chưa có Quỹ thì một câu + link "Mở Nhà Mình".
+10. fundStyle.ts: Quỹ "nha-minh" dùng glyph "family" và cặp màu coral (nền #ffe0ea, chữ #8c1d43).
+11. Theo design.md: không emoji, mỗi màn một nút chính màu hồng, câu chữ thân thiện. Test component
+    cho thẻ Quỹ Nhà Mình (2 trạng thái) và nhóm Nhà Mình ở trang Quỹ.
+
+Xong khi: cd backend && uv run pytest -q && uv run ruff check . ; cd frontend && npx tsc -b --noEmit &&
+npx vitest run && npx vite build đều xanh. Không gọi Bedrock thật.
+```

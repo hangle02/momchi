@@ -92,6 +92,32 @@ Resources:
             Path: /{proxy+}
             Method: ANY
 
+  # ---------- Lịch chạy hằng ngày: Momchi tự chạy quy tắc, không cần người dùng mở app ----------
+  # app/jobs.py: mọi tài khoản thật đã duyệt kế hoạch → chạy bù ngày đã lỡ + quy tắc của hôm nay
+  # (giữ tiền hóa đơn, góp Mục tiêu, cất phần dư, nạp tiền lẻ…). Chạy lại không làm trùng.
+  # Không gọi AI (LLM_PROVIDER=mock để chắc chắn không tốn tiền Bedrock).
+  DailyFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/
+      Handler: app.jobs.handler
+      Timeout: 300 # duyệt nhiều tài khoản; không đi qua API Gateway nên không bị giới hạn 30s
+      Environment:
+        Variables:
+          LLM_PROVIDER: mock
+          STORE_BACKEND: dynamodb
+          DYNAMODB_TABLE: !Ref Table
+      Role: !If [UseExistingRole, !Ref LambdaRoleArn, !Ref AWS::NoValue]
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref Table }
+      Events:
+        Nightly:
+          Type: Schedule
+          Properties:
+            # 21:00 giờ Việt Nam (UTC+7) = 14:00 UTC, mỗi ngày
+            Schedule: cron(0 14 * * ? *)
+            Description: Momchi chạy quy tắc cuối ngày cho mọi tài khoản thật
+
   # ---------- Frontend ----------
   WebBucket:
     Type: AWS::S3::Bucket

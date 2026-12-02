@@ -148,6 +148,10 @@ class Store(ABC):
     def get_account(self, username: str) -> Account | None: ...
 
     @abstractmethod
+    def list_account_usernames(self) -> list[str]:
+        """Mọi tên đăng nhập tài khoản thật (cho lịch chạy hằng ngày, app/jobs.py)."""
+
+    @abstractmethod
     def save_account(self, account: Account) -> None:
         """Ghi đè tài khoản."""
 
