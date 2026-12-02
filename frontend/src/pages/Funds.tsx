@@ -225,7 +225,12 @@ function FundList({ user, state }: { user: string; state: UserState }) {
             </span>
             <span className="min-w-0 flex-1 truncate text-sm font-bold text-ink">Tiền mặt</span>
             {cash.data && cashSummary(cash.data).tracked ? (
-              <Money amount={cashSummary(cash.data).balance} className="text-base font-bold text-ink" />
+              cashSummary(cash.data).balance < 0 ? (
+                // Âm = có khoản chi tiền mặt mà chưa đếm số tiền đang cầm: mời đếm lại, không hiện số âm.
+                <span className="text-sm font-semibold text-amber-text">Đếm lại</span>
+              ) : (
+                <Money amount={cashSummary(cash.data).balance} className="text-base font-bold text-ink" />
+              )
             ) : (
               <span className="text-sm font-semibold text-brand-text">Bắt đầu</span>
             )}
