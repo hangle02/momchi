@@ -4,6 +4,9 @@ Quyết định của người dùng (27/11/2026):
 - Đăng nhập bằng **tên đăng nhập + mật khẩu** (không gửi email/SMS).
 - Tài khoản mới: **trả lời câu hỏi** (ProfileSpec, `backend/app/store/synth.py`) → Momchi sinh lịch sử
   6 tháng làm điểm xuất phát; sau đó người dùng **tự ghi giao dịch thật** (chi và thu).
+- **Sửa 2/12/2026:** tài khoản mới là **mới tinh**. Không hiện lịch sử nào, không dùng cửa hàng hay
+  cốt truyện của hồ sơ demo (Hasaki, sửa xe, Bánh mì…). Câu trả lời chỉ dựng một nền ước tính ẩn
+  (§2.3) để lập kế hoạch; màn Giao dịch và Nhìn lại chỉ có khoản người dùng tự ghi.
 - 3 hồ sơ mẫu thành **3 tài khoản demo** (đăng nhập được) **và** vẫn có lối "Dùng thử không cần đăng ký".
 
 Giới hạn giữ nguyên: Momchi không nối ví MoMo thật. Số dư/Quỹ là sổ theo dõi người dùng tự ghi.
@@ -68,6 +71,14 @@ Store) thay vì rải `persona_of`. Mọi chỗ đọc persona cho fixture / res
 `acct:` (không crash, không 500). Lịch sử rỗng không được làm crash (`clock_range` dùng `min()`).
 
 ### 2.3 synth: lịch sử neo theo ngày
+
+> **Đã đổi (2/12/2026):** tài khoản thật dùng `_fill_declared` thay `_fill_profile`: chỉ thu nhập,
+> tiền nhà, khoản đăng ký (có sẵn + tự thêm), chi mỗi ngày chia theo danh mục (tên chung "Ăn uống",
+> "Đi lại"…, `raw_desc` "Ước tính từ câu trả lời", danh mục gắn sẵn), không hóa đơn điện, không
+> Hasaki / sửa xe. API ẩn nền này (`synth.is_baseline`): `GET /transactions` không trả, `GET
+> /analysis?observed=1` bỏ ra; planner nhận `declared=True` để câu chữ nói "Theo câu trả lời"
+> thay vì "N tháng qua". `/start` xong vào thẳng `/plan`. Phần dưới là thiết kế cũ.
+
 `account_history(spec, end: date) -> list[Transaction]`: sinh như `custom_persona` nhưng khoảng thời
 gian = 6 tháng trọn trước tháng của `end` + các ngày 1..`end` của tháng `end`. Builder nhận
 `start/end/months` thay vì hằng module; hai ngày cố định (Hasaki 12/5, sửa xe 12/9) thành độ lệch tương

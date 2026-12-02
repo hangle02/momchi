@@ -137,6 +137,8 @@ class PlanContext:
     wallet_float: int
     next_certain_income: IncomeForecast | None
     receivables_total: int
+    # Tài khoản thật: số liệu ước tính từ câu trả lời, chưa có lịch sử thật ("N tháng qua").
+    declared: bool = False
 
     @property
     def main_categories(self) -> list[Category]:
@@ -165,7 +167,7 @@ def essentials_monthly(recurring, spend_avg: dict[Category, int], cycles) -> int
 
 def build_context(
     analysis: Analysis, today: date, goal: str | None = None,
-    wallet_float: int | None = None,
+    wallet_float: int | None = None, declared: bool = False,
 ) -> PlanContext:
     income_months = _complete(analysis.income_by_month, today)
     incomes = [analysis.income_by_month[m] for m in income_months] or [0]
@@ -216,4 +218,5 @@ def build_context(
         wallet_float=wallet_float if wallet_float and wallet_float > 0 else DEFAULT_WALLET_FLOAT,
         next_certain_income=certain[0] if certain else None,
         receivables_total=sum(r.amount for r in analysis.receivables),
+        declared=declared,
     )

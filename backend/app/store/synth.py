@@ -281,21 +281,90 @@ def _seed_key(s: ProfileSpec) -> str:
     return key
 
 
+BASELINE_DESC = "Ước tính từ câu trả lời"
+
+
+def _fill_declared(b: Builder, s: ProfileSpec) -> None:
+    """Nền ước tính của tài khoản thật: CHỈ những gì người dùng khai (thu nhập, tiền nhà, khoản
+    đăng ký, mức chi mỗi ngày, có tự nấu), không thêm cửa hàng, khoản bất ngờ hay chu kỳ mua sắm
+    của hồ sơ demo. Danh mục gắn sẵn trên giao dịch để analyzer không phải đoán theo tên.
+
+    Mức chi mỗi ngày chia: ăn uống 60% (tự nấu: 25% ăn ngoài + đi chợ chủ nhật 35%), đi lại 15%
+    mỗi ngày, mua sắm 15% và giải trí 10% dồn vào thứ Bảy."""
+    rng = b.rng
+
+    def add(d: date, amount: int, direction: str, merchant: str, category: str,
+            channel: str = "confirm", recurring: bool = False) -> None:
+        if amount <= 0 or d > b.end:
+            return
+        b.add(d, amount, direction, merchant, BASELINE_DESC, category, channel, recurring)
+        b.txs[-1]["category"] = category
+
+    def share(pct: int, days: int = 1) -> int:
+        return s.daily_spend * pct * days // 100 // 1000 * 1000
+
+    for y, m in b.months:
+        last = days_in_month(y, m)
+        if (y, m) == (b.end.year, b.end.month):
+            last = min(last, b.end.day)
+        if s.income_kind == "fixed":
+            add(date(y, m, s.income_day), s.monthly_income, "in", "Lương", "thu_nhap",
+                "transfer", recurring=True)
+        elif s.income_kind == "variable":
+            base = s.monthly_income * 6 // 10 // 1000 * 1000
+            add(date(y, m, s.income_day), base, "in", "Thu nhập chính", "thu_nhap", "transfer",
+                recurring=True)
+            extra = round(s.monthly_income * rng.uniform(0.2, 0.6))
+            for amount in _split(rng, extra, rng.randint(3, 5)):
+                add(date(y, m, rng.randint(1, last)), amount, "in", "Thu nhập thêm", "thu_nhap",
+                    "transfer")
+        else:
+            total = round(s.monthly_income * rng.uniform(0.6, 1.4))
+            for amount in _split(rng, total, rng.randint(2, 3), step=500_000):
+                add(date(y, m, rng.randint(1, last)), amount, "in", "Thu nhập", "thu_nhap",
+                    "transfer")
+        if s.rent:
+            add(date(y, m, s.rent_day), s.rent, "out", "Tiền nhà", "nha_o", "transfer",
+                recurring=True)
+        for key in s.subscriptions:
+            merchant, _desc, amount, day, cat, channel = SUBSCRIPTIONS[key]
+            add(date(y, m, day), amount, "out", merchant, cat, channel, recurring=True)
+        for c in s.custom_subscriptions:
+            channel = "linked" if c.category == "dang_ky" else "confirm"
+            add(date(y, m, c.day), c.amount, "out", c.name, c.category, channel, recurring=True)
+
+        for day in range(1, days_in_month(y, m) + 1):
+            d = date(y, m, day)
+            add(d, share(25 if s.cooks else 60), "out", "Ăn uống", "an_uong")
+            add(d, share(15), "out", "Đi lại", "di_chuyen")
+            if d.weekday() == 5:
+                add(d, share(15, 7), "out", "Mua sắm", "mua_sam")
+                add(d, share(10, 7), "out", "Giải trí", "giai_tri")
+            if s.cooks and d.weekday() == 6:
+                add(d, share(35, 7), "out", "Đi chợ", "an_uong")
+
+
+def is_baseline(tx: Transaction) -> bool:
+    """Giao dịch thuộc nền ước tính của tài khoản thật (không hiện cho người dùng)."""
+    return tx.id.startswith(f"{ACCOUNT_TX_PREFIX}-")
+
+
 @lru_cache(maxsize=256)
 def _account_history(spec_json: str, end: date) -> tuple[Transaction, ...]:
     s = ProfileSpec.model_validate_json(spec_json)
     start, months = history_window(end)
     b = Builder(ACCOUNT_TX_PREFIX, random.Random(_seed_key(s)), start=start, end=end,
                 months=months)
-    _fill_profile(b, s)
+    _fill_declared(b, s)
     b.txs.sort(key=lambda t: (t["date"], t["id"]))
     return tuple(Transaction(**t) for t in b.txs)
 
 
 def account_history(spec: ProfileSpec, end: date) -> list[Transaction]:
-    """Lịch sử giả lập của tài khoản thật, kết thúc đúng ngày `end` (thường là hôm qua): sinh như
-    hồ sơ tự tạo, trên 6 tháng trọn trước tháng của `end` + các ngày 1..`end`. Bản sao, cache theo
-    (mã hồ sơ, end)."""
+    """Nền ước tính của tài khoản thật, kết thúc đúng ngày `end` (thường là hôm qua), dựng CHỈ từ
+    câu trả lời (`_fill_declared`) trên 6 tháng trọn trước tháng của `end` + các ngày 1..`end`.
+    Dùng cho analyzer / planner / mô phỏng / ứng cứu; API không trả ra cho người dùng
+    (`is_baseline`). Bản sao, cache theo (câu trả lời, end)."""
     return [t.model_copy() for t in _account_history(spec.model_dump_json(), end)]
 
 

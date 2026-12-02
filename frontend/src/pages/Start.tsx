@@ -12,7 +12,7 @@ import type { ProfileSpec } from "../lib/types";
 import { resetUserStateCache } from "../lib/userState";
 
 export const START_NOTE =
-  "Momchi dựng 6 tháng chi tiêu giả lập giống bạn để bắt đầu, rồi học dần từ khoản bạn ghi.";
+  "Momchi lập kế hoạch từ câu trả lời này, rồi học dần từ khoản bạn tự ghi.";
 
 /** /start: tài khoản thật kể Momchi nghe về mình (docs/accounts-spec.md §3.2). Guard ở App.tsx
  *  bảo đảm đã đăng nhập tài khoản thật. */
@@ -52,7 +52,7 @@ export default function Start() {
     clearDraft(next.user_id);
     clearApproved(next.user_id);
     resetUserStateCache();
-    navigate("/insights");
+    navigate("/plan"); // tài khoản mới chưa có gì để nhìn lại: vào thẳng kế hoạch
   };
 
   return (

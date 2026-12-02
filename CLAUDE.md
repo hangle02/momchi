@@ -57,7 +57,7 @@ Bản đồ module + bảng API: `.kiro/steering/structure.md` (chưa có các p
 - Ba loại người dùng (spec `docs/accounts-spec.md`, gom ở `backend/app/identity.py`):
   - **Khách** ("Dùng thử"): user_id `<persona>:<X-Demo-Session>`, đường dẫn `/users/<persona>/…`, đồng hồ demo, TTL 30 ngày.
   - **Tài khoản demo** `demo_an`/`demo_binh`/`demo_chi` (mật khẩu `momchi2026`, hằng trong code): như khách, persona `vanphong`/`sinhvien`/`freelancer`.
-  - **Tài khoản thật**: user_id `acct:<username>`, đường dẫn `/users/acct:<username>/…` + `Authorization: Bearer <token>`; ngày thật giờ VN (`identity.today_vn()`, test monkeypatch), mở lại sau vài ngày thì bù tối đa 7 ngày; `/clock` 403; không TTL. Lịch sử 6 tháng sinh từ câu trả lời (`synth.account_history`, id `h-…`).
+  - **Tài khoản thật**: user_id `acct:<username>`, đường dẫn `/users/acct:<username>/…` + `Authorization: Bearer <token>`; ngày thật giờ VN (`identity.today_vn()`, test monkeypatch), mở lại sau vài ngày thì bù tối đa 7 ngày; `/clock` 403; không TTL. Tài khoản mới tinh: không có giao dịch nào hiện ra. Câu trả lời dựng một **nền ước tính** 6 tháng (`synth.account_history` / `_fill_declared`, id `h-…`, không dùng cửa hàng hay cốt truyện của hồ sơ demo) chỉ để analyzer/planner/mô phỏng/ứng cứu tính; `GET /transactions` ẩn nó, `GET /analysis?observed=1` (màn Nhìn lại) bỏ nó.
 - Lịch sử / số dư ban đầu của mọi user đọc qua `Store.history(uid)` / `Store.starting_balance(uid)`, không gọi `persona_of` trực tiếp.
 
 ## Quy ước làm việc

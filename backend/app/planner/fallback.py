@@ -319,7 +319,8 @@ def _monthly(pct: int, ctx: PlanContext) -> str:
 def _reason(fid: str, cats: list[Category], pct: dict[str, int], ctx: PlanContext) -> str:
     p = pct.get(fid, 0)
     avg = ctx.spend_avg
-    months = f"{ctx.months} tháng qua" if ctx.months > 1 else "Tháng qua"
+    months = ("Theo câu trả lời," if ctx.declared
+              else f"{ctx.months} tháng qua" if ctx.months > 1 else "Tháng qua")
     if fid == "nha":
         return bills_reason(ctx, cats)
     if fid in ("chi-tieu", "an-uong", "di-chuyen"):

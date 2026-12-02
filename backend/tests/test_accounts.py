@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from moto import mock_aws
 
 from app import auth, identity
+from app.analyzer import analyze
 from app.api import auth_routes, routes
 from app.main import app
 from app.models import Account, AuthSession, ProfileSpec, UserState
@@ -381,7 +382,9 @@ def test_profile_sets_history_ending_yesterday(store):
     assert acct.history_end == TODAY - timedelta(days=1)
     assert acct.profile.balance == 4_200_000 and acct.profile.seed >= 0
 
-    txs = client.get(f"/api/users/{uid}/transactions", headers=h).json()
+    # Tài khoản mới tinh: người dùng không thấy giao dịch nào; nền ước tính chỉ dùng để tính.
+    assert client.get(f"/api/users/{uid}/transactions", headers=h).json() == []
+    txs = [t.model_dump(mode="json") for t in store.history(uid)]
     assert txs and all(t["id"].startswith("h-") for t in txs)
     assert max(t["date"] for t in txs) <= (TODAY - timedelta(days=1)).isoformat()
     assert min(t["date"] for t in txs) >= "2026-05-01"
@@ -677,7 +680,7 @@ def test_custom_subscriptions_in_history_and_analysis(store):
     eng = acct.profile.custom_subscriptions[0]
     assert (eng.name, eng.amount) == ("Học tiếng Anh", 1_200_000)  # chuẩn hóa tên + tiền
 
-    txs = client.get(f"/api/users/{uid}/transactions", headers=h).json()
+    txs = [t.model_dump(mode="json") for t in store.history(uid)]
     eng_tx = [t for t in txs if t["merchant"] == "Học tiếng Anh"]
     gpt_tx = [t for t in txs if t["merchant"] == "ChatGPT Plus"]
     assert len(eng_tx) == 7 and all(t["date"].endswith("-03") for t in eng_tx)  # 5–11/2026
@@ -742,3 +745,50 @@ def test_guest_profile_rejects_custom_subscriptions():
     r = client.post("/api/profiles", json={"custom_subscriptions": [
         {"name": "Gói", "amount": 100_000}]})
     assert r.status_code == 422
+
+
+DEMO_STORY = {"Hasaki", "Tiệm sửa xe Hùng", "Bánh mì Huỳnh Hoa", "Circle K", "EVN HCMC",
+              "Cty TNHH Của Bạn", "Grab", "Shopee"}
+
+
+@pytest.mark.parametrize("kind", ["fixed", "variable", "lump"])
+def test_new_account_baseline_only_from_answers(kind):
+    """Nền ước tính chỉ có những gì người dùng khai: không cửa hàng / khoản bất ngờ / chu kỳ mua
+    sắm của hồ sơ demo."""
+    from app.store.synth import BASELINE_DESC, account_history
+    spec = ProfileSpec(income_kind=kind, monthly_income=15_000_000, rent=4_000_000,
+                       subscriptions=["netflix"], cooks=kind == "variable", seed=7)
+    txs = account_history(spec, date(2026, 11, 26))
+    assert txs and not {t.merchant for t in txs} & DEMO_STORY
+    assert all(t.raw_desc == BASELINE_DESC and t.category is not None for t in txs)
+    analysis = analyze(txs, date(2026, 11, 27), allow_llm=False)
+    assert analysis.unexpected == [] and analysis.restock_cycles == []
+    assert {r.merchant for r in analysis.recurring} == {"Tiền nhà", "Netflix"}
+
+
+def test_new_account_sees_only_what_they_log(store):
+    """Màn người dùng (giao dịch, Nhìn lại) chỉ có khoản tự ghi; kế hoạch vẫn lập được từ câu trả
+    lời, câu chữ không nói "N tháng qua", duyệt bảo toàn tiền."""
+    res = _signup()
+    h, uid = _bearer(res["token"]), _uid(res)
+    spec = {"monthly_income": 15_000_000, "rent": 4_000_000, "balance": 3_000_000,
+            "subscriptions": []}
+    assert client.put("/api/auth/me/profile", headers=h, json=spec).status_code == 200
+
+    observed = client.get(f"/api/users/{uid}/analysis?observed=1", headers=h).json()
+    assert observed["income_by_month"] == {} and observed["recurring"] == []
+    full = client.get(f"/api/users/{uid}/analysis", headers=h).json()
+    assert {r["merchant"] for r in full["recurring"]} == {"Tiền nhà"}
+
+    plan = client.post(f"/api/users/{uid}/plan", headers=h, json={}).json()
+    reasons = " ".join(f["reason"] for f in plan["funds"])
+    assert "tháng qua" not in reasons and "Theo câu trả lời" in reasons
+    before = client.get(f"/api/users/{uid}/state", headers=h).json()
+    after = client.post(f"/api/users/{uid}/plan/approve", headers=h, json={"plan": plan})
+    assert after.status_code == 200 and _total(after.json()) == _total(before)
+
+    r = client.post(f"/api/users/{uid}/transactions", headers=h,
+                    json={"amount": 55_000, "direction": "out", "merchant": "Cơm trưa"})
+    assert r.status_code in (200, 201), r.text
+    txs = client.get(f"/api/users/{uid}/transactions", headers=h).json()
+    assert [t["merchant"] for t in txs] == ["Cơm trưa"]
