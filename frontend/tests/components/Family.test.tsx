@@ -111,3 +111,25 @@ describe("Quỹ nguồn khi ba mẹ gửi con", () => {
     expect(out.map((x) => x.id)).toEqual(["an", "nha"]);
   });
 });
+
+describe("Lối vào Nhà Mình ở trang Quỹ và Tổng quan", () => {
+  it("chưa có con: dòng Quỹ có nhãn MỚI + Bắt đầu, dải giới thiệu hiện; có con: hiện tổng, dải ẩn", async () => {
+    const { MemoryRouter } = await import("react-router-dom");
+    const { FamilyFundRow, FamilyAnnouncement } = await import("../../src/components/family/FamilyEntry");
+    const html = (f: FamilyState) =>
+      renderToStaticMarkup(
+        <MemoryRouter>
+          <FamilyFundRow user="u" family={f} />
+          <FamilyAnnouncement user="u" family={f} />
+        </MemoryRouter>,
+      );
+    const empty = html(emptyFamily("2026-11-02"));
+    expect(empty).toContain("MỚI");
+    expect(empty).toContain("Bắt đầu");
+    expect(empty).toContain("Khám phá");
+    const withKid = html(study());
+    expect(withKid).toContain("Lan đang giữ");
+    expect(withKid).toContain("4.000.000");
+    expect(withKid).not.toContain("Khám phá");
+  });
+});

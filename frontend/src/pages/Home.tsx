@@ -4,6 +4,7 @@ import ActionLogList from "../components/home/ActionLogList";
 import FundGrid, { StartOnboarding, pickFunds } from "../components/funds/FundGrid";
 import FundMark from "../components/funds/FundMark";
 import FamilyHomeCard from "../components/family/FamilyHomeCard";
+import { FamilyAnnouncement } from "../components/family/FamilyEntry";
 import HomeProposals from "../components/home/HomeProposals";
 import Icon from "../components/ui/icons";
 import Money from "../components/ui/Money";
@@ -268,13 +269,14 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
             {/* Lối tắt nhanh kiểu app */}
             <nav
               aria-label="Thao tác nhanh"
-              className="mt-1 grid grid-cols-4 gap-2 border-t border-line/70 pt-3"
+              className="mt-1 grid grid-cols-5 gap-1 border-t border-line/70 pt-3"
             >
               {[
                 { to: "/chat", label: "Hỏi Momchi", icon: "chat" as const, badge: 0 },
                 { to: "/funds", label: "Quỹ", icon: "funds" as const, badge: 0 },
                 { to: "/actions", label: "Lời dặn", icon: "inbox" as const, badge: pending.length },
                 { to: "/rescue", label: "Tiền gấp", icon: "siren" as const, badge: 0 },
+                { to: "/family", label: "Nhà Mình", icon: "family" as const, badge: 0 },
               ].map((q) => (
                 <Link
                   key={q.to}
@@ -294,6 +296,8 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
               ))}
             </nav>
           </section>
+
+          <FamilyAnnouncement user={user} />
 
           <TodayBanner user={user} today={state.today} actions={actions} onUndone={refreshAll} />
 

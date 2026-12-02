@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { StartOnboarding } from "../components/funds/FundGrid";
 import FundMark from "../components/funds/FundMark";
 import FundsDonut from "../components/funds/FundsDonut";
+import { FamilyFundRow } from "../components/family/FamilyEntry";
 import Icon from "../components/ui/icons";
 import MomoFundCard from "../components/funds/MomoFundCard";
 import Money from "../components/ui/Money";
@@ -235,6 +236,9 @@ function FundList({ user, state }: { user: string; state: UserState }) {
               <span className="text-sm font-semibold text-brand-text">Bắt đầu</span>
             )}
           </Link>
+
+          {/* Nhà Mình: tiền các con đang giữ, mở trang gia đình */}
+          <FamilyFundRow user={user} />
 
           {/* MoMo-style illustrated fund banner cards (2-column grid per row on sm+) */}
           <ul className="grid grid-cols-1 items-start gap-3.5 sm:grid-cols-2">
