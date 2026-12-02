@@ -117,7 +117,7 @@ export function ruleSegments(rule: Rule, ctx: RuleContext = {}): RuleSegment[] {
         { text: ", phần dư trong ví (giữ lại " },
         // Chỉ đọc: luôn bằng mức ví đệm (wallet_float.target), sửa ở quy tắc ví đệm.
         { text: money(rule.keep_in_wallet), strong: true },
-        { text: `, theo mức ví đệm) chuyển sang ${fundName(rule.to_fund, ctx)}` },
+        { text: `, theo mức tiền lẻ trong ví) chuyển sang ${fundName(rule.to_fund, ctx)}` },
       ];
     case "bill_reserve":
       return [

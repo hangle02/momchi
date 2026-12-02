@@ -243,7 +243,7 @@ const MONEY_FIELDS = new Set([
 const ZERO_OK_MONEY = new Set(["min_income", "keep_in_wallet"]);
 /** Chỉ đọc: luôn theo trường khác (keep_in_wallet theo mức ví đệm). */
 const READ_ONLY_NOTE: Record<string, string> = {
-  keep_in_wallet: "Mức giữ lại theo mức ví đệm. Bạn sửa ở quy tắc ví đệm, Momchi tự cập nhật theo.",
+  keep_in_wallet: "Mức giữ lại theo mức tiền lẻ trong ví. Bạn sửa ở quy tắc tiền lẻ trong ví, Momchi tự cập nhật theo.",
 };
 const DAY_LIMITS: Record<string, [number, number]> = {
   day_of_month: [1, 31],
@@ -268,7 +268,7 @@ const FIELD_LABEL: Record<string, string> = {
   amount: "Số tiền",
   min_income: "Khoản tiền về tối thiểu",
   keep_in_wallet: "Giữ lại trong ví",
-  target: "Mức ví đệm",
+  target: "Mức tiền lẻ trong ví",
   expected_amount: "Số tiền dự kiến",
   day_of_month: "Ngày trong tháng",
   remind_days_before: "Nhắc trước (ngày)",

@@ -9,7 +9,8 @@ Một ngày có 3 pha:
 - **tối**: `bill_reserve` → `goal_contribution` → `restock_reserve` (góp tuần) → `sweep_leftover`.
 
 Cổng quyền `_Run.gate`: trước MỖI hành động gọi `AutonomySettings.level_for(action)`.
-Mức `auto_notify` và số tiền ≤ `max_auto_amount` → làm + ghi ActionLog (hoàn tác 24h); ngược lại
+Mức `auto_notify` và số tiền ≤ `max_auto_amount` (việc trong `UNCAPPED_AUTO` không tính hạn mức)
+→ làm + ghi ActionLog (hoàn tác 24h); ngược lại
 → Lời dặn `transfer`. Hành động trong `NEVER_AUTO` luôn là Lời dặn. Quỹ `ai_locked` không bao giờ
 bị chạm; không lấy tiền tự động từ Quỹ Nhà & Hóa đơn / Mục tiêu / Dự phòng.
 
@@ -31,6 +32,7 @@ from typing import Literal, get_args
 from app.analyzer.patterns import expected_spend, restock_reminder, weekly_saving_for
 from app.models import (
     NEVER_AUTO,
+    UNCAPPED_AUTO,
     WALLET_ID,
     ActionLog,
     ActionType,
@@ -301,6 +303,8 @@ class _Run:
         f = self.funds.get(fid) if fid else None
         if f is None or f.ai_locked:
             return False
+        if as_source and f.locked_on(self.now.date()):
+            return False  # khóa để dành: tiền chỉ vào, không ra
         return not (as_source and f.type in PROTECTED_SOURCE_TYPES)
 
     def keep_in_wallet(self) -> int:
@@ -333,7 +337,7 @@ class _Run:
         action = ACTION_OF.get(rule_type, rule_type)
         return (action not in NEVER_AUTO
                 and self.autonomy.level_for(action) == AutonomyLevel.AUTO_NOTIFY
-                and total <= self.autonomy.max_auto_amount)
+                and (action in UNCAPPED_AUTO or total <= self.autonomy.max_auto_amount))
 
     def gate(self, day: date, key: str, rule_type: str, moves: list[tuple[str, str, int]],
              description: str, reason: str, if_not: str) -> bool:
@@ -413,7 +417,7 @@ class _Run:
                     self.gate(day, f"{stamp}-{idx}-{r.type}", r.type,
                               [(r.top_up_from, WALLET_ID, got)],
                               f"Nạp {vnd(got)} từ {src} về ví",
-                              f"Giữ ví đệm {vnd(r.target)} cho Grab, Shopee… tự trừ.",
+                              f"Giữ {vnd(r.target)} tiền lẻ trong ví cho Grab, Shopee… tự trừ.",
                               "Nếu không nạp, đơn tự trừ ví có thể không thành công.")
         for idx, r in enumerate(self.rules):
             if (isinstance(r, DailyAllowance) and is_active(r, day)
@@ -577,7 +581,8 @@ class _Run:
             got = self.free_wallet()
             self.gate(day, f"{stamp}-{idx}-{r.type}", r.type, [(WALLET_ID, r.to_fund, got)],
                       f"Chuyển {vnd(got)} phần dư trong ví sang {self.name(r.to_fund)}",
-                      f"Ví vẫn giữ lại {vnd(self.keep_in_wallet())} làm ví đệm.",
+                      f"Ví vẫn giữ lại {vnd(self.keep_in_wallet())} tiền lẻ cho Grab, Shopee… "
+                      "tự trừ.",
                       "Nếu không chuyển, phần dư nằm yên trong ví.")
 
     def bill_reserves(self, day: date, stamp: str) -> None:

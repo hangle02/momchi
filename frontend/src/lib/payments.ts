@@ -12,6 +12,7 @@ import { WALLET_ID } from "./types";
 import { decisionFailure } from "./errors";
 import { formatShortVND } from "./format";
 import type { Proposal, ProposalDecision, UserState } from "./types";
+import { lockedOn } from "./savingLock";
 
 export interface DemoPayment {
   id: string;
@@ -63,7 +64,7 @@ export const DEMO_TRANSFER = {
  *  gấp"), Quỹ Nhà & Hóa đơn lên đầu vì đó là tình huống cần chốt chặn nhất. */
 export function transferSources(funds: Fund[]): Fund[] {
   const rank = (f: Fund) => (f.type === "bills" ? 0 : 1);
-  return funds.filter((f) => f.type !== "buffer").sort((a, b) => rank(a) - rank(b));
+  return funds.filter((f) => f.type !== "buffer" && !lockedOn(f)).sort((a, b) => rank(a) - rank(b));
 }
 
 /** Body thanh toán khi user xác nhận chuyển: kênh có màn xác nhận, trả thẳng từ Quỹ đã chọn. */
@@ -88,7 +89,7 @@ export function timingInfo(d: RoutingDecision): TimingInfo {
       };
     case "refill_after":
       return {
-        title: "Ví đệm trả trước, Momchi nạp lại",
+        title: "Tiền lẻ trong ví trả trước, Momchi nạp lại",
         detail: "Ví liên kết tự trừ từ ví, Momchi chuyển lại đúng số đó từ Quỹ để ví về mức đệm.",
         proposed: false,
       };
@@ -96,7 +97,7 @@ export function timingInfo(d: RoutingDecision): TimingInfo {
       return {
         title: "Nạp tức thì trước khi trừ",
         detail:
-          "Đơn lớn hơn ví đệm: Momchi nạp phần thiếu từ Quỹ ngay trước khi ví bị trừ. Đây là tính năng đề xuất MoMo bổ sung, bản demo chỉ mô phỏng.",
+          "Đơn lớn hơn tiền lẻ trong ví: Momchi nạp phần thiếu từ Quỹ ngay trước khi ví bị trừ. Đây là tính năng đề xuất MoMo bổ sung, bản demo chỉ mô phỏng.",
         proposed: true,
       };
   }
@@ -163,7 +164,7 @@ export function fundTransactions(
 
 /** Quỹ được chọn trong thẻ hỏi 1 chạm / "Đổi Quỹ": Quỹ chi tiêu chưa khóa (design.md §7F). */
 export function spendingCandidates(funds: Fund[], preferred: string[] = []): Fund[] {
-  const ok = funds.filter((f) => f.type === "spending" && !f.ai_locked);
+  const ok = funds.filter((f) => f.type === "spending" && !f.ai_locked && !lockedOn(f));
   const first = preferred
     .map((id) => ok.find((f) => f.id === id))
     .filter((f): f is Fund => !!f);

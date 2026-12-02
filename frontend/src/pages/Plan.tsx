@@ -485,7 +485,7 @@ function PlanFundCard(p: PlanFundCardProps) {
           )}
           {p.impact.floatMovesTo && (
             <p className="text-sm text-ink">
-              Ví đệm sẽ được nạp lại từ <strong>{p.impact.floatMovesTo.name}</strong> thay cho Quỹ này.
+              Tiền lẻ trong ví sẽ được nạp lại từ <strong>{p.impact.floatMovesTo.name}</strong> thay cho Quỹ này.
             </p>
           )}
           <div className="flex items-center gap-2">

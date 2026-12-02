@@ -7,10 +7,13 @@ POST/PUT chỉ trả lại kết quả "như thể" đã làm.
 """
 
 import base64
+import calendar
 import json
+import logging
+import re
 import secrets
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -28,8 +31,15 @@ from app.agent.proposals import (
     uncharge_confirm,
 )
 from app.agent.proposals import reject_proposal as reject
-from app.agent.tools import AgentContext, BudgetedLLM, LLMBudget, ToolError
+from app.agent.tools import (
+    AgentContext,
+    BudgetedLLM,
+    LLMBudget,
+    ToolError,
+    propose_income_share,
+)
 from app.analyzer import analyze, label_transactions
+from app.analyzer.month_report import month_report, report_month
 from app.analyzer.patterns import load_sale_calendar
 from app.api import devtrace
 from app.config import get_settings
@@ -40,6 +50,7 @@ from app.models import (
     MERCHANT_MAX,
     RAW_DESC_MAX,
     ActionLog,
+    AiLockSet,
     Analysis,
     AutonomySettings,
     Category,
@@ -50,9 +61,12 @@ from app.models import (
     FundPlanItem,
     FundType,
     ManualTransaction,
+    MonthReport,
+    MonthSuggestionApply,
     PaymentChannel,
     Plan,
     PlanApproveRequest,
+    PlanEffect,
     PlanRequest,
     Proposal,
     ProposalDecision,
@@ -65,6 +79,7 @@ from app.models import (
     RouteResult,
     RoutingDecision,
     RoutingOverride,
+    SavingLockSet,
     SimulatePaymentRequest,
     SimulateRequest,
     SimulationResult,
@@ -73,6 +88,7 @@ from app.models import (
     Transaction,
     TransferCheck,
     TransferCheckRequest,
+    UnlockAsk,
     UserState,
 )
 from app.planner import PlanAlreadyApproved, PlanInvalid, approve_plan, generate_plan
@@ -83,7 +99,7 @@ from app.rules.autonomy import UndoError, raise_autonomy_proposals, undo, valida
 from app.rules.engine import category_daily_average, run_day
 from app.rules.engine import tick as run_tick
 from app.rules.payment import ACTION as PAYMENT_ACTION
-from app.rules.payment import process_payment
+from app.rules.payment import process_payment, vnd
 from app.rules.rescue import (
     RescueError,
     next_money,
@@ -95,6 +111,15 @@ from app.rules.rescue import (
 from app.rules.rescue import confirm_rescue as rescue_confirm
 from app.rules.routing import is_generic_keyword, route_payment, suggest_wallet_float
 from app.rules.routing_llm import classify_unknown
+from app.rules.saving_lock import (
+    LockError,
+    cancel_unlock,
+    clear_lock,
+    complete_unlock,
+    request_unlock,
+    set_ai_lock,
+    set_lock,
+)
 from app.rules.simulator import simulate as run_simulation
 from app.rules.simulator import simulation_window, start_total
 from app.rules.transfer_guard import check_transfer
@@ -110,6 +135,7 @@ from app.state import (
 from app.store import get_store, personas
 from app.store.synth import ProfileSpec, encode_profile_id
 
+log = logging.getLogger(__name__)
 router = APIRouter()
 
 FIXTURE_DIR = Path(__file__).resolve().parents[2] / "data" / "fixtures"
@@ -504,6 +530,8 @@ def _chosen_fund(state: UserState, fund_id: str | None):
         raise HTTPException(status_code=422, detail=f"Không có Quỹ {fund_id}")
     if fund.ai_locked:
         raise HTTPException(status_code=422, detail=f"{fund.name} đang khóa với Momchi")
+    if fund.locked_on(state.today):
+        raise HTTPException(status_code=422, detail=f"{fund.name} đang khóa để dành")
     if fund.type == FundType.BUFFER:
         raise HTTPException(status_code=422,
                             detail="Quỹ Dự phòng chỉ dùng qua \"Cần tiền gấp\"")
@@ -691,6 +719,145 @@ def add_routing_override(uid: CurrentUser, override: RoutingOverride) -> list[Ro
     overrides = [*kept, RoutingOverride(match=match, fund_id=fund.id)]
     store.save_state(state.model_copy(update={"overrides": overrides}))
     return overrides
+
+
+# ---------- Tổng kết tháng ----------
+
+
+def _month_report(uid: str, month: str | None) -> tuple[UserState, MonthReport]:
+    store = get_store()
+    state = load_state(store, uid)
+    stored = store.get_transactions(uid)
+    txs = [t for t in stored if t.date <= state.today]
+    labeled, _ = label_transactions(txs, state.today, allow_llm=False)
+    analysis = analyze(txs, state.today, allow_llm=False)
+    m = report_month(state.today, month)
+    effect = _plan_effect(uid, state, m, labeled, analysis, stored)
+    return state, month_report(state, labeled, store.list_actions(uid), m, analysis, effect)
+
+
+def _plan_effect(uid: str, state: UserState, month: str, labeled: list[Transaction],
+                 analysis: Analysis, stored: list[Transaction]) -> PlanEffect | None:
+    """Chạy lại đúng tháng `month` (tới hôm qua) với kế hoạch hiện tại: để riêng được bao nhiêu,
+    hóa đơn có luôn đủ không, Momchi báo trước mấy lần. Chưa có kế hoạch / chưa có ngày → None."""
+    if not state.plan_approved or not state.funds:
+        return None
+    y, mo = int(month[:4]), int(month[5:7])
+    start = date(y, mo, 1)
+    end = min(date(y, mo, calendar.monthrange(y, mo)[1]), state.today - timedelta(days=1))
+    if end < start:
+        return None
+    current = state.wallet_balance + sum(f.balance for f in state.funds)
+    nxt = sorted(i.date for i in analysis.upcoming_income if i.date > end)
+    try:
+        sim = run_simulation(_plan_for_simulation(uid, state), labeled, start, end,
+                             start_total(current, stored, start), rhythms=analysis.rhythms,
+                             next_income=nxt[0] if nxt else None, user_id=uid,
+                             overrides=state.overrides)
+    except Exception:  # noqa: BLE001 — mô phỏng lỗi thì thẻ vẫn hiện phần còn lại
+        log.exception("month report: mô phỏng lỗi")
+        return None
+    bills = {f.id for f in state.funds if f.type == FundType.BILLS}
+    short = [e for e in sim.events if e.kind in ("low_balance", "shortfall")]
+    return PlanEffect(set_aside=sim.set_aside,
+                      bills_ok=not any(e.fund_id in bills for e in short),
+                      warnings=len({e.date for e in short if e.kind == "shortfall"}),
+                      days=len(sim.days))
+
+
+@router.get("/users/{user_id}/month-report")
+def get_month_report(uid: CurrentUser, month: str | None = None) -> MonthReport:
+    """Tổng kết tháng (mặc định tháng trước): ngân sách từng Quỹ so với chi thật, khoản cố định,
+    Momchi đã làm gì, để dành được bao nhiêu, đề xuất chỉnh tỉ lệ. Code tính, không gọi AI."""
+    if month is not None and not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month):
+        raise HTTPException(status_code=422, detail="Tháng dạng YYYY-MM nha")
+    return _month_report(uid, month)[1]
+
+
+@router.post("/users/{user_id}/month-report/suggestion")
+def apply_month_suggestion(uid: CurrentUser, body: MonthSuggestionApply,
+                           month: str | None = None) -> Proposal:
+    """Biến đề xuất chỉnh tỉ lệ của tổng kết tháng thành Lời dặn update_rule (chưa áp dụng)."""
+    state, report = _month_report(uid, month)
+    sug = next((x for x in report.suggestions if x.fund_id == body.fund_id), None)
+    if sug is None:
+        raise HTTPException(status_code=409, detail="Quỹ này không có đề xuất chỉnh tỉ lệ")
+    store = get_store()
+    ctx = AgentContext(
+        state=state, proposals=store.list_proposals(uid), now=_now(state.today), user_text="",
+        save_proposal=lambda p: store.save_proposal(uid, p),
+        route=_tool_unavailable, simulate=_tool_unavailable, analysis=_tool_unavailable)
+    try:
+        propose_income_share(ctx, {
+            "fund": sug.fund_id, "percent": body.percent, "mode": "set",
+            "reason": (f"{sug.name} vượt ngân sách {sug.months_over} tháng liền: trung bình chi "
+                       f"{vnd(sug.avg_spent)}/tháng, kế hoạch {vnd(sug.budget)}. Tăng phần "
+                       f"{sug.name} nhận khi có tiền về từ {sug.current_pct:g}% lên "
+                       f"{body.percent:g}% nhé?"),
+            "if_not": (f"Nếu không, {sug.name} có thể tiếp tục hụt giữa tháng và ví phải chịu "
+                       "phần thiếu."),
+            "user_asked_again": True,
+        })
+    except ToolError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if not ctx.created:
+        raise HTTPException(status_code=409, detail="Momchi chưa tạo được Lời dặn")
+    return ctx.created[-1]
+
+
+def _tool_unavailable(*_args):
+    raise RuntimeError("không dùng trong tổng kết tháng")
+
+
+# ---------- Khóa để dành (người dùng tự khóa Quỹ) ----------
+
+
+def _lock_call(uid: str, fn) -> UserState:
+    store = get_store()
+    state = load_state(store, uid)
+    try:
+        new = fn(state)
+    except LockError as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.message) from exc
+    store.save_state(new)
+    return new
+
+
+@router.put("/users/{user_id}/funds/{fund_id}/saving-lock")
+def put_saving_lock(uid: CurrentUser, fund_id: str, body: SavingLockSet) -> UserState:
+    """Khóa để dành tới `until` (hoặc kéo dài khóa đang có)."""
+    return _lock_call(uid, lambda s: set_lock(s, fund_id, body.until))
+
+
+@router.put("/users/{user_id}/funds/{fund_id}/ai-lock")
+def put_ai_lock(uid: CurrentUser, fund_id: str, body: AiLockSet) -> UserState:
+    """Khóa mức 1: Momchi không tự chuyển tiền vào / ra Quỹ (người dùng vẫn dùng được)."""
+    return _lock_call(uid, lambda s: set_ai_lock(s, fund_id, body.locked))
+
+
+@router.delete("/users/{user_id}/funds/{fund_id}/saving-lock")
+def delete_saving_lock(uid: CurrentUser, fund_id: str) -> UserState:
+    """Bỏ khóa đã hết hạn (còn hạn → 409, phải xin mở)."""
+    return _lock_call(uid, lambda s: clear_lock(s, fund_id))
+
+
+@router.post("/users/{user_id}/funds/{fund_id}/saving-lock/unlock")
+def ask_unlock(uid: CurrentUser, fund_id: str, body: UnlockAsk) -> UserState:
+    """Xin mở trước hạn: kiểm lý do + tên Quỹ, bắt đầu chờ 24 giờ. Chưa chuyển tiền."""
+    return _lock_call(uid, lambda s: request_unlock(
+        s, fund_id, amount=body.amount, reason=body.reason, confirm_name=body.confirm_name,
+        end_lock=body.end_lock, now=_now(s.today)))
+
+
+@router.delete("/users/{user_id}/funds/{fund_id}/saving-lock/unlock")
+def drop_unlock(uid: CurrentUser, fund_id: str) -> UserState:
+    return _lock_call(uid, lambda s: cancel_unlock(s, fund_id))
+
+
+@router.post("/users/{user_id}/funds/{fund_id}/saving-lock/unlock/complete")
+def finish_unlock(uid: CurrentUser, fund_id: str) -> UserState:
+    """Hết giờ chờ: rút số đã xin về ví (Quỹ → ví, tổng tiền không đổi)."""
+    return _lock_call(uid, lambda s: complete_unlock(s, fund_id, _now(s.today))[0])
 
 
 # ---------- Cần tiền gấp (spec rescue) ----------

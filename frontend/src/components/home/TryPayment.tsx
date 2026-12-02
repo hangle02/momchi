@@ -237,7 +237,7 @@ export function PaymentResult({
             {floatTarget > 0 && (
               <>
                 {" "}
-                · mức ví đệm <Money amount={floatTarget} format="short" />
+                · mức tiền lẻ <Money amount={floatTarget} format="short" />
               </>
             )}
           </p>

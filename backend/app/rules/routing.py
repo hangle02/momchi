@@ -176,12 +176,13 @@ def route_payment(
 
     override_id = _match_override(tx, overrides or [])
     override_fund = by_id.get(override_id) if override_id else None
-    if (override_fund and not override_fund.ai_locked
+    if (override_fund and not override_fund.ai_locked and not override_fund.locked_on(tx.date)
             and override_fund.type != FundType.BUFFER):
         fund: Fund | None = override_fund
         confidence = 1.0
     else:
         fund = next((f for f in funds if category in f.categories and not f.ai_locked
+                     and not f.locked_on(tx.date)
                      and f.type in CATEGORY_FUND_TYPES), None)
 
     amount = tx.amount
@@ -210,11 +211,12 @@ def route_payment(
         if need_now == 0:
             timing = "refill_after"
             if fund and fund_part > 0:
-                notes.append(f"Ví đệm trả trước, Momchi nạp lại {_vnd(fund_part)} từ {fund.name}.")
+                notes.append(f"Tiền lẻ trong ví trả trước, Momchi nạp lại {_vnd(fund_part)} từ "
+                             f"{fund.name}.")
         else:
             timing = "topup_before"
             if fund and topup_before > 0:
-                notes.append(f"Ví đệm không đủ, Momchi nạp ngay {_vnd(topup_before)} từ "
+                notes.append(f"Tiền lẻ trong ví không đủ, Momchi nạp ngay {_vnd(topup_before)} từ "
                              f"{fund.name} trước khi trừ tiền.")
 
     if fund is None:

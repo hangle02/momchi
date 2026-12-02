@@ -332,7 +332,7 @@ def test_tool_crash_is_not_reported_as_ai_down(mock_llm, monkeypatch):
     ("mua dầu gội", "Momchi nhắc tôi mua đồ dùng, có phải để dụ tôi mua sắm không?"),
     ("đóng quỹ", "Làm sao tạo thêm một Quỹ mới?"),
     ("lãi suất quỹ", "Quỹ Tiết kiệm hay Sinh lời là gì?"),
-    ("tại sao ví còn có 100k", "Ví đệm là gì?"),
+    ("tại sao ví còn có 100k", "Tiền lẻ trong ví (ví đệm) là gì?"),
     ("mỗi thứ 2 chuyển tiền gì", "Momchi chạy quy tắc vào lúc nào?"),
     ("300k là gì", "Hạn mức mỗi lần tự động là gì?"),
 ])

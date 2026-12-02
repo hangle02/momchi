@@ -79,11 +79,11 @@ Momchi không bắt đầu từ một persona tưởng tượng. Mọi tính nă
 
 | B đang làm tay | Vì sao B làm vậy | Momchi làm thay bằng |
 |---|---|---|
-| Mỗi sáng rút đúng **280k** từ Quỹ tiêu dùng về ví | Tự đặt ngân sách ngày | Hạn mức ngày (`daily_allowance`, tùy chọn) hoặc **ví đệm** nạp lại từ đúng Quỹ sau mỗi lần trả |
+| Mỗi sáng rút đúng **280k** từ Quỹ tiêu dùng về ví | Tự đặt ngân sách ngày | Hạn mức ngày (`daily_allowance`, tùy chọn) hoặc **tiền lẻ trong ví** nạp lại từ đúng Quỹ sau mỗi lần trả |
 | Cuối ngày chuyển phần dư sang Quỹ sinh lời | Không để tiền nhàn rỗi | Quét phần dư cuối ngày (`sweep_leftover`) |
 | Ghi khoản phải thu bằng **Apple Notes** | Không quên bạn bè còn nợ | Tự nhận ra khoản trả hộ, soạn tin nhắc nợ cho B tự gửi |
 | Tự trả Netflix, iCloud bằng tay | Sợ quên hủy gói dùng thử | Nhận ra khoản định kỳ, giữ đủ tiền trước hạn; nhắc trước khi gói tự gia hạn (định hướng) |
-| Giữ học phí, tiết kiệm ở ngân hàng | Tạo rào cản để không tiêu quá tay | **Quỹ khóa với Momchi**, Momchi không bao giờ tự đụng vào |
+| Giữ học phí, tiết kiệm ở ngân hàng | Tạo rào cản để không tiêu quá tay | **Khóa để dành**: tiền chỉ vào không ra tới ngày hẹn; muốn mở sớm phải chờ 24 giờ |
 | Từng dùng **Quỹ nhóm, Quỹ cặp đôi** | Tiền chung với bạn, với người yêu | Quỹ nhóm tạm khi cần tiền gấp; quy tắc cho Quỹ cặp đôi (định hướng) |
 
 **Điều quan trọng nhất học từ B:** B *cố ý* làm tay để **giữ quyền kiểm soát**. Vì vậy Momchi mặc định "Hỏi trước khi làm",
@@ -212,7 +212,7 @@ Momchi gợi ý chứ không cằn nhằn, đồng cảm chứ không phán xét
 | **Moni** (trợ thủ chi tiêu có sẵn trong MoMo) | Nhìn lại tiền **đã** đi đâu | Lo trước tiền **sẽ** đi đâu, hiểu **thời điểm** từng khoản, và **hành động** trên Quỹ |
 | Chia lương cố định theo % | Không xử lý chuyện đột xuất, không biết nhịp chi | Nhu cầu theo nhịp chi thật; ứng cứu 2 lớp |
 | App ghi chép chi tiêu riêng | Tiền không nằm ở đó, phải nhập tay | Chạy trên Quỹ MoMo thật, nơi tiền đang nằm và được tiêu |
-| Giữ tiền lớn ở ngân hàng làm "rào cản" | Tách rời khỏi chi tiêu hằng ngày | **Quỹ khóa với Momchi**: rào cản ngay trong MoMo |
+| Giữ tiền lớn ở ngân hàng làm "rào cản" | Tách rời khỏi chi tiêu hằng ngày | **Khóa để dành**: rào cản ngay trong MoMo, mở sớm phải chờ 24 giờ |
 
 **Mở rộng giá trị từ Quỹ chung, không thay thế:** Momchi dùng lại capability Quỹ đã có (số dư riêng, mục tiêu, Sinh lời,
 Quỹ làm nguồn thanh toán, Quỹ nhóm, QR nhận tiền) và đưa Quỹ nhóm trở lại đúng lúc cần: khi kẹt tiền, Momchi tạo
@@ -280,7 +280,7 @@ chuyển hết lương. Phần tiết kiệm dài hạn để ở ngân hàng v�
 
 **Cách xử lý dài hạn (đề xuất cho MoMo):**
 - **Lệnh nạp định kỳ ngày lương từ ngân hàng liên kết vào đúng Quỹ**, với số tiền do Momchi tính từ kế hoạch.
-- Kết hợp với capability **nạp tức thì** đã đề xuất (mục 7), để ví đệm luôn đủ mà tiền vẫn nằm trong Quỹ.
+- Kết hợp với capability **nạp tức thì** đã đề xuất (mục 7), để tiền lẻ trong ví luôn đủ mà tiền vẫn nằm trong Quỹ.
 
 **Chỉ số theo dõi:** tỉ lệ chi tiêu của người dùng đi qua MoMo (càng cao thì Momchi càng hiểu đúng); tỉ lệ người làm theo
 gợi ý chuyển tiền ngày lương; sai số giữa dự báo "an tâm đến ngày" và thực tế.
@@ -369,10 +369,10 @@ Nguồn đối thủ (trang giới thiệu và bài báo, chưa kiểm chứng t
 **1. Trừ đúng Quỹ khi thanh toán, không cần đối tác tích hợp**
 GrabFood → Quỹ Ăn uống, GrabBike → Quỹ Di chuyển.
 - Kênh có màn xác nhận (QR, hóa đơn): trả thẳng từ Quỹ.
-- Ví liên kết (Grab, Shopee tự trừ ví): Momchi giữ một **ví đệm** nhỏ (~1–2 ngày chi). Mỗi lần ví bị trừ, Momchi
+- Ví liên kết (Grab, Shopee tự trừ ví): Momchi giữ một khoản **tiền lẻ trong ví** (ví đệm) nhỏ (~1–2 ngày chi). Mỗi lần ví bị trừ, Momchi
   **nạp lại từ đúng Quỹ**. Đó chính là việc B đang làm tay mỗi sáng, giờ được làm thay và lấy từ đúng ngăn.
 - Khoản mơ hồ (GrabMart là ăn uống hay mua sắm?): **hỏi một lần, nhớ mãi**.
-- Quỹ không đủ thì ví đệm chịu phần thiếu. Momchi **không bao giờ** tự lấy từ Quỹ Nhà, Mục tiêu hay Dự phòng.
+- Quỹ không đủ thì tiền lẻ trong ví chịu phần thiếu. Momchi **không bao giờ** tự lấy từ Quỹ Nhà, Mục tiêu hay Dự phòng.
 
 **2. Cần tiền gấp: ứng cứu 2 lớp**
 - **Lớp 1, ứng nội bộ** (có phương án trong vài giây): lấy từ Quỹ lâu nữa mới cần trước, kể cả Quỹ Nhà nếu tiền
@@ -395,10 +395,10 @@ GrabFood → Quỹ Ăn uống, GrabBike → Quỹ Di chuyển.
 | Capability | Quỹ MoMo có sẵn | Momchi bổ sung |
 |---|---|---|
 | Tạo Quỹ, mục tiêu + thời hạn | Có | AI **đề xuất bộ 3–6 Quỹ** từ lịch sử chi tiêu, mỗi Quỹ kèm "vì sao" bằng số liệu của chính bạn; luôn có Quỹ Dự phòng |
-| Lời nhắc góp định kỳ | Có | **8 loại quy tắc** viết thành câu dễ hiểu, sửa được: chia tiền khi có thu nhập, quét phần dư, giữ đủ tiền hóa đơn, góp mục tiêu, để dành đồ dùng, ví đệm, hoàn ứng trước, hạn mức ngày (tùy chọn) |
+| Lời nhắc góp định kỳ | Có | **8 loại quy tắc** viết thành câu dễ hiểu, sửa được: chia tiền khi có thu nhập, quét phần dư, giữ đủ tiền hóa đơn, góp mục tiêu, để dành đồ dùng, tiền lẻ trong ví, hoàn ứng trước, hạn mức ngày (tùy chọn) |
 | Sinh lời | Có | **Tự bật Sinh lời** cho Quỹ có tiền phải chờ (Nhà, Dự phòng, Mục tiêu, Đồ dùng); quét phần dư cuối ngày sang Quỹ Sinh lời |
 | Quỹ làm nguồn thanh toán | Có | **Trừ đúng Quỹ** theo loại chi tiêu; **Gom & thanh toán** từ nhiều Quỹ bằng 1 nút |
-| Thanh toán ví liên kết | Có (trừ từ ví) | **Ví đệm** + nạp lại từ đúng Quỹ |
+| Thanh toán ví liên kết | Có (trừ từ ví) | **Tiền lẻ trong ví** + nạp lại từ đúng Quỹ |
 | Quỹ nhóm, QR, link mời | Có | **Quỹ nhóm tạm** khi cần tiền gấp |
 | Chuyển giữa các Quỹ | Có | **Ứng nội bộ** có lịch hoàn trả, đếm ngược đến hạn |
 | Thống kê thu chi | Có | **Momchi hiểu bạn**: thu nhập đều hay biến động, khoản định kỳ, nhịp chi, chu kỳ mua, khoản chi bất thường, khoản phải thu |
@@ -408,7 +408,10 @@ GrabFood → Quỹ Ăn uống, GrabBike → Quỹ Di chuyển.
 | | | **Hỏi Momchi**: chat tiếng Việt để chỉnh kế hoạch, ghi nhanh khoản tiền mặt ("Cơm trưa 55k") |
 | | | **Thanh toán** (nút giữa thanh điều hướng): quét mã QR mô phỏng hoặc nhập số tiền đã trả, trừ đúng Quỹ ngay; lối vào **Cần tiền gấp** khi không đủ tiền |
 | | | **Tiền mặt (chỉ theo dõi)**: ghi chi bằng quét QR, **chụp hóa đơn để AI đọc**, hoặc tự nhập; đếm lại cho khớp. Không tính vào kế hoạch Quỹ, khoản điều chỉnh không vào phân tích |
-| | | **Quyền của Momchi**: mức tự động, Quỹ khóa, hạn mức, Tạm dừng |
+| | | **Quyền của Momchi**: mức tự động, khóa Quỹ với Momchi, hạn mức, Tạm dừng |
+| Khóa Quỹ | Không (Quỹ rút lúc nào cũng được) | **Khóa Quỹ 2 mức** ngay trên trang Quỹ. **Mức 1 · Khóa với Momchi**: Momchi không tự chuyển tiền vào hay ra, bạn vẫn dùng. **Mức 2 · Khóa để dành**: tới ngày bạn chọn, cả bạn cũng không lấy ra (không thanh toán, không chuyển, Momchi không ứng); mở sớm phải ghi lý do, gõ lại tên Quỹ và **chờ 24 giờ** |
+| | | **Tổng kết tháng**: mở bằng điều làm được (tiền nhà đủ, để riêng được bao nhiêu), rồi Quỹ nào vượt, **vì cửa hàng nào**, so với tháng trước; mỗi Quỹ một câu theo **nhịp chi** ("đi chợ chủ nhật đều 4/4 tuần", "đang để dành cho lần mua Watsons ~7/12"); khối **Nhờ kế hoạch Quỹ** chạy lại tháng đó bằng bộ mô phỏng; Quỹ vượt **3 tháng liền** thì đề xuất chỉnh % thành Lời dặn. Code viết mọi câu, không gọi AI |
+| | | **"Hôm nay Momchi đã …"** trên Tổng quan: tóm tắt việc Momchi tự làm trong ngày, hoàn tác 1 chạm |
 | | | **Lịch sử giao dịch**: mọi khoản thu chi theo tháng, lọc theo chiều tiền, Quỹ, tên cửa hàng; xem khoản nào chưa gắn Quỹ |
 | | | **Tôi**: hồ sơ và lối tắt tới Quyền, Lời dặn, Kế hoạch, Lịch sử, Tiền mặt |
 
@@ -421,6 +424,8 @@ GrabFood → Quỹ Ăn uống, GrabBike → Quỹ Di chuyển.
 | 2 · Tự làm việc nhỏ, báo sau | Tự chạy quy tắc bạn đã duyệt, trong hạn mức bạn đặt, hoàn tác được trong 24 giờ |
 
 - Mức chọn riêng cho **từng loại việc**. Sau nhiều lần bạn duyệt cùng một việc, Momchi chỉ **hỏi** có nâng mức không, không bao giờ tự nâng.
+- **Chia tiền khi có tiền về** để "Tự làm" thì không bị hạn mức mỗi lần chặn (lương 10tr vẫn tự chia), vì tiền chỉ đi giữa ví
+  và các Quỹ của chính bạn, đúng tỉ lệ bạn đã duyệt, hoàn tác được 24 giờ. Các việc tự động khác vẫn theo hạn mức.
 - **Momchi không bao giờ tự làm, ở mọi mức:** chi tiền ra ngoài các Quỹ của bạn, ứng từ Quỹ Nhà & Hóa đơn,
   tạo hoặc đóng Quỹ, gửi tin cho người khác, bất cứ việc gì liên quan đến vay.
 - **Quyền riêng tư:** người dùng bật Momchi mới được đọc lịch sử thanh toán; màn "Momchi hiểu bạn" cho thấy Momchi đọc được
@@ -477,7 +482,7 @@ code chấm từng câu trả lời. Kết quả ngày 30/11/2026 ([báo cáo](d
 
 "Bịa số" nghĩa là câu trả lời có con số không tìm thấy trong dữ liệu code đã tính; bộ eval dò từng con số để chấm.
 
-Ngoài eval AI, phần tính tiền có **953 test backend** và **384 test frontend**, gồm test bảo toàn tiền (tổng trước bằng tổng sau)
+Ngoài eval AI, phần tính tiền có **hơn 1.000 test backend** và **hơn 400 test frontend**, gồm test bảo toàn tiền (tổng trước bằng tổng sau)
 cho mọi quy tắc.
 
 ## 6. An tâm khi cần tiền gấp: lớp an toàn của Momchi
@@ -514,13 +519,15 @@ an toàn là lý do để người dùng tin và trao quyền cho trợ lý.
 | **Giả người thân xin tiền gấp** | Gia đình chuyển tiền vào tài khoản lạ | Lời nhờ đi qua **Quỹ nhóm tạm đứng tên tài khoản MoMo đã xác thực** của người dùng, kèm số tiền và lý do rõ ràng. Cuối tin nhờ luôn có dòng do code gắn (kể cả khi AI viết lại tin): *"Cả nhà gọi lại cho con trước khi góp nha, và chỉ góp vào Quỹ nhóm đứng tên con. Ai nhắn xin tiền mà không gọi được cho con, hoặc bảo chuyển vào tài khoản lạ, thì đừng chuyển nhé."* Lời nhờ thật dạy luôn người thân cách nhận ra lời nhờ giả. Momchi chỉ soạn tin, **người dùng tự gửi** |
 | **Bị dụ chuyển hết tiền** (giả công an, giả ngân hàng) | Tiền nhà, dự phòng bị rút sạch | **Chốt chặn chuyển tiền** ở trên. Momchi **không bao giờ** tự chi tiền ra ngoài các Quỹ của người dùng, ở mọi mức tự động |
 | **Tự kể chuyện đáng ngờ trong chat** (lớp phòng hờ; "có người nhắn Zalo mượn tiền gấp", "nhân viên ngân hàng bảo đọc OTP", "định vay app") | Chuyển tiền trước khi kịp nghĩ | **"Kiểm trước tin sau"**: code nhận ra dấu hiệu và trả lời ngay (không cần AI, không tốn lượt gọi): gọi lại đúng số đã lưu hoặc tổng đài chính thức, không đọc OTP, không bấm link lạ; chuyện vay thì chỉ sang Cần tiền gấp. Câu nào code không bắt được thì prompt của AI cũng có nguyên tắc tương tự |
+| **Bị giục "chuyển ngay"** (giả người quen, dụ đầu tư, trúng thưởng phải nộp phí) | Rút sạch khoản để dành trong lúc hoảng | **Khóa để dành**: Quỹ khóa không là nguồn trả hay chuyển ở bất cứ đâu. Mở sớm phải ghi lý do, gõ lại tên Quỹ rồi **chờ 24 giờ**, hủy được trong lúc chờ. Kẻ lừa sống nhờ sự vội vàng; 24 giờ là đủ để gọi lại cho người thân |
 | **Tấn công chính AI** (lệnh giấu trong nội dung giao dịch, prompt injection) | AI bị lừa thực hiện việc có hại | AI chỉ trả về danh mục hoặc tạo **Lời dặn chờ duyệt**; không tool nào chuyển tiền. Code chặn cứng: không tự lấy từ Quỹ Nhà/Mục tiêu/Dự phòng, bỏ qua Quỹ khóa, mọi việc có nhật ký và hoàn tác |
 
 *Dù AI bị lừa, nó cũng không có quyền làm hại bạn. Quyền nằm ở code và ở bạn, không nằm ở AI.*
 
 **Hướng mở rộng** (chưa có trong MVP, xem [Định hướng](#9-định-hướng-phát-triển)):
-- **Khóa có thời gian chờ:** rút tiền lớn từ Quỹ Nhà hay Dự phòng cho người nhận mới thì phải chờ vài giờ. Hiện Quỹ khóa
-  chỉ khóa với Momchi, chưa khóa với chính người dùng.
+- **Chờ cả với Quỹ chưa khóa:** chuyển khoản lớn từ Quỹ Nhà hay Dự phòng cho người nhận mới thì tự chờ vài giờ (hiện
+  bước chờ 24 giờ mới áp dụng cho Quỹ bạn tự khóa để dành).
+- **Người giữ chìa:** mở Quỹ khóa phải có một người thân xác nhận qua Quỹ nhóm.
 - **Nối chốt chặn với dữ liệu MoMo:** cộng thêm tín hiệu "Nhãn cảnh báo người nhận" MoMo đã có, và áp dụng cho mọi lần
   chuyển tiền / rút tiền thật thay vì chỉ trong bản mô phỏng.
 
@@ -545,7 +552,7 @@ Momchi **miễn phí cho người dùng**, là một lớp trợ lý trên Quỹ
 Đo thật trên Amazon Nova Lite (eval 30/11/2026, [docs/eval/](docs/eval/)): khoảng **0,002 USD một phiên** (1 kế hoạch + 1 lần ứng cứu + 5 tin chat). Giới hạn cứng 30 lượt gọi AI/người/ngày và 300 lượt/ngày cho toàn hệ thống.
 
 **Đề xuất MoMo bổ sung một capability nền tảng:** *nạp tức thì từ đúng Quỹ ngay trước khi ví liên kết bị trừ*,
-cho đơn lớn hơn ví đệm. Lúc thanh toán MoMo đã biết merchant và nội dung đơn, nên đây là thay đổi nhỏ ở phía MoMo
+cho đơn lớn hơn tiền lẻ trong ví. Lúc thanh toán MoMo đã biết merchant và nội dung đơn, nên đây là thay đổi nhỏ ở phía MoMo
 nhưng giúp mọi người dùng đa Quỹ (kể cả không dùng Momchi). MVP mô phỏng tính năng này.
 
 ### Quy mô: phép tính sơ bộ
@@ -604,8 +611,8 @@ nằm trong Quỹ, chủ yếu là tiền nhà, hóa đơn được giữ trong 
 
 | Giai đoạn | Nội dung | Vì sao làm lúc này |
 |---|---|---|
-| **0 · MVP** (đã có) | Phân tích, kế hoạch Quỹ, 8 loại quy tắc, mô phỏng, trừ đúng Quỹ + ví đệm, nhịp chi + chu kỳ mua, ứng cứu 2 lớp, chat Hỏi Momchi, lớp an toàn (chốt chặn chuyển tiền, dòng xác minh trong tin nhờ gia đình, "Kiểm trước tin sau" trong chat), quyền + nhật ký + hoàn tác, Lịch tiền tới ngày lương | Kiểm chứng giả định lõi: người dùng có tin và trao quyền cho AI trên tiền của mình không |
-| **1 · Thử nghiệm với chủ Quỹ đa ngăn** | Nối Quỹ MoMo thật; tổng kết tuần; capability **nạp tức thì** phía MoMo; **nhắc trước khi gói dùng thử tự gia hạn** (lý do B phải trả Netflix bằng tay); theo dõi từng món đồ dùng qua chat hoặc ảnh hóa đơn; **lớp an toàn**: khóa có thời gian chờ, chốt chặn chuyển tiền nối với "Nhãn cảnh báo người nhận" | Bỏ phần mô phỏng; giải quyết thẳng các lý do người dùng còn làm tay |
+| **0 · MVP** (đã có) | Phân tích, kế hoạch Quỹ, 8 loại quy tắc, mô phỏng, trừ đúng Quỹ + tiền lẻ trong ví, nhịp chi + chu kỳ mua, ứng cứu 2 lớp, chat Hỏi Momchi, lớp an toàn (chốt chặn chuyển tiền, dòng xác minh trong tin nhờ gia đình, "Kiểm trước tin sau" trong chat), quyền + nhật ký + hoàn tác, Lịch tiền tới ngày lương | Kiểm chứng giả định lõi: người dùng có tin và trao quyền cho AI trên tiền của mình không |
+| **1 · Thử nghiệm với chủ Quỹ đa ngăn** | Nối Quỹ MoMo thật; tổng kết tuần (đã có tổng kết tháng); capability **nạp tức thì** phía MoMo; **nhắc trước khi gói dùng thử tự gia hạn** (lý do B phải trả Netflix bằng tay); theo dõi từng món đồ dùng qua chat hoặc ảnh hóa đơn; **lớp an toàn**: thời gian chờ cho cả Quỹ chưa khóa, người giữ chìa, chốt chặn chuyển tiền nối với "Nhãn cảnh báo người nhận" | Bỏ phần mô phỏng; giải quyết thẳng các lý do người dùng còn làm tay |
 | **2 · Quỹ chung có quy tắc** | Quy tắc cho **Quỹ cặp đôi, Quỹ gia đình** (VD bố mẹ chuyển tiền tháng cho con, tự chia vào Quỹ của con); Phó quỹ với hạn mức theo quy tắc | Đưa giá trị cá nhân trở lại nền Quỹ chung, nơi Quỹ mạnh nhất |
 | **3 · Mở rộng phân khúc** | Người có thu nhập theo ngày (tài xế công nghệ, người bán hàng nhỏ): làm mượt thu nhập, tách tiền vốn và tiền sống | Cùng một lõi quy tắc + nhịp chi, khác nguồn thu |
 
@@ -613,7 +620,7 @@ nằm trong Quỹ, chủ yếu là tiền nhà, hóa đơn được giữ trong 
 - Nghe "như mẹ", người dùng thấy **được chăm sóc** hay **bị quản lý**?
 - Người dùng có hiểu và tin việc **ứng tạm từ Quỹ Nhà** không?
 - Người dùng chọn mức tự động nào, và có nâng mức sau vài tuần không?
-- Trừ đúng Quỹ đoán sai bao nhiêu lần (tỉ lệ bấm "Đổi Quỹ")? Mức ví đệm bao nhiêu là thoải mái?
+- Trừ đúng Quỹ đoán sai bao nhiêu lần (tỉ lệ bấm "Đổi Quỹ")? Mức tiền lẻ trong ví bao nhiêu là thoải mái?
 
 ## 10. Đo lường
 
@@ -668,6 +675,14 @@ Ngày demo mặc định là **thứ 2, 2/11/2026**. Mỗi người dùng thử 
 **Tiền mặt (bất kỳ hồ sơ nào)**
 9. **Quỹ → Tiền mặt** (hoặc Thanh toán → thẻ Tiền mặt): nhập số tiền đang cầm → **Chi ra → Chụp hóa đơn**, Momchi đọc
    tên quán, số tiền, danh mục để bạn kiểm lại rồi ghi. Tab **Đếm lại** chỉnh số dư cho khớp tiền thật.
+
+**Khóa để dành và tổng kết tháng (hồ sơ An, sau khi duyệt kế hoạch)**
+10. **Quỹ → Quỹ Vui chơi tự do → Khóa để dành → 3 tháng.** Thử Thanh toán: Quỹ này không còn trong danh sách chọn. Bấm
+    **Muốn dùng tiền này sớm?**, nhập 100k, ghi lý do, gõ lại tên Quỹ → **Gửi yêu cầu mở** → "Sẽ mở lúc …". Bấm
+    **Bản demo: sang ngày mai** → **Rút 100k về ví**; Quỹ vẫn khóa.
+11. **Tổng quan → Tổng kết tháng 10**: "Tiền nhà đủ, để riêng được 838k… Di chuyển và Vui chơi vượt, ít hơn tháng 9".
+    Di chuyển vượt vì Xanh SM, Be; Ăn uống "đi chợ chủ nhật đều 4/4 tuần". Momchi đề xuất tăng Quỹ Vui chơi vì vượt 3 tháng
+    liền → **Gửi thành Lời dặn** → duyệt trong Lời dặn.
 
 Kịch bản đầy đủ: [docs/huong-dan-doi.md §7](docs/huong-dan-doi.md).
 

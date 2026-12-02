@@ -25,6 +25,7 @@ import Icon from "../ui/icons";
 import { RestockWhat } from "../home/HomeProposals";
 import ProposalCard from "./ProposalCard";
 import RuleSentence from "./RuleSentence";
+import { lockedOn } from "../../lib/savingLock";
 
 interface ProposalListProps {
   user: string;
@@ -217,7 +218,7 @@ function FundChoice({ proposal: p, funds, busy, onPick, onCancel }: FundChoicePr
   const options: Fund[] = routing
     ? spendingCandidates(funds, Array.isArray(p.payload.candidates) ? (p.payload.candidates as string[]) : [])
     : // Quỹ Dự phòng chỉ dùng qua "Cần tiền gấp"; Quỹ khóa không bị Momchi chạm vào.
-      funds.filter((f) => f.type !== "buffer" && !f.ai_locked && f.id !== toFund);
+      funds.filter((f) => f.type !== "buffer" && !f.ai_locked && !lockedOn(f) && f.id !== toFund);
   const match = String(p.payload.remember_match ?? "");
 
   return (

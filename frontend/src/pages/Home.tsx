@@ -7,6 +7,7 @@ import HomeProposals from "../components/home/HomeProposals";
 import Icon from "../components/ui/icons";
 import Money from "../components/ui/Money";
 import MoneyCalendar from "../components/home/MoneyCalendar";
+import MonthReportCard from "../components/home/MonthReportCard";
 import { ErrorState, Skeleton, SkeletonCards } from "../components/ui/States";
 import {
   addRecords,
@@ -27,7 +28,9 @@ import { cashSummary } from "../lib/cash";
 import type { CashSummary } from "../lib/cash";
 import { loadHomeData } from "../lib/homeData";
 import { walletFloatTarget } from "../lib/payments";
-import type { Analysis, Proposal, UserState } from "../lib/types";
+import type { ActionLog, Analysis, Proposal, UserState } from "../lib/types";
+import { nowOn } from "../lib/savingLock";
+import { singleUndo, todayActions, todaySummary } from "../lib/todayActivity";
 import { useAsync } from "../lib/useAsync";
 import { setUserState, useUserState } from "../lib/userState";
 
@@ -246,7 +249,7 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
                   Ví <Money amount={state.wallet_balance} format="short" className="font-semibold text-ink" />
                   {float > 0 && (
                     <>
-                      {" · "}đệm <Money amount={float} format="short" />
+                      {" · "}giữ sẵn <Money amount={float} format="short" />
                     </>
                   )}
                 </span>
@@ -291,6 +294,8 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
             </nav>
           </section>
 
+          <TodayBanner user={user} today={state.today} actions={actions} onUndone={refreshAll} />
+
           {proposalsOnTop && proposalsBlock}
 
           {sideLoading ? (
@@ -301,6 +306,8 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
           ) : (
             <MoneyCalendar state={view} analysis={analysis} proposals={pending as Proposal[]} />
           )}
+
+          <MonthReportCard user={user} today={state.today} funds={state.funds} />
 
           <section aria-labelledby="funds-grid" className="flex flex-col gap-3">
             <div className="flex min-h-10 items-center justify-between gap-3">
@@ -365,6 +372,65 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
         </div>
       </div>
     </>
+  );
+}
+
+/** "Hôm nay Momchi đã chia 10tr vào 5 Quỹ · Hoàn tác": cho người dùng thấy Momchi đang làm việc. */
+function TodayBanner({
+  user,
+  today,
+  actions,
+  onUndone,
+}: {
+  user: string;
+  today: string;
+  actions: ActionLog[];
+  onUndone: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const done = todayActions(actions, today);
+  const text = todaySummary(done);
+  if (!text) return null;
+  const one = singleUndo(done, nowOn(today));
+  const undo = async () => {
+    if (!one) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await api.undoAction(user, one.id);
+      onUndone();
+    } catch {
+      setError("Momchi chưa hoàn tác được, bạn thử lại trong Nhật ký nha.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section
+      aria-label="Việc Momchi đã làm hôm nay"
+      className="flex items-center gap-3 rounded-2xl border border-mint/30 bg-mint-soft px-4 py-3"
+    >
+      <Icon name="check" size={18} className="shrink-0 text-mint-text" />
+      <p className="min-w-0 flex-1 text-sm text-ink">
+        {text}
+        {error && <span className="block text-xs text-coral-text">{error}</span>}
+      </p>
+      {one ? (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={undo}
+          className="btn-text shrink-0 text-sm"
+        >
+          Hoàn tác
+        </button>
+      ) : (
+        <a href="#home-log" className="btn-text shrink-0 text-sm">
+          Xem lại
+        </a>
+      )}
+    </section>
   );
 }
 
