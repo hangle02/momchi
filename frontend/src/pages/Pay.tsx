@@ -66,23 +66,19 @@ function PayScreen({ user, state }: { user: string; state: UserState }) {
   return (
     <div className="grid items-start gap-4 lg:grid-cols-12">
       <div className="flex min-w-0 flex-col gap-4 lg:col-span-7">
-        <p className="-mt-2 text-sm text-muted">
-          Trả xong là Momchi trừ đúng Quỹ cho khoản đó. Bạn chọn cách trả bên dưới.
-        </p>
-
         {/* Hai cách thanh toán */}
         <div role="group" aria-label="Cách thanh toán" className="grid grid-cols-2 gap-3">
           <ModeTile
             icon="qr"
             title="Quét mã QR"
-            detail="Quét mã ở quầy, Momchi chọn Quỹ"
+            detail="Trả ở quầy"
             active={mode === "qr"}
             onClick={() => setMode(mode === "qr" ? null : "qr")}
           />
           <ModeTile
             icon="receipt"
             title="Nhập số tiền"
-            detail="Đã trả rồi, ghi lại số tiền"
+            detail="Đã trả, ghi lại"
             active={mode === "manual"}
             onClick={() => setMode(mode === "manual" ? null : "manual")}
           />
@@ -90,7 +86,6 @@ function PayScreen({ user, state }: { user: string; state: UserState }) {
         <ModeTile
           icon="plus-circle"
           title="Ghi tiền vào"
-          detail="Lương, người nhà gửi, khách trả: Momchi chia vào các Quỹ"
           active={mode === "income"}
           onClick={() => setMode(mode === "income" ? null : "income")}
           compact
@@ -117,7 +112,7 @@ function PayScreen({ user, state }: { user: string; state: UserState }) {
             initialOpen
             preset={{ direction: "in" }}
             title="Ghi tiền vào"
-            subtitle="Tiền vào ví MoMo, Momchi chia vào các Quỹ theo quy tắc"
+            subtitle="Momchi chia vào các Quỹ theo quy tắc"
             onResult={onResult}
             onApproved={() => void refreshState(user)}
           />
@@ -132,11 +127,10 @@ function PayScreen({ user, state }: { user: string; state: UserState }) {
             Không đủ tiền cho khoản này?
           </h2>
           <p className="text-sm text-muted">
-            Momchi xoay từ các Quỹ của bạn trước, có lịch hoàn trả rõ ràng. Chưa chuyển đồng nào khi bạn
-            chưa bấm.
+            Momchi xoay từ các Quỹ của bạn, có lịch hoàn trả.
           </p>
           <Link to="/rescue" className="btn btn-primary w-full">
-            <Icon name="lifebuoy" size={18} />
+            <Icon name="siren" size={18} />
             Cần tiền gấp
           </Link>
         </section>
@@ -157,13 +151,13 @@ function ModeTile({
 }: {
   icon: IconName;
   title: string;
-  detail: string;
+  detail?: string;
   active: boolean;
   onClick: () => void;
   /** Một hàng ngang (lối vào phụ dưới hai cách thanh toán). */
   compact?: boolean;
 }) {
-  const layout = compact ? "flex-row items-center !py-3" : "min-h-[132px] flex-col items-start";
+  const layout = compact ? "flex-row items-center !py-3" : "min-h-[112px] flex-col items-start";
   return (
     <button
       type="button"
@@ -178,7 +172,7 @@ function ModeTile({
       </span>
       <span className="flex flex-col gap-0.5">
         <span className="text-base font-semibold text-ink">{title}</span>
-        <span className="text-xs leading-4 text-muted">{detail}</span>
+        {detail && <span className="text-xs leading-4 text-muted">{detail}</span>}
       </span>
     </button>
   );
@@ -425,7 +419,7 @@ function LinkedOrders({
           Đơn trả bằng ví liên kết
         </h2>
         <p className="text-xs leading-5 text-muted">
-          Grab, Shopee… tự trừ ví MoMo. Momchi nạp lại ví từ đúng Quỹ. Bản demo: chạm để giả lập một đơn.
+          Chạm để thử một đơn, Momchi nạp lại ví từ đúng Quỹ.
         </p>
       </div>
       <ul className="grid grid-cols-3 gap-2">

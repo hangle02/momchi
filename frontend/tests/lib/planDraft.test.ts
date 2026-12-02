@@ -20,6 +20,7 @@ import {
   replaceRule,
   rulesForFund,
   saveDraft,
+  splitSegments,
   syncKeepInWallet,
   unallocatedShare,
 } from "../../src/lib/planDraft";
@@ -326,5 +327,23 @@ describe("xóa Quỹ liên quan ví đệm", () => {
     expect(impact.categories).toEqual(["giai_tri", "mua_sam"]);
     expect(impact.floatMovesTo?.id).toBe("an-uong");
     expect(removalImpact(vanphong, "do-dung").floatMovesTo).toBeNull();
+  });
+});
+
+describe("splitSegments", () => {
+  it("chia đúng thu nhập: các đoạn + phần ở ví = thu nhập, lớn trước", () => {
+    for (const p of [plan, vpPlan as unknown as Plan]) {
+      const { segments, wallet, income } = splitSegments(p);
+      expect(income).toBe(p.expected_monthly_income);
+      expect(segments.length).toBeGreaterThan(0);
+      expect(segments.reduce((s, x) => s + x.amount, 0) + wallet).toBe(income);
+      expect(wallet).toBeGreaterThanOrEqual(0);
+      const amounts = segments.map((x) => x.amount);
+      expect([...amounts].sort((a, b) => b - a)).toEqual(amounts);
+    }
+  });
+
+  it("không có thu nhập thì không vẽ", () => {
+    expect(splitSegments({ ...plan, expected_monthly_income: 0 }).segments).toEqual([]);
   });
 });

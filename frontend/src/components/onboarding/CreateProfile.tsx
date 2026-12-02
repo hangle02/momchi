@@ -275,7 +275,7 @@ export default function CreateProfile({
   submit: send,
   title = "Kể Momchi nghe về bạn",
   submitLabel = "Bắt đầu",
-  note = "Momchi sẽ tạo 6 tháng giao dịch giả lập theo đúng các câu trả lời này. Không cần dữ liệu thật.",
+  note = "Momchi tạo 6 tháng giao dịch giả lập theo các câu trả lời này.",
 }: CreateProfileProps) {
   const [form, setForm] = useState<ProfileForm>(DEFAULT_FORM);
   const [touched, setTouched] = useState(false);
@@ -490,7 +490,7 @@ export default function CreateProfile({
 
         <fieldset className="flex flex-col gap-2">
           <legend className="text-sm font-medium text-ink">Khoản trả hằng tháng</legend>
-          <p className="text-xs text-muted">Tick khoản có sẵn rồi bấm Sửa cho đúng giá, ngày trả; hoặc thêm khoản của bạn: học phí, bảo hiểm, trả góp…</p>
+          <p className="text-xs text-muted">Tick khoản bạn đang trả, bấm Sửa để chỉnh giá và ngày.</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {SUBS.map(({ id, item }) => (
               <label key={id} className="flex min-h-11 items-center gap-2 text-sm text-ink">

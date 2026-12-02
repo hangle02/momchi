@@ -322,7 +322,7 @@ function ChatRail({ state }: { state: UserState }) {
         to="/rescue"
         className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3.5 hover:border-control"
       >
-        <Icon name="lifebuoy" size={18} className="shrink-0 text-brand-text" />
+        <Icon name="siren" size={18} className="shrink-0 text-brand-text" />
         <span className="flex min-w-0 flex-col">
           <span className="text-sm font-semibold text-brand-text">Cần tiền gấp</span>
           <span className="text-xs text-muted">Xoay từ các Quỹ trước</span>

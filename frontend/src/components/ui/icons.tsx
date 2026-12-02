@@ -16,6 +16,7 @@ export type IconName =
   | "chat"
   | "permissions"
   | "lifebuoy"
+  | "siren"
   | "calendar"
   | "refresh"
   | "pause"
@@ -56,7 +57,8 @@ export type IconName =
   | "plus-circle"
   | "star"
   | "qr"
-  | "cash";
+  | "cash"
+  | "family";
 
 const PATHS: Record<IconName, string> = {
   house: "M4 11.5 12 5l8 6.5M6.5 10v9h11v-9M10 19v-5h4v5",
@@ -74,6 +76,7 @@ const PATHS: Record<IconName, string> = {
   permissions: "M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6ZM9 12l2 2 4-4",
   lifebuoy:
     "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM6.4 6.4l3.5 3.5M14.1 14.1l3.5 3.5M17.6 6.4l-3.5 3.5M9.9 14.1l-3.5 3.5",
+  siren: "M7 18v-5a5 5 0 0 1 10 0v5M5 18h14v2.5H5ZM12 11.5v3M12 3v2M5.3 6.3l1.4 1.4M18.7 6.3l-1.4 1.4",
   calendar: "M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1ZM4 10h16M8 4v4M16 4v4",
   refresh: "M19 12a7 7 0 1 1-2.1-5M19 4v4h-4",
   pause: "M9 6v12M15 6v12",
@@ -115,6 +118,7 @@ const PATHS: Record<IconName, string> = {
   star: "M12 3.5l2.5 5.1 5.6.8-4.1 4 1 5.6-5-2.6-5 2.6 1-5.6-4.1-4 5.6-.8Z",
   qr: "M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h2.5v2.5H14ZM17.5 17.5H20V20h-2.5ZM14 20h1.5M20 14v1.5",
   cash: "M3 7h18v10H3ZM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM6.5 10v4M17.5 10v4",
+  family: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3 20a6 6 0 0 1 12 0M16.5 12a2.5 2.5 0 1 0 0-5M16 14.6a5 5 0 0 1 5 5.4",
 };
 
 export interface IconProps extends Omit<SVGProps<SVGSVGElement>, "name"> {

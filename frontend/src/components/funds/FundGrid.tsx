@@ -69,12 +69,7 @@ export default function FundGrid({ funds, rules, advances, coverage, today, limi
   );
 }
 
-const STEPS: [string, string][] = [
-  ["Momchi hiểu bạn", "Đọc lịch sử thanh toán: tiền về, khoản cố định, nhịp chi"],
-  ["Kế hoạch Quỹ", "Gợi ý các Quỹ và quy tắc, bạn giữ, sửa hoặc bỏ"],
-  ["Mô phỏng 30 ngày", "Xem trước tiền trong từng Quỹ chạy ra sao"],
-  ["Duyệt", "Bạn duyệt xong, Momchi mới bắt đầu chia tiền"],
-];
+const STEPS = ["Momchi hiểu bạn", "Kế hoạch Quỹ", "Mô phỏng 30 ngày", "Duyệt"];
 
 /** Chưa duyệt kế hoạch (chưa có Quỹ): một thẻ mời bắt đầu onboarding ở /insights. */
 export function StartOnboarding({ className = "max-w-[640px]" }: { className?: string }) {
@@ -88,11 +83,8 @@ export function StartOnboarding({ className = "max-w-[640px]" }: { className?: s
           Bắt đầu: Momchi hiểu bạn
         </Link>
       </div>
-      <p className="text-sm text-muted">
-        Bốn bước ngắn, bạn duyệt xong thì Momchi mới bắt đầu chia tiền và giữ luật giúp bạn.
-      </p>
       <ol className="flex w-full flex-col">
-        {STEPS.map(([title, detail], i) => (
+        {STEPS.map((title, i) => (
           <li key={title} className="flex min-h-11 items-center gap-3 border-b border-rule py-1.5 last:border-b-0">
             <span
               className={`tabular flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
@@ -101,11 +93,8 @@ export function StartOnboarding({ className = "max-w-[640px]" }: { className?: s
             >
               {i + 1}
             </span>
-            <span className="flex min-w-0 flex-col">
-              <span className={`text-sm leading-5 ${i === 0 ? "font-semibold text-ink" : "font-medium text-ink"}`}>
-                {title}
-              </span>
-              <span className="text-sm leading-5 text-muted">{detail}</span>
+            <span className={`text-sm leading-5 ${i === 0 ? "font-semibold text-ink" : "font-medium text-ink"}`}>
+              {title}
             </span>
           </li>
         ))}

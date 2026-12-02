@@ -9,6 +9,7 @@ import Actions from "./pages/Actions";
 import AiLab from "./pages/AiLab";
 import Cash from "./pages/Cash";
 import Chat from "./pages/Chat";
+import Family from "./pages/Family";
 import FundDetail from "./pages/FundDetail";
 import Funds from "./pages/Funds";
 import History from "./pages/History";
@@ -70,6 +71,7 @@ const ASSISTANT: { path: string; title: string; element: ReactNode }[] = [
   { path: "/actions", title: "Lời dặn của Momchi", element: <Actions /> },
   { path: "/permissions", title: "Quyền của Momchi", element: <Permissions /> },
   { path: "/me", title: "Tôi", element: <Me /> },
+  { path: "/family", title: "Nhà Mình", element: <Family /> },
 ];
 
 export default function App() {

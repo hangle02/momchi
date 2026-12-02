@@ -1,0 +1,231 @@
+import { useState } from "react";
+import {
+  DEFAULT_ALLOWANCE,
+  DEFAULT_STUDY,
+  PRIVACY_TEXT,
+  SCENARIO_TEXT,
+  shortVnd,
+  studyPockets,
+  suggestedPrivacy,
+} from "../../lib/family";
+import type { AllowanceSettings, NewChild, Scenario, StudySettings } from "../../lib/family";
+import { FIELD, FIELD_LABEL } from "../ui/fields";
+import Icon from "../ui/icons";
+import type { IconName } from "../ui/icons";
+import { ChoiceCard, MoneyField } from "./parts";
+
+const SCENARIO_ICON: Record<Scenario, IconName> = { lixi: "sparkle", study: "house", allowance: "wallet" };
+const STEPS = ["Dùng cho việc gì", "Về con", "Mời con"];
+
+/** Thêm con theo 3 bước. Bước 1 chỉ một câu hỏi; bước 2 hỏi tên, tuổi, còn lại Momchi điền sẵn
+ *  (gập lại, bấm "Sửa" mới mở). Bước 3 (mời con) là màn ParentSide sau khi tạo. */
+export default function AddChild({ onCreate, onCancel }: { onCreate: (c: NewChild) => void; onCancel?: () => void }) {
+  const [scenario, setScenario] = useState<Scenario | null>(null);
+  const [name, setName] = useState("");
+  const [age, setAge] = useState(16);
+  const [editing, setEditing] = useState(false);
+  const [study, setStudy] = useState<StudySettings>(DEFAULT_STUDY);
+  const [allowance, setAllowance] = useState<AllowanceSettings>(DEFAULT_ALLOWANCE);
+
+  const step = scenario ? 1 : 0;
+  const pockets = scenario === "study" ? studyPockets(study) : null;
+  const studyError = scenario === "study" && !pockets ? "Tiền trọ và điện nước đang nhiều hơn tiền tháng." : null;
+  const ok = scenario && name.trim() && age >= 1 && age <= 25 && !studyError;
+
+  return (
+    <section aria-labelledby="add-title" className="card flex flex-col gap-5">
+      <ol aria-label="Các bước" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+        {STEPS.map((s, i) => (
+          <li key={s} aria-current={i === step ? "step" : undefined} className="flex items-center gap-2">
+            <span
+              className={`flex size-5 items-center justify-center rounded-full text-[11px] font-semibold ${
+                i < step ? "bg-ink text-surface" : i === step ? "bg-brand text-white" : "bg-active text-muted"
+              }`}
+            >
+              {i < step ? <Icon name="check" size={12} /> : i + 1}
+            </span>
+            <span className={i === step ? "font-medium text-ink" : "text-muted"}>{s}</span>
+            {i < STEPS.length - 1 && <span className="h-px w-4 bg-control" aria-hidden />}
+          </li>
+        ))}
+      </ol>
+
+      {step === 0 ? (
+        <>
+          <div>
+            <h2 id="add-title" className="text-xl font-semibold text-ink">
+              Bạn muốn dùng Nhà Mình cho việc gì?
+            </h2>
+            <p className="mt-1 text-sm text-muted">Chọn một, Momchi điền sẵn mọi thứ. Bạn chỉ sửa nếu muốn.</p>
+          </div>
+          <div className="flex flex-col gap-2">
+            {(Object.keys(SCENARIO_TEXT) as Scenario[]).map((s) => (
+              <ChoiceCard
+                key={s}
+                name="scenario"
+                checked={false}
+                onSelect={() => {
+                  setScenario(s);
+                  setAge(s === "study" ? 19 : s === "lixi" ? 9 : 13);
+                }}
+                icon={SCENARIO_ICON[s]}
+                title={SCENARIO_TEXT[s].title}
+                sub={SCENARIO_TEXT[s].sub}
+              />
+            ))}
+          </div>
+          {onCancel && (
+            <div>
+              <button type="button" onClick={onCancel} className="btn-text">
+                Thôi
+              </button>
+            </div>
+          )}
+        </>
+      ) : (
+        scenario && (
+          <>
+            <div>
+              <button type="button" onClick={() => setScenario(null)} className="btn-text -ml-1 inline-flex items-center gap-1 text-sm">
+                <Icon name="chevron-right" size={14} className="rotate-180" />
+                {SCENARIO_TEXT[scenario].title}
+              </button>
+              <h2 id="add-title" className="mt-1 text-xl font-semibold text-ink">
+                Về con
+              </h2>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-[1fr_120px]">
+              <label className={FIELD_LABEL}>
+                Tên con
+                <input value={name} onChange={(e) => setName(e.target.value)} placeholder="VD: Lan" className={FIELD} />
+              </label>
+              <label className={FIELD_LABEL}>
+                Tuổi
+                <input
+                  inputMode="numeric"
+                  value={age || ""}
+                  onChange={(e) => setAge(Number(e.target.value.replace(/\D/g, "") || 0))}
+                  className={`${FIELD} tabular`}
+                />
+              </label>
+            </div>
+
+            <div className="flex flex-col gap-3 rounded-tile bg-raised p-4">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-xs font-medium text-muted">Momchi điền sẵn</p>
+                {scenario !== "lixi" && (
+                  <button type="button" onClick={() => setEditing((e) => !e)} className="text-sm font-semibold text-brand-text hover:underline" aria-expanded={editing}>
+                    {editing ? "Xong" : "Sửa"}
+                  </button>
+                )}
+              </div>
+              <ul className="flex flex-col gap-2 text-sm text-ink">
+                {presetLines(scenario, study, allowance, name.trim() || "con").map((l) => (
+                  <li key={l} className="flex items-start gap-2">
+                    <Icon name="check" size={16} className="mt-0.5 shrink-0 text-mint-text" />
+                    {l}
+                  </li>
+                ))}
+                <li className="flex items-start gap-2">
+                  <Icon name="lock" size={16} className="mt-0.5 shrink-0 text-muted" />
+                  <span>
+                    Riêng tư gợi ý cho {age || "…"} tuổi: {PRIVACY_TEXT[suggestedPrivacy(age)].title.toLowerCase()}. Con tự chọn
+                    khi nhận lời mời.
+                  </span>
+                </li>
+              </ul>
+
+              {editing && scenario === "study" && (
+                <div className="grid gap-4 border-t border-rule pt-4 sm:grid-cols-2">
+                  <MoneyField label="Tiền mỗi tháng" value={study.monthly} onChange={(monthly) => setStudy({ ...study, monthly })} />
+                  <DayField label="Ngày nạp" value={study.depositDay} onChange={(depositDay) => setStudy({ ...study, depositDay })} />
+                  <MoneyField label="Tiền trọ" value={study.rent} onChange={(rent) => setStudy({ ...study, rent })} />
+                  <DayField label="Ngày đóng trọ" value={study.rentDay} onChange={(rentDay) => setStudy({ ...study, rentDay })} />
+                  <MoneyField
+                    label="Điện nước (ước chừng)"
+                    value={study.utilities}
+                    onChange={(utilities) => setStudy({ ...study, utilities })}
+                  />
+                </div>
+              )}
+              {editing && scenario === "allowance" && (
+                <div className="grid gap-4 border-t border-rule pt-4 sm:grid-cols-2">
+                  <MoneyField label="Tiền mỗi tuần" value={allowance.weekly} onChange={(weekly) => setAllowance({ ...allowance, weekly })} />
+                  <MoneyField
+                    label="Cần ba mẹ duyệt khi lớn hơn"
+                    value={allowance.threshold}
+                    onChange={(threshold) => setAllowance({ ...allowance, threshold })}
+                  />
+                </div>
+              )}
+              {studyError && (
+                <p role="alert" className="text-sm text-coral-text">
+                  {studyError}
+                </p>
+              )}
+            </div>
+
+            <button
+              type="button"
+              disabled={!ok}
+              onClick={() =>
+                onCreate({
+                  name,
+                  age,
+                  scenario,
+                  study: scenario === "study" ? study : undefined,
+                  allowance: scenario === "allowance" ? allowance : undefined,
+                })
+              }
+              className="btn btn-primary w-full sm:w-auto sm:self-start"
+            >
+              Tạo và mời con
+            </button>
+          </>
+        )
+      )}
+    </section>
+  );
+}
+
+function presetLines(s: Scenario, study: StudySettings, allowance: AllowanceSettings, name: string): string[] {
+  if (s === "study") {
+    const p = studyPockets(study);
+    const food = p?.find((x) => x.id === "food")?.balance ?? 0;
+    const free = p?.find((x) => x.id === "free")?.balance ?? 0;
+    return [
+      `Mỗi tháng ${shortVnd(study.monthly)}, nạp ngày ${study.depositDay}.`,
+      `Trọ ${shortVnd(study.rent)} (ngày ${study.rentDay}) và điện nước ${shortVnd(study.utilities)} tự trả, cả hai nhận biên nhận.`,
+      `Ăn uống ${shortVnd(food)}, tự do ${shortVnd(free)}. ${name[0].toUpperCase() + name.slice(1)} chỉ thấy "hôm nay còn tiêu được bao nhiêu".`,
+      "Cuối tháng tiền dư vào Tiết kiệm.",
+    ];
+  }
+  if (s === "allowance") {
+    return [
+      `Mỗi thứ Hai ${shortVnd(allowance.weekly)} vào ví.`,
+      `Khoản lớn hơn ${shortVnd(allowance.threshold)} cần ba mẹ duyệt, một chạm trên thông báo.`,
+      'Game và cá cược tắt sẵn. Chi vào đó sẽ hiện nút "Xin ba mẹ?".',
+    ];
+  }
+  return [
+    "Quỹ Lì Xì có QR riêng, họ hàng quét và gửi kèm lời chúc.",
+    "Ra Giêng, hai bên cùng chia 50/30/20 (tiêu dần, để dành, mục tiêu).",
+    "Phần để dành được khóa, rút ra cần ba mẹ duyệt.",
+  ];
+}
+
+function DayField({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+  return (
+    <label className={FIELD_LABEL}>
+      {label}
+      <select value={value} onChange={(e) => onChange(Number(e.target.value))} className={`${FIELD} tabular`}>
+        {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => (
+          <option key={d} value={d}>
+            Ngày {d} hằng tháng
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}

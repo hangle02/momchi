@@ -185,6 +185,28 @@ export function monthlyAmount(plan: Plan, fundId: string): number | null {
   return Math.round((fill + share * base) / 1000) * 1000;
 }
 
+export interface SplitSegment {
+  fund: Fund;
+  amount: number;
+}
+
+/** Thu nhập dự kiến mỗi tháng chia vào từng Quỹ (theo monthlyAmount, lớn trước) + phần ở lại ví.
+ *  Dùng cho thanh chia tiền ở đầu Kế hoạch; tổng các đoạn + ví = thu nhập (không vẽ tiền không có). */
+export function splitSegments(plan: Plan): { segments: SplitSegment[]; wallet: number; income: number } {
+  const income = plan.expected_monthly_income;
+  if (income <= 0) return { segments: [], wallet: 0, income: 0 };
+  let left = income;
+  const segments: SplitSegment[] = [];
+  for (const { fund } of plan.funds) {
+    const amt = Math.min(monthlyAmount(plan, fund.id) ?? 0, left);
+    if (amt <= 0) continue;
+    segments.push({ fund, amount: amt });
+    left -= amt;
+  }
+  segments.sort((a, b) => b.amount - a.amount);
+  return { segments, wallet: left, income };
+}
+
 export function rulesForFund(plan: Plan, fundId: string): { rule: Rule; index: number }[] {
   return plan.rules
     .map((rule, index) => ({ rule, index }))

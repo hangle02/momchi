@@ -8,7 +8,7 @@ export const AUTH_KEY = "momchi:auth";
 
 /** Câu bắt buộc cho tài khoản thật (product.md): Momchi không nối ví MoMo thật. */
 export const REAL_DISCLAIMER =
-  "Momchi chưa kết nối ví MoMo thật: số dư và Quỹ ở đây là sổ theo dõi bạn tự ghi. Bản mô phỏng — không phải sản phẩm chính thức của MoMo.";
+  "Bản mô phỏng — không phải sản phẩm chính thức của MoMo. Số dư là sổ bạn tự ghi.";
 const USER_KEY = "momchi:user";
 
 /** Storage đủ để dọn khóa theo tiền tố (localStorage thật có đủ các hàm này). */

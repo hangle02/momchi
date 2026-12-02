@@ -374,8 +374,7 @@ function Detail({ user, state, fund }: { user: string; state: UserState; fund: F
             </h2>
             {advances.length === 0 ? (
               <p className="text-sm text-muted">
-                Không có khoản ứng nào lấy từ Quỹ này. Khi Cần tiền gấp tạm ứng từ đây, khoản ứng và
-                hạn hoàn sẽ hiện ở đây.
+                Chưa có khoản ứng nào từ Quỹ này.
               </p>
             ) : (
               <>

@@ -16,8 +16,6 @@ import { getCurrentUser } from "../lib/format";
 import { sortFundsList } from "../lib/fundCovers";
 import type { FundCoverId, FundSortMode } from "../lib/fundCovers";
 import { toneForId } from "../lib/fundStyle";
-import { walletFloatTarget } from "../lib/payments";
-import { mainRuleFor } from "../lib/ruleSentence";
 import { fundStatus } from "../lib/types";
 import type { Fund, FundStatus, UserState } from "../lib/types";
 import { useAsync } from "../lib/useAsync";
@@ -57,7 +55,6 @@ function FundList({ user, state }: { user: string; state: UserState }) {
   const coverage = analysis.data
     ? coverageMap({ ...state, rules }, analysis.data, cash.data ?? [])
     : {};
-  const float = walletFloatTarget(rules);
   const total = state.funds.reduce((s, f) => s + f.balance, 0);
 
   const statusOf = (f: Fund): FundStatus | null =>
@@ -214,18 +211,7 @@ function FundList({ user, state }: { user: string; state: UserState }) {
           {/* Ví MoMo + mức ví đệm (R2.1) */}
           <div className="flex items-center gap-3 rounded-[20px] border border-line bg-surface px-4 py-3 shadow-[0_1px_4px_rgba(43,33,38,0.03)]">
             <FundMark tone={toneForId("vi")} size={40} />
-            <div className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate text-sm font-bold text-ink">Ví MoMo</span>
-              <span className="truncate text-xs leading-5 text-muted">
-                {float > 0 ? (
-                  <>
-                    Đệm <Money amount={float} format="short" /> cho Grab, Shopee…
-                  </>
-                ) : (
-                  "Chưa đặt mức tiền lẻ trong ví"
-                )}
-              </span>
-            </div>
+            <span className="min-w-0 flex-1 truncate text-sm font-bold text-ink">Ví MoMo</span>
             <Money amount={state.wallet_balance} className="text-base font-bold text-ink" />
           </div>
 
@@ -237,12 +223,14 @@ function FundList({ user, state }: { user: string; state: UserState }) {
             <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-mint-soft text-mint-text">
               <Icon name="cash" size={20} />
             </span>
-            <div className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate text-sm font-bold text-ink">Tiền mặt</span>
-              <span className="truncate text-xs leading-5 text-muted">Chỉ theo dõi, không tính vào Quỹ</span>
-            </div>
+            <span className="min-w-0 flex-1 truncate text-sm font-bold text-ink">Tiền mặt</span>
             {cash.data && cashSummary(cash.data).tracked ? (
-              <Money amount={cashSummary(cash.data).balance} className="text-base font-bold text-ink" />
+              cashSummary(cash.data).balance < 0 ? (
+                // Âm = có khoản chi tiền mặt mà chưa đếm số tiền đang cầm: mời đếm lại, không hiện số âm.
+                <span className="text-sm font-semibold text-amber-text">Đếm lại</span>
+              ) : (
+                <Money amount={cashSummary(cash.data).balance} className="text-base font-bold text-ink" />
+              )
             ) : (
               <span className="text-sm font-semibold text-brand-text">Bắt đầu</span>
             )}
@@ -255,7 +243,6 @@ function FundList({ user, state }: { user: string; state: UserState }) {
                 <MomoFundCard
                   fund={f}
                   status={statusOf(f)}
-                  rule={mainRuleFor(f.id, rules)}
                   funds={state.funds}
                   advances={state.advances}
                   today={state.today}
@@ -279,7 +266,7 @@ function FundList({ user, state }: { user: string; state: UserState }) {
               bè cùng góp.
             </p>
             <Link to="/rescue" className="btn btn-secondary self-start">
-              <Icon name="lifebuoy" size={16} />
+              <Icon name="siren" size={16} />
               Cần tiền gấp
             </Link>
           </section>

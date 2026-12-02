@@ -1,5 +1,6 @@
 // Màn "Mô phỏng 30 ngày" (design.md §7A bước 4) + bước duyệt kế hoạch.
 import { useMemo, useState } from "react";
+import type { DayTone } from "../lib/simulation";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -30,6 +31,7 @@ import { toneForId, toneLine, toneStyle } from "../lib/fundStyle";
 import { clearDraft, incomeSplit, loadDraft, newDraft, saveDraft } from "../lib/planDraft";
 import {
   chartRows,
+  dayTones,
   defaultActive,
   EVENT_META,
   eventRows,
@@ -199,7 +201,7 @@ function ResultCard({ sim, funds }: { sim: SimulationResult; funds: Fund[] }) {
   const tight =
     s.tightDays === 0
       ? " Không ngày nào tiền bị căng."
-      : ` Có ${s.tightDays} ngày tiền căng. Ngoài đời, những lúc đó Momchi báo trước và gợi ý cách xoay, nên bạn không bị bất ngờ.`;
+      : ` Có ${s.tightDays} ngày tiền căng, Momchi sẽ báo trước.`;
 
   return (
     <section className="card flex flex-col gap-4" aria-labelledby="sim-result">
@@ -264,20 +266,72 @@ function ResultCard({ sim, funds }: { sim: SimulationResult; funds: Fund[] }) {
         </Figure>
       </dl>
 
+      <DayStrip sim={sim} />
+
       <p className="text-sm text-muted">
-        Tổng tiền cuối kỳ: <Money amount={s.planEnd} className="font-medium text-ink" />
-        {s.planEnd >= s.baselineEnd ? ", bằng với" : ", so với"} cách chi hiện tại (
-        <Money amount={s.baselineEnd} />)
-        {s.interest > 0 && (
+        Tổng cuối kỳ <Money amount={s.planEnd} className="font-medium text-ink" />
+        {s.interest > 0 ? (
           <>
             {" "}
-            cộng <Money amount={s.interest} /> tiền lãi Sinh lời
+            (thêm <Money amount={s.interest} /> lãi Sinh lời)
           </>
+        ) : (
+          ", như cách chi hiện tại"
         )}
-        . Quy tắc chỉ chuyển tiền giữa các Quỹ, không tạo ra tiền; khác biệt là tiền nằm đúng chỗ, đúng
-        lúc.
+        .
       </p>
     </section>
+  );
+}
+
+const TONE_CLASS: Record<DayTone, string> = {
+  ok: "bg-mint/30",
+  low: "bg-amber",
+  short: "bg-coral-text",
+};
+
+/** 30 ô = 30 ngày: nhìn là thấy ngày nào căng, khỏi đọc. */
+function DayStrip({ sim }: { sim: SimulationResult }) {
+  const tones = dayTones(sim);
+  if (tones.length === 0) return null;
+  const has = (t: DayTone) => tones.includes(t);
+  return (
+    <figure className="flex flex-col gap-2">
+      <ol
+        className="grid gap-1"
+        style={{ gridTemplateColumns: `repeat(${tones.length}, minmax(0, 1fr))` }}
+        aria-label="Từng ngày trong kỳ mô phỏng"
+      >
+        {tones.map((t, i) => (
+          <li
+            key={sim.days[i]}
+            title={`${formatShortDate(sim.days[i])}: ${DAY_LABEL[t]}`}
+            aria-label={`${formatShortDate(sim.days[i])}: ${DAY_LABEL[t]}`}
+            className={`h-6 rounded-sm ${TONE_CLASS[t]}`}
+          />
+        ))}
+      </ol>
+      <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+        <span className="tabular">{formatShortDate(sim.days[0])}</span>
+        <span className="flex flex-1 flex-wrap justify-center gap-x-4 gap-y-1">
+          <Swatch tone="ok" />
+          {has("low") && <Swatch tone="low" />}
+          {has("short") && <Swatch tone="short" />}
+        </span>
+        <span className="tabular">{formatShortDate(sim.days[sim.days.length - 1])}</span>
+      </figcaption>
+    </figure>
+  );
+}
+
+const DAY_LABEL: Record<DayTone, string> = { ok: "êm", low: "Quỹ thiếu", short: "ví âm" };
+
+function Swatch({ tone }: { tone: DayTone }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span aria-hidden className={`size-2.5 rounded-sm ${TONE_CLASS[tone]}`} />
+      {tone === "ok" ? "Ngày êm" : tone === "low" ? "Quỹ thiếu" : "Ví âm"}
+    </span>
   );
 }
 
@@ -305,12 +359,7 @@ function BalanceChart({ sim, funds }: { sim: SimulationResult; funds: Fund[] }) 
     <section className="card flex min-w-0 flex-col gap-3 lg:col-span-7">
       {/* Recharts measures tick text in an off-screen span at left:0; keep it out of the page. */}
       <style>{"#recharts_measurement_span{visibility:hidden}"}</style>
-      <div className="flex flex-col gap-0.5">
-        <h2 className="card-title">Số dư từng Quỹ theo ngày</h2>
-        <p className="text-sm text-muted">
-          Chạm vào tên để bật/tắt đường (tối đa {MAX_SERIES} đường cùng lúc).
-        </p>
-      </div>
+      <h2 className="card-title">Số dư từng Quỹ theo ngày</h2>
       <ul className="flex flex-wrap gap-2" aria-label="Chú thích biểu đồ">
         {series.map((s) => {
           const on = active.includes(s.id);
@@ -498,18 +547,13 @@ function EventList({
     const span = `Từ ${formatShortDate(r.date)} đến ${formatShortDate(r.until ?? r.date)}`;
     if (r.kind === "sweep_leftover") return `${span}, cộng lại ${formatShortVND(r.amount)}`;
     return r.kind === "shortfall"
-      ? `${span}, thiếu nhiều nhất ${formatShortVND(r.amount)}. Ngoài đời Momchi báo trước và gợi ý “Cần tiền gấp”.`
+      ? `${span}, thiếu nhiều nhất ${formatShortVND(r.amount)}.`
       : `${span}, thiếu nhiều nhất ${formatShortVND(r.amount)}; ví trả phần còn lại.`;
   };
 
   return (
     <section className="card flex min-w-0 flex-col gap-3 lg:col-span-5">
-      <div className="flex flex-col gap-0.5">
-        <h2 className="card-title">Chuyện gì đã xảy ra</h2>
-        <p className="text-sm text-muted">
-          {showAll ? `Tất cả ${all.length} sự kiện trong tháng` : "Những việc đáng chú ý trong tháng"}
-        </p>
-      </div>
+      <h2 className="card-title">Chuyện gì đã xảy ra</h2>
       {groups.length === 0 ? (
         <p className="text-sm text-muted">Tháng đó không có sự kiện nào đáng chú ý. Mọi thứ đều êm ru!</p>
       ) : (

@@ -65,7 +65,6 @@ export default function Me() {
             to="/permissions"
             icon="permissions"
             title="Quyền của Momchi"
-            sub="Việc nào Momchi tự làm, việc nào hỏi bạn, Quỹ nào khóa lại"
           />
           <Row
             to="/actions"
@@ -73,9 +72,9 @@ export default function Me() {
             title="Lời dặn của Momchi"
             sub={pending > 0 ? `${pending} việc đang chờ bạn duyệt` : "Không có việc nào đang chờ"}
           />
-          <Row to="/insights" icon="sparkle" title="Momchi hiểu bạn" sub="Thói quen chi tiêu, tiền về, khoản cố định" />
-          <Row to="/plan" icon="sliders" title="Kế hoạch Quỹ" sub="Xem lại cách chia tiền vào các Quỹ" />
-          <Row to="/chat" icon="chat" title="Hỏi Momchi" sub="Hỏi về tiền của bạn, nhờ chuyển hay đổi quy tắc" />
+          <Row to="/insights" icon="sparkle" title="Momchi hiểu bạn" />
+          <Row to="/plan" icon="sliders" title="Kế hoạch Quỹ" />
+          <Row to="/chat" icon="chat" title="Hỏi Momchi" />
         </ul>
       </section>
 
@@ -84,8 +83,9 @@ export default function Me() {
           Tiền của bạn
         </h2>
         <ul className="flex flex-col divide-y divide-rule">
-          <Row to="/history" icon="list" title="Lịch sử giao dịch" sub="Biến động thu chi theo tháng" />
-          <Row to="/cash" icon="cash" title="Tiền mặt" sub="Ghi khoản chi tiền mặt, đếm lại ví" />
+          <Row to="/history" icon="list" title="Lịch sử giao dịch" />
+          <Row to="/cash" icon="cash" title="Tiền mặt" />
+          <Row to="/family" icon="family" title="Nhà Mình (bản thử)" />
         </ul>
       </section>
 
@@ -123,7 +123,7 @@ function ProfileStats({ state }: { state: UserState }) {
   );
 }
 
-function Row({ to, icon, title, sub }: { to: string; icon: IconName; title: string; sub: string }) {
+function Row({ to, icon, title, sub }: { to: string; icon: IconName; title: string; sub?: string }) {
   return (
     <li>
       <Link to={to} className="flex min-h-14 items-center gap-3 py-2.5 hover:bg-raised">
@@ -132,7 +132,7 @@ function Row({ to, icon, title, sub }: { to: string; icon: IconName; title: stri
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium text-ink">{title}</span>
-          <span className="block text-xs text-muted">{sub}</span>
+          {sub && <span className="block text-xs text-muted">{sub}</span>}
         </span>
         <Icon name="chevron-right" size={16} className="shrink-0 text-muted" />
       </Link>

@@ -30,8 +30,11 @@ import {
   replaceRule,
   rulesForFund,
   saveDraft,
+  splitSegments,
   unallocatedShare,
 } from "../lib/planDraft";
+import { formatShortVND } from "../lib/format";
+import { fundTone, toneLine } from "../lib/fundStyle";
 import type { PlanDraft } from "../lib/planDraft";
 import { categoryLabel } from "../lib/categories";
 import type { Fund, FundPlanItem, Plan, Rule } from "../lib/types";
@@ -170,7 +173,7 @@ function PlanEditor({ user, initial, today }: { user: string; initial: PlanDraft
               className={`text-sm leading-6 text-ink ${summaryOpen ? "" : "line-clamp-3 lg:line-clamp-none"}`}
             >
               {plan.summary}
-              {plan.expected_monthly_income > 0 && (
+              {plan.expected_monthly_income > 0 && splitSegments(plan).segments.length === 0 && (
                 <>
                   {" "}
                   (Thu nhập dự kiến ~<Money amount={plan.expected_monthly_income} format="short" />
@@ -191,9 +194,7 @@ function PlanEditor({ user, initial, today }: { user: string; initial: PlanDraft
                 <Icon name="chevron-down" size={16} />
               </button>
             )}
-            <p className="text-xs text-muted">
-              Momchi chỉ viết nháp. Bạn chạm vào phần gạch chân để sửa, bấm Giữ / Sửa / Xóa từng Quỹ.
-            </p>
+            <SplitBar plan={plan} />
           </div>
         </div>
         <form
@@ -326,10 +327,7 @@ function PlanEditor({ user, initial, today }: { user: string; initial: PlanDraft
         <Section title="Quy tắc chung">
           <div className="flex flex-col gap-2">{general.map(ruleBlock)}</div>
           {incomeSplit(plan) && leftover > 0 && (
-            <p className="text-xs text-muted">
-              Còn {Math.round(leftover * 100)}% mỗi khoản tiền về chưa chia vào Quỹ nào, phần này ở lại
-              ví.
-            </p>
+            <p className="text-xs text-muted">Còn {Math.round(leftover * 100)}% ở lại ví.</p>
           )}
         </Section>
       )}
@@ -442,8 +440,8 @@ function PlanFundCard(p: PlanFundCardProps) {
   const removable = p.removable;
   const blockedNote = !removable
     ? fund.type === "buffer"
-      ? "Kế hoạch luôn giữ Quỹ Dự phòng để đỡ bạn khi có chuyện bất ngờ."
-      : "Kế hoạch cần giữ ít nhất một Quỹ chi tiêu để Momchi trừ đúng Quỹ và nạp lại tiền lẻ trong ví."
+      ? "Kế hoạch luôn giữ Quỹ Dự phòng."
+      : "Cần ít nhất một Quỹ chi tiêu."
     : null;
 
   return (
@@ -605,5 +603,46 @@ function RenameForm({
         </button>
       </div>
     </form>
+  );
+}
+
+/** Thu nhập mỗi tháng chia vào từng Quỹ: một thanh, mỗi Quỹ một đoạn theo màu của Quỹ. */
+function SplitBar({ plan }: { plan: Plan }) {
+  const split = splitSegments(plan);
+  const { segments, income } = split;
+  if (segments.length === 0) return null;
+  // Phần lẻ do làm tròn nghìn (dưới 1%) không phải tiền "ở lại ví" thật: không vẽ.
+  const wallet = split.wallet >= income * 0.01 ? split.wallet : 0;
+  const pct = (n: number) => `${(n / income) * 100}%`;
+  const short = (name: string) => name.replace(/^Quỹ\s+/, "");
+  return (
+    <figure className="mt-2 flex flex-col gap-2">
+      <figcaption className="text-sm text-ink">
+        <span className="font-semibold">~{formatShortVND(income)}</span>
+        <span className="text-muted">/tháng chia vào {segments.length} Quỹ</span>
+      </figcaption>
+      <div className="flex h-3 w-full gap-0.5 overflow-hidden rounded-full" aria-hidden>
+        {segments.map((s) => (
+          <span key={s.fund.id} style={{ width: pct(s.amount), background: toneLine(fundTone(s.fund)) }} />
+        ))}
+        {wallet > 0 && <span className="bg-control" style={{ width: pct(wallet) }} />}
+      </div>
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+        {segments.map((s) => (
+          <li key={s.fund.id} className="inline-flex items-center gap-1.5 text-ink">
+            <span aria-hidden className="size-2 rounded-full" style={{ background: toneLine(fundTone(s.fund)) }} />
+            {short(s.fund.name)}
+            <span className="tabular text-muted">{formatShortVND(s.amount)}</span>
+          </li>
+        ))}
+        {wallet > 0 && (
+          <li className="inline-flex items-center gap-1.5 text-ink">
+            <span aria-hidden className="size-2 rounded-full bg-control" />
+            Ở lại ví
+            <span className="tabular text-muted">{formatShortVND(wallet)}</span>
+          </li>
+        )}
+      </ul>
+    </figure>
   );
 }

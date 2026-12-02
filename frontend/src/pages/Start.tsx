@@ -12,7 +12,7 @@ import type { ProfileSpec } from "../lib/types";
 import { resetUserStateCache } from "../lib/userState";
 
 export const START_NOTE =
-  "Momchi dựng 6 tháng chi tiêu giả lập giống bạn làm điểm xuất phát. Từ hôm nay bạn tự ghi khoản chi, khoản thu thật, Momchi học dần.";
+  "Momchi dựng 6 tháng chi tiêu giả lập giống bạn để bắt đầu, rồi học dần từ khoản bạn ghi.";
 
 /** /start: tài khoản thật kể Momchi nghe về mình (docs/accounts-spec.md §3.2). Guard ở App.tsx
  *  bảo đảm đã đăng nhập tài khoản thật. */
@@ -65,10 +65,7 @@ export default function Start() {
             Đăng xuất
           </button>
         </div>
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold text-ink">Chào {name}, kể Momchi nghe về bạn</h1>
-          <p className="text-sm text-muted">Vài câu thôi, đoán gần đúng là được. Bạn sửa dần về sau.</p>
-        </div>
+        <h1 className="text-2xl font-semibold text-ink">Chào {name}, kể Momchi nghe về bạn</h1>
         <CreateProfile submit={submit} title="Thu chi của bạn" submitLabel="Bắt đầu" note={START_NOTE} />
         <p className="text-xs text-muted">{REAL_DISCLAIMER}</p>
       </main>

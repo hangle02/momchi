@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import ActionLogList from "../components/home/ActionLogList";
 import FundGrid, { StartOnboarding, pickFunds } from "../components/funds/FundGrid";
 import FundMark from "../components/funds/FundMark";
+import FamilyHomeCard from "../components/family/FamilyHomeCard";
 import HomeProposals from "../components/home/HomeProposals";
 import Icon from "../components/ui/icons";
 import Money from "../components/ui/Money";
@@ -46,10 +47,6 @@ const GRID = "grid grid-cols-1 items-start gap-4 lg:grid-cols-12";
 const LEFT = "flex min-w-0 flex-col gap-4 lg:col-span-8";
 const RIGHT = "flex min-w-0 flex-col gap-4 lg:col-span-4";
 
-/** The one 14px sentence under the shell's h1: the screen's finding. */
-function Subline({ children }: { children: React.ReactNode }) {
-  return <p className="-mt-3 text-sm text-muted">{children}</p>;
-}
 
 export default function Home() {
   const user = getCurrentUser()!;
@@ -59,7 +56,6 @@ export default function Home() {
   if (!state.plan_approved || state.funds.length === 0) {
     return (
       <>
-        <Subline>Momchi chưa chia tiền vào Quỹ nào cho bạn.</Subline>
         <div className={GRID}>
           <div className={LEFT}>
             <StartOnboarding className="" />
@@ -278,7 +274,7 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
                 { to: "/chat", label: "Hỏi Momchi", icon: "chat" as const, badge: 0 },
                 { to: "/funds", label: "Quỹ", icon: "funds" as const, badge: 0 },
                 { to: "/actions", label: "Lời dặn", icon: "inbox" as const, badge: pending.length },
-                { to: "/rescue", label: "Tiền gấp", icon: "lifebuoy" as const, badge: 0 },
+                { to: "/rescue", label: "Tiền gấp", icon: "siren" as const, badge: 0 },
               ].map((q) => (
                 <Link
                   key={q.to}
@@ -345,6 +341,8 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
             ))}
 
           <PayShortcut cash={extra.data ? cashSummary(extra.data.transactions) : null} />
+
+          <FamilyHomeCard user={user} />
 
           <section aria-labelledby="home-log" className="card flex flex-col gap-2">
             <div className="flex min-h-10 items-center justify-between gap-3">
@@ -448,7 +446,6 @@ function PayShortcut({ cash }: { cash: CashSummary | null }) {
           <h2 id="home-pay" className="text-sm font-semibold text-ink">
             Vừa trả tiền?
           </h2>
-          <p className="text-xs text-muted">Quét QR hoặc nhập số tiền, Momchi trừ đúng Quỹ</p>
         </div>
         <Link to="/pay" className="btn btn-secondary min-h-9 shrink-0 px-3.5 text-xs">
           <Icon name="qr" size={14} />

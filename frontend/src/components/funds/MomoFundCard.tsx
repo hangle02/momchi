@@ -108,10 +108,10 @@ export default function MomoFundCard({
             onClick={onTogglePicker}
             aria-expanded={pickerOpen}
             aria-label={`Đổi hình nền cho ${fund.name}`}
-            className="relative z-20 inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full bg-surface/95 px-2.5 py-1 text-xs font-semibold text-ink shadow-[0_1px_3px_rgba(0,0,0,0.1)] ring-1 ring-black/10 transition-colors hover:bg-surface dark:ring-white/15"
+            title="Đổi hình"
+            className="relative z-20 inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-surface/95 text-ink shadow-[0_1px_3px_rgba(0,0,0,0.1)] ring-1 ring-black/10 transition-colors hover:bg-surface dark:ring-white/15"
           >
-            <Icon name="image" size={13} />
-            Đổi hình
+            <Icon name="image" size={16} />
           </button>
         </div>
 
