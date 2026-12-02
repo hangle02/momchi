@@ -250,8 +250,6 @@ function RescueFlow({ user, state }: { user: string; state: UserState }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="-mt-2 text-sm text-muted">Xoay từ các Quỹ của bạn trước.</p>
-
       {/* 5fr + 7fr, gap 16. Cột trái ẩn trên điện thoại khi đã có phương án ("Sửa yêu cầu" quay lại). */}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <section
@@ -331,11 +329,11 @@ function RescueFlow({ user, state }: { user: string; state: UserState }) {
           {scenario && persona?.rescue_scenario && (
             <div className="well flex flex-col items-start gap-3">
               <p className="text-sm text-ink">
-                Muốn xem nhanh? Momchi có tình huống mẫu cho hồ sơ này, ngày demo đổi sang{" "}
+                Xem nhanh tình huống mẫu (ngày{" "}
                 <span className="tabular font-semibold">
                   {formatShortDate(persona.rescue_scenario.date)}
                 </span>
-                .
+                ).
               </p>
               <button
                 type="button"
@@ -415,15 +413,15 @@ function Alert({ children }: { children: ReactNode }) {
 const PROMISES: { icon: IconName; text: string }[] = [
   {
     icon: "funds",
-    text: "Xoay từ các Quỹ trước: ứng tạm, có lịch hoàn trả rõ ràng.",
+    text: "Ứng tạm từ các Quỹ, có lịch hoàn trả.",
   },
   {
     icon: "chat",
-    text: "Chưa đủ thì gợi ý cách gom thêm và soạn sẵn tin nhắn, bạn tự quyết.",
+    text: "Chưa đủ thì gợi ý cách gom thêm.",
   },
   {
     icon: "lock",
-    text: "Quỹ bạn khóa với Momchi thì Momchi không bao giờ chạm vào.",
+    text: "Không chạm vào Quỹ bạn đã khóa.",
   },
 ];
 
@@ -437,10 +435,6 @@ function BeforePlan({ state }: { state: UserState }) {
       <h2 id="rescue-plan-title" className="card-title">
         Momchi sẽ làm gì
       </h2>
-      <p className="-mt-2 text-sm text-muted">
-        Bạn kể số tiền và lý do, Momchi lập phương án ở đây. Chưa có gì được chuyển cho tới khi bạn bấm Gom
-        &amp; thanh toán.
-      </p>
       <ul className="flex flex-col gap-3">
         {PROMISES.map((p) => (
           <li key={p.text} className="flex items-start gap-3 text-sm text-ink">

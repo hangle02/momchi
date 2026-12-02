@@ -71,7 +71,7 @@ export default function Login() {
         </header>
 
         <section aria-labelledby="login-title" className="card flex w-full flex-col gap-4">
-          <h2 id="login-title" className="card-title">
+          <h2 id="login-title" className="sr-only">
             Đăng nhập
           </h2>
           {expired && (
@@ -115,7 +115,7 @@ export default function Login() {
         </section>
 
         <p className="text-center text-xs text-muted">
-          Bản mô phỏng — không phải sản phẩm chính thức của MoMo. Momchi chưa kết nối ví MoMo thật.
+          Bản mô phỏng — không phải sản phẩm chính thức của MoMo.
         </p>
       </main>
     </div>

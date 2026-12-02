@@ -282,7 +282,7 @@ export function PaymentResult({
               to={`/rescue?amount=${rescue.amount}&reason=${encodeURIComponent(rescue.reason)}`}
               className="btn btn-secondary"
             >
-              <Icon name="lifebuoy" size={16} />
+              <Icon name="siren" size={16} />
               Mở Cần tiền gấp
             </Link>
           )}

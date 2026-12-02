@@ -15,6 +15,7 @@ import {
   seriesStats,
   summarize,
   toggleSeries,
+  dayTones,
 } from "../../src/lib/simulation";
 import type { Plan, SimulationResult } from "../../src/lib/types";
 import { WALLET_ID } from "../../src/lib/types";
@@ -112,5 +113,17 @@ describe("buildAutonomy", () => {
     saveApproved("sinhvien", data, s);
     expect(loadApproved("sinhvien", s)).toEqual(data);
     expect(loadApproved("vanphong", s)).toBeNull();
+  });
+});
+
+describe("dayTones", () => {
+  it("một ô mỗi ngày, số ô không êm = số ngày tiền căng", () => {
+    for (const [p, sim] of [[svPlan, svSim], [vpPlan, vpSim]] as const) {
+      const r = sim as unknown as SimulationResult;
+      const tones = dayTones(r);
+      expect(tones).toHaveLength(r.days.length);
+      const funds = (p as unknown as Plan).funds.map((i) => i.fund);
+      expect(tones.filter((t) => t !== "ok")).toHaveLength(summarize(r, funds).tightDays);
+    }
   });
 });

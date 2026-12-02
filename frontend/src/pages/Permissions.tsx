@@ -156,7 +156,6 @@ export function PermissionsView({
 
       <SettingsRow
         title="Mức tự động theo từng việc"
-        desc="Chọn quyền chạy cho từng loại việc."
         summary={
           <>
             Mặc định: <span className="font-medium text-ink">{levelLabel(current.default_level)}</span>
@@ -286,7 +285,7 @@ function SettingsRow({
   children,
 }: {
   title: string;
-  desc: string;
+  desc?: string;
   summary?: ReactNode;
   children: ReactNode;
 }) {
@@ -294,7 +293,7 @@ function SettingsRow({
     <section className="grid gap-4 border-b border-line py-8 last:border-b-0 xl:grid-cols-[360px_minmax(0,1fr)] xl:gap-8">
       <div className="flex flex-col gap-1 xl:sticky xl:top-8 xl:self-start xl:pt-1">
         <h2 className="text-base font-semibold text-ink">{title}</h2>
-        <p className="text-sm text-muted">{desc}</p>
+        {desc && <p className="text-sm text-muted">{desc}</p>}
         {summary && <p className="mt-2 text-sm text-muted">{summary}</p>}
       </div>
       <div className="min-w-0 rounded-2xl bg-raised p-4">{children}</div>
@@ -391,7 +390,7 @@ function LockedFunds({ state }: { state: UserState }) {
   return (
     <SettingsRow
       title="Quỹ khóa với Momchi"
-      desc="Quỹ khóa thì Momchi không bao giờ chạm vào (VD Quỹ học phí). Hiện bạn chưa đổi khóa được ở đây."
+      desc="Momchi không bao giờ chạm vào Quỹ đã khóa."
     >
       {state.funds.length === 0 ? (
         <p className="text-sm text-muted">Chưa có Quỹ nào.</p>
@@ -405,9 +404,7 @@ function LockedFunds({ state }: { state: UserState }) {
               <FundMark fund={f} size={32} />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-ink">{f.name}</span>
-                <span className={`text-xs ${f.ai_locked ? "font-medium text-ink" : "text-muted"}`}>
-                  {f.ai_locked ? "Đang khóa" : "Momchi được dùng"}
-                </span>
+                {f.ai_locked && <span className="text-xs font-medium text-ink">Đang khóa</span>}
               </span>
               <span
                 aria-hidden

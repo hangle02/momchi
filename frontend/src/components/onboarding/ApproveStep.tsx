@@ -25,6 +25,11 @@ interface ApproveStepProps {
 
 const linkBtn = "btn btn-secondary self-start";
 
+const ROUTE_EXAMPLES: [string, string][] = [
+  ["GrabFood", "Quỹ Ăn uống"],
+  ["GrabBike", "Quỹ Di chuyển"],
+];
+
 export default function ApproveStep({
   busy = false,
   failure,
@@ -44,7 +49,7 @@ export default function ApproveStep({
   return (
     <Section
       title="Bước cuối: Momchi được làm gì?"
-      sub="Chọn mức tự động. Bạn đổi lại được bất cứ lúc nào ở mục Quyền."
+      sub="Đổi lại được bất cứ lúc nào ở mục Quyền."
     >
       <fieldset className="grid gap-2 sm:grid-cols-3">
         <legend className="sr-only">Mức tự động</legend>
@@ -84,11 +89,16 @@ export default function ApproveStep({
           <p id={switchLabel} className="text-sm font-semibold text-ink">
             Cho Momchi tự trừ đúng Quỹ khi bạn thanh toán?
           </p>
-          <p id={switchDesc} className="mt-1 text-sm text-muted">
-            VD đặt GrabFood thì tính vào Quỹ Ăn uống, GrabBike vào Quỹ Di chuyển, và nạp lại ví đệm từ
-            đúng Quỹ đó. Đây chỉ là chuyển tiền giữa các Quỹ của chính bạn, mỗi lần đều ghi vào Nhật ký
-            và hoàn tác được.
-          </p>
+          <ul id={switchDesc} className="mt-2 flex flex-col gap-1.5" aria-label="Ví dụ">
+            {ROUTE_EXAMPLES.map(([from, to]) => (
+              <li key={from} className="flex items-center gap-2 text-sm">
+                <span className="rounded-lg bg-surface px-2 py-0.5 font-medium text-ink">{from}</span>
+                <Icon name="arrow-right" size={14} className="text-muted" />
+                <span className="text-ink">{to}</span>
+              </li>
+            ))}
+            <li className="sr-only">Chỉ chuyển giữa các Quỹ của bạn, hoàn tác được.</li>
+          </ul>
           <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-muted" aria-live="polite">
             {routing ? (
               <>
@@ -126,8 +136,7 @@ export default function ApproveStep({
       <p className="flex items-start gap-2 text-sm text-muted">
         <Icon name="lock" size={16} className="mt-0.5" />
         <span>
-          Ở mọi mức, Momchi không bao giờ tự chi tiền ra ngoài các Quỹ, tự ứng từ Quỹ Nhà & Hóa đơn, tạo
-          hay đóng Quỹ, gửi tin cho người khác, hay vay.
+          Momchi không bao giờ tự chi ra ngoài, ứng từ Quỹ Nhà, tạo hay đóng Quỹ, nhắn người khác hay vay.
         </span>
       </p>
 

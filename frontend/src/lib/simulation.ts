@@ -113,6 +113,16 @@ export function summarize(sim: SimulationResult, funds: Fund[]): SimSummary {
   };
 }
 
+export type DayTone = "ok" | "low" | "short";
+
+/** Mỗi ngày mô phỏng một tông: ví âm ("short") nặng hơn Quỹ thiếu ("low"). Cùng định nghĩa ngày căng
+ *  với summarize(): số ngày khác "ok" = tightDays. */
+export function dayTones(sim: SimulationResult): DayTone[] {
+  const low = new Set(sim.events.filter((e) => e.kind === "low_balance").map((e) => e.date));
+  const short = new Set(sim.events.filter((e) => e.kind === "shortfall").map((e) => e.date));
+  return sim.days.map((d) => (short.has(d) ? "short" : low.has(d) ? "low" : "ok"));
+}
+
 /** "Dự phòng, Sinh lời và Đà Lạt" */
 export function joinVi(names: string[]): string {
   if (names.length <= 1) return names[0] ?? "";

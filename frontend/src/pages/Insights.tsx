@@ -36,7 +36,7 @@ import { useAsync } from "../lib/useAsync";
 
 function Observations({ views }: { views: InsightView[] }) {
   return (
-    <Section title="Điều Momchi thấy" sub="Momchi đã đọc lịch sử thanh toán của bạn.">
+    <Section title="Điều Momchi thấy">
       {views.length === 0 ? (
         <EmptyLine>Momchi chưa rút ra được nhận xét nào, bạn xem số liệu bên cạnh nha.</EmptyLine>
       ) : (
@@ -239,9 +239,6 @@ function RhythmSection({ a }: { a: Analysis }) {
           ))}
         </ul>
       )}
-      <p className="text-xs text-muted">
-        Lịch sử chỉ có tên cửa hàng và số tiền, nên Momchi đoán theo chu kỳ cửa hàng, không theo từng món.
-      </p>
     </Section>
   );
 }

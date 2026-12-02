@@ -27,7 +27,7 @@ const NAV: { to: string; label: string; icon: IconName; count?: "proposals" }[] 
   { to: "/history", label: "Lịch sử", icon: "list" },
   { to: "/actions", label: "Lời dặn", icon: "inbox", count: "proposals" },
   { to: "/chat", label: "Hỏi Momchi", icon: "chat" },
-  { to: "/rescue", label: "Cần tiền gấp", icon: "lifebuoy" },
+  { to: "/rescue", label: "Cần tiền gấp", icon: "siren" },
 ];
 
 let personasCache: Promise<Persona[]> | null = null;

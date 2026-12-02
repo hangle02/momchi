@@ -77,17 +77,11 @@ export default function Signup() {
           <MomchiMark size={32} />
           <span className="text-base font-semibold text-ink">Momchi</span>
         </Link>
-        <div className="flex flex-col gap-1 text-center">
-          <h1 className="text-2xl font-semibold text-ink">Tạo tài khoản</h1>
-          <p className="text-sm text-muted">
-            Một tên đăng nhập và mật khẩu là đủ, không cần email hay số điện thoại.
-          </p>
-        </div>
+        <h1 className="text-center text-2xl font-semibold text-ink">Tạo tài khoản</h1>
 
         <form onSubmit={submit} noValidate className="card flex flex-col gap-4">
           <TextField
-            label="Tên gọi"
-            note="Momchi gọi bạn là gì? Để trống thì Momchi dùng tên đăng nhập."
+            label="Tên gọi (không bắt buộc)"
             value={form.display_name}
             onChange={set("display_name")}
             onBlur={blur("display_name")}
@@ -97,7 +91,7 @@ export default function Signup() {
           />
           <TextField
             label="Tên đăng nhập"
-            note="3 đến 24 ký tự: chữ không dấu, số, dấu chấm, dấu gạch dưới."
+            note="3–24 ký tự: chữ không dấu, số, . _"
             value={form.username}
             onChange={set("username")}
             onBlur={blur("username")}

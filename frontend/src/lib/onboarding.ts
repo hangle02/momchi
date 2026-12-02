@@ -6,17 +6,17 @@ export const AUTONOMY_OPTIONS: { level: AutonomyLevel; title: string; desc: stri
   {
     level: "suggest_only",
     title: "Chỉ gợi ý",
-    desc: "Momchi phân tích và đề xuất. Hiện chạy như Hỏi trước: việc nào cũng chờ bạn duyệt.",
+    desc: "Momchi chỉ đề xuất, việc nào cũng chờ bạn.",
   },
   {
     level: "ask_first",
     title: "Hỏi trước khi làm",
-    desc: "Mọi việc thành Lời dặn, bạn duyệt bằng 1 chạm. Momchi khuyên dùng mức này lúc đầu.",
+    desc: "Mỗi việc thành Lời dặn, bạn duyệt 1 chạm.",
   },
   {
     level: "auto_notify",
     title: "Tự làm việc nhỏ, báo sau",
-    desc: "Momchi tự chạy quy tắc bạn đã duyệt, mỗi lần tối đa 300k, hoàn tác được trong 24 giờ.",
+    desc: "Tự chạy quy tắc đã duyệt, tối đa 300k/lần, hoàn tác trong 24 giờ.",
   },
 ];
 

@@ -16,6 +16,7 @@ export type IconName =
   | "chat"
   | "permissions"
   | "lifebuoy"
+  | "siren"
   | "calendar"
   | "refresh"
   | "pause"
@@ -74,6 +75,7 @@ const PATHS: Record<IconName, string> = {
   permissions: "M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6ZM9 12l2 2 4-4",
   lifebuoy:
     "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM6.4 6.4l3.5 3.5M14.1 14.1l3.5 3.5M17.6 6.4l-3.5 3.5M9.9 14.1l-3.5 3.5",
+  siren: "M7 18v-5a5 5 0 0 1 10 0v5M5 18h14v2.5H5ZM12 11.5v3M12 3v2M5.3 6.3l1.4 1.4M18.7 6.3l-1.4 1.4",
   calendar: "M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1ZM4 10h16M8 4v4M16 4v4",
   refresh: "M19 12a7 7 0 1 1-2.1-5M19 4v4h-4",
   pause: "M9 6v12M15 6v12",

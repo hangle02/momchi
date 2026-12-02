@@ -78,7 +78,7 @@ function CashScreen({
           <p className="tabular mt-2 text-[32px] leading-10 font-semibold text-ink">
             <Money amount={sum.balance} />
           </p>
-          <p className="text-xs text-muted">Momchi chỉ theo dõi, không tính vào Quỹ hay kế hoạch.</p>
+          <p className="text-xs text-muted">Chỉ theo dõi, không tính vào Quỹ.</p>
           {sum.balance < 0 && (
             <p className="mt-2 flex items-start gap-1.5 text-sm text-amber-text">
               <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
@@ -299,8 +299,7 @@ function StartCard({ user, onSaved }: { user: string; onSaved: (msg: string) => 
           Bạn đang cầm bao nhiêu tiền mặt?
         </h2>
         <p className="text-sm text-muted">
-          Đếm trong ví rồi ghi vào. Sau đó mỗi lần chi hay nhận tiền mặt, bạn ghi một chạm là Momchi tính
-          giúp còn bao nhiêu.
+          Đếm ví rồi ghi vào.
         </p>
       </div>
       <AmountField label="Số tiền mặt đang có" value={amount} onChange={setAmount} quick={START_QUICK} error={err} />
