@@ -9,7 +9,7 @@ import type { FamilyState } from "../../src/lib/family";
 const noop = () => {};
 const child = (s: FamilyState) => s.children[0];
 const parentHtml = (s: FamilyState) =>
-  renderToStaticMarkup(<ParentSide child={child(s)} state={s} apply={noop} onSwitchToChild={noop} />);
+  renderToStaticMarkup(<ParentSide child={child(s)} state={s} apply={noop} />);
 const childHtml = (s: FamilyState) => renderToStaticMarkup(<ChildSide child={child(s)} state={s} apply={noop} />);
 
 function study(): FamilyState {
@@ -125,10 +125,10 @@ describe("Lối vào Nhà Mình ở trang Quỹ và Tổng quan", () => {
       );
     const empty = html(emptyFamily("2026-11-02"));
     expect(empty).toContain("MỚI");
-    expect(empty).toContain("Bắt đầu");
+    expect(empty).toContain("Thêm con");
     expect(empty).toContain("Khám phá");
     const withKid = html(study());
-    expect(withKid).toContain("Lan đang giữ");
+    expect(withKid).toContain("Tiền các con đang giữ");
     expect(withKid).toContain("4.000.000");
     expect(withKid).not.toContain("Khám phá");
   });

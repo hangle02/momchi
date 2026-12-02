@@ -477,3 +477,41 @@ Frontend
 Xong khi: cd backend && uv run pytest -q && uv run ruff check . ; cd frontend && npx tsc -b --noEmit &&
 npx vitest run && npx vite build đều xanh. Không gọi Bedrock thật.
 ```
+
+**NM-5 · Con đăng nhập từ máy khác: lưu Nhà Mình trên backend (Spec mode)**
+
+Đính kèm: `#backend/app/store #backend/app/api/routes.py #backend/app/identity.py #backend/app/main.py
+#frontend/src/lib/familyStore.ts #frontend/src/pages/ChildApp.tsx #frontend/src/pages/Family.tsx #frontend/src/lib/api.ts`
+
+```
+Hiện Nhà Mình lưu ở localStorage (familyStore.ts): ba mẹ ở /family, con đăng nhập ở /con bằng mã mời
+(NM-xxx) và chỉ chạy được trên cùng trình duyệt. Làm cho con dùng máy khác được.
+
+Backend
+1. Store (base.py + memory.py + file.py + dynamo.py): get_family(owner_uid) -> dict | None,
+   save_family(owner_uid, data: dict, version: int) (lưu nguyên JSON FamilyState của frontend, kèm
+   version tăng dần; ghi với version cũ thì lỗi xung đột), find_family_by_invite(code) -> owner_uid | None.
+   Dynamo: thêm item pk "FAMILY#<owner>" và item chỉ mục "INVITE#<code>" trỏ về owner (cùng bảng, không
+   thêm bảng). Khách (user_id có session) dùng TTL 30 ngày như dữ liệu khách khác.
+2. API (prefix /api):
+   - GET/PUT /users/{id}/family (ba mẹ, xác thực như các route /users khác); PUT nhận {data, version},
+     409 khi version cũ.
+   - POST /family/child-login {code} -> {token, owner, child_id}; token ngắn hạn chỉ đọc/ghi được family
+     của owner đó (lưu như AuthSession, kind "child"). Sai mã: 404 với câu tiếng Việt thân thiện;
+     giới hạn 10 lần sai/giờ theo IP như đăng nhập.
+   - GET/PUT /family (con, header Authorization: Bearer <child token>).
+   Không có route nào cho con đọc UserState, giao dịch hay Quỹ của ba mẹ.
+3. Test backend/tests/test_family_store.py: lưu/đọc, xung đột version, child-login đúng/sai mã, token của
+   con không gọi được /users/{owner}/state, ba store cho kết quả giống nhau.
+
+Frontend
+4. familyStore.ts: useFamily đọc/ghi qua API (debounce 500ms, giữ localStorage làm bản đệm offline),
+   409 thì tải bản mới rồi áp lại thay đổi cuối; poll 10s khi tab đang mở để thấy thay đổi của bên kia.
+   Giữ nguyên chữ ký useFamily/loadFamily để các component không phải sửa.
+5. ChildApp.tsx: đăng nhập gọi /family/child-login, lưu token riêng (không đụng phiên của ba mẹ);
+   bỏ dòng "Bản thử: con mở trên cùng trình duyệt". ParentSide.tsx: bỏ dòng tương tự ở thẻ mời.
+6. family.ts giữ thuần, không gọi API. Không đổi logic tiền.
+
+Xong khi: backend pytest + ruff xanh; frontend tsc + vitest + build xanh; mở /family ở Chrome và /con ở
+Safari (hoặc cửa sổ ẩn danh) thấy cùng dữ liệu.
+```

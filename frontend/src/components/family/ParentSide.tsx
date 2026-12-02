@@ -38,18 +38,16 @@ export default function ParentSide({
   index = 0,
   state,
   apply,
-  onSwitchToChild,
   onAdd,
 }: {
   child: Child;
   index?: number;
   state: FamilyState;
   apply: Apply;
-  onSwitchToChild: () => void;
   /** Chỉ có một con: nút "Thêm con" nằm trong thẻ của con (không cần dải chọn con). */
   onAdd?: () => void;
 }) {
-  if (!child.privacy) return <InviteCard child={child} index={index} onSwitchToChild={onSwitchToChild} />;
+  if (!child.privacy) return <InviteCard child={child} index={index} />;
   const open = state.notices.filter((n) => n.childId === child.id && !n.done).reverse();
   const pushed = open.filter((n) => n.pushed);
   const digest = open.filter((n) => !n.pushed);
@@ -133,11 +131,24 @@ function ChildHeader({
         <Icon name={stuck || asks ? "heart" : "check"} size={16} />
         {status}
       </p>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+        <span>
+          Mã đăng nhập của con: <span className="tabular font-semibold tracking-wide text-ink">{child.invite}</span>
+        </span>
+        <a href={childLink(child)} target="_blank" rel="noopener" className="font-semibold text-brand-text hover:underline">
+          Mở màn của con
+        </a>
+      </div>
     </section>
   );
 }
 
-function InviteCard({ child, index, onSwitchToChild }: { child: Child; index: number; onSwitchToChild: () => void }) {
+/** Link màn đăng nhập của con, điền sẵn mã mời. */
+function childLink(c: Child): string {
+  return `/con?code=${encodeURIComponent(c.invite)}`;
+}
+
+function InviteCard({ child, index }: { child: Child; index: number }) {
   return (
     <section aria-label={`Mời ${child.name}`} className="card flex flex-col items-center gap-5 text-center">
       <div className="flex flex-col items-center gap-3">
@@ -158,10 +169,11 @@ function InviteCard({ child, index, onSwitchToChild }: { child: Child; index: nu
           text={`Ba mẹ mời ${child.name} vào Nhà Mình trên MoMo nha. Con mở MoMo, quét QR hoặc nhập mã ${child.invite}.`}
         />
       </div>
-      <button type="button" onClick={onSwitchToChild} className="btn btn-secondary">
-        Thử: mở bằng máy của con
+      <a href={childLink(child)} target="_blank" rel="noopener" className="btn btn-secondary">
+        Mở màn của con (tab mới)
         <Icon name="arrow-right" size={16} />
-      </button>
+      </a>
+      <p className="text-xs text-muted">Bản thử: con mở trên cùng trình duyệt này. Dùng máy riêng cần bản có backend.</p>
     </section>
   );
 }

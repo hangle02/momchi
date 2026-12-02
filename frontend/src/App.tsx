@@ -9,6 +9,7 @@ import Actions from "./pages/Actions";
 import AiLab from "./pages/AiLab";
 import Cash from "./pages/Cash";
 import Chat from "./pages/Chat";
+import ChildApp from "./pages/ChildApp";
 import Family from "./pages/Family";
 import FundDetail from "./pages/FundDetail";
 import Funds from "./pages/Funds";
@@ -79,6 +80,8 @@ export default function App() {
     <Routes>
       <Route path="/" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
+      {/* Nhà Mình phía con: đăng nhập riêng bằng mã mời, không cần tài khoản Momchi. */}
+      <Route path="/con" element={<ChildApp />} />
       <Route
         path="/start"
         element={

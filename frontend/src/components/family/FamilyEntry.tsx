@@ -5,11 +5,13 @@ import type { FamilyState } from "../../lib/family";
 import { loadFamily } from "../../lib/familyStore";
 import Icon from "../ui/icons";
 import Money from "../ui/Money";
+import { Avatar } from "./parts";
 
 /* Lối vào Nhà Mình ở các màn chính: một dòng trong trang Quỹ (cạnh Ví MoMo, Tiền mặt)
  * và một dải giới thiệu "Mới" trên Tổng quan cho người chưa dùng. */
 
-/** Dòng "Nhà Mình" trong trang Quỹ: tổng tiền các con đang giữ, hoặc "Bắt đầu" khi chưa có con. */
+/** Thẻ lớn "Quỹ Nhà Mình" trong trang Quỹ: cùng cỡ với thẻ Quỹ, màu hồng thương hiệu, hình nhà có trái tim.
+ *  Hiện tổng tiền các con đang giữ và ảnh đại diện từng con; chưa có con thì mời bắt đầu. */
 export function FamilyFundRow({ user, family }: { user: string | null; family?: FamilyState }) {
   const [state] = useState(() => family ?? loadFamily(user));
   const kids = state.children;
@@ -18,32 +20,68 @@ export function FamilyFundRow({ user, family }: { user: string | null; family?: 
   return (
     <Link
       to="/family"
-      className="flex items-center gap-3 rounded-[20px] border border-line bg-surface px-4 py-3 shadow-[0_1px_4px_rgba(43,33,38,0.03)] hover:border-control"
+      aria-label="Quỹ Nhà Mình"
+      className="relative flex min-h-[160px] flex-col justify-between overflow-hidden rounded-[20px] border border-[#f6c6dc] bg-gradient-to-br from-[#ffd9e8] via-[#ffeaf2] to-[#fff6f9] p-4 text-[#8c1d43] shadow-[0_2px_10px_rgba(216,45,139,0.10)] transition-transform duration-150 hover:-translate-y-0.5"
     >
-      <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-coral-soft text-coral-text">
-        <Icon name="family" size={20} />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2 text-sm font-bold text-ink">
-          Nhà Mình
-          {kids.length === 0 && (
-            <span className="rounded-full bg-brand px-1.5 text-[10px] leading-4 font-semibold text-white">MỚI</span>
-          )}
+      <FamilyArt className="pointer-events-none absolute right-0 bottom-0 h-[150px] w-auto" />
+      <div className="relative z-10 flex flex-col gap-1 pr-24">
+        <span className="flex flex-wrap items-center gap-2">
+          <span className="text-base font-bold tracking-tight">Quỹ Nhà Mình</span>
+          {kids.length === 0 ? (
+            <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] leading-4 font-semibold text-white">MỚI</span>
+          ) : attention > 0 ? (
+            <span className="rounded-full bg-surface/90 px-2 py-0.5 text-[11px] font-semibold text-coral-text">
+              {attention} cần ba mẹ
+            </span>
+          ) : null}
         </span>
-        <span className="block truncate text-xs text-muted">
-          {kids.length === 0
-            ? "Cùng con dùng Quỹ: lì xì, học xa nhà, tiêu vặt"
-            : attention > 0
-              ? `${attention} việc cần ba mẹ`
-              : `${kids.map((c) => c.name).join(", ")} đang giữ`}
+        <span className="text-xs font-medium opacity-85">
+          {kids.length === 0 ? "Cùng con dùng Quỹ: lì xì, học xa nhà, tiêu vặt" : "Tiền các con đang giữ"}
         </span>
-      </span>
-      {kids.length === 0 ? (
-        <span className="text-sm font-semibold text-brand-text">Bắt đầu</span>
-      ) : (
-        <Money amount={total} className="text-base font-bold text-ink" />
-      )}
+      </div>
+      <div className="relative z-10 mt-5 flex items-end justify-between gap-2 pr-24">
+        {kids.length === 0 ? (
+          <span className="inline-flex items-center gap-1 rounded-full bg-brand px-3.5 py-1.5 text-sm font-semibold text-white">
+            Thêm con
+            <Icon name="arrow-right" size={14} />
+          </span>
+        ) : (
+          <div className="flex flex-col gap-2">
+            <Money amount={total} className="text-xl font-bold" />
+            <span className="flex -space-x-2">
+              {kids.slice(0, 4).map((c, i) => (
+                <span key={c.id} className="rounded-full ring-2 ring-[#ffeaf2]">
+                  <Avatar name={c.name} index={i} size={28} />
+                </span>
+              ))}
+            </span>
+          </div>
+        )}
+      </div>
     </Link>
+  );
+}
+
+/** Hình minh họa: mái nhà có trái tim, bao lì xì và đồng xu. Vẽ nét, không có người. */
+function FamilyArt({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 200 150" className={className} aria-hidden fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="132" cy="92" r="66" fill="#ffc9de" opacity="0.55" />
+      <path d="M160 18l4 9 9 4-9 4-4 9-4-9-9-4 9-4z" fill="#fff" stroke="#d82d8b" strokeWidth="2" />
+      <rect x="88" y="70" width="88" height="80" rx="6" fill="#fff" stroke="#b3206f" strokeWidth="4" />
+      <path d="M76 78l56-46 56 46" stroke="#b3206f" strokeWidth="6" />
+      <path
+        d="M132 124s-20-12-20-26a10 10 0 0 1 20-3 10 10 0 0 1 20 3c0 14-20 26-20 26z"
+        fill="#d82d8b"
+        stroke="#b3206f"
+        strokeWidth="2"
+      />
+      <rect x="34" y="104" width="40" height="46" rx="5" fill="#e0457b" stroke="#b3206f" strokeWidth="3" />
+      <path d="M34 116l20 12 20-12" stroke="#ffd36b" strokeWidth="3" />
+      <circle cx="54" cy="128" r="5" fill="#ffd36b" />
+      <circle cx="22" cy="138" r="8" fill="#ffd36b" stroke="#c98a12" strokeWidth="2" />
+      <circle cx="80" cy="96" r="6" fill="#ffd36b" stroke="#c98a12" strokeWidth="2" />
+    </svg>
   );
 }
 

@@ -15,7 +15,7 @@ import {
 } from "../../lib/family";
 import type { Child, FamilyState } from "../../lib/family";
 import { formatShortDate } from "../../lib/format";
-import type { Viewer } from "../../lib/familyStore";
+type Viewer = "parent" | "child";
 import Icon from "../ui/icons";
 import Money from "../ui/Money";
 import { MessageFeed, MoneyField, Section } from "./parts";
@@ -96,7 +96,7 @@ export default function LixiPanel({
           </button>
           {mine && !other && (
             <p className="text-sm text-muted">
-              Chờ {viewer === "parent" ? child.name : "ba mẹ"} chốt. Bạn có thể chuyển góc nhìn ở trên để thử.
+              Chờ {viewer === "parent" ? child.name : "ba mẹ"} chốt. Hai bên thấy nhau ngay khi cùng mở Nhà Mình.
             </p>
           )}
         </div>
