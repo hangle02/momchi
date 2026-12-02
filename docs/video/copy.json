@@ -1,0 +1,41 @@
+{
+  "01-mo-dau-1": {"num": "", "name": "", "l1": "Bạn chia tiền vào nhiều Quỹ,", "l2": "rồi tự giữ luật bằng tay.", "en": "You split money into Quỹ, then keep every rule by hand.", "chips": []},
+  "01-mo-dau-2": {"logo": true, "tag": "Chi tiêu thông minh <em>như mẹ.</em>", "sub": "Trợ lý AI trên Quỹ MoMo", "foot": ""},
+
+  "02-hieu-ban-0": {"chapter": true, "num": "01", "name": "Hiểu bạn", "en": "Momchi reads your money rhythm"},
+  "02-hieu-ban-1": {"num": "01", "name": "Hiểu bạn", "l1": "6 tháng thanh toán,", "l2": "đọc trong vài giây.", "en": "Six months of payments, read in seconds.", "chips": ["Thu nhập biến động", "Khoản sắp về"]},
+  "02-hieu-ban-2": {"num": "01", "name": "Hiểu bạn", "l1": "Đi chợ thứ 7, tiền trọ ngày 5.", "l2": "Nhịp chi thật của bạn.", "en": "Real spending rhythm, not a flat daily split.", "chips": ["Nhịp chi thật", "Khoản cố định"]},
+
+  "03-ke-hoach-0": {"chapter": true, "num": "02", "name": "Kế hoạch Quỹ", "en": "AI drafts your Quỹ and rules"},
+  "03-ke-hoach-1": {"num": "02", "name": "Kế hoạch Quỹ", "l1": "AI đề xuất bộ Quỹ,", "l2": "mỗi Quỹ một quy tắc.", "en": "Each Quỹ comes with a plain-language rule.", "chips": ["Quỹ Nhà & Hóa đơn", "Quỹ Dự phòng"]},
+  "03-ke-hoach-2": {"num": "02", "name": "Kế hoạch Quỹ", "l1": "Bấm “Vì sao?”", "l2": "Lý do là số liệu của bạn.", "en": "Every suggestion explained with your own numbers.", "chips": ["Vì sao?", "Sinh lời khi chờ"]},
+  "03-ke-hoach-3": {"num": "02", "name": "Kế hoạch Quỹ", "l1": "Chạy thử 30 ngày", "l2": "trước khi đụng tới tiền.", "en": "Simulate a month before a single đồng moves.", "chips": ["Tiền nhà luôn đủ"]},
+  "03-ke-hoach-4": {"num": "02", "name": "Kế hoạch Quỹ", "l1": "Momchi viết nháp,", "l2": "bạn ký duyệt.", "en": "Momchi drafts. You sign off.", "chips": ["Hỏi trước khi làm"]},
+  "03-ke-hoach-5": {"num": "02", "name": "Kế hoạch Quỹ", "l1": "Duyệt xong, nhìn trước 30 ngày:", "l2": "an tâm tới ngày nào.", "en": "See every bill and income until next payday.", "chips": ["Lịch tiền tới ngày lương"]},
+
+  "03b-quy-luat-0": {"chapter": true, "num": "03", "name": "Quỹ có luật", "en": "Rules you can read and edit"},
+  "03b-quy-luat-1": {"num": "03", "name": "Quỹ có luật", "l1": "6 Quỹ, mỗi Quỹ một câu luật", "l2": "đọc là hiểu.", "en": "No formulas. Just sentences.", "chips": ["Quỹ Sinh lời", "Ví đệm 100k"]},
+  "03b-quy-luat-2": {"num": "03", "name": "Quỹ có luật", "l1": "Chạm phần gạch chân để sửa.", "l2": "Tiền chờ vẫn sinh lời.", "en": "Tap any number to change it. Idle money keeps earning.", "chips": ["Đang bật Sinh lời", "Đủ 111% nhu cầu"]},
+
+  "04-tru-dung-quy-0": {"chapter": true, "num": "04", "name": "Trừ đúng Quỹ", "en": "Every payment lands in the right Quỹ"},
+  "04-tru-dung-quy-1": {"num": "04", "name": "Trừ đúng Quỹ", "l1": "Quét QR ở quán phở,", "l2": "Momchi chọn Quỹ.", "en": "Scan at the counter. Momchi picks the Quỹ.", "chips": ["Quét mã QR"]},
+  "04-tru-dung-quy-2": {"num": "04", "name": "Trừ đúng Quỹ", "l1": "GrabFood trừ thẳng ví?", "l2": "Ví đệm tự nạp lại.", "en": "Grab only says “paid by MoMo”. Momchi refills from the right Quỹ.", "chips": ["Ví đệm", "Không cần đối tác tích hợp"]},
+  "04-tru-dung-quy-3": {"num": "04", "name": "Trừ đúng Quỹ", "l1": "Lịch sử xem theo Quỹ,", "l2": "biết tiền đi đâu.", "en": "Spending grouped by Quỹ, month over month.", "chips": ["Theo Quỹ", "So cùng kỳ"]},
+
+  "05-tien-gap-0": {"chapter": true, "num": "05", "name": "Cần tiền gấp", "en": "A plan in seconds, rent still safe"},
+  "05-tien-gap-1": {"num": "05", "name": "Cần tiền gấp", "l1": "Vỡ màn hình, cần 1,5 triệu.", "l2": "Có phương án ngay.", "en": "A broken phone. A plan in seconds.", "chips": ["Cần, không phải muốn"]},
+  "05-tien-gap-2": {"num": "05", "name": "Cần tiền gấp", "l1": "Ứng tạm từ Quỹ Nhà,", "l2": "có lịch tự hoàn trả.", "en": "Borrow from rent only when money surely arrives first.", "chips": ["Lịch hoàn trả", "Kiểm tra D-3"]},
+  "05-tien-gap-3": {"num": "05", "name": "Cần tiền gấp", "l1": "Một nút gom & thanh toán.", "l2": "Tiền trọ vẫn đủ.", "en": "One tap. Rent is still covered.", "chips": ["Tự hoàn trả"]},
+
+  "06-hoi-momchi-0": {"chapter": true, "num": "06", "name": "Hỏi Momchi", "en": "Just say it in Vietnamese"},
+  "06-hoi-momchi-1": {"num": "06", "name": "Hỏi Momchi", "l1": "“Tháng sau đi Đà Lạt 3 triệu.”", "l2": "Momchi soạn Lời dặn.", "en": "Just say it. Momchi drafts the change.", "chips": ["Lời dặn"]},
+  "06-hoi-momchi-2": {"num": "06", "name": "Hỏi Momchi", "l1": "Tiền chỉ di chuyển", "l2": "khi bạn bấm duyệt.", "en": "Money moves only when you approve.", "chips": ["Duyệt", "Bỏ qua"]},
+  "06-hoi-momchi-3": {"num": "06", "name": "Hỏi Momchi", "l1": "“Cơm trưa 55k”", "l2": "ghi tiền mặt một câu.", "en": "Log cash spending in one line.", "chips": ["Tiền mặt", "Đúng Quỹ"]},
+
+  "07-an-toan-0": {"chapter": true, "num": "07", "name": "Bạn là chủ", "en": "Check first, trust later"},
+  "07-an-toan-1": {"num": "07", "name": "Bạn là chủ", "l1": "“Zalo nhắn mượn tiền gấp?”", "l2": "Momchi nhắc gọi lại.", "en": "Scam signals get a careful, pre-written answer.", "chips": ["Không tạo lệnh chuyển"]},
+  "07-an-toan-2": {"num": "07", "name": "Bạn là chủ", "l1": "Chuyển 1,5 triệu cho người lạ?", "l2": "Kiểm trước, tin sau.", "en": "Sending 1.5M to a stranger? Momchi warns, you decide.", "chips": ["Không chặn, bạn quyết"]},
+  "07-an-toan-3": {"num": "07", "name": "Bạn là chủ", "l1": "Bạn chọn Momchi được làm gì.", "l2": "Không bao giờ tự vay.", "en": "Three autonomy levels per task. Undo within 24 hours.", "chips": ["3 mức tự động", "Hoàn tác 24 giờ"]},
+
+  "08-ket": {"logo": true, "tag": "All we want for Christmas <em>is Momchi.</em>", "sub": "Bạn đặt luật chơi, Momchi giữ luật giúp bạn", "foot": "Bản mô phỏng, không phải sản phẩm chính thức của MoMo"}
+}

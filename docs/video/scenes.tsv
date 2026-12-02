@@ -1,0 +1,12 @@
+# id	giây mong muốn (khi chưa quay)	tua tối đa
+# Mỗi cú máy được làm tròn theo ô nhịp của nhạc (timeline.py), nên mọi điểm cắt rơi đúng phách mạnh.
+# Kịch bản đã quay ở nhịp nhanh nên gần như không tua: tua tối đa 1.15 để thao tác không bị "tua nhanh" lộ liễu.
+01-mo-dau	10	1.15
+02-hieu-ban	12	1.15
+03-ke-hoach	26	1.15
+03b-quy-luat	12	1.15
+04-tru-dung-quy	16	1.15
+05-tien-gap	20	1.15
+06-hoi-momchi	16	1.15
+07-an-toan	20	1.15
+08-ket	6	1
