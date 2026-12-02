@@ -130,11 +130,16 @@ def facts(ctx: PlanContext) -> dict:
     }
 
 
+SOURCE_DECLARED = ("code ước tính từ câu trả lời của người dùng mới, chưa có lịch sử thanh "
+                   "toán thật; "
+                   "không viết \"N tháng qua\", hãy nói \"theo câu trả lời của bạn\"")
+
+
 def user_message(ctx: PlanContext, draft: Plan) -> str:
     goal = ctx.goal or "(không có)"
     return (
         f"Mục tiêu của người dùng: {goal}\n\n"
-        f"Dữ liệu (do code tính từ lịch sử thanh toán):\n"
+        f"Dữ liệu ({SOURCE_DECLARED if ctx.declared else 'do code tính từ lịch sử thanh toán'}):\n"
         f"{json.dumps(facts(ctx), ensure_ascii=False)}\n\n"
         "Ràng buộc (code sẽ kiểm tra):\n" + "\n".join(f"- {c}" for c in constraints(ctx)) +
         f"\n\nBản nháp của code:\n{draft.model_dump_json(exclude_none=True)}\n\n"

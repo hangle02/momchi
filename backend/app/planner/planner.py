@@ -254,8 +254,10 @@ def _call_llm(
 
 def generate_plan(
     analysis: Analysis, today: date, goal: str | None = None, wallet_float: int | None = None,
-    persona: str = "", llm: LLMClient | None = None,
+    persona: str = "", llm: LLMClient | None = None, declared: bool = False,
 ) -> PlanResult:
+    """`declared`: tài khoản thật, số liệu ước tính từ câu trả lời (câu chữ không nói "N tháng
+    qua")."""
     key = cache_key(persona, analysis, today, goal, wallet_float)
     if key in _CACHE:
         _CACHE.move_to_end(key)
@@ -263,7 +265,7 @@ def generate_plan(
         return PlanResult(plan.model_copy(deep=True), "cache", 0, [])
 
     started = _now()
-    ctx = build_context(analysis, today, goal, wallet_float)
+    ctx = build_context(analysis, today, goal, wallet_float, declared)
     if (saved := load_saved_plan(persona, ctx, today, goal, wallet_float)) is not None:
         saved = apply_interest_policy(saved)  # plan_cache lưu trước khi có Sinh lời; idempotent
         _CACHE[key] = (saved.model_copy(deep=True), "cache")

@@ -130,7 +130,7 @@ from app.state import (
     set_clock,
 )
 from app.store import get_store, personas
-from app.store.synth import ProfileSpec, encode_profile_id
+from app.store.synth import ProfileSpec, encode_profile_id, is_baseline
 
 log = logging.getLogger(__name__)
 router = APIRouter()
@@ -244,7 +244,7 @@ def get_transactions(uid: CurrentUser, labeled: bool = False) -> list[Transactio
     khóa + kết quả LLM đã cache (không gọi LLM mới); giao dịch đã có category giữ nguyên."""
     store = get_store()
     today = load_state(store, uid).today
-    txs = [t for t in store.get_transactions(uid) if t.date <= today]
+    txs = [t for t in store.get_transactions(uid) if t.date <= today and not _hidden(uid, t)]
     if labeled:
         txs, _ = label_transactions(txs, today, allow_llm=False)
     return txs
@@ -281,12 +281,21 @@ def set_today(uid: CurrentUser, body: ClockRequest) -> UserState:
 # ---------- Analyzer ----------
 
 
+def _hidden(uid: str, tx: Transaction) -> bool:
+    """Nền ước tính từ câu trả lời của tài khoản thật: dùng để tính, không hiện cho người dùng."""
+    return identity.is_account(uid) and is_baseline(tx)
+
+
 @router.get("/users/{user_id}/analysis")
-def get_analysis(uid: CurrentUser) -> Analysis:
-    """Phân tích lịch sử (persona + giao dịch phát sinh trong phiên) tới "hôm nay" của user."""
+def get_analysis(uid: CurrentUser, observed: bool = False) -> Analysis:
+    """Phân tích lịch sử (persona + giao dịch phát sinh trong phiên) tới "hôm nay" của user.
+    `observed=1` (màn Nhìn lại): tài khoản thật chỉ tính khoản đã tự ghi, bỏ nền ước tính."""
     store = get_store()
     today = load_state(store, uid).today
-    return analyze(store.get_transactions(uid), today)
+    txs = store.get_transactions(uid)
+    if observed:
+        txs = [t for t in txs if not _hidden(uid, t)]
+    return analyze(txs, today)
 
 
 # ---------- Planner ----------
@@ -312,7 +321,8 @@ def create_plan(uid: CurrentUser, body: PlanRequest | None = None) -> Plan:
         llm = None
     result = generate_plan(analysis, today, body.goal if body else None,
                            suggest_wallet_float(txs) if linked else None,
-                           persona=_persona_of(uid) or uid, llm=llm)
+                           persona=_persona_of(uid) or uid, llm=llm,
+                           declared=identity.is_account(uid))
     trace.note(plan_source=result.source, plan_attempts=result.attempts,
                plan_errors=result.errors[-5:])
     return result.plan

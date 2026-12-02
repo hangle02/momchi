@@ -132,7 +132,9 @@ export const api = {
   /** Đổi "hôm nay" (VD sang ngày rescue_scenario.date). */
   setClock: (userId: string, date: string) =>
     post<UserState>(`${u(userId)}/clock`, { date } satisfies ClockRequest),
-  analysis: (userId: string) => request<Analysis>(`${u(userId)}/analysis`),
+  /** `observed`: tài khoản thật chỉ tính khoản đã tự ghi (màn Nhìn lại), bỏ nền ước tính từ câu trả lời. */
+  analysis: (userId: string, opts?: { observed?: boolean }) =>
+    request<Analysis>(`${u(userId)}/analysis${opts?.observed ? "?observed=1" : ""}`),
   plan: (userId: string, body: PlanRequest = {}) => post<Plan>(`${u(userId)}/plan`, body),
   /** Duyệt kế hoạch: tạo Quỹ + quy tắc, chia tiền trong ví. 409 nếu đã duyệt, 422 nếu sai
    *  (detail = danh sách lỗi tiếng Việt). */

@@ -20,6 +20,7 @@ import {
 import { EmptyState, ErrorState, SkeletonCards } from "../components/ui/States";
 import { api } from "../lib/api";
 import { categoryLabel } from "../lib/categories";
+import { isRealUser } from "../lib/auth";
 import { friendlyError } from "../lib/errors";
 import { formatShortDate, getCurrentUser } from "../lib/format";
 import {
@@ -278,7 +279,9 @@ function UnexpectedSection({ a }: { a: Analysis }) {
 export default function Insights() {
   const user = getCurrentUser() ?? "";
   const navigate = useNavigate();
-  const { data, error, loading, reload } = useAsync(() => api.analysis(user), [user]);
+  const real = isRealUser(user);
+  // Tài khoản thật: chỉ nhìn lại khoản bạn đã tự ghi, không hiện số ước tính từ câu trả lời.
+  const { data, error, loading, reload } = useAsync(() => api.analysis(user, { observed: real }), [user]);
 
   if (loading) return <SkeletonCards count={4} label="Momchi đang đọc lịch sử của bạn…" />;
   if (error || !data) return <ErrorState {...friendlyError(error)} onRetry={reload} />;
@@ -288,6 +291,14 @@ export default function Insights() {
         icon="inbox"
         title="Chưa có lịch sử thanh toán"
         message="Khi bạn có vài giao dịch, Momchi sẽ đọc và hiểu cách bạn chi tiêu nha."
+        action={
+          real && (
+            <PrimaryButton onClick={() => navigate("/plan")}>
+              Xem kế hoạch
+              <Icon name="arrow-right" size={16} />
+            </PrimaryButton>
+          )
+        }
       />
     );
 
