@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import {
   CATEGORY_TEXT,
@@ -7,6 +7,7 @@ import {
   acceptInvite,
   askParent,
   checkSpend,
+  daysBetween,
   dismissStuck,
   nextRefill,
   openStuck,
@@ -20,6 +21,7 @@ import {
   updateChild,
 } from "../../lib/family";
 import type { Child, FamilyState, Privacy, SpendInput, SpendOutcome, Stuck } from "../../lib/family";
+import { api } from "../../lib/api";
 import { formatShortDate } from "../../lib/format";
 import Icon from "../ui/icons";
 import Money from "../ui/Money";
@@ -54,11 +56,14 @@ export default function ChildSide({
   index = 0,
   state,
   apply,
+  aiUser = null,
 }: {
   child: Child;
   index?: number;
   state: FamilyState;
   apply: Apply;
+  /** Tài khoản để gọi AI soạn câu nhắn (tài khoản ba mẹ); null = chỉ dùng câu soạn sẵn. */
+  aiUser?: string | null;
 }) {
   if (!child.privacy) return <AcceptInvite child={child} index={index} apply={apply} />;
   const stuck = openStuck(child);
@@ -67,7 +72,7 @@ export default function ChildSide({
 
   return (
     <div className="flex flex-col gap-4">
-      {stuck && <StuckPrompt child={child} stuck={stuck} apply={apply} />}
+      {stuck && <StuckPrompt child={child} stuck={stuck} apply={apply} today={state.today} aiUser={aiUser} />}
       {sent && !stuck && (
         <p role="status" className="flex items-start gap-2 rounded-tile bg-mint-soft px-4 py-3 text-sm text-ink">
           <Icon name="check" size={16} className="mt-0.5 text-mint-text" />
@@ -212,8 +217,46 @@ function Line({ label, value }: { label: string; value: ReactNode }) {
 
 /** "Con hơi kẹt": con thấy trước, chọn câu nhắn mềm, gửi kèm số tiền hoặc không, hoặc tự lo.
  *  Con xem trước đúng câu ba mẹ sẽ nhận. */
-function StuckPrompt({ child, stuck, apply }: { child: Child; stuck: Stuck; apply: Apply }) {
+function StuckPrompt({
+  child,
+  stuck,
+  apply,
+  today,
+  aiUser,
+}: {
+  child: Child;
+  stuck: Stuck;
+  apply: Apply;
+  today: string;
+  aiUser: string | null;
+}) {
+  const [options, setOptions] = useState<string[]>(SOFT_MESSAGES);
+  const [fromAi, setFromAi] = useState(false);
   const [message, setMessage] = useState(SOFT_MESSAGES[0]);
+  const [touched, setTouched] = useState(false);
+  // AI soạn 3 câu theo hoàn cảnh (chỉ biết lý do và số ngày tới hạn, không thấy số dư).
+  useEffect(() => {
+    if (!aiUser) return;
+    let alive = true;
+    api
+      .familyStuckMessages(aiUser, {
+        reason: stuck.source === "forecast" ? "rent" : "self",
+        due_in_days: stuck.dueDate ? Math.max(0, daysBetween(today, stuck.dueDate)) : null,
+      })
+      .then((d) => {
+        if (!alive || d.messages.length === 0) return;
+        setOptions(d.messages);
+        setFromAi(d.source === "ai");
+        setMessage((m) => (touched ? m : d.messages[0]));
+      })
+      .catch(() => {
+        /* giữ câu soạn sẵn */
+      });
+    return () => {
+      alive = false;
+    };
+    // Chỉ gọi lại khi đổi lần "hơi kẹt"; câu con đã chọn (touched) không bị ghi đè.
+  }, [aiUser, stuck.id]);
   const [withAmount, setWithAmount] = useState(false);
   const [amount, setAmount] = useState(stuck.shortfall || 200_000);
   const forecast = stuck.source === "forecast";
@@ -241,15 +284,26 @@ function StuckPrompt({ child, stuck, apply }: { child: Child; stuck: Stuck; appl
       </div>
 
       <div className="flex flex-col gap-2">
-        <p className="text-sm font-medium text-ink">Con muốn nhắn gì?</p>
+        <p className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium text-ink">
+          Con muốn nhắn gì?
+          {fromAi && (
+            <span className="flex items-center gap-1 text-xs font-normal text-coral-text">
+              <Icon name="sparkle" size={12} />
+              Momchi soạn theo hoàn cảnh của con
+            </span>
+          )}
+        </p>
         <div role="radiogroup" aria-label="Câu nhắn" className="flex flex-col gap-2">
-          {SOFT_MESSAGES.map((m) => (
+          {options.map((m) => (
             <button
               key={m}
               type="button"
               role="radio"
               aria-checked={message === m}
-              onClick={() => setMessage(m)}
+              onClick={() => {
+                setMessage(m);
+                setTouched(true);
+              }}
               className={`flex min-h-11 items-center justify-between gap-2 rounded-2xl rounded-br-md border px-4 py-2 text-left text-sm ${
                 message === m ? "border-brand bg-coral-soft font-medium text-ink" : "border-control text-ink"
               }`}

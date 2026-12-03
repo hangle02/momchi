@@ -1,184 +1,224 @@
-# Dàn ý slide Momchi (MoMo Tech Day, ≤ 10 trang)
+# Dàn ý slide Momchi (MoMo Tech Day, ≤ 10 trang, PDF)
 
 > Người xem: ban giám khảo MoMo (người làm sản phẩm Quỹ, Moni, AI, chống lừa đảo). Họ biết rõ MoMo, chưa biết Momchi.
 > Slide nộp dạng PDF, dùng cho vòng chung kết và **không sửa được sau khi nộp**: rà kỹ số liệu trước khi xuất.
+> Đề yêu cầu: **nêu rõ vấn đề và giải pháp của sản phẩm.** Phần giới thiệu app đã có video, nên slide chỉ giới thiệu
+> một trang; dồn chỗ cho **vấn đề** (4 trang) và **sản phẩm** (4 trang).
 > Nguồn nội dung: [README.md](../README.md). Mỗi số liệu trên slide phải tìm được trong README hoặc trong dữ liệu demo.
 
-**Một câu chuyện xuyên suốt:** người dùng đã tự chế quy tắc cho Quỹ → Momchi giữ quy tắc giúp họ → khi có chuyện,
-Momchi đỡ họ mà vẫn để họ làm sếp → vì vậy MoMo giữ được dòng tiền chi tiêu.
+**Mạch kể:** Quỹ đang bị dùng làm phong bì cho tiền riêng → giữ quy tắc bằng tay tốn công và vẫn vỡ ở ba lúc →
+công cụ hiện có dừng ở "chỗ để tiền" → Momchi giữ quy tắc cho từng Quỹ, chạy đúng lúc, người dùng duyệt →
+MoMo giữ được dòng tiền chi tiêu.
+
+| Trang | Phần | Câu khẳng định |
+|---|---|---|
+| 1 | Giới thiệu | Momchi giữ quy tắc cho Quỹ MoMo giúp bạn |
+| 2 | Vấn đề | Quỹ đang được dùng làm phong bì cho tiền riêng, nhanh hơn sản phẩm theo kịp |
+| 3 | Vấn đề | Giữ quy tắc bằng tay tốn công mỗi ngày, và người dùng làm tay vì sợ mất quyền |
+| 4 | Vấn đề | Quy tắc vỡ ở ba lúc: tiền về lệch ngày, lúc thanh toán, lúc có chuyện |
+| 5 | Vấn đề | Công cụ hiện có dừng ở chỗ để tiền hoặc nhìn lại, chưa ai giữ quy tắc |
+| 6 | Giải pháp | Mỗi khoảng trống có một cách Momchi lấp, và bạn luôn duyệt |
+| 7 | Sản phẩm | Momchi lập kế hoạch và trừ đúng Quỹ, bạn chỉ cần duyệt |
+| 8 | Sản phẩm | Cần tiền gấp: có phương án trong vài giây, tiền nhà vẫn đủ |
+| 9 | Sản phẩm | Người dùng luôn là người quyết, kể cả trong gia đình |
+| 10 | Kết | Đã kiểm chứng gì, MoMo được gì, ra mắt thế nào |
 
 **Nguyên tắc dựng slide:**
 - Tiêu đề mỗi slide là **một câu khẳng định**, không phải nhãn ("Người dùng đã tự chế quy tắc", không phải "Vấn đề").
-- Mỗi slide một ý chính, tối đa 3 gạch đầu dòng ngắn. Phần giải thích nằm ở lời nói.
+- Mỗi slide một ý chính, tối đa 3 khối nội dung. Phần giải thích nằm ở lời nói.
+- Slide vấn đề dùng **số liệu và người thật** (B, Bình, An), không dùng câu chung chung.
 - Ảnh màn hình là bằng chứng, nên dùng ảnh thật của app. Ảnh có sẵn ở `.taste-skill/final/<màn>/mobile-page-01.jpg`.
-  **Cần chụp lại** các màn có tính năng mới: Thử thanh toán (thẻ "Kiểm trước, tin sau"), Kế hoạch (nhãn Sinh lời).
 - Theo design.md: không emoji, magenta MoMo chỉ làm điểm nhấn, chữ tiếng Việt thân thiện.
 
 ---
 
-## Slide 1. Momchi: chi tiêu thông minh như mẹ
+## Slide 1. Momchi giữ quy tắc cho Quỹ MoMo giúp bạn
 
-**Mục tiêu:** trong 10 giây, giám khảo biết Momchi là gì và vì sao nên nghe tiếp.
+**Mục tiêu:** giới thiệu ngắn, vì video đã làm phần này. Giám khảo cầm PDF vẫn biết Momchi là gì và mở thử được.
 
-- Tên + key message: **"Chi tiêu thông minh như mẹ"**, câu phụ *"Bạn đặt luật chơi, Momchi giữ luật giúp bạn."*
-- Một câu: trợ lý AI chạy trên **Quỹ MoMo có sẵn**, lập kế hoạch và quy tắc cho từng Quỹ, trừ đúng Quỹ khi thanh toán,
+- Tên + key message **"Chi tiêu thông minh như mẹ"**, câu phụ *"Bạn đặt luật chơi, Momchi giữ luật giúp bạn."*
+- Một câu: trợ lý AI chạy trên **Quỹ MoMo có sẵn**: lập kế hoạch và quy tắc cho từng Quỹ, trừ đúng Quỹ khi thanh toán,
   đỡ bạn khi cần tiền gấp.
-- Chủ đề: Trợ lý AI (trợ lý tài chính, trợ lý thanh toán), có lớp an toàn chạm chủ đề Chống lừa đảo.
-- Góc dưới: link dùng thử + QR, tên đội.
+- Góc dưới: link dùng thử + QR, tài khoản demo, tên đội, chủ đề Trợ lý AI (kèm lớp Chống lừa đảo).
 
-**Hình:** ảnh màn Tổng quan (`home`) trong khung điện thoại.
-
-**Lời nói:** "Momchi không phải app mới. Momchi là một trợ lý sống trong Quỹ MoMo mà người dùng đang dùng."
+**Hình:** một ảnh màn Tổng quan trong khung điện thoại. Không thêm gì khác.
 
 ---
 
-## Slide 2. Người dùng đã tự chế quy tắc cho Quỹ, bằng tay
+## Slide 2. Quỹ đang được dùng làm phong bì cho tiền riêng, nhanh hơn sản phẩm theo kịp
 
-**Mục tiêu:** vấn đề thật, có số liệu, có con người.
+**Mục tiêu:** chứng minh vấn đề có thật và đang lớn lên, bằng số liệu của chính MoMo.
 
-- Số liệu case: chủ Quỹ một người dùng ≥ 2 Quỹ tăng **19,6% → 26,2%**; dùng ≥ 3 Quỹ **5,6% → 10,7%** (1/2025 → 9/2026);
-  cặp phổ biến nhất **Chi tiêu + Mục tiêu (~42%)**.
-- Chân dung B: 6 Quỹ, mỗi sáng rút **280k**, tối quét phần dư sang Sinh lời, ghi nợ bằng Apple Notes,
-  **cố ý làm tay để giữ quyền kiểm soát**.
-- **Insight:** mỗi ngăn tiền đi cùng một quy tắc. **Quỹ giữ được tiền, nhưng không giữ được quy tắc.**
+- Quỹ được xây cho **tiền nhóm**, nhưng chủ Quỹ một người dùng **≥ 2 Quỹ** tăng **19,6% → 26,2%**, dùng **≥ 3 Quỹ**
+  **5,6% → 10,7%** (gần gấp đôi, 1/2025 → 9/2026). Khoảng **103 nghìn** người đã có từ hai ngăn trở lên.
+- Cặp phổ biến nhất là **Chi tiêu + Mục tiêu (~42%)**: người dùng tách tiền tiêu khỏi tiền để dành, như **phong bì có ghi tên**.
+- Kết luận: một use case mới đang lớn mà Quỹ chưa phục vụ trực tiếp, vì Quỹ không biết **phong bì nào dùng cho việc gì**.
 
-**Hình:** biểu đồ cột 19,6% → 26,2% bên trái; "một ngày của B" dạng dòng thời gian bên phải (sáng rút 280k, tối quét dư).
+**Hình:** hai cột tăng trưởng (≥ 2 Quỹ, ≥ 3 Quỹ) với nhãn 1/2025 và 9/2026; một con số lớn "~103 nghìn" bên phải.
 
-**Lời nói:** nhấn câu B *cố ý* làm tay. Đây là lý do mọi thiết kế sau đều xoay quanh quyền kiểm soát.
+**Lời nói:** "Người dùng đi trước sản phẩm. Họ đã tự biến Quỹ thành phong bì cho tiền riêng."
 
-**Lưu ý:** số liệu lấy từ case MoMo cung cấp cho lớp. Hỏi thầy cô hoặc ban tổ chức trước khi chiếu ở vòng chung kết công khai.
-
----
-
-## Slide 3. Ba khoảng trống mà chia hũ chưa lấp
-
-**Mục tiêu:** cho thấy vì sao "AI gợi ý chia tiền" là chưa đủ.
-
-1. **Thời điểm:** tiền trọ hạn ngày 5, mẹ chuyển ngày 2, người tự nấu đi chợ dồn chủ nhật. Chia đều theo ngày thì báo động sai.
-2. **Lúc thanh toán:** đặt GrabFood, app đối tác chỉ ghi "thanh toán bằng MoMo"; Quỹ Ăn uống không biết gì.
-3. **Chuyện đột xuất:** vỡ màn hình cuối tháng là vỡ cả kế hoạch; rút lung tung rồi quên hoàn Quỹ Nhà.
-
-**Hình:** ba ô ngang, mỗi ô một icon + một câu.
-
-**Lời nói:** nối với đối thủ: Timo, VPBank đã có hũ, Moni nhìn lại tiền đã tiêu. Chưa ai lo ba khoảng trống này.
+**Lưu ý:** số liệu lấy từ case MoMo cung cấp. Hỏi ban tổ chức trước khi chiếu ở vòng chung kết công khai.
 
 ---
 
-## Slide 4. Cho ai: chủ Quỹ đa ngăn trước, người dùng Quỹ chung sau
+## Slide 3. Giữ quy tắc bằng tay tốn công mỗi ngày, và người dùng làm tay vì sợ mất quyền
 
-**Mục tiêu:** phân khúc rõ, có lý do chọn nhóm ra mắt.
+**Mục tiêu:** cho thấy **cái giá** của vấn đề qua một người thật, và rút ra yêu cầu thiết kế quan trọng nhất.
 
-- **Trục quan hệ với Quỹ:** A. chủ Quỹ đa ngăn (~103 nghìn người, **ra mắt trước**) → B. người dùng Quỹ chung
-  (hơn nửa triệu Quỹ nhiều người/tháng) → C. chưa dùng Quỹ.
-- **Trục nhịp thu nhập:** 3 persona:
-  - Bình, sinh viên: có trợ cấp, biến động nhỏ;
-  - An, văn phòng: lương 15tr đều, chi cố định ~8tr;
-  - Chi, freelancer: thu nhập 11–38tr, không chắc ngày về.
-- Vì sao A trước: họ đã tự chia ngăn, Momchi không phải dạy hành vi mới.
+- **Một ngày của B** (sinh viên, 6 Quỹ, được MoMo phỏng vấn trong case):
+  - sáng rút đúng **280k** từ Quỹ tiêu dùng về ví (tự đặt ngân sách ngày);
+  - tối chuyển phần dư sang Quỹ sinh lời (không để tiền nằm không);
+  - ghi khoản bạn bè còn nợ bằng **Apple Notes**; tự trả Netflix bằng tay vì sợ quên hủy gói dùng thử.
+- **Insight:** mỗi ngăn tiền đi cùng một quy tắc (lúc nào được chi, chi bao nhiêu, phần dư đi đâu).
+  **Quỹ giữ được tiền, nhưng không giữ được quy tắc.** Người dùng phải tự nhớ, tự chuyển, tự tính.
+- **Điều quan trọng nhất:** B **cố ý** làm tay để **giữ quyền kiểm soát**. Tự động hóa mà lấy mất quyền thì B không dùng.
 
-**Hình:** ma trận 2 trục, ba thẻ persona nhỏ (tên, một câu nỗi đau, một con số).
+**Hình:** dòng thời gian một ngày (sáng → trưa → tối) với 4 việc tay, mỗi việc một icon nét; dưới cùng một băng chữ đậm
+"Quỹ giữ được tiền, không giữ được quy tắc".
 
-**Lời nói:** "Quỹ sinh ra cho tiền chung. Momchi mang giá trị cá nhân vào, rồi đưa người dùng quay lại Quỹ chung khi cần
-gia đình giúp."
+**Lời nói:** "Đây là yêu cầu cho mọi thiết kế phía sau: bớt công sức, nhưng không lấy mất quyền."
 
 ---
 
-## Slide 5. Momchi lập kế hoạch và trừ đúng Quỹ, bạn chỉ cần duyệt
+## Slide 4. Quy tắc vỡ ở ba lúc: tiền về lệch ngày, lúc thanh toán, lúc có chuyện
 
-**Mục tiêu:** demo phần hằng ngày, tức phần giữ chân người dùng.
+**Mục tiêu:** đi sâu vào **vì sao làm tay hay chia theo % vẫn hỏng**, mỗi lúc một ví dụ cụ thể và hậu quả.
 
-- **Momchi hiểu bạn → Kế hoạch Quỹ → Mô phỏng → Duyệt**: 3–6 Quỹ, mỗi Quỹ có quy tắc viết thành câu và phần "Vì sao?" bằng
-  số liệu của chính bạn. Tiền chờ trong Quỹ Nhà, Dự phòng được **tự bật Sinh lời**.
-- **Trừ đúng Quỹ**: GrabFood → Quỹ Ăn uống, GrabBike → Quỹ Di chuyển, **không cần đối tác tích hợp**. Ví đệm trả trước,
-  Momchi nạp lại từ đúng Quỹ (đúng việc B đang làm tay mỗi sáng).
+| Lúc vỡ | Ví dụ thật | Hậu quả | Vì sao cách hiện có không đỡ được |
+|---|---|---|---|
+| **Tiền về lệch ngày** | Bình: tiền trọ hạn 5/11, mẹ chuyển 2/11. An tự nấu ăn: chủ nhật đi chợ ~600k, trong tuần ~50k/ngày | Thứ 2 Quỹ Ăn uống của An thấp, chia đều theo ngày báo "sắp hết" dù An vừa đi chợ | Chia lương theo % hay theo ngày không biết **thời điểm** của từng khoản |
+| **Lúc thanh toán** | Đặt GrabFood, GrabBike qua ví liên kết | Tiền bị trừ từ ví; phong bì Ăn uống, Di chuyển không biết gì, cuối tháng số liệu lệch | Ngân hàng chỉ thấy "chuyển khoản"; app ghi chép phải tự nhập lại |
+| **Lúc có chuyện** | Bình vỡ màn hình **1,5tr** ngày 28/10, mẹ chưa chuyển | Rút lung tung từ các Quỹ, quên hoàn Quỹ tiền nhà; hoặc đi vay | Hũ chỉ là chỗ để tiền: không ai tính lấy từ đâu cho an toàn và khi nào trả lại |
+
+**Hình:** dòng thời gian tháng 10–11 của Bình với ba điểm đỏ đánh dấu ba lúc vỡ (28/10 vỡ màn hình, 2/11 tiền về,
+5/11 hạn trọ), thêm một ô nhỏ "thứ 2 của An".
+
+**Lời nói:** "Vấn đề không phải người dùng thiếu chỗ để tiền. Vấn đề là quy tắc không chạy đúng lúc."
+
+---
+
+## Slide 5. Công cụ hiện có dừng ở chỗ để tiền hoặc nhìn lại, chưa ai giữ quy tắc
+
+**Mục tiêu:** cho thấy khoảng trống thị trường, và vì sao chỉ MoMo lấp được.
+
+| | Tiền về lệch ngày | Lúc thanh toán | Lúc có chuyện |
+|---|---|---|---|
+| Timo Hũ chi tiêu | Chia theo lịch cố định | Chi từ hũ bằng chuyển khoản, QR | Không có |
+| VPBank NEO Hũ Mục Tiêu | Chỉ phía để dành | Không | Không |
+| MoneyOi, Money Lover | Ghi chép, không di chuyển tiền | Tự nhập tay | Không |
+| Moni (trong MoMo) | Nhìn lại tiền **đã** đi đâu | Không | Không |
+| **Momchi** | Quy tắc chạy khi tiền về, theo **nhịp chi thật** | **Trừ đúng Quỹ**, cả ví liên kết | **Ứng cứu 2 lớp**, có lịch hoàn trả |
+
+- **Vì sao MoMo làm được mà ngân hàng khó:** MoMo biết merchant và nội dung đơn ngay lúc trả; Quỹ đã có sẵn ~103 nghìn
+  người dùng đa ngăn, không phải kéo người dùng mới.
+- **Ai chịu nhiều nhất:** chủ Quỹ đa ngăn (ra mắt trước), theo ba nhịp thu nhập: Bình sinh viên có trợ cấp,
+  An lương đều, Chi freelancer thu nhập 11–38tr không chắc ngày về.
+
+**Hình:** bảng trên, cột Momchi tô nền hồng nhạt; ba thẻ persona nhỏ ở đáy.
+
+**Lời nói:** "Hũ của ngân hàng là chỗ để tiền. Momchi là người giữ quy tắc cho chỗ để tiền đó."
+
+---
+
+## Slide 6. Mỗi khoảng trống có một cách Momchi lấp, và bạn luôn duyệt
+
+**Mục tiêu:** nối **thẳng** vấn đề với giải pháp, để giám khảo thấy sản phẩm đi ra từ vấn đề.
+
+| Vấn đề (slide 3–4) | Giải pháp của Momchi |
+|---|---|
+| Quỹ không giữ quy tắc | **Kế hoạch Quỹ**: AI đề xuất 3–6 Quỹ, mỗi Quỹ có quy tắc viết thành câu + "Vì sao?" bằng số liệu của chính bạn |
+| Tiền về lệch ngày | Quy tắc chạy **khi tiền về** và theo **nhịp chi thật**, không chia đều theo ngày; 21:00 mỗi tối tự chạy |
+| Lúc thanh toán | **Trừ đúng Quỹ** + **tiền lẻ trong ví** nạp lại từ đúng Quỹ (đúng việc B làm tay mỗi sáng) |
+| Lúc có chuyện | **Cần tiền gấp**: ứng từ chính các Quỹ của bạn, có lịch tự hoàn; chưa đủ mới nhờ gia đình |
+| Sợ mất quyền | Mặc định **hỏi trước**; mọi việc hoàn tác được 24 giờ; **code quyết tiền, AI chỉ diễn giải** |
+
+**Hình:** sơ đồ 4 bước nằm ngang: Momchi hiểu bạn → Kế hoạch + quy tắc → Trừ đúng Quỹ → Đỡ khi cần gấp, với dải
+"Bạn duyệt" chạy bên dưới cả 4 bước.
+
+**Lời nói:** "Momchi không bán sự tự động. Momchi bán sự kiểm soát mà bớt công sức."
+
+---
+
+## Slide 7. Momchi lập kế hoạch và trừ đúng Quỹ, bạn chỉ cần duyệt
+
+**Mục tiêu:** sản phẩm phần hằng ngày, tức phần giữ chân người dùng.
+
+- **Momchi hiểu bạn → Kế hoạch Quỹ → Mô phỏng → Duyệt.** Mô phỏng "nếu áp dụng từ tháng trước", tô màu từng ngày
+  (ổn / thấp / thiếu). Tiền chờ trong Quỹ Nhà, Dự phòng được **tự bật Sinh lời**.
+- **Trừ đúng Quỹ:** GrabFood → Quỹ Ăn uống, GrabBike → Quỹ Di chuyển, **không cần đối tác tích hợp**. Khoản mơ hồ
+  (GrabMart) thì hỏi một lần, nhớ mãi.
 - **Nhịp chi thật:** thứ 2 Quỹ Ăn uống của An thấp vẫn "Ổn", vì An vừa đi chợ hôm qua.
 
-**Hình:** 3 ảnh điện thoại cạnh nhau: `plan` (chụp lại có nhãn Sinh lời) → `simulate` → kết quả Thử thanh toán GrabFood.
+**Hình:** 3 ảnh điện thoại: Kế hoạch (nhãn Sinh lời) → Mô phỏng → kết quả thanh toán GrabFood.
 
-**Lời nói:** nhấn "ví đệm" là thứ chỉ MoMo làm được, vì MoMo biết merchant và nội dung đơn ngay lúc trả.
+**Lời nói:** nhấn "tiền lẻ trong ví" là thứ chỉ MoMo làm được, vì MoMo biết merchant ngay lúc trả.
 
 ---
 
-## Slide 6. Cần tiền gấp: có phương án trong vài giây, tiền nhà vẫn đủ
+## Slide 8. Cần tiền gấp: có phương án trong vài giây, tiền nhà vẫn đủ
 
-**Mục tiêu:** khoảnh khắc ấn tượng nhất của demo.
+**Mục tiêu:** khoảnh khắc ấn tượng nhất, trả lời trực tiếp "lúc có chuyện" ở slide 4.
 
 - Bình, 28/10, vỡ màn hình **1,5tr**. Mẹ chuyển 2/11, tiền trọ hạn 5/11.
 - **Lớp 1, ứng nội bộ:** gom từ Sinh lời, Dự phòng, Đồ dùng, Vui chơi, **ứng tạm 747k từ Quỹ Nhà**, tự hoàn 3/11. Tiền trọ vẫn đủ.
 - **Lớp 2** (khi chưa đủ): nhắc bạn bè trả nợ, Quỹ nhóm tạm nhờ gia đình. Vay chỉ là phương án cuối, Momchi không chủ động mời.
-- Tách "cần" và "muốn": An muốn đi Đà Lạt 4tr thì Momchi không đụng Dự phòng, không đụng Quỹ Nhà.
+  Tách "cần" và "muốn": An muốn đi Đà Lạt 4tr thì Momchi không đụng Dự phòng, không đụng Quỹ Nhà.
 
-**Hình:** ảnh `rescue` + thẻ kết "Xong rồi! Quỹ Nhà sẽ đủ lại vào ngày …". Có thể thêm dòng thời gian 28/10 → 2/11 → 3/11 → 5/11.
+**Hình:** ảnh màn Cần tiền gấp + thẻ kết "Quỹ Nhà sẽ đủ lại vào ngày …"; dòng thời gian 28/10 → 2/11 → 3/11 → 5/11
+(cùng trục với slide 4 để giám khảo thấy điểm đỏ được "vá").
 
 **Lời nói:** "Ứng từ Quỹ Nhà nghe đáng sợ. Momchi chỉ ứng khi tiền **chắc chắn** về trước hạn 2 ngày, và code kiểm tra
 để không ngày nào âm tiền."
 
 ---
 
-## Slide 7. Momchi làm rất nhiều việc, nhưng bạn vẫn là sếp
+## Slide 9. Người dùng luôn là người quyết, kể cả trong gia đình
 
-**Mục tiêu:** trả lời nỗi lo "AI quá nhiều quyền", và chạm thông điệp "an tâm, an toàn" của MoMo.
+**Mục tiêu:** trả lời nỗi lo "AI quá nhiều quyền" (từ slide 3: B làm tay vì sợ mất quyền), và cho thấy cùng nguyên tắc
+đó mở rộng sang Quỹ chung.
 
-- **Quyền:** 3 mức tự động theo từng loại việc, mặc định "Hỏi trước khi làm"; hoàn tác 24 giờ; Tạm dừng Momchi.
+- **Quyền của Momchi:** 3 mức tự động theo từng loại việc, mặc định "Hỏi trước"; hoàn tác 24 giờ; Tạm dừng.
   **Không bao giờ tự làm:** chi tiền ra ngoài, ứng Quỹ Nhà, tạo hay đóng Quỹ, nhắn tin cho người khác, vay.
-- **Chốt chặn chuyển tiền:** trước khi chuyển 1,5tr cho người nhận mới từ Quỹ Nhà, Momchi chỉ ra 4 dấu hiệu từ kế hoạch
-  của chính bạn và hỏi "Kiểm trước, tin sau". Momchi không chặn, bạn quyết.
-- **Tin nhờ gia đình luôn kèm dòng xác minh:** lời nhờ thật dạy người thân nhận ra lời nhờ giả.
+- **Kiểm trước, tin sau:** trước khi chuyển 1,5tr cho người nhận mới từ Quỹ Nhà, Momchi chỉ ra 4 dấu hiệu từ kế hoạch
+  của chính bạn. Momchi không chặn, bạn quyết. Tin nhờ gia đình luôn kèm dòng xác minh.
+- **Nhà Mình (bản thử, đã chạy được):** ba mẹ và con cùng dùng Quỹ (Lì xì, Con học xa nhà, Tiền tiêu vặt). Con chỉ thấy
+  "Hôm nay còn tiêu được 65k"; khi thiếu tiền, **con thấy trước và tự quyết** có nhắn ba mẹ không. Tiền ba mẹ gửi trừ đúng
+  Quỹ của ba mẹ. AI giúp ở hai chỗ: ba mẹ **thiết lập bằng một câu**, và AI soạn câu nhắn "hơi kẹt"
+  cho con chọn (không thấy số dư, không đưa số tiền).
 
-**Hình:** ảnh `permissions` + ảnh thẻ "Kiểm trước, tin sau" (**cần chụp mới**).
+**Hình:** trái: ảnh thẻ "Kiểm trước, tin sau"; phải: hai ảnh nhỏ Nhà Mình (màn của con "Hôm nay còn tiêu được",
+thẻ "Lan nhắn ba mẹ · Gọi con").
 
-**Lời nói:** chốt bằng câu *"Dù AI bị lừa, nó cũng không có quyền làm hại bạn. Quyền nằm ở code và ở bạn."*
-
----
-
-## Slide 8. Quy mô cho MoMo: kịch bản cơ sở giữ thêm ~10 tỷ đồng trong Quỹ
-
-**Mục tiêu:** cho giám khảo business thấy thứ tự độ lớn, với giả định để phản biện.
-
-- Bảng 3 kịch bản (thận trọng / cơ sở / lạc quan), chỉ tính ~103 nghìn chủ Quỹ đa ngăn: tỉ lệ kích hoạt 5/10/20%,
-  số dư giữ thêm ~2,6 / ~10,3 / ~41,2 tỷ đồng, giao dịch tăng thêm ~10 / ~52 / ~206 nghìn mỗi tháng, chi phí AI ~515 / ~1.240 / ~3.090 USD mỗi tháng.
-- **North Star:** % chi tiêu qua MoMo được trừ đúng Quỹ mà người dùng không phải sửa.
-- Giả định nhạy nhất là tỉ lệ kích hoạt; chưa quy ra doanh thu (số liệu nội bộ của MoMo).
-
-**Lời nói:** nhấn điểm dễ tính nhầm: tiền chuyển từ ví vào Quỹ vốn đã ở MoMo, không tính. Chi tiết ở README mục 7.
-Phần "Code tính, AI diễn giải" đã gộp vào slide 7.
+**Lời nói:** *"Dù AI bị lừa, nó cũng không có quyền làm hại bạn. Quyền nằm ở code và ở bạn."*
 
 ---
 
-## Slide 9. Chúng mình đã kiểm chứng gì, và điểm yếu ở đâu
+## Slide 10. Đã kiểm chứng gì, MoMo được gì, ra mắt thế nào
 
-> Cách lấy số: [kich-ban-test.md](kich-ban-test.md).
+**Mục tiêu:** khép lại bằng bằng chứng, quy mô và bước tiếp theo. Ba cột, mỗi cột một ý.
 
-**Mục tiêu:** bằng chứng người dùng thật + thành thật về điểm yếu. Đây là slide dễ bị hỏi nhất.
+- **Kiểm chứng** *(CẦN ĐIỀN, không dùng số giả; cách lấy số: [kich-ban-test.md](kich-ban-test.md))*: số người thử,
+  % chấp nhận kế hoạch không sửa, tỉ lệ "Đổi Quỹ", 1 câu nói thật của người dùng. Điểm yếu nói thẳng: lương về ngân hàng
+  → nhắm vào tiền tiêu qua MoMo.
+- **MoMo được gì** (kịch bản cơ sở, chỉ tính ~103 nghìn chủ Quỹ đa ngăn, kích hoạt 10%): giữ thêm **~10,3 tỷ đồng** trong
+  Quỹ, **~52 nghìn** giao dịch tăng thêm mỗi tháng, chi phí AI **~60 USD/tháng**. North Star: % chi tiêu được trừ đúng
+  Quỹ mà người dùng không phải sửa.
+- **Ra mắt:** mời ở 4 điểm chạm (tạo Quỹ thứ 2, tiền về, Moni cuối tháng, góp Quỹ chung); khoảnh khắc à ha là mô phỏng
+  "nếu áp dụng từ tháng trước". Đề xuất MoMo capability "nạp tức thì từ đúng Quỹ"; lộ trình sau đó là Quỹ chung có quy tắc
+  (Nhà Mình, Quỹ cặp đôi).
 
-- **Kết quả thử nghiệm** *(CẦN ĐIỀN, không dùng số giả)*: số người tham gia, % chấp nhận kế hoạch không sửa, % hiểu và tin việc
-  ứng từ Quỹ Nhà, tỉ lệ "Đổi Quỹ", mức tự động được chọn, câu "Tôi kiểm soát tiền của mình" trước/sau. Thêm 1–2 câu nói thật của người dùng.
-- **Điểm yếu và cách xử lý:**
-  - lương về ngân hàng → nhắm vào tiền tiêu qua MoMo, gợi ý chuyển đúng số Quỹ cần vào ngày lương;
-  - lãi thấp hơn hũ ngân hàng → tiền sắp tiêu vừa rút được ngay vừa Sinh lời trong lúc chờ;
-  - hũ cơ bản đối thủ đã có → thắng bằng phần trợ lý ngân hàng khó sao chép.
-
-**Hình:** bên trái 3–4 con số lớn từ thử nghiệm; bên phải bảng 3 điểm yếu, mỗi dòng một cách xử lý.
-
-**Lời nói:** nói điều đã thay đổi sau thử nghiệm (trước/sau), nếu có.
-
----
-
-## Slide 10. Ra mắt: mời đúng lúc người dùng đang nghĩ về tiền
-
-**Mục tiêu:** go-to-market theo yêu cầu đề case, và một đề xuất cụ thể cho MoMo.
-
-- 4 điểm chạm: tạo Quỹ thứ 2, tiền về, Moni cuối tháng, góp Quỹ chung (mỗi điểm một câu mời).
-- Kích hoạt 4 bước, khoảnh khắc à ha là mô phỏng "nếu áp dụng từ tháng trước"; nhóm thích tự làm tay chọn mức "Chỉ gợi ý".
-- Đề xuất capability "nạp tức thì từ đúng Quỹ" + lộ trình 3 bước + câu kết "Bạn đặt luật chơi, Momchi giữ luật giúp bạn."
+**Hình:** ba cột ngang; câu kết lớn dưới cùng: "Bạn đặt luật chơi, Momchi giữ luật giúp bạn." + QR dùng thử.
 
 ---
 
 ## Việc cần làm trước khi xuất PDF
 
-- [ ] Điền kết quả thử nghiệm thật ở slide 9 (hoặc bỏ phần số liệu nếu chưa test, không dùng số giả).
-- [ ] Chụp lại ảnh: Kế hoạch có nhãn Sinh lời, thẻ "Kiểm trước, tin sau", kết quả Cần tiền gấp của Bình.
+- [ ] Điền kết quả thử nghiệm thật ở slide 10 (hoặc bỏ phần số liệu nếu chưa test, không dùng số giả).
+- [ ] Chụp lại ảnh: Kế hoạch có nhãn Sinh lời, thẻ "Kiểm trước, tin sau", kết quả Cần tiền gấp của Bình; Nhà Mình (màn
+      của con "Hôm nay còn tiêu được", thẻ "Lan nhắn ba mẹ").
+- [ ] Deploy bản có Nhà Mình trước khi nộp, để link trên slide 1 mở được đúng những gì slide 9 nói.
 - [ ] Điền link CloudFront thật và tạo QR (slide 1 và 10). Mở thử link từ máy lạ, mạng 4G.
-- [ ] Hỏi thầy cô hoặc ban tổ chức về việc dùng số liệu case trên slide công khai.
-- [ ] Chạy `/check`, cập nhật số test ở slide 8.
+- [ ] Hỏi ban tổ chức về việc dùng số liệu case trên slide công khai.
 - [ ] Đọc lại toàn bộ: không emoji, không hứa mức lãi cụ thể, không nói "Momchi phát hiện lừa đảo".
+- [ ] Đếm trang PDF: đúng 10 trang hoặc ít hơn.

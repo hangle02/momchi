@@ -20,6 +20,8 @@ import type {
   RescueConfirmRequest,
   RescueConfirmResult,
   RescuePlan,
+  FamilySetupDraft,
+  FamilyStuckDraft,
   RescueRequest,
   RouteResult,
   ReceiptRead,
@@ -187,6 +189,12 @@ export const api = {
     post<RoutingOverride[]>(`${u(userId)}/routing-overrides`, override),
 
   rescue: (userId: string, body: RescueRequest) => post<RescuePlan>(`${u(userId)}/rescue`, body),
+  /** Nhà Mình: ba mẹ kể một câu → bản nháp thiết lập (không đổi state). */
+  familyParseSetup: (userId: string, text: string) =>
+    post<FamilySetupDraft>(`${u(userId)}/family/parse-setup`, { text }),
+  /** Nhà Mình: 3 câu nhắn mềm cho "Con hơi kẹt" (AI không thấy số dư, câu không có số). */
+  familyStuckMessages: (userId: string, body: { reason: "rent" | "self"; due_in_days?: number | null }) =>
+    post<FamilyStuckDraft>(`${u(userId)}/family/stuck-messages`, body),
   confirmRescue: (userId: string, planId: string, body: RescueConfirmRequest = {}) =>
     post<UserState>(`${u(userId)}/rescue/${encodeURIComponent(planId)}/confirm`, body),
   /** "Gom & thanh toán": lớp 1 + Lời dặn lớp 2 + câu kết (đầy đủ hơn confirmRescue). */

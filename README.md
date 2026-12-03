@@ -11,7 +11,7 @@ Người dùng luôn là chủ: Momchi viết nháp, người dùng ký duyệt.
 - **Tài khoản thử:**
   - **Dùng thử không cần đăng ký:** màn đầu tiên có 3 thẻ hồ sơ demo: Bình (sinh viên), An (văn phòng), Chi (freelancer).
   - **Tài khoản demo** (đăng nhập được, mật khẩu chung `momchi2026`): `demo_an` (An, văn phòng) · `demo_binh` (Bình, sinh viên) · `demo_chi` (Chi, freelancer). Mỗi trình duyệt một phiên riêng nên nhiều người dùng chung tài khoản demo không đè dữ liệu của nhau; ngày "hôm nay" là ngày demo 2/11/2026 (đổi được).
-  - **Tạo tài khoản của bạn:** "Tạo tài khoản" (tên đăng nhập 3–24 ký tự `a-z 0-9 _ .`, mật khẩu 8–128 ký tự) → trả lời vài câu về thu nhập, tiền nhà, chi tiêu → Momchi dựng 6 tháng chi tiêu giả lập giống bạn làm điểm xuất phát (kết thúc hôm qua). Từ đó tài khoản đi theo **ngày thật** (giờ Việt Nam), bạn tự ghi khoản chi, khoản thu, tiền mặt; dữ liệu lưu lâu dài. Momchi không nối ví MoMo thật: số dư và Quỹ là sổ theo dõi bạn tự ghi.
+  - **Tạo tài khoản của bạn:** "Tạo tài khoản" (tên đăng nhập 3–24 ký tự `a-z 0-9 _ .`, mật khẩu 8–128 ký tự) → trả lời vài câu về thu nhập, tiền nhà, chi tiêu → vào thẳng **Kế hoạch Quỹ** lập "theo câu trả lời". Tài khoản **mới tinh**: không có lịch sử mẫu nào, câu trả lời chỉ làm nền ước tính (ẩn) để lập kế hoạch; màn Giao dịch và Nhìn lại chỉ có khoản bạn tự ghi. Từ đó tài khoản đi theo **ngày thật** (giờ Việt Nam), bạn tự ghi khoản chi, khoản thu, tiền mặt; dữ liệu lưu lâu dài. Momchi không nối ví MoMo thật: số dư và Quỹ là sổ theo dõi bạn tự ghi.
 
 **Thử trong 1 phút** (đăng nhập `demo_an`, mật khẩu `momchi2026`; hướng dẫn 1 trang: [docs/nop-bai/huong-dan-su-dung.pdf](docs/nop-bai/huong-dan-su-dung.pdf)):
 1. **Xem kế hoạch → Mô phỏng → Duyệt kế hoạch**: AI đề xuất Quỹ và quy tắc từ 6 tháng chi tiêu, mỗi quy tắc có "Vì sao?".
@@ -403,7 +403,7 @@ GrabFood → Quỹ Ăn uống, GrabBike → Quỹ Di chuyển.
 | Chuyển giữa các Quỹ | Có | **Ứng nội bộ** có lịch hoàn trả, đếm ngược đến hạn |
 | Thống kê thu chi | Có | **Momchi hiểu bạn**: thu nhập đều hay biến động, khoản định kỳ, nhịp chi, chu kỳ mua, khoản chi bất thường, khoản phải thu |
 | Action Center | Có | **Lời dặn** (đề xuất chờ duyệt) + **Nhật ký vun vén** có hoàn tác 24h |
-| | | **Mô phỏng** "nếu áp dụng từ tháng trước" |
+| | | **Mô phỏng** "nếu áp dụng từ tháng trước", tô màu từng ngày (ổn / thấp / thiếu) để thấy ngày nào tiền căng; màn Kế hoạch có **thanh chia tiền về** vào từng Quỹ |
 | | | **Lịch tiền tới ngày lương**: tiền về, hóa đơn, ngày mua đồ dùng, ngày sale trên một lịch |
 | | | **Hỏi Momchi**: chat tiếng Việt để chỉnh kế hoạch, ghi nhanh khoản tiền mặt ("Cơm trưa 55k") |
 | | | **Thanh toán** (nút giữa thanh điều hướng): quét mã QR mô phỏng hoặc nhập số tiền đã trả, trừ đúng Quỹ ngay; lối vào **Cần tiền gấp** khi không đủ tiền |
@@ -415,6 +415,33 @@ GrabFood → Quỹ Ăn uống, GrabBike → Quỹ Di chuyển.
 | | | **Tự chạy mỗi tối, không cần mở app**: 21:00 hằng ngày Momchi chạy quy tắc cho mọi tài khoản thật (giữ tiền hóa đơn, góp Mục tiêu, cất phần dư, nạp tiền lẻ), bù những ngày lỡ. Cộng với lúc có tiền về và lúc thanh toán, Momchi giữ nhịp tiền suốt năm |
 | | | **Lịch sử giao dịch**: mọi khoản thu chi theo tháng, lọc theo chiều tiền, Quỹ, tên cửa hàng; xem khoản nào chưa gắn Quỹ |
 | | | **Tôi**: hồ sơ và lối tắt tới Quyền, Lời dặn, Kế hoạch, Lịch sử, Tiền mặt |
+| Quỹ gia đình | Có (Quỹ chung nhiều người) | **Nhà Mình (bản thử)**: ba mẹ và con cùng dùng Quỹ theo 3 tình huống (Lì xì, Con học xa nhà, Tiền tiêu vặt), con đăng nhập riêng bằng mã mời, **"Con hơi kẹt"** để con tự quyết có báo ba mẹ hay không. Tiền ba mẹ gửi con **trừ thật từ Quỹ của ba mẹ**. Lối vào: thẻ **Quỹ Nhà Mình** trong trang Quỹ, lối tắt và dải "Mới" trên Tổng quan |
+
+### Nhà Mình (bản thử): ba mẹ và con cùng dùng Quỹ
+
+Nguyên tắc: **con thấy trước, con tự quyết; ba mẹ đồng hành.** Ba mẹ bấm "Thêm con", chọn một tình huống, Momchi điền sẵn
+mọi thứ (hạn mức, các ngăn, mức riêng tư gợi ý theo tuổi), ba mẹ chỉ sửa nếu muốn.
+
+**AI trong Nhà Mình (code vẫn quyết tiền):**
+- **Thiết lập bằng một câu:** ba mẹ gõ "Con Hằng 20 tuổi lên Sài Gòn học, trọ 2tr8 đóng ngày 5, mỗi tháng gửi 6 triệu
+  ngày 1", Momchi điền sẵn tình huống, tên, tuổi, số tiền, ngày để ba mẹ xem lại. Code kiểm tra từng số (ngoài khoảng
+  thì bỏ, trọ không được vượt tiền tháng); không có AI thì một bộ đọc câu bằng quy tắc vẫn điền được.
+- **Câu nhắn "Con hơi kẹt" theo hoàn cảnh:** AI soạn 3 câu cho con chọn. AI chỉ biết lý do và số ngày tới hạn, không
+  thấy số dư; câu nào có chữ số bị loại, nên ba mẹ chỉ thấy số tiền khi con tự bật "Kèm số tiền".
+
+- **Lì xì:** con có QR riêng, họ hàng gửi kèm lời chúc. Ra Giêng, hai bên cùng kéo thanh chia 50/30/20, cả hai chốt mới
+  chia; phần Để dành bị khóa, rút ra cần ba mẹ duyệt. Tết năm sau nhắc "Năm ngoái con để dành được X".
+- **Con học xa nhà:** chia 4 ngăn (Trọ, Điện nước, Ăn uống, Tự do), trọ và điện nước tự trả đúng hạn, cả hai nhận biên nhận.
+  Màn của con chỉ có một con số: **"Hôm nay còn tiêu được 65k"**. Cuối tháng tiền dư vào Tiết kiệm, ba mẹ nhận lời khen và
+  có thể thưởng thêm.
+- **Tiền tiêu vặt:** nạp mỗi thứ Hai; khoản vượt ngưỡng gửi ba mẹ duyệt một chạm; danh mục bị tắt (game, cá cược) hiện
+  "Xin ba mẹ?" thay vì chỉ báo lỗi.
+- **"Con hơi kẹt":** con tự bấm, hoặc Momchi dự báo thiếu tiền trọ trong 5 ngày tới. Chỉ con thấy số thiếu; con chọn
+  một câu nhắn mềm, có kèm số tiền hay không, hoặc "Con tự lo được". Ba mẹ nhận lời nhắc tình cảm, nút chính là **Gọi con**.
+  Con im lặng mà sát hạn vẫn thiếu (và con đã bật cảnh báo) thì ba mẹ chỉ nhận một lời nhắc chung, không có con số.
+- **Ít thông báo, không phán xét:** ba mẹ nhận tối đa 2 thông báo thường mỗi tuần (việc con chủ động gửi luôn tới); câu chữ
+  chỉ nói con còn bao nhiêu và đang làm tốt chỗ nào. Con chọn ba mẹ thấy đến đâu (tổng / theo danh mục / chi tiết); con
+  càng lớn, Momchi càng gợi ý ba mẹ xem ít đi. Mọi khoản tiền vào đều kèm lời nhắn và sticker.
 
 ### Quyền của Momchi
 
@@ -612,9 +639,9 @@ nằm trong Quỹ, chủ yếu là tiền nhà, hóa đơn được giữ trong 
 
 | Giai đoạn | Nội dung | Vì sao làm lúc này |
 |---|---|---|
-| **0 · MVP** (đã có) | Phân tích, kế hoạch Quỹ, 8 loại quy tắc, mô phỏng, trừ đúng Quỹ + tiền lẻ trong ví, nhịp chi + chu kỳ mua, ứng cứu 2 lớp, chat Hỏi Momchi, lớp an toàn (chốt chặn chuyển tiền, dòng xác minh trong tin nhờ gia đình, "Kiểm trước tin sau" trong chat), quyền + nhật ký + hoàn tác, Lịch tiền tới ngày lương | Kiểm chứng giả định lõi: người dùng có tin và trao quyền cho AI trên tiền của mình không |
+| **0 · MVP** (đã có) | Phân tích, kế hoạch Quỹ, 8 loại quy tắc, mô phỏng, trừ đúng Quỹ + tiền lẻ trong ví, nhịp chi + chu kỳ mua, ứng cứu 2 lớp, chat Hỏi Momchi, lớp an toàn (chốt chặn chuyển tiền, dòng xác minh trong tin nhờ gia đình, "Kiểm trước tin sau" trong chat), quyền + nhật ký + hoàn tác, Lịch tiền tới ngày lương; **Nhà Mình bản thử** (ba mẹ và con, chạy trên trình duyệt) | Kiểm chứng giả định lõi: người dùng có tin và trao quyền cho AI trên tiền của mình không |
 | **1 · Thử nghiệm với chủ Quỹ đa ngăn** | Nối Quỹ MoMo thật; tổng kết tuần (đã có tổng kết tháng); capability **nạp tức thì** phía MoMo; **nhắc trước khi gói dùng thử tự gia hạn** (lý do B phải trả Netflix bằng tay); theo dõi từng món đồ dùng qua chat hoặc ảnh hóa đơn; **lớp an toàn**: thời gian chờ cho cả Quỹ chưa khóa, người giữ chìa, chốt chặn chuyển tiền nối với "Nhãn cảnh báo người nhận" | Bỏ phần mô phỏng; giải quyết thẳng các lý do người dùng còn làm tay |
-| **2 · Quỹ chung có quy tắc** | Quy tắc cho **Quỹ cặp đôi, Quỹ gia đình** (VD bố mẹ chuyển tiền tháng cho con, tự chia vào Quỹ của con); Phó quỹ với hạn mức theo quy tắc | Đưa giá trị cá nhân trở lại nền Quỹ chung, nơi Quỹ mạnh nhất |
+| **2 · Quỹ chung có quy tắc** | Đưa **Nhà Mình** lên backend: con đăng nhập từ máy riêng, **Quỹ Nhà Mình** thật của ba mẹ có quy tắc nạp tháng; quy tắc cho **Quỹ cặp đôi**; Phó quỹ với hạn mức theo quy tắc | Đưa giá trị cá nhân trở lại nền Quỹ chung, nơi Quỹ mạnh nhất |
 | **3 · Mở rộng phân khúc** | Người có thu nhập theo ngày (tài xế công nghệ, người bán hàng nhỏ): làm mượt thu nhập, tách tiền vốn và tiền sống | Cùng một lõi quy tắc + nhịp chi, khác nguồn thu |
 
 **Giả định quan trọng cần kiểm chứng:**
@@ -684,6 +711,14 @@ Ngày demo mặc định là **thứ 2, 2/11/2026**. Mỗi người dùng thử 
 11. **Tổng quan → Tổng kết tháng 10**: "Tiền nhà đủ, để riêng được 838k… Di chuyển và Vui chơi vượt, ít hơn tháng 9".
     Di chuyển vượt vì Xanh SM, Be; Ăn uống "đi chợ chủ nhật đều 4/4 tuần". Momchi đề xuất tăng Quỹ Vui chơi vì vượt 3 tháng
     liền → **Gửi thành Lời dặn** → duyệt trong Lời dặn.
+
+**Nhà Mình (hồ sơ An, sau khi duyệt kế hoạch)**
+12. **Quỹ → thẻ Quỹ Nhà Mình → Thêm con → Con học xa nhà**, nhập tên (VD Lan, 19 tuổi) → **Tạo và mời con**.
+    Bấm **Mở màn của con (tab mới)** → con chọn ba mẹ được thấy đến đâu → **Nhận lời mời**: con thấy "Hôm nay còn tiêu được 65k".
+13. Quay lại tab ba mẹ → **Thiết lập → Tiền trọ → 2.200.000 → Cập nhật giá trọ**. Tab của con hiện "Ví có thể thiếu cho
+    tiền trọ, còn thiếu khoảng 400k" (chỉ con thấy) → chọn "Tháng này con hơi hụt chút ạ" → **Nhắn ba mẹ**.
+14. Tab ba mẹ: thẻ "Lan nhắn ba mẹ", nút chính **Gọi con** → **Gửi chút tiền**, chọn Quỹ Vui chơi → **Gửi con**.
+    Quỹ Vui chơi giảm đúng số tiền, Lịch sử có "Nhà Mình · Lan"; con nhận tiền kèm lời nhắn, không có chữ "thiếu hụt".
 
 Kịch bản đầy đủ: [docs/huong-dan-doi.md §7](docs/huong-dan-doi.md).
 
@@ -785,6 +820,11 @@ Xem [.kiro/steering/structure.md](.kiro/steering/structure.md). Thiết kế UI/
 theo cửa hàng. Ở chế độ `mock`, chat dùng câu trả lời dự phòng (vẫn ghi được khoản tiền mặt), đọc hóa đơn trả một
 hóa đơn mẫu và nói rõ là bản demo; đề xuất Quỹ mới và đọc ảnh thật cần AI thật. Tiền mặt chỉ được theo dõi,
 không tham gia kế hoạch Quỹ. Lập kế hoạch bằng AI thật mất khoảng 10–16 giây.
+
+**Nhà Mình là bản thử chạy ở frontend.** Logic tiền (chia ngăn, chia Lì xì, đóng tháng, "Con hơi kẹt") do code tính và có
+test bảo toàn tiền; khoản ba mẹ gửi con đi qua đúng đường thanh toán của Momchi nên trừ thật vào Quỹ của ba mẹ. Phần của
+con lưu trên trình duyệt, nên con mở `/con` trên **cùng trình duyệt** với ba mẹ; con dùng máy riêng, Quỹ Nhà Mình thật
+trong backend và nạp tháng tự trừ Quỹ ba mẹ là việc tiếp theo (`docs/kiro-prompts.md`, NM-1 đến NM-5).
 
 **Phân loại giao dịch lạ chưa giỏi.** Trên bộ 150 mô tả **cố ý khó** (VD `SPay*BUNCHAHN`, `ck cho Ba Chieu - rau cu`),
 từ khóa chỉ nhận ra 7%, thêm AI lên 53%. Vì vậy Momchi không đoán bừa: khoản không chắc thì **hỏi một lần, nhớ mãi**

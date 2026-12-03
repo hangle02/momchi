@@ -119,7 +119,7 @@ function ChildHome({ session, onSignOut }: { session: ChildSession; onSignOut: (
         </button>
       </header>
       <main className="flex flex-col gap-4 px-4 pb-4">
-        <ChildSide child={child} index={index} state={state} apply={apply} />
+        <ChildSide child={child} index={index} state={state} apply={apply} aiUser={session.owner} />
       </main>
     </>
   );

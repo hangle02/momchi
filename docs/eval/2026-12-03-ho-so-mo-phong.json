@@ -1,0 +1,1636 @@
+[
+ {
+  "name": "Hải An",
+  "age": 21,
+  "job": "Sinh viên năm 3",
+  "goal": "Mua laptop 15 triệu trước khi vào năm 4",
+  "spec": {
+   "income_kind": "variable",
+   "monthly_income": 5000000,
+   "income_day": 2,
+   "rent": 1800000,
+   "rent_day": 5,
+   "daily_spend": 90000,
+   "cooks": true,
+   "balance": 1500000,
+   "subscriptions": [
+    "spotify"
+   ]
+  },
+  "monthly_income": 5100000,
+  "funds": [
+   {
+    "id": "nha",
+    "name": "Quỹ Nhà & Hóa đơn",
+    "type": "bills"
+   },
+   {
+    "id": "chi-tieu",
+    "name": "Quỹ Chi tiêu",
+    "type": "spending"
+   },
+   {
+    "id": "vui-choi",
+    "name": "Quỹ Vui chơi tự do",
+    "type": "spending"
+   },
+   {
+    "id": "do-dung",
+    "name": "Quỹ Đồ dùng cá nhân",
+    "type": "spending"
+   },
+   {
+    "id": "du-phong",
+    "name": "Quỹ Dự phòng",
+    "type": "buffer"
+   },
+   {
+    "id": "muc-tieu",
+    "name": "Quỹ Mục tiêu",
+    "type": "goal"
+   }
+  ],
+  "split": {
+   "do-dung": 0.1,
+   "chi-tieu": 0.77,
+   "vui-choi": 0.03,
+   "du-phong": 0.05,
+   "muc-tieu": 0.05
+  },
+  "fill_to": {
+   "nha": 2400000
+  },
+  "rules": 6,
+  "sim": {
+   "set_aside": 1000,
+   "days": 30,
+   "tight_days": 16,
+   "short_days": 15,
+   "bill_short": 0,
+   "conserved": true
+  },
+  "after_income": {
+   "nha": 2400000,
+   "chi-tieu": 3165000,
+   "vui-choi": 121000,
+   "do-dung": 406000,
+   "du-phong": 203000,
+   "muc-tieu": 203000,
+   "vi": 102000
+  },
+  "routed": [
+   {
+    "merchant": "GrabFood",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "refill_after"
+   },
+   {
+    "merchant": "GrabBike",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "refill_after"
+   },
+   {
+    "merchant": "Highlands Coffee",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "pay_from_fund"
+   },
+   {
+    "merchant": "Shopee",
+    "status": "failed",
+    "fund": "vui-choi",
+    "ask": false,
+    "timing": "topup_before"
+   },
+   {
+    "merchant": "Bách Hóa Xanh",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "pay_from_fund"
+   }
+  ],
+  "approved": 2,
+  "daily": [
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied"
+  ],
+  "mid": {
+   "nha": 2400000,
+   "chi-tieu": 1580000,
+   "vui-choi": 121000,
+   "do-dung": 406000,
+   "du-phong": 205000,
+   "muc-tieu": 203000,
+   "vi": 100000,
+   "today": "2026-11-14"
+  },
+  "rescue": {
+   "need": 1200000,
+   "reason": "Xe hỏng giữa đường",
+   "layer": 1,
+   "shortfall": 0,
+   "pay_now": true,
+   "sources": [
+    [
+     "du-phong",
+     205000,
+     "fund"
+    ],
+    [
+     "muc-tieu",
+     203000,
+     "fund"
+    ],
+    [
+     "do-dung",
+     406000,
+     "fund"
+    ],
+    [
+     "vui-choi",
+     121000,
+     "fund"
+    ],
+    [
+     "vi",
+     100000,
+     "fund"
+    ],
+    [
+     "chi-tieu",
+     165000,
+     "fund"
+    ]
+   ],
+   "advances": 0,
+   "summary": "Momchi gom đủ 1,2tr từ Quỹ Dự phòng, Quỹ Mục tiêu, Quỹ Đồ dùng cá nhân, Quỹ Vui chơi tự do, ví, Quỹ Chi tiêu để lo xe hỏng giữa đường, vẫn giữ đủ tiền ăn tới 2/12. Bạn chỉnh thanh kéo nếu muốn rồi bấm \"Gom & thanh toán\" nha."
+  }
+ },
+ {
+  "name": "Quốc Tới",
+  "age": 24,
+  "job": "Nhân viên mới đi làm",
+  "goal": "Có quỹ dự phòng bằng 3 tháng lương",
+  "spec": {
+   "income_kind": "fixed",
+   "monthly_income": 12000000,
+   "income_day": 5,
+   "rent": 3500000,
+   "rent_day": 10,
+   "daily_spend": 150000,
+   "cooks": false,
+   "balance": 3000000,
+   "subscriptions": [
+    "netflix"
+   ]
+  },
+  "monthly_income": 12000000,
+  "funds": [
+   {
+    "id": "nha",
+    "name": "Quỹ Nhà & Hóa đơn",
+    "type": "bills"
+   },
+   {
+    "id": "chi-tieu",
+    "name": "Quỹ Chi tiêu",
+    "type": "spending"
+   },
+   {
+    "id": "vui-choi",
+    "name": "Quỹ Vui chơi tự do",
+    "type": "spending"
+   },
+   {
+    "id": "do-dung",
+    "name": "Quỹ Đồ dùng cá nhân",
+    "type": "spending"
+   },
+   {
+    "id": "du-phong",
+    "name": "Quỹ Dự phòng",
+    "type": "buffer"
+   },
+   {
+    "id": "muc-tieu",
+    "name": "Quỹ Mục tiêu",
+    "type": "goal"
+   }
+  ],
+  "split": {
+   "do-dung": 0.11,
+   "chi-tieu": 0.45,
+   "vui-choi": 0.07,
+   "du-phong": 0.18,
+   "muc-tieu": 0.19
+  },
+  "fill_to": {
+   "nha": 4200000
+  },
+  "rules": 8,
+  "sim": {
+   "set_aside": 2816000,
+   "days": 30,
+   "tight_days": 6,
+   "short_days": 3,
+   "bill_short": 0,
+   "conserved": true
+  },
+  "after_income": {
+   "nha": 4200000,
+   "chi-tieu": 4974000,
+   "vui-choi": 722000,
+   "do-dung": 1135000,
+   "du-phong": 1857000,
+   "muc-tieu": 1960000,
+   "vi": 152000
+  },
+  "routed": [
+   {
+    "merchant": "GrabFood",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "refill_after"
+   },
+   {
+    "merchant": "GrabBike",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "refill_after"
+   },
+   {
+    "merchant": "Highlands Coffee",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "pay_from_fund"
+   },
+   {
+    "merchant": "Shopee",
+    "status": "applied",
+    "fund": "do-dung",
+    "ask": false,
+    "timing": "topup_before"
+   },
+   {
+    "merchant": "Bách Hóa Xanh",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "pay_from_fund"
+   }
+  ],
+  "approved": 2,
+  "daily": [
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied"
+  ],
+  "mid": {
+   "nha": 4200000,
+   "chi-tieu": 2669000,
+   "vui-choi": 722000,
+   "do-dung": 905000,
+   "du-phong": 1859000,
+   "muc-tieu": 1960000,
+   "vi": 150000,
+   "today": "2026-11-14"
+  },
+  "rescue": {
+   "need": 2000000,
+   "reason": "Đi khám răng",
+   "layer": 1,
+   "shortfall": 0,
+   "pay_now": true,
+   "sources": [
+    [
+     "du-phong",
+     1859000,
+     "fund"
+    ],
+    [
+     "muc-tieu",
+     141000,
+     "fund"
+    ]
+   ],
+   "advances": 0,
+   "summary": "Momchi gom đủ 2tr từ Quỹ Dự phòng, Quỹ Mục tiêu để lo đi khám răng, vẫn giữ đủ tiền ăn tới 5/12. Bạn chỉnh thanh kéo nếu muốn rồi bấm \"Gom & thanh toán\" nha."
+  }
+ },
+ {
+  "name": "Ánh Hồng",
+  "age": 27,
+  "job": "Freelancer thiết kế",
+  "goal": "Đủ tiền sống cho 2 tháng không có khách",
+  "spec": {
+   "income_kind": "lump",
+   "monthly_income": 18000000,
+   "income_day": 15,
+   "rent": 4500000,
+   "rent_day": 1,
+   "daily_spend": 200000,
+   "cooks": true,
+   "balance": 6000000,
+   "subscriptions": [
+    "netflix",
+    "spotify"
+   ]
+  },
+  "monthly_income": 19000000,
+  "funds": [
+   {
+    "id": "nha",
+    "name": "Quỹ Nhà & Hóa đơn",
+    "type": "bills"
+   },
+   {
+    "id": "chi-tieu",
+    "name": "Quỹ Chi tiêu",
+    "type": "spending"
+   },
+   {
+    "id": "vui-choi",
+    "name": "Quỹ Vui chơi tự do",
+    "type": "spending"
+   },
+   {
+    "id": "do-dung",
+    "name": "Quỹ Đồ dùng cá nhân",
+    "type": "spending"
+   },
+   {
+    "id": "du-phong",
+    "name": "Quỹ Dự phòng",
+    "type": "buffer"
+   },
+   {
+    "id": "muc-tieu",
+    "name": "Quỹ Mục tiêu",
+    "type": "goal"
+   }
+  ],
+  "split": {
+   "chi-tieu": 0.21,
+   "vui-choi": 0.11,
+   "du-phong": 0.34,
+   "muc-tieu": 0.34
+  },
+  "fill_to": {
+   "chi-tieu": 2097000,
+   "nha": 5300000,
+   "do-dung": 380000
+  },
+  "rules": 7,
+  "sim": {
+   "set_aside": 4470000,
+   "days": 30,
+   "tight_days": 17,
+   "short_days": 15,
+   "bill_short": 0,
+   "conserved": true
+  },
+  "after_income": {
+   "nha": 5300000,
+   "chi-tieu": 5617000,
+   "vui-choi": 1893000,
+   "do-dung": 380000,
+   "du-phong": 5853000,
+   "muc-tieu": 5853000,
+   "vi": 104000
+  },
+  "routed": [
+   {
+    "merchant": "GrabFood",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "refill_after"
+   },
+   {
+    "merchant": "GrabBike",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "refill_after"
+   },
+   {
+    "merchant": "Highlands Coffee",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "pay_from_fund"
+   },
+   {
+    "merchant": "Shopee",
+    "status": "applied",
+    "fund": "vui-choi",
+    "ask": false,
+    "timing": "topup_before"
+   },
+   {
+    "merchant": "Bách Hóa Xanh",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "pay_from_fund"
+   }
+  ],
+  "approved": 2,
+  "daily": [
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied"
+  ],
+  "mid": {
+   "nha": 5300000,
+   "chi-tieu": 2712000,
+   "vui-choi": 1663000,
+   "do-dung": 380000,
+   "du-phong": 5857000,
+   "muc-tieu": 5853000,
+   "vi": 100000,
+   "today": "2026-11-14"
+  },
+  "rescue": {
+   "need": 3500000,
+   "reason": "Laptop hỏng",
+   "layer": 1,
+   "shortfall": 0,
+   "pay_now": true,
+   "sources": [
+    [
+     "du-phong",
+     5201000,
+     "fund"
+    ]
+   ],
+   "advances": 0,
+   "summary": "Momchi gom đủ 5,2tr từ Quỹ Dự phòng để lo laptop hỏng, vẫn giữ đủ tiền ăn tới 14/12. Bạn chỉnh thanh kéo nếu muốn rồi bấm \"Gom & thanh toán\" nha."
+  }
+ },
+ {
+  "name": "Minh Thư",
+  "age": 26,
+  "job": "Nhân viên văn phòng",
+  "goal": "Đi Đà Lạt 4 triệu vào tháng sau",
+  "spec": {
+   "income_kind": "fixed",
+   "monthly_income": 15000000,
+   "income_day": 5,
+   "rent": 4000000,
+   "rent_day": 5,
+   "daily_spend": 180000,
+   "cooks": false,
+   "balance": 2500000,
+   "subscriptions": [
+    "netflix"
+   ]
+  },
+  "monthly_income": 15000000,
+  "funds": [
+   {
+    "id": "nha",
+    "name": "Quỹ Nhà & Hóa đơn",
+    "type": "bills"
+   },
+   {
+    "id": "chi-tieu",
+    "name": "Quỹ Chi tiêu",
+    "type": "spending"
+   },
+   {
+    "id": "vui-choi",
+    "name": "Quỹ Vui chơi tự do",
+    "type": "spending"
+   },
+   {
+    "id": "do-dung",
+    "name": "Quỹ Đồ dùng cá nhân",
+    "type": "spending"
+   },
+   {
+    "id": "du-phong",
+    "name": "Quỹ Dự phòng",
+    "type": "buffer"
+   },
+   {
+    "id": "muc-tieu",
+    "name": "Quỹ Mục tiêu",
+    "type": "goal"
+   }
+  ],
+  "split": {
+   "do-dung": 0.06,
+   "chi-tieu": 0.42,
+   "vui-choi": 0.04,
+   "du-phong": 0.24,
+   "muc-tieu": 0.24
+  },
+  "fill_to": {
+   "nha": 4800000
+  },
+  "rules": 8,
+  "sim": {
+   "set_aside": 4776000,
+   "days": 30,
+   "tight_days": 4,
+   "short_days": 2,
+   "bill_short": 0,
+   "conserved": true
+  },
+  "after_income": {
+   "nha": 4800000,
+   "chi-tieu": 5496000,
+   "vui-choi": 486000,
+   "do-dung": 729000,
+   "du-phong": 2918000,
+   "muc-tieu": 2918000,
+   "vi": 153000
+  },
+  "routed": [
+   {
+    "merchant": "GrabFood",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "refill_after"
+   },
+   {
+    "merchant": "GrabBike",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "refill_after"
+   },
+   {
+    "merchant": "Highlands Coffee",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "pay_from_fund"
+   },
+   {
+    "merchant": "Shopee",
+    "status": "applied",
+    "fund": "do-dung",
+    "ask": false,
+    "timing": "topup_before"
+   },
+   {
+    "merchant": "Bách Hóa Xanh",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "pay_from_fund"
+   }
+  ],
+  "approved": 2,
+  "daily": [
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied"
+  ],
+  "mid": {
+   "nha": 4800000,
+   "chi-tieu": 2831000,
+   "vui-choi": 486000,
+   "do-dung": 499000,
+   "du-phong": 2921000,
+   "muc-tieu": 2918000,
+   "vi": 150000,
+   "today": "2026-11-14"
+  },
+  "rescue": {
+   "need": 1500000,
+   "reason": "Vỡ màn hình điện thoại",
+   "layer": 1,
+   "shortfall": 0,
+   "pay_now": true,
+   "sources": [
+    [
+     "du-phong",
+     1500000,
+     "fund"
+    ]
+   ],
+   "advances": 0,
+   "summary": "Momchi gom đủ 1,5tr từ Quỹ Dự phòng để lo vỡ màn hình điện thoại, vẫn giữ đủ tiền ăn tới 5/12. Bạn chỉnh thanh kéo nếu muốn rồi bấm \"Gom & thanh toán\" nha."
+  }
+ },
+ {
+  "name": "Gia Huy",
+  "age": 29,
+  "job": "Kỹ sư phần mềm",
+  "goal": "Để dành cưới 100 triệu trong 2 năm",
+  "spec": {
+   "income_kind": "fixed",
+   "monthly_income": 30000000,
+   "income_day": 10,
+   "rent": 7000000,
+   "rent_day": 10,
+   "daily_spend": 250000,
+   "cooks": true,
+   "balance": 10000000,
+   "subscriptions": [
+    "netflix",
+    "spotify"
+   ]
+  },
+  "monthly_income": 30000000,
+  "funds": [
+   {
+    "id": "nha",
+    "name": "Quỹ Nhà & Hóa đơn",
+    "type": "bills"
+   },
+   {
+    "id": "chi-tieu",
+    "name": "Quỹ Chi tiêu",
+    "type": "spending"
+   },
+   {
+    "id": "vui-choi",
+    "name": "Quỹ Vui chơi tự do",
+    "type": "spending"
+   },
+   {
+    "id": "do-dung",
+    "name": "Quỹ Đồ dùng cá nhân",
+    "type": "spending"
+   },
+   {
+    "id": "du-phong",
+    "name": "Quỹ Dự phòng",
+    "type": "buffer"
+   },
+   {
+    "id": "muc-tieu",
+    "name": "Quỹ Mục tiêu",
+    "type": "goal"
+   }
+  ],
+  "split": {
+   "do-dung": 0.02,
+   "chi-tieu": 0.24,
+   "vui-choi": 0.08,
+   "du-phong": 0.33,
+   "muc-tieu": 0.33
+  },
+  "fill_to": {
+   "nha": 7800000
+  },
+  "rules": 7,
+  "sim": {
+   "set_aside": 13486000,
+   "days": 30,
+   "tight_days": 7,
+   "short_days": 7,
+   "bill_short": 0,
+   "conserved": true
+  },
+  "after_income": {
+   "nha": 7800000,
+   "chi-tieu": 8667000,
+   "vui-choi": 2466000,
+   "do-dung": 615000,
+   "du-phong": 10174000,
+   "muc-tieu": 10174000,
+   "vi": 104000
+  },
+  "routed": [
+   {
+    "merchant": "GrabFood",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "refill_after"
+   },
+   {
+    "merchant": "GrabBike",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "refill_after"
+   },
+   {
+    "merchant": "Highlands Coffee",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "pay_from_fund"
+   },
+   {
+    "merchant": "Shopee",
+    "status": "applied",
+    "fund": "vui-choi",
+    "ask": false,
+    "timing": "topup_before"
+   },
+   {
+    "merchant": "Bách Hóa Xanh",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "pay_from_fund"
+   }
+  ],
+  "approved": 2,
+  "daily": [
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied"
+  ],
+  "mid": {
+   "nha": 7800000,
+   "chi-tieu": 5162000,
+   "vui-choi": 2236000,
+   "do-dung": 615000,
+   "du-phong": 10178000,
+   "muc-tieu": 10174000,
+   "vi": 100000,
+   "today": "2026-11-14"
+  },
+  "rescue": {
+   "need": 5000000,
+   "reason": "Bố nhập viện",
+   "layer": 1,
+   "shortfall": 0,
+   "pay_now": true,
+   "sources": [
+    [
+     "du-phong",
+     5000000,
+     "fund"
+    ]
+   ],
+   "advances": 0,
+   "summary": "Momchi gom đủ 5tr từ Quỹ Dự phòng để lo bố nhập viện, vẫn giữ đủ tiền ăn tới 10/12. Bạn chỉnh thanh kéo nếu muốn rồi bấm \"Gom & thanh toán\" nha."
+  }
+ },
+ {
+  "name": "Thảo Vy",
+  "age": 23,
+  "job": "Nhân viên bán hàng",
+  "goal": "Trả hết nợ thẻ tín dụng 6 triệu",
+  "spec": {
+   "income_kind": "variable",
+   "monthly_income": 9000000,
+   "income_day": 1,
+   "rent": 2500000,
+   "rent_day": 3,
+   "daily_spend": 120000,
+   "cooks": false,
+   "balance": 800000,
+   "subscriptions": []
+  },
+  "monthly_income": 8650000,
+  "funds": [
+   {
+    "id": "nha",
+    "name": "Quỹ Nhà & Hóa đơn",
+    "type": "bills"
+   },
+   {
+    "id": "chi-tieu",
+    "name": "Quỹ Chi tiêu",
+    "type": "spending"
+   },
+   {
+    "id": "vui-choi",
+    "name": "Quỹ Vui chơi tự do",
+    "type": "spending"
+   },
+   {
+    "id": "do-dung",
+    "name": "Quỹ Đồ dùng cá nhân",
+    "type": "spending"
+   },
+   {
+    "id": "du-phong",
+    "name": "Quỹ Dự phòng",
+    "type": "buffer"
+   },
+   {
+    "id": "muc-tieu",
+    "name": "Quỹ Mục tiêu",
+    "type": "goal"
+   }
+  ],
+  "split": {
+   "do-dung": 0.04,
+   "chi-tieu": 0.5,
+   "vui-choi": 0.12,
+   "du-phong": 0.17,
+   "muc-tieu": 0.17
+  },
+  "fill_to": {
+   "nha": 3100000
+  },
+  "rules": 7,
+  "sim": {
+   "set_aside": 3000,
+   "days": 30,
+   "tight_days": 22,
+   "short_days": 22,
+   "bill_short": 0,
+   "conserved": true
+  },
+  "after_income": {
+   "nha": 3100000,
+   "chi-tieu": 3475000,
+   "vui-choi": 666000,
+   "do-dung": 222000,
+   "du-phong": 943000,
+   "muc-tieu": 943000,
+   "vi": 101000
+  },
+  "routed": [
+   {
+    "merchant": "GrabFood",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "refill_after"
+   },
+   {
+    "merchant": "GrabBike",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "refill_after"
+   },
+   {
+    "merchant": "Highlands Coffee",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "pay_from_fund"
+   },
+   {
+    "merchant": "Shopee",
+    "status": "applied",
+    "fund": "vui-choi",
+    "ask": false,
+    "timing": "topup_before"
+   },
+   {
+    "merchant": "Bách Hóa Xanh",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "pay_from_fund"
+   }
+  ],
+  "approved": 2,
+  "daily": [
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied"
+  ],
+  "mid": {
+   "nha": 3100000,
+   "chi-tieu": 1530000,
+   "vui-choi": 436000,
+   "do-dung": 222000,
+   "du-phong": 944000,
+   "muc-tieu": 943000,
+   "vi": 100000,
+   "today": "2026-11-14"
+  },
+  "rescue": {
+   "need": 1000000,
+   "reason": "Tiền thuốc",
+   "layer": 1,
+   "shortfall": 0,
+   "pay_now": true,
+   "sources": [
+    [
+     "du-phong",
+     944000,
+     "fund"
+    ],
+    [
+     "muc-tieu",
+     56000,
+     "fund"
+    ]
+   ],
+   "advances": 0,
+   "summary": "Momchi gom đủ 1tr từ Quỹ Dự phòng, Quỹ Mục tiêu để lo tiền thuốc, vẫn giữ đủ tiền ăn tới 1/12. Bạn chỉnh thanh kéo nếu muốn rồi bấm \"Gom & thanh toán\" nha."
+  }
+ },
+ {
+  "name": "Đức Mạnh",
+  "age": 31,
+  "job": "Tài xế công nghệ",
+  "goal": "Gửi về quê 3 triệu mỗi tháng",
+  "spec": {
+   "income_kind": "variable",
+   "monthly_income": 14000000,
+   "income_day": 1,
+   "rent": 2000000,
+   "rent_day": 5,
+   "daily_spend": 160000,
+   "cooks": true,
+   "balance": 2000000,
+   "subscriptions": []
+  },
+  "monthly_income": 14691667,
+  "funds": [
+   {
+    "id": "nha",
+    "name": "Quỹ Nhà & Hóa đơn",
+    "type": "bills"
+   },
+   {
+    "id": "chi-tieu",
+    "name": "Quỹ Chi tiêu",
+    "type": "spending"
+   },
+   {
+    "id": "vui-choi",
+    "name": "Quỹ Vui chơi tự do",
+    "type": "spending"
+   },
+   {
+    "id": "do-dung",
+    "name": "Quỹ Đồ dùng cá nhân",
+    "type": "spending"
+   },
+   {
+    "id": "du-phong",
+    "name": "Quỹ Dự phòng",
+    "type": "buffer"
+   },
+   {
+    "id": "muc-tieu",
+    "name": "Quỹ Mục tiêu",
+    "type": "goal"
+   }
+  ],
+  "split": {
+   "do-dung": 0.02,
+   "chi-tieu": 0.31,
+   "vui-choi": 0.08,
+   "du-phong": 0.29,
+   "muc-tieu": 0.3
+  },
+  "fill_to": {
+   "nha": 2600000
+  },
+  "rules": 7,
+  "sim": {
+   "set_aside": 0,
+   "days": 30,
+   "tight_days": 29,
+   "short_days": 28,
+   "bill_short": 0,
+   "conserved": true
+  },
+  "after_income": {
+   "nha": 2600000,
+   "chi-tieu": 5534000,
+   "vui-choi": 980000,
+   "do-dung": 245000,
+   "du-phong": 3554000,
+   "muc-tieu": 3677000,
+   "vi": 101667
+  },
+  "routed": [
+   {
+    "merchant": "GrabFood",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "refill_after"
+   },
+   {
+    "merchant": "GrabBike",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "refill_after"
+   },
+   {
+    "merchant": "Highlands Coffee",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "pay_from_fund"
+   },
+   {
+    "merchant": "Shopee",
+    "status": "applied",
+    "fund": "vui-choi",
+    "ask": false,
+    "timing": "topup_before"
+   },
+   {
+    "merchant": "Bách Hóa Xanh",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "pay_from_fund"
+   }
+  ],
+  "approved": 2,
+  "daily": [
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied"
+  ],
+  "mid": {
+   "nha": 2600000,
+   "chi-tieu": 3109000,
+   "vui-choi": 750000,
+   "do-dung": 245000,
+   "du-phong": 3555667,
+   "muc-tieu": 3677000,
+   "vi": 100000,
+   "today": "2026-11-14"
+  },
+  "rescue": {
+   "need": 2500000,
+   "reason": "Sửa xe máy",
+   "layer": 1,
+   "shortfall": 0,
+   "pay_now": true,
+   "sources": [
+    [
+     "du-phong",
+     2500000,
+     "fund"
+    ]
+   ],
+   "advances": 0,
+   "summary": "Momchi gom đủ 2,5tr từ Quỹ Dự phòng để lo sửa xe máy, vẫn giữ đủ tiền ăn tới 1/12. Bạn chỉnh thanh kéo nếu muốn rồi bấm \"Gom & thanh toán\" nha."
+  }
+ },
+ {
+  "name": "Ngọc Lan",
+  "age": 25,
+  "job": "Giáo viên mầm non",
+  "goal": "Học thêm IELTS 8 triệu",
+  "spec": {
+   "income_kind": "fixed",
+   "monthly_income": 8000000,
+   "income_day": 5,
+   "rent": 1500000,
+   "rent_day": 5,
+   "daily_spend": 100000,
+   "cooks": true,
+   "balance": 1200000,
+   "subscriptions": [
+    "spotify"
+   ]
+  },
+  "monthly_income": 8000000,
+  "funds": [
+   {
+    "id": "nha",
+    "name": "Quỹ Nhà & Hóa đơn",
+    "type": "bills"
+   },
+   {
+    "id": "chi-tieu",
+    "name": "Quỹ Chi tiêu",
+    "type": "spending"
+   },
+   {
+    "id": "vui-choi",
+    "name": "Quỹ Vui chơi tự do",
+    "type": "spending"
+   },
+   {
+    "id": "do-dung",
+    "name": "Quỹ Đồ dùng cá nhân",
+    "type": "spending"
+   },
+   {
+    "id": "du-phong",
+    "name": "Quỹ Dự phòng",
+    "type": "buffer"
+   },
+   {
+    "id": "muc-tieu",
+    "name": "Quỹ Mục tiêu",
+    "type": "goal"
+   }
+  ],
+  "split": {
+   "do-dung": 0.05,
+   "chi-tieu": 0.42,
+   "vui-choi": 0.07,
+   "du-phong": 0.23,
+   "muc-tieu": 0.23
+  },
+  "fill_to": {
+   "nha": 2200000
+  },
+  "rules": 6,
+  "sim": {
+   "set_aside": 2544000,
+   "days": 30,
+   "tight_days": 4,
+   "short_days": 2,
+   "bill_short": 0,
+   "conserved": true
+  },
+  "after_income": {
+   "nha": 2200000,
+   "chi-tieu": 2970000,
+   "vui-choi": 474000,
+   "do-dung": 338000,
+   "du-phong": 1558000,
+   "muc-tieu": 1558000,
+   "vi": 102000
+  },
+  "routed": [
+   {
+    "merchant": "GrabFood",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "refill_after"
+   },
+   {
+    "merchant": "GrabBike",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "refill_after"
+   },
+   {
+    "merchant": "Highlands Coffee",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "pay_from_fund"
+   },
+   {
+    "merchant": "Shopee",
+    "status": "applied",
+    "fund": "vui-choi",
+    "ask": false,
+    "timing": "topup_before"
+   },
+   {
+    "merchant": "Bách Hóa Xanh",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "pay_from_fund"
+   }
+  ],
+  "approved": 2,
+  "daily": [
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied"
+  ],
+  "mid": {
+   "nha": 2200000,
+   "chi-tieu": 1265000,
+   "vui-choi": 244000,
+   "do-dung": 338000,
+   "du-phong": 1560000,
+   "muc-tieu": 1558000,
+   "vi": 100000,
+   "today": "2026-11-14"
+  },
+  "rescue": {
+   "need": 1800000,
+   "reason": "Hỏng xe đạp điện",
+   "layer": 1,
+   "shortfall": 0,
+   "pay_now": true,
+   "sources": [
+    [
+     "du-phong",
+     1560000,
+     "fund"
+    ],
+    [
+     "muc-tieu",
+     441000,
+     "fund"
+    ]
+   ],
+   "advances": 0,
+   "summary": "Momchi gom đủ 2tr từ Quỹ Dự phòng, Quỹ Mục tiêu để lo hỏng xe đạp điện, vẫn giữ đủ tiền ăn tới 5/12. Bạn chỉnh thanh kéo nếu muốn rồi bấm \"Gom & thanh toán\" nha."
+  }
+ },
+ {
+  "name": "Tuấn Kiệt",
+  "age": 22,
+  "job": "Sinh viên làm thêm",
+  "goal": "Mua xe máy 20 triệu",
+  "spec": {
+   "income_kind": "variable",
+   "monthly_income": 6000000,
+   "income_day": 10,
+   "rent": 1200000,
+   "rent_day": 1,
+   "daily_spend": 80000,
+   "cooks": false,
+   "balance": 1000000,
+   "subscriptions": [
+    "netflix"
+   ]
+  },
+  "monthly_income": 5241667,
+  "funds": [
+   {
+    "id": "nha",
+    "name": "Quỹ Nhà & Hóa đơn",
+    "type": "bills"
+   },
+   {
+    "id": "chi-tieu",
+    "name": "Quỹ Chi tiêu",
+    "type": "spending"
+   },
+   {
+    "id": "vui-choi",
+    "name": "Quỹ Vui chơi tự do",
+    "type": "spending"
+   },
+   {
+    "id": "do-dung",
+    "name": "Quỹ Đồ dùng cá nhân",
+    "type": "spending"
+   },
+   {
+    "id": "du-phong",
+    "name": "Quỹ Dự phòng",
+    "type": "buffer"
+   },
+   {
+    "id": "muc-tieu",
+    "name": "Quỹ Mục tiêu",
+    "type": "goal"
+   }
+  ],
+  "split": {
+   "do-dung": 0.09,
+   "chi-tieu": 0.63,
+   "vui-choi": 0.18,
+   "du-phong": 0.05,
+   "muc-tieu": 0.05
+  },
+  "fill_to": {
+   "nha": 1900000
+  },
+  "rules": 7,
+  "sim": {
+   "set_aside": 501166,
+   "days": 30,
+   "tight_days": 12,
+   "short_days": 11,
+   "bill_short": 0,
+   "conserved": true
+  },
+  "after_income": {
+   "nha": 1900000,
+   "chi-tieu": 2857000,
+   "vui-choi": 673000,
+   "do-dung": 336000,
+   "du-phong": 186000,
+   "muc-tieu": 186000,
+   "vi": 103667
+  },
+  "routed": [
+   {
+    "merchant": "GrabFood",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "refill_after"
+   },
+   {
+    "merchant": "GrabBike",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "refill_after"
+   },
+   {
+    "merchant": "Highlands Coffee",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "pay_from_fund"
+   },
+   {
+    "merchant": "Shopee",
+    "status": "applied",
+    "fund": "vui-choi",
+    "ask": false,
+    "timing": "topup_before"
+   },
+   {
+    "merchant": "Bách Hóa Xanh",
+    "status": "applied",
+    "fund": "chi-tieu",
+    "ask": false,
+    "timing": "pay_from_fund"
+   }
+  ],
+  "approved": 2,
+  "daily": [
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied"
+  ],
+  "mid": {
+   "nha": 1900000,
+   "chi-tieu": 1392000,
+   "vui-choi": 443000,
+   "do-dung": 336000,
+   "du-phong": 189667,
+   "muc-tieu": 186000,
+   "vi": 100000,
+   "today": "2026-11-14"
+  },
+  "rescue": {
+   "need": 800000,
+   "reason": "Đóng học phí bổ sung",
+   "layer": 1,
+   "shortfall": 0,
+   "pay_now": true,
+   "sources": [
+    [
+     "du-phong",
+     189667,
+     "fund"
+    ],
+    [
+     "muc-tieu",
+     186000,
+     "fund"
+    ],
+    [
+     "do-dung",
+     336000,
+     "fund"
+    ],
+    [
+     "vui-choi",
+     259333,
+     "fund"
+    ]
+   ],
+   "advances": 0,
+   "summary": "Momchi gom đủ 971k từ Quỹ Dự phòng, Quỹ Mục tiêu, Quỹ Đồ dùng cá nhân, Quỹ Vui chơi tự do để lo đóng học phí bổ sung, vẫn giữ đủ tiền ăn tới 10/12. Bạn chỉnh thanh kéo nếu muốn rồi bấm \"Gom & thanh toán\" nha."
+  }
+ },
+ {
+  "name": "Phương Linh",
+  "age": 28,
+  "job": "Chủ shop online",
+  "goal": "Tách tiền vốn và tiền sống",
+  "spec": {
+   "income_kind": "lump",
+   "monthly_income": 22000000,
+   "income_day": 20,
+   "rent": 5000000,
+   "rent_day": 1,
+   "daily_spend": 220000,
+   "cooks": true,
+   "balance": 5000000,
+   "subscriptions": [
+    "netflix"
+   ]
+  },
+  "monthly_income": 21750000,
+  "funds": [
+   {
+    "id": "nha",
+    "name": "Quỹ Nhà & Hóa đơn",
+    "type": "bills"
+   },
+   {
+    "id": "an-uong",
+    "name": "Quỹ Ăn uống",
+    "type": "spending"
+   },
+   {
+    "id": "di-chuyen",
+    "name": "Quỹ Di chuyển",
+    "type": "spending"
+   },
+   {
+    "id": "vui-choi",
+    "name": "Quỹ Vui chơi tự do",
+    "type": "spending"
+   },
+   {
+    "id": "do-dung",
+    "name": "Quỹ Đồ dùng cá nhân",
+    "type": "spending"
+   },
+   {
+    "id": "du-phong",
+    "name": "Quỹ Dự phòng",
+    "type": "buffer"
+   }
+  ],
+  "split": {
+   "do-dung": 0.03,
+   "an-uong": 0.25,
+   "di-chuyen": 0.04,
+   "vui-choi": 0.04,
+   "du-phong": 0.64
+  },
+  "fill_to": {
+   "nha": 5700000
+  },
+  "rules": 7,
+  "sim": {
+   "set_aside": 6781000,
+   "days": 30,
+   "tight_days": 21,
+   "short_days": 21,
+   "bill_short": 0,
+   "conserved": true
+  },
+  "after_income": {
+   "nha": 5700000,
+   "an-uong": 6417000,
+   "di-chuyen": 1078000,
+   "vui-choi": 758000,
+   "do-dung": 568000,
+   "du-phong": 12128000,
+   "vi": 101000
+  },
+  "routed": [
+   {
+    "merchant": "GrabFood",
+    "status": "applied",
+    "fund": "an-uong",
+    "ask": false,
+    "timing": "refill_after"
+   },
+   {
+    "merchant": "GrabBike",
+    "status": "applied",
+    "fund": "di-chuyen",
+    "ask": false,
+    "timing": "refill_after"
+   },
+   {
+    "merchant": "Highlands Coffee",
+    "status": "applied",
+    "fund": "an-uong",
+    "ask": false,
+    "timing": "pay_from_fund"
+   },
+   {
+    "merchant": "Shopee",
+    "status": "applied",
+    "fund": "do-dung",
+    "ask": false,
+    "timing": "topup_before"
+   },
+   {
+    "merchant": "Bách Hóa Xanh",
+    "status": "applied",
+    "fund": "an-uong",
+    "ask": false,
+    "timing": "pay_from_fund"
+   }
+  ],
+  "approved": 2,
+  "daily": [
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied",
+   "applied"
+  ],
+  "mid": {
+   "nha": 5700000,
+   "an-uong": 3317000,
+   "di-chuyen": 1033000,
+   "vui-choi": 758000,
+   "do-dung": 338000,
+   "du-phong": 12129000,
+   "vi": 100000,
+   "today": "2026-11-14"
+  },
+  "rescue": {
+   "need": 4000000,
+   "reason": "Máy giặt hỏng",
+   "layer": 1,
+   "shortfall": 0,
+   "pay_now": true,
+   "sources": [
+    [
+     "du-phong",
+     4000000,
+     "fund"
+    ]
+   ],
+   "advances": 0,
+   "summary": "Momchi gom đủ 4tr từ Quỹ Dự phòng để lo máy giặt hỏng, vẫn giữ đủ tiền ăn tới 14/12. Bạn chỉnh thanh kéo nếu muốn rồi bấm \"Gom & thanh toán\" nha."
+  }
+ }
+]

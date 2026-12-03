@@ -28,6 +28,7 @@ import {
   studyPockets,
   todaySpendable,
   totalBalance,
+  updateChild,
   weekStart,
 } from "../../src/lib/family";
 import type { FamilyState, NewChild } from "../../src/lib/family";
@@ -205,6 +206,18 @@ describe("Con hơi kẹt", () => {
     const n = s.notices.at(-1)!;
     expect(n.kind).toBe("stuck_generic");
     expect(n.text).not.toMatch(/\d/);
+  });
+
+  it("tiền tháng về trước hạn trọ thì không báo thiếu (cuối tháng, ngăn Trọ vừa trả xong)", () => {
+    let [s, id] = withChild({ name: "Lan", age: 19, scenario: "study" }, "2026-12-29");
+    s = updateChild(s, id, (c) => ({
+      ...c,
+      billsPaidFor: "2026-12",
+      pockets: c.pockets.map((p) => (p.id === "rent" || p.id === "utilities" ? { ...p, balance: 0 } : p)),
+    }));
+    expect(forecastShortfall(kid(s, id), "2026-12-31")).toBeNull();
+    s = advanceDay(advanceDay(s)); // 31/12: hạn trọ 5/1 còn 5 ngày, tiền về 1/1
+    expect(s.notices.filter((n) => n.kind === "stuck_generic")).toHaveLength(0);
   });
 
   it("con chọn tự lo thì không báo ba mẹ", () => {

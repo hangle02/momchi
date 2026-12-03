@@ -627,6 +627,9 @@ export function forecastShortfall(c: Child, today: string): { amount: number; du
   const due = nextDayOfMonth(today, c.study.rentDay);
   if (c.billsPaidFor === due.slice(0, 7)) return null;
   if (daysBetween(today, due) > STUCK_LOOKAHEAD_DAYS) return null;
+  // Tiền tháng về trước hạn trọ thì ngăn Trọ sẽ được nạp đủ: không phải thiếu.
+  const deposit = nextDayOfMonth(today, c.study.depositDay);
+  if (deposit > today && deposit <= due) return null;
   const need = c.study.rent - (pocket(c, "rent")?.balance ?? 0) + (c.study.utilities - (pocket(c, "utilities")?.balance ?? 0));
   return need > 0 ? { amount: need, dueDate: due } : null;
 }

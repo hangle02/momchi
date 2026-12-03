@@ -738,3 +738,26 @@ export interface ReceiptRead {
   source: "ai" | "demo" | "none";
   note: string;
 }
+
+// ---------- Nhà Mình: AI đọc câu thiết lập, soạn câu "Con hơi kẹt" (backend app/family_ai.py) ----------
+
+export interface FamilySetupDraft {
+  scenario: "lixi" | "study" | "allowance" | null;
+  name: string | null;
+  age: number | null;
+  monthly: number | null;
+  deposit_day: number | null;
+  rent: number | null;
+  rent_day: number | null;
+  utilities: number | null;
+  weekly: number | null;
+  threshold: number | null;
+  /** ai = AI đọc câu; rule = code đọc câu (không có AI); none = chưa hiểu, chọn tay. */
+  source: "ai" | "rule" | "none";
+  note: string;
+}
+
+export interface FamilyStuckDraft {
+  messages: string[];
+  source: "ai" | "rule";
+}

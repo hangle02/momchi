@@ -9,6 +9,8 @@ import {
   suggestedPrivacy,
 } from "../../lib/family";
 import type { AllowanceSettings, NewChild, Scenario, StudySettings } from "../../lib/family";
+import { api } from "../../lib/api";
+import { getCurrentUser } from "../../lib/format";
 import { FIELD, FIELD_LABEL } from "../ui/fields";
 import Icon from "../ui/icons";
 import type { IconName } from "../ui/icons";
@@ -16,6 +18,7 @@ import { ChoiceCard, MoneyField } from "./parts";
 
 const SCENARIO_ICON: Record<Scenario, IconName> = { lixi: "sparkle", study: "house", allowance: "wallet" };
 const STEPS = ["Dùng cho việc gì", "Về con", "Mời con"];
+const defaultAge = (s: Scenario) => (s === "study" ? 19 : s === "lixi" ? 9 : 13);
 
 /** Thêm con theo 3 bước. Bước 1 chỉ một câu hỏi; bước 2 hỏi tên, tuổi, còn lại Momchi điền sẵn
  *  (gập lại, bấm "Sửa" mới mở). Bước 3 (mời con) là màn ParentSide sau khi tạo. */
@@ -26,6 +29,46 @@ export default function AddChild({ onCreate, onCancel }: { onCreate: (c: NewChil
   const [editing, setEditing] = useState(false);
   const [study, setStudy] = useState<StudySettings>(DEFAULT_STUDY);
   const [allowance, setAllowance] = useState<AllowanceSettings>(DEFAULT_ALLOWANCE);
+  const user = getCurrentUser();
+  const [story, setStory] = useState("");
+  const [reading, setReading] = useState(false);
+  const [aiNote, setAiNote] = useState<string | null>(null);
+
+  /** Ba mẹ kể một câu: AI (hoặc code khi không có AI) điền bản nháp; ba mẹ xem lại ở bước 2. */
+  const readStory = async () => {
+    if (!user || story.trim().length < 3) return;
+    setReading(true);
+    try {
+      const d = await api.familyParseSetup(user, story.trim());
+      setAiNote(d.note);
+      if (d.source === "none" || !d.scenario) return;
+      const sc = d.scenario;
+      if (d.name) setName(d.name);
+      setAge(d.age ?? defaultAge(sc));
+      if (sc === "study") {
+        setStudy({
+          monthly: d.monthly ?? DEFAULT_STUDY.monthly,
+          depositDay: d.deposit_day ?? DEFAULT_STUDY.depositDay,
+          rent: d.rent ?? DEFAULT_STUDY.rent,
+          rentDay: d.rent_day ?? DEFAULT_STUDY.rentDay,
+          utilities: d.utilities ?? DEFAULT_STUDY.utilities,
+        });
+      }
+      if (sc === "allowance") {
+        setAllowance({
+          ...DEFAULT_ALLOWANCE,
+          weekly: d.weekly ?? DEFAULT_ALLOWANCE.weekly,
+          threshold: d.threshold ?? DEFAULT_ALLOWANCE.threshold,
+        });
+      }
+      setEditing(sc !== "lixi");
+      setScenario(sc);
+    } catch {
+      setAiNote("Momchi chưa đọc được câu này, bạn chọn tình huống bên dưới giúp Momchi nha.");
+    } finally {
+      setReading(false);
+    }
+  };
 
   const step = scenario ? 1 : 0;
   const pockets = scenario === "study" ? studyPockets(study) : null;
@@ -56,8 +99,36 @@ export default function AddChild({ onCreate, onCancel }: { onCreate: (c: NewChil
             <h2 id="add-title" className="text-xl font-semibold text-ink">
               Bạn muốn dùng Nhà Mình cho việc gì?
             </h2>
-            <p className="mt-1 text-sm text-muted">Chọn một, Momchi điền sẵn mọi thứ. Bạn chỉ sửa nếu muốn.</p>
+            <p className="mt-1 text-sm text-muted">Kể Momchi nghe một câu, hoặc chọn một tình huống. Bạn chỉ sửa nếu muốn.</p>
           </div>
+          <div className="flex flex-col gap-3 rounded-tile bg-coral-soft p-4">
+            <label className={FIELD_LABEL}>
+              <span className="flex items-center gap-1.5">
+                <Icon name="sparkle" size={16} className="text-coral-text" />
+                Kể Momchi nghe
+              </span>
+              <textarea
+                value={story}
+                onChange={(e) => setStory(e.target.value.slice(0, 300))}
+                rows={2}
+                placeholder="VD: Con Lan 19 tuổi lên Sài Gòn học, trọ 3tr đóng ngày 5, mỗi tháng gửi 5tr"
+                className={`${FIELD} h-auto min-h-20 py-2 leading-6`}
+              />
+            </label>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                disabled={reading || story.trim().length < 3}
+                onClick={readStory}
+                className="btn btn-primary"
+              >
+                <Icon name="sparkle" size={16} />
+                {reading ? "Momchi đang đọc…" : "Momchi điền giúp"}
+              </button>
+              {aiNote && !scenario && <p className="text-sm text-ink">{aiNote}</p>}
+            </div>
+          </div>
+          <p className="text-xs font-medium text-muted">Hoặc chọn tình huống</p>
           <div className="flex flex-col gap-2">
             {(Object.keys(SCENARIO_TEXT) as Scenario[]).map((s) => (
               <ChoiceCard
@@ -66,7 +137,8 @@ export default function AddChild({ onCreate, onCancel }: { onCreate: (c: NewChil
                 checked={false}
                 onSelect={() => {
                   setScenario(s);
-                  setAge(s === "study" ? 19 : s === "lixi" ? 9 : 13);
+                  setAge(defaultAge(s));
+                  setAiNote(null);
                 }}
                 icon={SCENARIO_ICON[s]}
                 title={SCENARIO_TEXT[s].title}
@@ -94,6 +166,12 @@ export default function AddChild({ onCreate, onCancel }: { onCreate: (c: NewChil
                 Về con
               </h2>
             </div>
+            {aiNote && (
+              <p role="status" className="flex items-start gap-2 rounded-tile bg-coral-soft px-4 py-3 text-sm text-ink">
+                <Icon name="sparkle" size={16} className="mt-0.5 shrink-0 text-coral-text" />
+                {aiNote}
+              </p>
+            )}
 
             <div className="grid gap-4 sm:grid-cols-[1fr_120px]">
               <label className={FIELD_LABEL}>

@@ -42,6 +42,14 @@ from app.analyzer import analyze, label_transactions
 from app.analyzer.month_report import month_report, report_month
 from app.api import devtrace
 from app.config import get_settings
+from app.family_ai import (
+    SetupDraft,
+    SetupRequest,
+    StuckDraft,
+    StuckRequest,
+    draft_stuck_messages,
+    parse_setup,
+)
 from app.jobs import run_rules_today
 from app.llm import trace
 from app.llm.client import AI_STATUS, get_llm
@@ -658,6 +666,31 @@ def record_transaction(uid: CurrentUser, body: ManualTransaction) -> RouteResult
         return _record_cash(uid, state, tx.model_copy(update={"channel": PaymentChannel.CASH}),
                             body.fund_id)
     return _route_and_apply(uid, tx, chosen_fund=fund.id if fund else None)
+
+
+def _family_llm(uid: str):
+    """LLM cho Nhà Mình, tính vào giới hạn lượt AI/ngày của user như /receipt. Lỗi thì None."""
+    store = get_store()
+    day_real = datetime.now(VN_TZ).date()
+    left = get_settings().llm_daily_limit_per_user - store.llm_calls(uid, day_real)
+    budget = LLMBudget(left, on_use=lambda n: store.add_llm_calls(uid, day_real, n))
+    try:
+        return BudgetedLLM(get_llm(), budget)
+    except Exception:  # noqa: BLE001 — VD thiếu quyền Bedrock: dùng đường lui bằng code
+        return None
+
+
+@router.post("/users/{user_id}/family/parse-setup")
+def family_parse_setup(uid: CurrentUser, body: SetupRequest) -> SetupDraft:
+    """Nhà Mình: ba mẹ kể một câu → bản nháp thiết lập (ba mẹ xem, sửa rồi mới tạo).
+    Không đổi state."""
+    return parse_setup(body.text, _family_llm(uid))
+
+
+@router.post("/users/{user_id}/family/stuck-messages")
+def family_stuck_messages(uid: CurrentUser, body: StuckRequest) -> StuckDraft:
+    """Nhà Mình: 3 câu nhắn mềm cho "Con hơi kẹt". AI không thấy số dư; câu có chữ số bị loại."""
+    return draft_stuck_messages(body, _family_llm(uid))
 
 
 @router.post("/users/{user_id}/receipt")
