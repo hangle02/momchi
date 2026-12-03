@@ -1,0 +1,27 @@
+{
+  "name": "momchi-demo-video",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Video demo Momchi (Remotion). Thiết kế: demo-video/README.md · nội dung cảnh: docs/video/kich-ban-video.md",
+  "type": "module",
+  "scripts": {
+    "music": "node scripts/make-music-song.mjs --start 42",
+    "music:ref": "node scripts/make-music.mjs",
+    "clips": "node scripts/scan-clips.mjs",
+    "studio": "npm run clips && remotion studio src/index.ts",
+    "render": "npm run clips && remotion render src/index.ts MomchiDemo out/momchi-demo.mp4",
+    "still": "npm run clips && remotion still src/index.ts MomchiDemo",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource/be-vietnam-pro": "^5.3.0",
+    "@remotion/cli": "^4.0.543",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "^4.0.543"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.31",
+    "typescript": "^5.9.3"
+  }
+}

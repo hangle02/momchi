@@ -514,4 +514,307 @@ Frontend
 
 Xong khi: backend pytest + ruff xanh; frontend tsc + vitest + build xanh; mở /family ở Chrome và /con ở
 Safari (hoặc cửa sổ ẩn danh) thấy cùng dữ liệu.
+
+## Video demo bằng Remotion (VD-1 … VD-6)
+
+Thiết kế: `demo-video/README.md` (nhạc, phong cách chữ động, dàn cảnh theo phách). Nội dung cảnh:
+`docs/video/kich-ban-video.md`. Mẫu code: video Lyris ở `~/nora/demo-video` (Remotion 4). Kiro không mở được thư mục
+ngoài repo, nên trước khi giao VD-1 hãy copy `~/nora/demo-video/{src,scripts,recorder,package.json,tsconfig.json}` vào
+`demo-video/_lyris/` (đã copy sẵn; `_lyris/` nằm trong `demo-video/.gitignore`, không commit).
+Mọi việc chỉ đụng `demo-video/`. Không commit `ref.MP4`, nhạc, clip.
+
+Thứ tự: VD-1 → VD-2 → VD-3 (cùng sửa Main.tsx nên chạy lần lượt) → VD-5 → VD-6. VD-4 đã xong.
+
+**VD-1 · Khung Remotion + nhạc (Spec mode)**
+
+Đính kèm: `#demo-video/README.md #demo-video/_lyris/src/beats.ts #demo-video/_lyris/src/Root.tsx
+#demo-video/_lyris/src/Main.tsx #demo-video/_lyris/src/fonts.ts #demo-video/_lyris/scripts #demo-video/_lyris/package.json`
+```
+Dựng project Remotion trong demo-video/ theo §5 của demo-video/README.md, lấy khung từ demo-video/_lyris
+(chỉ lấy cấu trúc beats/music.json/timeline/fonts/scan-clips; bỏ mọi thứ riêng của Lyris: mocks, Book, Devices,
+ComingSoon, theme sáng/tối, font Cormorant và Plus Jakarta).
+
+1. package.json tên "momchi-demo-video", script studio / render (→ out/momchi-demo.mp4) / still / typecheck /
+   clips như Lyris. Phụ thuộc: remotion, @remotion/cli, react 18, @fontsource/be-vietnam-pro.
+2. Nhạc theo §2: ffmpeg tách ref.MP4 → public/music/ref-source.wav (mono 44.1k); `aubio beat` lấy phách; chọn
+   đoạn phách đều (từ ~8,3 s tới ~21 s), lặp theo câu 8 phách bằng atrim + acrossfade d=0.04 đến khi đủ số phách của
+   bảng §4 cộng 2 câu dư, xuất public/music/momchi-loop.wav. Viết scripts/make-music.mjs làm việc này để chạy lại
+   được, và ghi src/music.json cùng định dạng Lyris (file, audioSeconds, segments, src, ph, _note).
+3. src/timeline.ts: chép bảng §4 thành dữ liệu. Mỗi cảnh: id, beats (8/12/4), kind ("text" | "app" | "two"),
+   act (0–5), caption { text, accent? (cụm chữ tô hồng) }, chip?, effect? (tên hiệu ứng §3), fx? (zoom/tap/punch
+   như Lyris). Thời điểm from/to tính từ music.json bằng cách cộng dồn phách, không ghi tay giây.
+   Câu chữ lấy đúng cột "Chữ" và "Chip" của docs/video/kich-ban-video.md.
+4. Main.tsx tạm: nền #171215, với mỗi cảnh vẽ id + câu chữ ở giữa (để kiểm tra nhịp), phát nhạc.
+5. src/theme.ts: token màu §3.
+
+Xong khi: cd demo-video && npm i && npm run typecheck && npx remotion still src/index.ts MomchiDemo
+out/still.png --frame=300 chạy được; in tổng thời lượng (phải < 175 giây). Không thêm gì vào frontend/backend.
+```
+
+**VD-2 · Bộ hiệu ứng chữ (Spec mode)**
+
+Đính kèm: `#demo-video/README.md #demo-video/src #frontend/src/components/ui/MomchiMark.tsx`
+```
+Viết 9 component trong demo-video/src/components/kinetic/ đúng bảng "Bộ hiệu ứng" §3 của demo-video/README.md:
+WordReveal, TinyLabel, MarkDraw, AmpPair, WordWall, SphereWipe, BoxZoom, GlitchSlice, Dots.
+- Mỗi component nhận props { bf: (n: number) => number } (khung hình của phách n trong cảnh) cộng nội dung chữ;
+  mọi chuyển động chỉ dùng useCurrentFrame + interpolate/spring, không CSS animation, không Math.random
+  (GlitchSlice dùng random(seed) của remotion).
+- MarkDraw: chép path SVG từ frontend/src/components/ui/MomchiMark.tsx, vẽ nét bằng strokeDasharray/offset.
+- Màu, font theo theme.ts. Không emoji, không chữ tiếng Anh trên màn.
+- Thêm composition "KineticGallery" (1920×1080) xếp lần lượt 9 hiệu ứng, mỗi cái 8 phách, để xem trong studio.
+- Gắn vào Main.tsx cho các cảnh kind "text" theo cột hiệu ứng của §4.
+
+Xong khi: npm run typecheck xanh; npx remotion still cho từng hiệu ứng ở phách 2 và 6 ra ảnh không trống
+(lưu out/kinetic-*.png). Không sửa timeline ngoài trường effect.
+```
+
+**VD-2b · Sửa 4 hiệu ứng sau khi Claude xem ảnh (Vibe)**
+
+Đính kèm: `#demo-video/src/components/kinetic #demo-video/out`
+```
+Claude đã xem out/kinetic-*-b2.png và -b6.png. Sửa đúng 4 chỗ, không đụng hiệu ứng khác:
+1. WordWall: dấu tiếng Việt của hàng này (dấu hỏi trên Ể, dấu nặng dưới Ẹ) chạm vào hàng kế bên. Giảm cỡ chữ
+   còn 180px và giãn hàng để khoảng trống giữa đáy dấu nặng hàng trên và đỉnh dấu hỏi hàng dưới ≥ 16px
+   (đo bằng ảnh). Được bớt từ 5 hàng xuống 4 hàng nếu cần, các hàng vẫn phủ kín chiều cao màn.
+2. SphereWipe: bỏ các hình tròn tối bên trong khối tròn (trông như bánh quy). Khối tròn trơn, tô gradient tròn
+   amber (#F2B45A ở tâm lệch trên trái → #E69B3A → #C97F22 ở mép), không chi tiết nào khác bên trong. Số "03"
+   giữ nguyên.
+3. AmpPair: dấu "&" phải là nhân vật chính như ref (ở ref "&" to gấp ~2,5 lần chữ hai bên): "&" 200px màu
+   #B9A9B1 weight 800, chữ hai bên giữ cỡ cũ; đường cong mũi tên vòng quanh "&" to theo (bán kính ~150px),
+   vẽ nét trong 2 phách. Chữ hai bên lùi ra cho không chạm đường cong.
+4. BoxZoom khi dùng làm thẻ hồi (H4): không thu về góc trên trái để màn trống; thu về giữa màn ở cỡ ~40% lúc
+   phóng to nhất, chấm mint vẫn chạy viền. Ở cảnh 5-2 (câu kết) giữ cách cũ nếu đang đẹp.
+Sau khi sửa, chụp lại out/kinetic-<tên>-b2.png và -b6.png của 4 hiệu ứng này và mở ảnh kiểm tra.
+
+Xong khi: npm run typecheck xanh và 8 ảnh mới đúng mô tả trên.
+```
+
+**VD-2c · Đổi sang giao diện sáng của Momchi (Vibe)**
+
+Đính kèm: `#demo-video/README.md #design.md #demo-video/src/theme.ts #demo-video/src/components`
+```
+Video đang dùng nền tối (#171215) và chữ trắng: SAI. Phải đúng design.md §3 (giao diện sáng của app).
+demo-video/README.md §3 đã sửa thành bảng màu mới: đọc lại và làm theo đúng bảng đó.
+1. src/theme.ts: thay COLOR bằng token sáng (bg #FFF5F8, surface #FFFFFF, surfaceSoft #FCE7F0, line #EFE6EA,
+   text #2B2126, textSoft #7A6B72, brand #D82D8B, mint #1E9E6A, mintText #177A55, mintSoft #E8F7F0,
+   amber #E69B3A, amberText #A8650F). Bỏ token accent hồng nhạt #F48FB1: chữ nhấn dùng brand.
+2. Tìm mọi màu viết thẳng trong demo-video/src (grep "#" và rgba): đổi hết về token trong theme.ts. Không còn
+   #171215, #FFFFFF dùng làm màu chữ, #B9A9B1, #F48FB1, #4ADE9E.
+3. Từng hiệu ứng theo cột "Chuyển động" mới của README §3 (WordWall: hàng giữa ink, hàng khác brand, lóe nền
+   brand thì chữ trắng; GlitchSlice: chữ ink, lát lệch lộ bóng brand; BoxZoom: viền ink, chấm mint; Dots: ink;
+   MarkDraw: ô brand chữ m trắng như MomchiMark của app, tên "Momchi" ink; SphereWipe: số "03" ink).
+4. Caption, PhoneLayer, RentBadge (nếu đã có) cũng theo bảng: khung điện thoại thân trắng viền #EFE6EA bóng
+   0 24px 60px rgba(43,33,38,0.10); chip nền trắng viền line; huy hiệu đủ = nền mintSoft chữ mintText, thiếu =
+   nền #FDF1E2 chữ amberText, luôn có chữ.
+Chụp lại out/kinetic-*-b6.png và MomchiDemo ở frame 300, mở ảnh kiểm tra: nền hồng rất nhạt, chữ than ấm.
+
+Xong khi: npm run typecheck xanh; grep -rn "171215\|B9A9B1\|F48FB1\|4ADE9E" demo-video/src không ra gì.
+```
+
+**VD-3 · Lớp điện thoại, chữ cảnh app, huy hiệu (Spec mode)**
+
+Đính kèm: `#demo-video/README.md #demo-video/src #demo-video/_lyris/src/components/PhoneLayer.tsx
+#demo-video/_lyris/src/components/Overlays.tsx #demo-video/_lyris/scripts/scan-clips.mjs`
+```
+Theo §3 "Cảnh app" của demo-video/README.md:
+1. components/PhoneLayer.tsx: một hoặc hai điện thoại (kind "app" / "two"); khung bo 48px, màn 390×844, nhãn
+   "Mẹ"/"Minh" cho cảnh hai máy. Có clip trong clips.generated.ts thì phát OffthreadVideo, chưa có thì hiện màn
+   giữ chỗ: nền #FFF5F8, id cảnh + cột "Trên màn" của kịch bản (để duyệt nhịp trước khi quay).
+   Hiệu ứng zoom/tap/punch chép cách làm của Lyris PhoneLayer; target là tên trong <id>.fx.json (rects 390×844).
+2. components/Caption.tsx: khối chữ trái (số hồi + tên hồi nhỏ, WordReveal 64px, chip). Cảnh "two": khối chữ
+   lên trên giữa.
+3. components/RentBadge.tsx: "Trọ của Minh 5/12" gắn góc trên phải khung của con, hiện từ cảnh 2-4; trạng thái
+   ok (mint, "đủ") / short (amber, "thiếu 400k") đọc từ trường badge?: "ok" | "short" của cảnh trong timeline.ts
+   (3-1 tới 3-3 là short, còn lại ok). Đổi trạng thái thì nảy nhẹ 1 phách.
+4. scripts/scan-clips.mjs như Lyris (sinh src/clips.generated.ts, in cảnh còn thiếu clip).
+
+Xong khi: npm run typecheck xanh; render nháp npx remotion render ... --scale=0.5 ra out/draft.mp4 đủ mọi cảnh
+(màn giữ chỗ), nhịp cắt đúng phách.
+```
+
+**VD-7 · Dàn cảnh theo kịch bản mới + bản nháp (Spec mode)**
+
+Đính kèm: `#docs/video/kich-ban-video.md #demo-video/README.md #demo-video/src`
+```
+Kịch bản đổi (2/12/2026): người dùng là CÁ NHÂN. Video mở bằng nỗi khổ quản lý chi tiêu, rồi tính năng cho bản
+thân, rồi cảnh chuyển "Không chỉ tiền của bạn", rồi Nhà Mình. Bảng cảnh mới ở docs/video/kich-ban-video.md mục
+"Câu chuyện" (id, phách, loại, hiệu ứng, chữ, chip). KHÔNG quay app: bản nháp dùng màn giữ chỗ.
+1. Clip cũ: chuyển cả demo-video/public/clips/ sang demo-video/public/clips-old/ (giữ nguyên). Rồi copy lại vào
+   public/clips/ đúng những clip khớp nội dung mới (cả .mp4 và .fx.json, đổi tên):
+   1-1→1-1, 1-2→1-2, 1-3→1-3, 1-4→1-4, 1-5→1-5, 1-6→2-1, 1-7→2-2, 1-8→2-3. Không dùng clip khác.
+2. src/timeline.ts: viết lại SCENES đúng bảng mới (34 cảnh, 280 phách). Câu chữ, cụm nhấn (phần in nghiêng trong
+   ***…***), chip lấy nguyên văn. act: mở đầu 0, H1/1-x là 1, H2/2-x là 2, B-1/H3/3-x là 3, H4/4-x là 4,
+   H5/5-x là 5, 6-x là 6. Tên hồi: 01 Hiểu bạn, 02 Mỗi ngày, 03 Nhà Mình, 04 Khi con hơi kẹt, 05 Tết.
+   child: 3-2/3-3 Minh, 3-4 Na, 4-1..4-4 Minh, 5-1/5-2 Bi, 5-3 Minh. "máy của Minh/Bi" = kind "app" có child.
+   badge: 3-3 ok; 4-1, 4-2, 4-3 short; 4-4 ok; 5-3 ok; cảnh khác không có.
+   Nhãn máy bên trái ở cảnh hai máy là "Bạn" (không phải "Mẹ"). Giữ dòng mở mỗi cảnh dạng
+   { id: "…", beats: N, kind: "…", trên một dòng.
+3. Hiệu ứng mới cần trong SceneEffects (dùng component có sẵn, không viết hiệu ứng mới):
+   - 0-1: WordReveal giữa màn 112px, cụm nhấn màu brand.
+   - 0-3: GlitchSlice "Phiền quá." 4 phách đầu → WordReveal "Thôi, kệ." 64px muted → Dots ở phách 6.
+   - B-1: WordReveal giữa màn, dòng 2 bắt đầu sau dòng 1 ba phách.
+   - H4: WordReveal giữa màn, gap 0.3 phách.
+   - 2-5: GlitchSlice "Mượn gấp?" 2 phách đầu rồi mới hiện điện thoại (như 3-6 cũ).
+   - 6-1 (kind app): câu "Bạn an tâm. Con tự lập." có cụm nhấn.
+4. Màn giữ chỗ: hiện id + cột "Trên màn" của bảng mới; máy của con ghi tên con.
+5. Nhạc: chạy `npm run music` (đọc tổng phách mới, cắt lại từ 0:42 của public/music/song-source.wav).
+6. Render bản nháp: npx remotion render src/index.ts MomchiDemo out/draft.mp4 --scale=0.5. Chụp still giữa mỗi
+   hồi (0-1, 0-3, 0-4, 1-2, 2-5, B-1, 3-3, 4-3, 5-2, 6-2), mở ảnh kiểm tra chữ không tràn, không đè.
+
+Xong khi: npm run typecheck xanh; out/draft.mp4 có tiếng, dài < 175 giây; in thời lượng và danh sách cảnh
+dùng clip thật / màn giữ chỗ. Không bật server, không quay app, không sửa frontend/backend.
+```
+
+**VD-8 · Chữ chuyển động nhiều hơn (Vibe)**
+
+Đính kèm: `#demo-video/src/components/kinetic #demo-video/src/components/Caption.tsx #demo-video/README.md`
+```
+Người dùng xem out/draft.mp4: chuyển động mượt là ĐƯỢC, giữ nguyên chuyển cảnh, điện thoại, zoom, huy hiệu.
+Chỉ PHẦN CHỮ cần chuyển động nhiều hơn: hiện tại chữ trồi lên rồi đứng im tới hết cảnh.
+Chỉ sửa: kinetic/WordReveal.tsx, kinetic/common.ts (thêm easing nếu cần), Caption.tsx, và phần chữ trong các
+hiệu ứng ở kinetic/. Không đổi câu chữ, màu, timeline, PhoneLayer, Main.
+
+1. Chữ vào (WordReveal), vẫn mượt (outCubic hoặc out-back nhẹ), mỗi chữ trong ~7 khung:
+   - trồi từ dưới lên như cũ, cộng thêm: mờ → rõ (blur 6px → 0), scale 0.9 → 1, nghiêng nhẹ rotate 4° → 0;
+   - gap giữ 0.2 phách.
+2. Chữ sống trong lúc đứng (sau khi hiện xong tới hết cảnh):
+   - cả khối chữ trôi rất chậm: translateY 0 → -8px và scale 1 → 1.03 tuyến tính suốt cảnh (cảm giác máy quay đẩy vào);
+   - cụm nhấn (accent): một vệt tô màu brand nhạt (#FCE7F0) chạy từ trái sang phải phía sau cụm chữ trong 8 khung
+     ngay sau khi cụm hiện xong (kiểu bút highlight), rồi đứng yên; chữ nhấn nảy nhẹ scale 1 → 1.05 → 1 ở mỗi phách
+     chẵn (0, 2, 4…) với biên độ nhỏ, mượt.
+3. Chữ ra: 5 khung cuối cảnh, từng chữ bay lên và mờ đi (translateY 0 → -30%, opacity 1 → 0), lệch nhau 1 khung
+   mỗi chữ, thay cho việc biến mất cùng lúc. Chip và nhãn hồi ra cùng lúc với chữ cuối.
+4. Chip: vào bằng trượt từ trái 16px + mờ → rõ trong 8 khung; nhãn hồi (01 · HIỂU BẠN): chữ hiện từng ký tự
+   (0.5 khung mỗi ký tự).
+5. Cảnh chữ lớn (0-1, B-1, H4, 0-3 "Thôi, kệ.", 6-2): áp dụng như trên; riêng 0-1 và B-1 cho cả khối trôi mạnh hơn
+   (scale 1 → 1.06 suốt cảnh).
+6. Không thêm rung, không giật, không đổi chuyển cảnh.
+
+Kiểm tra: npm run typecheck xanh; render out/draft.mp4 --scale=0.5; trích khung ở đầu, giữa, cuối của cảnh 1-2,
+B-1, 4-3 (ffmpeg) và mở ảnh xem: đầu cảnh thấy chữ đang trồi + mờ, giữa cảnh thấy vệt highlight sau cụm nhấn,
+cuối cảnh thấy chữ đang bay lên. Chữ không tràn khung, không đè điện thoại.
+```
+
+**VD-4 · Nhà Mình: xem như Con qua URL (Vibe)** · **Đã xong** (nhánh stella, 4fcd178: `?viewer=`, đồng bộ qua sự kiện storage, trang `/con`). Không giao lại.
+
+Đính kèm: `#frontend/src/lib/familyStore.ts #frontend/src/pages/Family.tsx`
+```
+Video cần hai iframe cùng tài khoản: một xem như Ba mẹ, một xem như Con. Hiện viewer lưu chung khóa localStorage
+momchi:family-viewer:<user> nên hai iframe giành nhau.
+Thêm tham số URL ?viewer=parent|child cho trang /family: có tham số thì dùng giá trị đó, KHÔNG ghi localStorage
+và ẩn nút đổi "Xem như" trong DemoStrip; không có thì giữ nguyên hành vi cũ. Dữ liệu Nhà Mình vẫn dùng chung
+(hai iframe cùng origin đọc chung state; thêm lắng nghe sự kiện "storage" trong useFamily để iframe kia cập nhật
+khi iframe này đổi state). Thêm test trong frontend/tests/components/Family.test.tsx cho cả hai trường hợp.
+
+Xong khi: cd frontend && npx tsc -b --noEmit && npx vitest run && npx vite build xanh.
+```
+
+**VD-5 · Quay clip app thật (Spec mode)**
+
+Đính kèm: `#demo-video/README.md #docs/video/kich-ban-video.md #docs/video/record.py #demo-video/_lyris/recorder
+#demo-video/src/timeline.ts #demo-video/src/music.json #frontend/src/pages/ChildApp.tsx #frontend/src/lib/familyStore.ts`
+```
+Viết demo-video/recorder/record.mjs (Node, Chrome qua CDP như _lyris/recorder; hoặc Playwright Node) quay app
+Momchi thật cho từng cảnh kind "app"/"two" của timeline.ts:
+- Tự bật backend LLM_PROVIDER=mock STORE_BACKEND=memory ở cổng 8020 và Vite cổng 5180 (API_TARGET), tắt khi xong.
+- Đăng nhập demo_an / momchi2026; xóa localStorage Nhà Mình trước khi quay.
+- Màn 390×844, deviceScaleFactor 2; mỗi cảnh xuất public/clips/<id>.mp4 (30fps) dài đúng số phách của cảnh
+  theo music.json (thao tác nhanh, chờ thì cắt bớt, không tua chậm), và <id>.fx.json { rects } là toạ độ các phần
+  tử fx của cảnh (đo bằng getBoundingClientRect).
+- Cảnh "two": quay hai trang song song trong CÙNG một browser context (chung localStorage, tự đồng bộ qua sự kiện
+  storage): ba mẹ ở /family?viewer=parent, con ở /con?code=<mã mời của Minh/Na/Bi> (giao diện riêng của con,
+  frontend/src/pages/ChildApp.tsx). Xuất <id>-parent.mp4 và <id>-child.mp4.
+- Thao tác từng cảnh theo cột "Trên màn" của docs/video/kich-ban-video.md; tái dùng selector và cách bấm của
+  docs/video/record.py (cảnh Trừ đúng Quỹ, Cần tiền gấp, chat, Quyền). Nhà Mình: dùng nút "Sang ngày mai",
+  "Chủ trọ báo giá mới?", "Thử: … quét QR" có sẵn trên trang.
+- Không quay nút Hoàn tác của khoản "Nhà Mình · Minh" (lỗi NM-1 chưa sửa).
+- Tham số: node recorder/record.mjs [id ...] chỉ quay lại vài cảnh.
+- Log backend có LLMLimitReached hoặc ExpiredTokenException thì in cảnh báo.
+
+Xong khi: chạy hết, npm run clips báo mọi cảnh có clip; liệt kê cảnh nào không làm được đúng kịch bản (VD
+Cần tiền gấp của An không ra phương án ứng tạm) thay vì tự đổi kịch bản.
+```
+
+**VD-5b · Quay app thật theo dàn cảnh mới (Spec mode)**
+
+Đính kèm: `#docs/video/kich-ban-video.md #demo-video/src/timeline.ts #demo-video/recorder #demo-video/src/music.json
+#frontend/src/pages/ChildApp.tsx #frontend/src/lib/familyStore.ts #frontend/src/pages/Rescue.tsx`
+```
+Người dùng đã duyệt bản nháp. Quay app thật cho mọi cảnh kind "app"/"two" của src/timeline.ts còn thiếu clip.
+recorder/record.mjs (bản VD-5 dở) đã có thao tác cho dàn cảnh CŨ: sửa nó theo id MỚI, đừng viết lại từ đầu.
+
+Đã có clip, KHÔNG quay lại: 1-1, 1-2, 1-3, 1-4, 1-5, 2-1, 2-2, 2-3 (public/clips/). Các bước của chúng vẫn phải
+chạy (không ghi hình) để dựng trạng thái: đăng nhập demo_an, duyệt kế hoạch, thanh toán QR, Grab, tiền mặt.
+
+Ánh xạ thao tác cũ → id mới (sửa nội dung theo cột "Trên màn" mới của docs/video/kich-ban-video.md):
+- cũ 3-5 → 2-4: Cần tiền gấp với lý do "Điện thoại vỡ màn hình", 1.500.000, là "cần" → phương án → ứng tạm có
+  lịch hoàn trả. Không còn câu chuyện gửi tiền con.
+- cũ 3-6 → 2-5: chat "Bạn thân nhắn Zalo mượn gấp 2 triệu, chuyển giúp mình không?" → câu soạn sẵn → thử chuyển
+  (TransferTry) → "Kiểm trước, tin sau". 2 phách đầu là chữ GlitchSlice nên clip bắt đầu chậm 2 phách là được.
+- cũ 3-7 → 2-6 (Quyền).
+- cũ 2-1 + 2-2 → 3-1: Tổng quan có dải "Tính năng mới: Nhà Mình" → Thêm con → Con học xa nhà, Minh 18 → sửa tiền
+  tháng, trọ → QR mời. Tạo Na (13, Tiền tiêu vặt) và Bi (7, Lì xì) ở bước chuẩn bị không ghi hình.
+- cũ 2-3 → 3-2 (hai máy), cũ 2-4 → 3-3 (hai máy), cũ 2-5 + 2-6 → 3-4 (hai máy, Na: mua sách 300k → duyệt một
+  chạm, rồi nạp game bị chặn "Xin ba mẹ?").
+- cũ 3-1 → 4-1, 3-2 → 4-2 (máy của Minh: /con), 3-3 → 4-3, 3-4 → 4-4 (hai máy).
+- cũ 4-1 → 5-1 (máy của Bi), 4-2 → 5-2 (hai máy, Bi), 4-3 → 5-3 (hai máy, Minh).
+- cũ 5-1 → 6-1 (Tổng quan, thẻ Nhà Mình "Minh đang ổn").
+Cảnh hai máy: cùng browser context, bạn ở /family?viewer=parent, con ở /con?code=<mã>; xuất <id>-parent.mp4 và
+<id>-child.mp4 (đọc PhoneLayer xem đúng tên file nó cần). Cảnh "máy của con" (4-1, 4-2, 5-1): xuất <id>.mp4 quay /con.
+Tết (5-x): trước khi quay, tua đồng hồ demo tới 30/1/2027 (API /clock của khách, hoặc nút "Sang ngày mai" của
+Nhà Mình) để dải "Tết còn N ngày" hợp lý; nếu không làm được thì ghi lại.
+Độ dài mỗi clip = số phách của cảnh × chu kỳ trong src/music.json. Không sửa frontend/backend.
+Log backend có LLMLimitReached/ExpiredTokenException thì in cảnh báo.
+
+Sau khi quay: npm run clips; render out/draft.mp4 --scale=0.5; trích 1 khung giữa mỗi cảnh mới quay, mở ảnh xem đúng
+nội dung (không trắng, không trang lỗi, đúng màn của bạn/con).
+Xong khi: npm run clips báo mọi cảnh có clip; TÓM TẮT liệt kê cảnh nào app không làm đúng kịch bản (VD Cần tiền gấp
+không ra phương án ứng tạm trên mock) kèm ảnh khung giữa cảnh đó.
+```
+
+**VD-9 · Hồi 1–2 mới: ít chữ, trọng tâm sau khi chia Quỹ (Spec mode)**
+
+Đính kèm: `#docs/video/kich-ban-video.md #demo-video/src/timeline.ts #demo-video/recorder/record.mjs
+#frontend/src/pages/Home.tsx #frontend/src/components/home #frontend/src/pages/Funds.tsx #frontend/src/pages/FundDetail.tsx
+#frontend/src/pages/Rescue.tsx`
+```
+Người dùng thấy phần app nhiều chữ. Hồi 1 và Hồi 2 trong docs/video/kich-ban-video.md đã viết lại: Hồi 1 còn 2 cảnh
+(1-1, 1-2), Hồi 2 "Tiền vào, tiền ra" có 9 cảnh (2-1 … 2-9) tập trung vào sau khi đã chia Quỹ. Các hồi khác GIỮ NGUYÊN
+(clip 3-x … 6-x đã quay, không quay lại, không chạy lại bước của chúng).
+
+1. src/timeline.ts: thay các cảnh H1, 1-x, H2, 2-x bằng bảng mới (chữ, cụm nhấn, chip nguyên văn; H2 effectText
+   "Tiền vào, tiền ra"; 2-9 có GlitchSlice "Mượn gấp?" 2 phách đầu như 2-5 cũ). Tên hồi: 01 Hiểu bạn,
+   02 Tiền vào, tiền ra. Giữ dòng mở mỗi cảnh trên một dòng.
+2. Clip: chuyển public/clips/{1-*,2-*} sang public/clips-old/v2/ trước. Rồi dùng lại (copy, đổi tên):
+   clips-old/v2/1-1 → 1-1, clips-old/v2/1-3 → 1-2, clips-old/v2/2-1 → 2-3, clips-old/v2/2-2 → 2-4.
+3. Quay mới (recorder/record.mjs, sửa theo id mới): 2-1, 2-2, 2-5, 2-6, 2-7, 2-8, 2-9. Chỉ chạy bước dựng trạng thái
+   của hồi 1–2 (đăng nhập demo_an, duyệt kế hoạch, QR, Grab), không chạy bước Nhà Mình.
+   - 2-1 Lương về: ưu tiên dùng "Có tiền về? Ghi tiền vào" trên Tổng quan để ghi lương 15.000.000 rồi quay dòng
+     "Hôm nay Momchi đã chia … vào … Quỹ" và số dư các Quỹ đổi; KHÔNG tua đồng hồ nếu cách này chạy được.
+   - 2-2: trang /funds, biểu đồ tròn + lưới Quỹ, chạm Quỹ Ăn uống.
+   - 2-5: Lịch tiền tới ngày lương trên Tổng quan, chạm ngày đóng tiền nhà rồi ngày tiền về.
+   - 2-6: chi tiết Quỹ Đồ dùng cá nhân: chu kỳ Watsons (lần tới 7/11), đã để dành, nhắc trước, ngày sale.
+   - 2-7: Nhật ký vun vén / "Hôm nay Momchi đã …" có cất phần dư, giữ tiền hóa đơn (nếu ngày demo chưa có thì
+     dùng nút sang ngày của bản demo cho tới khi có, ghi lại đã làm gì).
+   - 2-8: Cần tiền gấp "Điện thoại vỡ màn hình" 1.500.000, "cần" → màn "Lấy từ đâu" với các Quỹ gom vào, thanh đầy.
+   - 2-9: chat tin nhắn mượn tiền lạ như 2-5 cũ, clip 8 phách (2 phách đầu là chữ).
+   Mỗi cảnh app có fx zoom vào đúng con số hoặc chỗ thay đổi (ghi rect trong <id>.fx.json, thêm fx trong timeline),
+   để màn bớt cảm giác nhiều chữ.
+4. npm run music (tổng phách đổi), npm run clips (mọi cảnh có clip), npx tsc --noEmit.
+5. Render bản đầy đủ: npx remotion render src/index.ts MomchiDemo out/momchi-demo.mp4 (1080p). Trích một khung giữa
+   mỗi cảnh 1-1 … 2-9, mở ảnh xem đúng nội dung.
+Không sửa frontend/backend. Cảnh nào app không làm được đúng thì ghi lại kèm khung hình, không tự đổi kịch bản.
+```
+
+**VD-6 · Ghép và render (Vibe)**
+
+Đính kèm: `#demo-video/src #demo-video/public/clips`
+```
+1. PhoneLayer đọc clip <id>.mp4 / <id>-parent.mp4 / <id>-child.mp4; fx dùng rects trong <id>.fx.json.
+2. Xem từng cảnh trong studio, chỉnh beat của zoom/tap cho khớp lúc thao tác thật xảy ra trong clip
+   (chỉ sửa trường fx trong timeline.ts).
+3. npm run render → out/momchi-demo.mp4. In thời lượng (< 180 giây) và kích thước file.
+Không đổi câu chữ, không đổi thứ tự cảnh. Ghi những chỗ thấy lệch nhịp hoặc chữ đọc không kịp vào cuối
+demo-video/README.md mục "Ghi chú sau render" để Claude/nhóm xem.
 ```

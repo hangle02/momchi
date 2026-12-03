@@ -16,6 +16,15 @@ STACK="${STACK:-momchi}"
 REGION="${REGION:-ap-southeast-1}"
 export AWS_DEFAULT_REGION="$REGION"
 
+# uv: CloudShell khởi động lại là mất (pip cài ngoài thư mục home) → tự cài lại.
+if ! command -v uv >/dev/null 2>&1 && [ -x "$HOME/py312/bin/uv" ]; then
+  export PATH="$HOME/py312/bin:$PATH"
+fi
+if ! command -v uv >/dev/null 2>&1; then
+  echo "==> Cài uv"
+  pip3 install -q uv
+fi
+
 # Lambda chạy python3.12; CloudShell chỉ có 3.13 → dùng venv 3.12 tạo bằng uv (tạo nếu chưa có).
 if ! command -v python3.12 >/dev/null 2>&1; then
   if [ ! -x "$HOME/py312/bin/python" ]; then
