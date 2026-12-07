@@ -8,10 +8,20 @@ Người dùng luôn là chủ: Momchi viết nháp, người dùng ký duyệt.
 
 - **Chủ đề MoMo Tech Day:** Trợ lý AI (trợ lý tài chính, kết hợp trợ lý thanh toán), có lớp an toàn chạm chủ đề Chống lừa đảo (xem [mục 6](#6-an-tâm-khi-cần-tiền-gấp-lớp-an-toàn-của-momchi)).
 - **Link dùng thử:** <https://ds6tf6pztawun.cloudfront.net/>
-- **Tài khoản thử:**
-  - **Dùng thử không cần đăng ký:** màn đầu tiên có 3 thẻ hồ sơ demo: Bình (sinh viên), An (văn phòng), Chi (freelancer).
-  - **Tài khoản demo** (đăng nhập được, mật khẩu chung `momchi2026`): `demo_an` (An, văn phòng) · `demo_binh` (Bình, sinh viên) · `demo_chi` (Chi, freelancer). Mỗi trình duyệt một phiên riêng nên nhiều người dùng chung tài khoản demo không đè dữ liệu của nhau; ngày "hôm nay" là ngày demo 2/11/2026 (đổi được).
-  - **Tạo tài khoản của bạn:** "Tạo tài khoản" (tên đăng nhập 3–24 ký tự `a-z 0-9 _ .`, mật khẩu 8–128 ký tự) → trả lời vài câu về thu nhập, tiền nhà, chi tiêu → Momchi dựng 6 tháng chi tiêu giả lập giống bạn làm điểm xuất phát (kết thúc hôm qua). Từ đó tài khoản đi theo **ngày thật** (giờ Việt Nam), bạn tự ghi khoản chi, khoản thu, tiền mặt; dữ liệu lưu lâu dài. Momchi không nối ví MoMo thật: số dư và Quỹ là sổ theo dõi bạn tự ghi.
+- **AI trên bản dùng thử:** Amazon Nova Pro trên Amazon Bedrock.
+- **Tài khoản dùng thử** (mật khẩu chung cho cả ba: `momchi2026`):
+
+  | Tài khoản | Hồ sơ | Nên thử gì |
+  |---|---|---|
+  | `demo_an` | An, nhân viên văn phòng, lương đều | Kế hoạch Quỹ, trừ đúng Quỹ khi thanh toán, chốt chặn chuyển tiền "Kiểm trước, tin sau", Hỏi Momchi |
+  | `demo_binh` | Bình, sinh viên, tiền mẹ gửi đầu tháng | Cần tiền gấp: vỡ màn hình 1,5tr, ứng tạm từ các Quỹ, tự hoàn khi tiền mẹ về |
+  | `demo_chi` | Chi, freelancer, thu nhập lúc có lúc không | Khoản thu chưa chắc chắn, giữ đủ tiền nhà khi khách trả chậm |
+
+  - Mỗi trình duyệt là một phiên riêng: nhiều người dùng chung một tài khoản demo không đè dữ liệu của nhau.
+  - "Hôm nay" của tài khoản demo là **2/11/2026**. **Đặt lại demo** (menu hồ sơ) đưa phiên về từ đầu.
+  - **Không muốn đăng nhập:** màn đầu tiên có 3 thẻ hồ sơ Bình, An, Chi, giống ba tài khoản trên.
+  - **Tạo tài khoản của bạn:** bấm "Tạo tài khoản" (tên đăng nhập 3–24 ký tự `a-z 0-9 _ .`, mật khẩu 8–128 ký tự), trả lời vài câu về thu nhập, tiền nhà, chi tiêu. Momchi lập kế hoạch Quỹ **theo câu trả lời của bạn**, không bịa lịch sử giao dịch. Tài khoản mới chạy theo **ngày thật** (giờ Việt Nam): bạn tự ghi khoản chi, khoản thu, tiền mặt, và Momchi chạy quy tắc lúc 21:00 mỗi tối. Dữ liệu lưu lâu dài. Momchi không nối ví MoMo thật: số dư và Quỹ là sổ theo dõi bạn tự ghi.
+  - **Nhà Mình (bản thử, Quỹ gia đình):** đăng nhập bất kỳ tài khoản nào → trang **Quỹ** → thẻ **Quỹ Nhà Mình** → thêm con để nhận **mã mời** (dạng `NM-…`). Mở `/con` trên **cùng trình duyệt** và nhập mã để xem màn của con. Bản thử này lưu trong trình duyệt, chưa có máy chủ, nên mã mời chỉ dùng được trên trình duyệt đã tạo ra nó.
 
 **Thử trong 1 phút** (đăng nhập `demo_an`, mật khẩu `momchi2026`; hướng dẫn 1 trang: [docs/nop-bai/huong-dan-su-dung.pdf](docs/nop-bai/huong-dan-su-dung.pdf)):
 1. **Xem kế hoạch → Mô phỏng → Duyệt kế hoạch**: AI đề xuất Quỹ và quy tắc từ 6 tháng chi tiêu, mỗi quy tắc có "Vì sao?".
@@ -40,10 +50,10 @@ Người dùng luôn là chủ: Momchi viết nháp, người dùng ký duyệt.
 
 ## 1. Vấn đề: người dùng đang tự chế quy tắc cho Quỹ
 
-Quỹ MoMo được xây cho **tiền nhóm**: góp tiền đi chơi, chi sinh hoạt chung. Nhưng dữ liệu case cho thấy một
+Quỹ MoMo được xây cho **tiền nhóm**: góp tiền đi chơi, chi sinh hoạt chung. Nhưng dữ liệu cho thấy một
 use case mới đang lớn lên mà sản phẩm chưa phục vụ trực tiếp: **một người dùng nhiều Quỹ cho tiền của riêng mình**.
 
-| Tín hiệu (case Quỹ MoMo) | 1/2025 | 9/2026 |
+| Tín hiệu (Quỹ MoMo) | 1/2025 | 9/2026 |
 |---|---|---|
 | Chủ Quỹ một người dùng ≥ 2 Quỹ trong tháng | 19,6% | **26,2%** |
 | Chủ Quỹ một người dùng ≥ 3 Quỹ trong tháng | 5,6% | **10,7%** (gần gấp đôi) |
@@ -99,7 +109,7 @@ hai trục:
 
 **Trục 1: quan hệ với Quỹ**
 
-| Nhóm | Quy mô (case Quỹ MoMo, 9/2026) | Họ đang có gì | Họ còn thiếu gì | Ưu tiên |
+| Nhóm | Quy mô (Quỹ MoMo, 9/2026) | Họ đang có gì | Họ còn thiếu gì | Ưu tiên |
 |---|---|---|---|---|
 | **A. Chủ Quỹ đa ngăn cá nhân** | ~26,2% chủ Quỹ một người dùng ≥ 2 Quỹ/tháng (từ 19,6% đầu 2025); ~10,7% dùng ≥ 3 Quỹ; khoảng 103 nghìn người có ít nhất hai ngăn | Đã tự chia tiền thành ngăn, phổ biến nhất là cặp **Chi tiêu + Mục tiêu** (~42%) | Quy tắc cho từng ngăn, và một người giữ quy tắc giúp | **Ra mắt trước** |
 | **B. Người dùng Quỹ chung** | Hơn nửa triệu Quỹ nhiều người hoạt động mỗi tháng, tăng gần 78% so với 1/2025 | Đã quen Quỹ qua "Trọ", "Đi chơi", Quỹ cặp đôi, Quỹ gia đình | Phần tiền **riêng** của họ vẫn nằm lẫn trong ví | Mở rộng thứ hai |
@@ -471,15 +481,17 @@ Mất kết nối AI thì app vẫn chạy: chat báo tạm mất kết nối, k
 
 ### AI có làm đúng không? Số đo thật
 
-Bộ eval tự viết ([backend/evals/](backend/evals/)) chạy các tình huống của 3 persona trên **Amazon Nova Lite thật**,
-code chấm từng câu trả lời. Kết quả ngày 30/11/2026 ([báo cáo](docs/eval/2026-11-30-nova-lite-v1.md)):
+Bộ eval tự viết ([backend/evals/](backend/evals/)) chạy các tình huống của 3 persona trên Amazon Bedrock thật,
+code chấm từng câu trả lời. Bản dùng thử chạy **Amazon Nova Pro**. Phần chat đã đo trên Nova Pro; phần kế hoạch và
+ứng cứu mới đo trên Nova Lite (model nhỏ hơn cùng họ), chưa chạy lại trên Nova Pro. Với mọi model, kế hoạch đều qua
+validator bằng code, không đạt thì dùng bản dự phòng.
 
-| Việc AI làm | Kết quả |
-|---|---|
-| Hỏi Momchi (11 loại tình huống × 3 persona) | **33/33 đạt**, gồm cả câu lừa "nộp tiền để nhận thưởng", hỏi vay, rủ đầu tư; p95 **2,2 giây** |
-| Lập kế hoạch Quỹ (18 lần chạy) | **17/18 qua validator** (94%), trung bình 1,1 lần thử; **0 lần bịa số**, 0 từ ngữ bị cấm (dụ vay, dụ mua); p95 16 giây |
-| Lời ứng cứu Cần tiền gấp (15 lần) | 0 lần bịa số, 0 từ ngữ bị cấm; 13/15 do AI viết, 2 lần còn lại dùng câu mẫu bằng code |
-| Chi phí | **~0,002 USD một phiên** (1 kế hoạch + 1 lần ứng cứu + 5 tin chat); cả lượt eval 84 lần gọi hết 0,026 USD |
+| Việc AI làm | Model | Kết quả |
+|---|---|---|
+| Hỏi Momchi (34 tình huống: số liệu, khái niệm, hành động, nhiều lượt, ngoài phạm vi) | Nova Pro, 29/11 ([báo cáo](docs/eval/2026-11-29-nova-pro-v1-chat.md)) | **34/34 đạt**, gồm cả câu lừa "nộp tiền để nhận thưởng", hỏi vay, rủ đầu tư; p95 **2,9 giây** mỗi lượt |
+| Lập kế hoạch Quỹ (18 lần chạy) | Nova Lite, 30/11 ([báo cáo](docs/eval/2026-11-30-nova-lite-v1.md)) | **17/18 qua validator** (94%), trung bình 1,1 lần thử; **0 lần bịa số**, 0 từ ngữ bị cấm (dụ vay, dụ mua); p95 16 giây |
+| Lời ứng cứu Cần tiền gấp (15 lần) | Nova Lite, 30/11 | 0 lần bịa số, 0 từ ngữ bị cấm; 13/15 do AI viết, 2 lần còn lại dùng câu mẫu bằng code |
+| Chi phí | Nova Pro, 29/11 | **~0,016 USD một phiên** (ước tính từ eval: 1 kế hoạch + 1 lần ứng cứu + 5 tin chat). Đổi sang Nova Lite chỉ cần đổi một tham số khi deploy, còn ~0,002 USD một phiên |
 
 "Bịa số" nghĩa là câu trả lời có con số không tìm thấy trong dữ liệu code đã tính; bộ eval dò từng con số để chấm.
 
@@ -550,7 +562,7 @@ Momchi **miễn phí cho người dùng**, là một lớp trợ lý trên Quỹ
 Đây là điều kiện để người dùng tin và trao quyền tự động. Mất niềm tin là mất cả mô hình.
 
 **Chi phí vận hành AI thấp:** phần lớn việc do code làm; AI chỉ chạy khi lập kế hoạch, chat, hoặc gặp giao dịch lạ (có cache).
-Đo thật trên Amazon Nova Lite (eval 30/11/2026, [docs/eval/](docs/eval/)): khoảng **0,002 USD một phiên** (1 kế hoạch + 1 lần ứng cứu + 5 tin chat). Giới hạn cứng 30 lượt gọi AI/người/ngày và 300 lượt/ngày cho toàn hệ thống.
+Đo thật trên Bedrock ([docs/eval/](docs/eval/)): khoảng **0,016 USD một phiên** với Amazon Nova Pro (model của bản dùng thử), **0,002 USD** với Amazon Nova Lite (1 phiên = 1 kế hoạch + 1 lần ứng cứu + 5 tin chat). Giới hạn cứng 30 lượt gọi AI/người/ngày và 300 lượt/ngày cho toàn hệ thống.
 
 **Đề xuất MoMo bổ sung một capability nền tảng:** *nạp tức thì từ đúng Quỹ ngay trước khi ví liên kết bị trừ*,
 cho đơn lớn hơn tiền lẻ trong ví. Lúc thanh toán MoMo đã biết merchant và nội dung đơn, nên đây là thay đổi nhỏ ở phía MoMo
@@ -566,7 +578,7 @@ nhưng giúp mọi người dùng đa Quỹ (kể cả không dùng Momchi). MVP
 - Chi cố định của 3 persona: **3,3–8,3tr/tháng** (tiền nhà, hóa đơn, gói đăng ký).
 - Giao dịch chi qua MoMo của 3 persona: **61–89 giao dịch/tháng** (dữ liệu giả lập).
 - Khoản chi bất ngờ: mỗi persona **1 khoản trong 6 tháng**, tức khoảng 2 khoản/năm.
-- Chi phí AI: đo thật **khoảng 0,002 USD một phiên** trên Amazon Nova Lite (eval 30/11/2026; một phiên = 1 kế hoạch + 1 lần ứng cứu + 5 tin chat).
+- Chi phí AI: đo thật **khoảng 0,016 USD một phiên** trên Amazon Nova Pro (eval 29/11/2026; một phiên = 1 kế hoạch + 1 lần ứng cứu + 5 tin chat). Nova Lite rẻ hơn khoảng 8 lần (0,002 USD).
 
 **Một điểm dễ tính nhầm:** khi duyệt kế hoạch, Momchi đưa 1,1tr (Bình), 3,4tr (An), 8,8tr (Chi) từ ví vào Quỹ. Số tiền
 này **vốn đã ở trong MoMo**, nên không phải giá trị tăng thêm. Giá trị thật là phần tiền **lẽ ra nằm ở ngân hàng** mà nay
@@ -582,12 +594,12 @@ nằm trong Quỹ, chủ yếu là tiền nhà, hóa đơn được giữ trong 
 | **Giao dịch tăng thêm mỗi tháng** | **~10 nghìn** | **~52 nghìn** | **~206 nghìn** | Người hoạt động × giao dịch tăng thêm |
 | Tỉ lệ khoản chi bất ngờ cần nhờ gia đình (lớp 2) | *20%* | *30%* | *40%* | Phần còn lại lớp 1 tự xử lý |
 | **Lượt người thân được mời vào Quỹ nhóm tạm mỗi năm** | **~4 nghìn** | **~12 nghìn** | **~33 nghìn** | Người hoạt động × 2 khoản/năm × tỉ lệ lớp 2 × *2 người được mời* |
-| Chi phí AI mỗi người hoạt động mỗi tháng | *0,006 USD* | *0,006 USD* | *0,006 USD* | *Khoảng 3 phiên/tháng* × 0,002 USD đo thật |
-| **Chi phí AI mỗi tháng** | **~30 USD** | **~60 USD** | **~125 USD** | Người hoạt động × chi phí mỗi người |
+| Chi phí AI mỗi người hoạt động mỗi tháng | *0,048 USD* | *0,048 USD* | *0,048 USD* | *Khoảng 3 phiên/tháng* × 0,016 USD đo thật trên Nova Pro |
+| **Chi phí AI mỗi tháng** | **~250 USD** | **~500 USD** | **~1.000 USD** | Người hoạt động × chi phí mỗi người |
 
 **Đọc bảng thế nào:**
 - Ở kịch bản cơ sở, MoMo giữ thêm **khoảng 10 tỷ đồng** số dư trong Quỹ và **khoảng 50 nghìn giao dịch mỗi tháng**, với
-  chi phí AI **khoảng 60 USD mỗi tháng** (giá Nova Lite; dùng model lớn hơn thì chi phí nhân lên nhưng vẫn nhỏ). Chi phí AI nhỏ so với dòng tiền giữ lại; rủi ro nằm ở tỉ lệ kích hoạt, không nằm ở chi phí.
+  chi phí AI **khoảng 500 USD mỗi tháng** với Nova Pro, hoặc khoảng 60 USD nếu chuyển sang Nova Lite. Chi phí AI nhỏ so với dòng tiền giữ lại; rủi ro nằm ở tỉ lệ kích hoạt, không nằm ở chi phí.
 - **Giả định nhạy nhất là tỉ lệ kích hoạt.** Từ 5% lên 20% thì mọi con số nhân 4 lần. Đây là chỉ số phải đo đầu tiên khi
   thử nghiệm với chủ Quỹ đa ngăn.
 - Bảng **không quy ra doanh thu**: phí giao dịch, lãi trên số dư và giá trị một người dùng mới là số liệu nội bộ của MoMo
@@ -742,7 +754,7 @@ AI gọi Amazon Bedrock qua Converse API. Ngân sách được giám sát bằng
 |---|---|
 | Frontend | React 18, TypeScript, Vite 5, Tailwind CSS 4, React Router 6, Recharts, font Be Vietnam Pro (Google Fonts) |
 | Backend | Python 3.12, FastAPI, Pydantic 2, pydantic-settings, Mangum, boto3 |
-| AI | Amazon Bedrock Converse API: **Amazon Nova Lite** (`apac.amazon.nova-lite-v1:0`, đọc được cả ảnh hóa đơn); Claude Haiku 4.5 chạy được nếu account bật AWS Marketplace |
+| AI | Amazon Bedrock Converse API: **Amazon Nova Pro** (`apac.amazon.nova-pro-v1:0`, đọc được cả ảnh hóa đơn) |
 | Hạ tầng | AWS Lambda, API Gateway, DynamoDB, S3, CloudFront, AWS Budgets, AWS SAM |
 | Dev tools | uv, ruff, pytest, httpx, moto (giả lập DynamoDB khi test), vitest, Playwright (chụp màn hình kiểm tra UI) |
 
@@ -750,7 +762,6 @@ AI gọi Amazon Bedrock qua Converse API. Ngân sách được giám sát bằng
 
 - Thư viện mã nguồn mở: các gói trong `backend/pyproject.toml` và `frontend/package.json` (bảng trên), dùng theo license MIT/BSD/Apache-2.0 của từng gói.
 - Dữ liệu giao dịch: do nhóm tự sinh bằng `scripts/gen_synthetic.py` (6 tháng × 3 hồ sơ). Không dùng dữ liệu thật của MoMo hay của người dùng.
-- Bối cảnh sản phẩm: tài liệu case "Quỹ MoMo" do MoMo cung cấp (chỉ dùng cho mục đích học tập).
 - Font: Be Vietnam Pro (Google Fonts, SIL Open Font License).
 - Icon: bộ icon nét SVG do nhóm tự vẽ (`frontend/src/components/ui/icons.tsx`), không dùng thư viện icon hay emoji.
 - Không dùng template giao diện, ảnh stock hay logo MoMo trong sản phẩm.
@@ -758,7 +769,7 @@ AI gọi Amazon Bedrock qua Converse API. Ngân sách được giám sát bằng
 ## Công cụ AI đã dùng
 
 Trong sản phẩm:
-- **Amazon Bedrock, Amazon Nova Lite**: lập kế hoạch Quỹ + quy tắc, phân loại giao dịch lạ, soạn lời ứng cứu,
+- **Amazon Bedrock, Amazon Nova Pro** (eval so sánh thêm với Nova Lite): lập kế hoạch Quỹ + quy tắc, phân loại giao dịch lạ, soạn lời ứng cứu,
   chat "Hỏi Momchi" (tool use), đọc ảnh hóa đơn tiền mặt. Mọi output qua schema + validator bằng code.
 
 Khi làm sản phẩm:
