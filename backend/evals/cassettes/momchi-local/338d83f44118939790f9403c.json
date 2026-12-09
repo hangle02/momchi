@@ -8,13 +8,13 @@
  "stop_reason": "end_turn",
  "usage": {
   "in": 4195,
-  "out": 45,
+  "out": 40,
   "cache_read": 3736,
   "cache_write": 0
  },
  "content": [
   {
-   "text": "Hiện tại Momchi chưa thấy có khoản tiền nào chắc chắn sẽ về trong 30 ngày tới đâu nè. Bạn kiểm tra lại xem có khoản thu nào sắp tới mà chưa kịp báo với Momchi không nhé?"
+   "text": "Hiện tại Momchi chưa thấy có khoản tiền nào chắc chắn sẽ về trong 30 ngày tới đâu nè. Bạn kiểm tra lại lịch nhận lương hoặc các khoản hẹn thu xem sao nhé."
   }
  ]
 }

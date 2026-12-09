@@ -8,13 +8,13 @@
  "stop_reason": "end_turn",
  "usage": {
   "in": 4189,
-  "out": 33,
+  "out": 59,
   "cache_read": 3731,
   "cache_write": 0
  },
  "content": [
   {
-   "text": "Chúc mừng bạn nhé! Bạn có thể nói cho Momchi biết lương về bao nhiêu để Momchi giúp bạn chia vào các Quỹ cho hợp lý nha."
+   "text": "Sắp có lương rồi nè! 3 ngày nữa là có khoảng 15tr từ Cty TNHH ABC về rồi đó. Bạn có muốn Momchi chuẩn bị sẵn các phương án chia tiền vào các Quỹ để khi lương về là mình duyệt luôn cho nhanh không?"
   }
  ]
 }

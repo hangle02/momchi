@@ -56,10 +56,17 @@ from app.models import (
     Category,
     ChatMessage,
     ChatRequest,
+    ChatSessionCreated,
+    ChatSessionInfo,
+    ChatSessionSwitch,
     ClockRequest,
     Direction,
     FundPlanItem,
+    FundTransferRequest,
+    FundTransferResult,
     FundType,
+    HoldSettleRequest,
+    HoldSettleResult,
     ManualTransaction,
     MonthReport,
     MonthSuggestionApply,
@@ -106,6 +113,8 @@ from app.receipt import ReceiptRead, ReceiptRequest, read_receipt
 from app.receipt_items import ReceiptItemsRead, ReceiptItemsRequest, read_receipt_items
 from app.rules.autonomy import UndoError, raise_autonomy_proposals, undo, validate_settings
 from app.rules.engine import category_daily_average, run_day
+from app.rules.fund_transfer import TransferError, transfer_funds
+from app.rules.hold import HoldError, settle_hold
 from app.rules.payment import ACTION as PAYMENT_ACTION
 from app.rules.payment import process_payment, vnd
 from app.rules.receipt_split import AMOUNT_TOLERANCE as SPLIT_TOLERANCE
@@ -504,7 +513,7 @@ def _classify(tx: Transaction, state: UserState, budget: LLMBudget | None) -> di
 
 
 def _route_and_apply(uid: str, tx: Transaction, budget: LLMBudget | None = None,
-                     chosen_fund: str | None = None) -> RouteResult:
+                     chosen_fund: str | None = None, hold_id: str | None = None) -> RouteResult:
     """Phân loại (từ khóa → LLM cho giao dịch lạ) → trừ đúng Quỹ theo quyền → lưu.
     `chosen_fund`: Quỹ user tự chọn (kiểm tra hợp lệ ở đây, 422 nếu sai) → không cần phân loại."""
     if tx.direction != Direction.OUT:
@@ -520,9 +529,12 @@ def _route_and_apply(uid: str, tx: Transaction, budget: LLMBudget | None = None,
     # simulate-payment truyền fund_id thẳng từ body: kiểm tra trước khi gọi LLM.
     if chosen_fund is not None and not any(f.id == chosen_fund for f in state.funds):
         raise HTTPException(status_code=422, detail=f"Không có Quỹ {chosen_fund}")
+    if hold_id is not None and not any(h.id == hold_id and h.status == "active" and h.remaining
+                                       for h in state.holds):
+        raise HTTPException(status_code=409, detail="Khoản tiền đã gom này không còn để trả nữa.")
     llm = {} if chosen_fund or tx.category else _classify(tx, state, budget)
     result = process_payment(state, tx, _now(state.today), llm.get(tx.id),
-                             chosen_fund=chosen_fund)
+                             chosen_fund=chosen_fund, hold_id=hold_id)
     if result.transaction is not None:
         try:
             store.append_transaction(uid, result.transaction)
@@ -557,7 +569,7 @@ def simulate_payment(uid: CurrentUser, body: SimulatePaymentRequest) -> RouteRes
         direction=Direction.OUT, merchant=body.merchant.strip(), raw_desc=body.raw_desc.strip(),
         channel=body.channel,
     )
-    return _route_and_apply(uid, tx, chosen_fund=body.fund_id)
+    return _route_and_apply(uid, tx, chosen_fund=body.fund_id, hold_id=body.hold_id)
 
 
 @router.post("/users/{user_id}/transfer-check")
@@ -569,6 +581,25 @@ def transfer_check(uid: CurrentUser, body: TransferCheckRequest) -> TransferChec
         raise HTTPException(status_code=422, detail=f"Không có Quỹ {body.fund_id}")
     return check_transfer(state, store.get_transactions(uid), body.recipient, body.amount,
                           body.fund_id)
+
+
+# ---------- Chuyển quỹ (người dùng tự chuyển giữa Quỹ / ví) ----------
+
+
+@router.post("/users/{user_id}/funds/transfer")
+def fund_transfer(uid: CurrentUser, body: FundTransferRequest) -> FundTransferResult:
+    """Người dùng tự chuyển tiền giữa hai Quỹ hoặc Quỹ ↔ ví ("vi"). Code quyết, không LLM; ghi một
+    việc `manual_transfer` vào Nhật ký, hoàn tác được 24 giờ qua `/actions-log/{aid}/undo`."""
+    store = get_store()
+    state = load_state(store, uid)
+    try:
+        new_state, action = transfer_funds(state, body.from_fund, body.to_fund, body.amount,
+                                           body.note, _now(state.today))
+    except TransferError as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.message) from exc
+    store.save_state(new_state)
+    store.append_action(uid, action)
+    return FundTransferResult(state=new_state, action=action)
 
 
 def _money(v: int) -> str:
@@ -1124,12 +1155,14 @@ def rescue(uid: CurrentUser, body: RescueRequest) -> RescuePlan:
     return plan
 
 
-def _confirm(uid: str, plan_id: str, adjustments: dict[str, int]) -> RescueConfirmResult:
+def _confirm(uid: str, plan_id: str, adjustments: dict[str, int],
+             mode: str | None = None) -> RescueConfirmResult:
     store = get_store()
     state = load_state(store, uid)
     analysis, daily = _rescue_inputs(uid, state, state.today) if adjustments else (None, None)
     try:
-        res = rescue_confirm(state, plan_id, adjustments, _now(state.today), analysis, daily)
+        res = rescue_confirm(state, plan_id, adjustments, _now(state.today), analysis, daily,
+                             mode=mode)
     except RescueError as exc:
         raise HTTPException(status_code=exc.status, detail=exc.message) from exc
     if res.transaction is not None:
@@ -1152,7 +1185,7 @@ def confirm_rescue_plan(uid: CurrentUser, body: RescueConfirmPlanRequest) -> Res
     """User bấm "Gom & thanh toán" ({plan, adjustments}). Chỉ dùng `plan.id` để tìm bản đã lưu
     (không tin số liệu client). Lớp 1 thực hiện ngay, lớp 2 thành Lời dặn. 404 không có phương
     án · 409 đã xác nhận / khác ngày · 422 nguồn vượt số dư, Quỹ khóa, trái quy tắc "muốn"."""
-    return _confirm(uid, body.plan.id, body.adjustments)
+    return _confirm(uid, body.plan.id, body.adjustments, body.mode)
 
 
 @router.post("/users/{user_id}/rescue/{plan_id}/confirm")
@@ -1160,7 +1193,26 @@ def confirm_rescue(
     uid: CurrentUser, plan_id: str, body: RescueConfirmRequest | None = None
 ) -> UserState:
     """Như POST /rescue/confirm, theo id trong đường dẫn; trả UserState (hợp đồng FE có sẵn)."""
-    return _confirm(uid, plan_id, (body or RescueConfirmRequest()).adjustments).state
+    body = body or RescueConfirmRequest()
+    return _confirm(uid, plan_id, body.adjustments, body.mode).state
+
+
+@router.post("/users/{user_id}/holds/{hold_id}/settle")
+def settle_hold_route(uid: CurrentUser, hold_id: str, body: HoldSettleRequest) -> HoldSettleResult:
+    """Khoản tiền đã gom về ví thực tế hết bao nhiêu (`spent`; None = không dùng nữa): giữ lại
+    phần còn phải trả qua app, phần thừa về lại đúng Quỹ đã lấy (rules/hold.py)."""
+    store = get_store()
+    state = load_state(store, uid)
+    try:
+        new_state, action, released, kept, message = settle_hold(
+            state, hold_id, body.spent, _now(state.today))
+    except HoldError as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.message) from exc
+    store.save_state(new_state)
+    if action is not None:
+        store.append_action(uid, action)
+    return HoldSettleResult(state=new_state, action=action, released=released, kept=kept,
+                            message=message)
 
 
 # ---------- Chat & Lời dặn (spec chat-agent) ----------
@@ -1176,10 +1228,82 @@ def _as_tool(fn):
     return call
 
 
+LEGACY_CHAT = "legacy"  # id API của phiên đầu (tin chưa gắn `session`)
+CHAT_TITLE_MAX = 40
+
+
+def _session_key(session_id: str | None) -> str | None:
+    """Id ở API → giá trị lưu trong ChatMessage.session ("legacy"/rỗng = None)."""
+    return None if session_id in (None, "", LEGACY_CHAT) else session_id
+
+
+def _in_session(messages: list[ChatMessage], session_id: str | None) -> list[ChatMessage]:
+    key = _session_key(session_id)
+    return [m for m in messages if m.session == key]
+
+
+def _chat_sessions(messages: list[ChatMessage], current: str | None) -> list[ChatSessionInfo]:
+    """Các cuộc trò chuyện có tin nhắn, mới nhất trước (theo tin cuối)."""
+    order: dict[str | None, list[ChatMessage]] = {}
+    last_pos: dict[str | None, int] = {}
+    for i, m in enumerate(messages):
+        order.setdefault(m.session, []).append(m)
+        last_pos[m.session] = i
+    out: list[tuple[int, ChatSessionInfo]] = []
+    for key, items in order.items():
+        first_user = next((t for m in items if m.role == "user" and (t := m.text.strip())), "")
+        if len(first_user) > CHAT_TITLE_MAX:
+            first_user = first_user[: CHAT_TITLE_MAX - 1].rstrip() + "…"
+        out.append((last_pos[key], ChatSessionInfo(
+            id=key or LEGACY_CHAT, title=first_user or "Cuộc trò chuyện",
+            started_at=items[0].at, last_at=items[-1].at, count=len(items),
+            current=key == current)))
+    return [info for _, info in sorted(out, key=lambda t: t[0], reverse=True)]
+
+
 @router.get("/users/{user_id}/chat")
-def chat_history(uid: CurrentUser) -> list[ChatMessage]:
-    """Lịch sử Hỏi Momchi của phiên, cũ trước."""
-    return get_store().list_chat(uid)
+def chat_history(uid: CurrentUser, session: str | None = None) -> list[ChatMessage]:
+    """Tin nhắn Hỏi Momchi của một cuộc trò chuyện, cũ trước. Mặc định là cuộc hiện tại;
+    `?session=<id>` (hoặc `legacy`) để đọc lại cuộc khác."""
+    store = get_store()
+    if session is None:
+        state = store.get_state(uid)  # chưa có state thì chưa có phiên nào: cuộc đầu
+        session = state.chat_session if state else None
+    return _in_session(store.list_chat(uid), session)
+
+
+@router.get("/users/{user_id}/chat/sessions")
+def chat_sessions(uid: CurrentUser) -> list[ChatSessionInfo]:
+    """Các cuộc trò chuyện (có tin nhắn), mới nhất trước; `current` đánh dấu cuộc đang dùng."""
+    store = get_store()
+    state = store.get_state(uid)
+    return _chat_sessions(store.list_chat(uid), state.chat_session if state else None)
+
+
+@router.post("/users/{user_id}/chat/sessions")
+def chat_new_session(uid: CurrentUser) -> ChatSessionCreated:
+    """"Cuộc trò chuyện mới": tạo id phiên, đặt làm hiện tại. Tin gửi sau đó chỉ dùng ngữ cảnh
+    của phiên này (các phiên cũ vẫn đọc lại được)."""
+    store = get_store()
+    state = load_state(store, uid)
+    state.chat_session = f"s-{uuid.uuid4().hex[:10]}"
+    store.save_state(state)
+    return ChatSessionCreated(session=state.chat_session,
+                              sessions=_chat_sessions(store.list_chat(uid), state.chat_session))
+
+
+@router.put("/users/{user_id}/chat/sessions/current")
+def chat_switch_session(uid: CurrentUser, body: ChatSessionSwitch) -> ChatSessionCreated:
+    """"Tiếp tục trò chuyện này": đặt một cuộc đã có tin nhắn (hoặc `legacy`) làm hiện tại."""
+    store = get_store()
+    state = load_state(store, uid)
+    messages = store.list_chat(uid)
+    if _session_key(body.session) != state.chat_session and not _in_session(messages, body.session):
+        raise HTTPException(status_code=404, detail="Không tìm thấy cuộc trò chuyện này")
+    state.chat_session = _session_key(body.session)
+    store.save_state(state)
+    return ChatSessionCreated(session=body.session if state.chat_session else LEGACY_CHAT,
+                              sessions=_chat_sessions(messages, state.chat_session))
 
 
 @router.post("/users/{user_id}/chat")
@@ -1191,7 +1315,8 @@ def chat(uid: CurrentUser, body: ChatRequest) -> ChatMessage:
     text = body.text.strip()
     if not text:
         raise HTTPException(status_code=422, detail="Bạn nhắn gì đó cho Momchi nhé")
-    history = store.list_chat(uid)
+    session = state.chat_session
+    history = _in_session(store.list_chat(uid), session)  # chỉ ngữ cảnh của cuộc hiện tại
     now = _now(state.today)
     recent = " ".join(m.text for m in history[-HISTORY_SENT:] if m.role == "user")
 
@@ -1223,9 +1348,10 @@ def chat(uid: CurrentUser, body: ChatRequest) -> ChatMessage:
                    on_llm_calls=lambda n: store.add_llm_calls(uid, day, n))
     trace.note(chat_llm_calls=res.llm_calls,
                chat_proposals=[p.kind for p in res.message.proposals])
-    store.append_chat(uid, ChatMessage(role="user", text=text, at=now))
-    store.append_chat(uid, res.message)
-    return res.message
+    reply = res.message.model_copy(update={"session": session})
+    store.append_chat(uid, ChatMessage(role="user", text=text, at=now, session=session))
+    store.append_chat(uid, reply)
+    return reply
 
 
 @router.get("/users/{user_id}/dev/trace")

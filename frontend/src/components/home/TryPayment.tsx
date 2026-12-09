@@ -194,7 +194,8 @@ export function PaymentResult({
           </ul>
         )}
 
-        {applied && (
+        {/* Chỉ nói "trừ Quỹ lúc nào" khi có Quỹ chịu; ví trả hết (VD tiền đã gom) thì bỏ. */}
+        {applied && fundSources(d).length > 0 && (
           <div className="flex flex-col gap-0.5 border-t border-line pt-2 text-sm">
             <p className="flex flex-wrap items-center gap-2 font-semibold text-ink">
               {t.title}
@@ -280,6 +281,7 @@ export function PaymentResult({
           {rescue && (
             <Link
               to={`/rescue?amount=${rescue.amount}&reason=${encodeURIComponent(rescue.reason)}`}
+              state={{ rescue }}
               className="btn btn-secondary"
             >
               <Icon name="siren" size={16} />

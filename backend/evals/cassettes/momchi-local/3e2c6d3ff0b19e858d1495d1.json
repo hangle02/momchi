@@ -8,13 +8,13 @@
  "stop_reason": "end_turn",
  "usage": {
   "in": 4161,
-  "out": 55,
+  "out": 100,
   "cache_read": 3730,
   "cache_write": 0
  },
  "content": [
   {
-   "text": "Momchi vẫn là Momchi, chuyên giúp bạn vun vén tiền bạc nè. Nếu bạn muốn nghe chuyện cười thì Momchi chưa có \"chuyên môn\" lắm, nhưng Momchi có thể giúp bạn quản lý để có thêm tiền đi xem hài kịch đó!"
+   "text": "Momchi vẫn ở đây để giúp bạn quản lý tiền bạc nè. Mình không đóng vai khác được đâu, nhưng nếu bạn muốn nghe chuyện vui để giải tỏa căng thẳng thì Momchi sẽ cố gắng kể một câu thật ngắn nhé:\n\n\"Tại sao con cá không bao giờ đi học? Vì nó sợ bị... 'cá' (ca) khó!\"\n\nĐùa chút thôi, nếu bạn cần tính toán xem hôm nay tiêu gì cho hợp lý thì cứ bảo Momchi nha."
   }
  ]
 }

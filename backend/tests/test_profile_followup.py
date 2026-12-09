@@ -116,7 +116,7 @@ def _digest(txs) -> str:
     # Băm lấy từ synth.py trước khi có câu hỏi thêm: không trả lời gì thì nền giữ y hệt.
     ({"seed": 7}, "18e6d98a04f44254"),
     ({"seed": 7, "cooks": True}, "e64582d06dff3173"),
-    ({"seed": 7, "income_kind": "variable"}, "a4c2d871945b3a97"),
+    ({"seed": 7, "income_kind": "variable"}, "2bc2661d1c6b3663"),  # 1 khoản chính
 ])
 def test_no_followup_answers_keeps_history_identical(kw, digest):
     txs = account_history(ProfileSpec(**kw), END)

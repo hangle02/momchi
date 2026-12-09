@@ -6,6 +6,8 @@ import {
   checkpointSentence,
   clampValues,
   conclusion,
+  confirmLabel,
+  confirmMode,
   gathered,
   initialValues,
   isPlanAlreadyDone,
@@ -16,9 +18,11 @@ import {
   payNowShortfall,
   repaySchedule,
   requestFromNav,
+  rescueFromNav,
   rescueRequestBody,
   scenarioRequest,
   sliderMax,
+  sourceWhy,
 } from "../../src/lib/rescue";
 import type { Fund, RescuePlan, RescueSource, UserState } from "../../src/lib/types";
 
@@ -281,5 +285,88 @@ describe("payNowShortfall / clampValues / checkpointSentence", () => {
     const s = checkpointSentence("2026-10-31", "2026-10-28");
     expect(s).toContain("31/10 (còn 3 ngày) Momchi kiểm tra lại");
     expect(s).toContain("(3/11)");
+  });
+});
+
+describe("sourceWhy", () => {
+  const f = (over: Partial<Fund>): Fund => ({ ...fund("x", "spending", 0), ...over });
+  const none = { advances: [] };
+  it("ví", () => {
+    expect(sourceWhy({ fund_id: "vi", amount: 50_000 }, undefined, none)).toBe(
+      "Phần dư trong ví sau khi chừa tiền ăn.",
+    );
+  });
+  it("Quỹ Dự phòng: phần vượt mức hoặc đúng mục đích", () => {
+    const buf = f({ type: "buffer", balance: 600_000, target: 500_000 });
+    expect(sourceWhy({ fund_id: "x", amount: 100_000 }, buf, none)).toBe(
+      "Phần vượt mức dự phòng, rút lúc nào cũng được.",
+    );
+    expect(sourceWhy({ fund_id: "x", amount: 150_000 }, buf, none)).toBe(
+      "Quỹ Dự phòng: để dành cho lúc cần gấp như thế này.",
+    );
+  });
+  it("Quỹ tiết kiệm", () => {
+    expect(sourceWhy({ fund_id: "x", amount: 1 }, f({ type: "saving" }), none)).toBe(
+      "Tiền để dành chưa có hạn dùng, rút ít ảnh hưởng nhất.",
+    );
+  });
+  it("Quỹ mục tiêu: có hạn hoặc chưa có hạn", () => {
+    expect(sourceWhy({ fund_id: "x", amount: 1 }, f({ type: "goal", deadline: "2027-03-01" }), none)).toBe(
+      "Mục tiêu còn xa hạn (1/3), ứng tạm rồi hoàn.",
+    );
+    expect(sourceWhy({ fund_id: "x", amount: 1 }, f({ type: "goal" }), none)).toBe(
+      "Mục tiêu chưa có hạn, ứng tạm rồi hoàn.",
+    );
+  });
+  it("Quỹ Nhà: có lịch hoàn hoặc không", () => {
+    const adv = { id: "a", from_fund: "x", amount: 1, repaid: 0, repay_by: "2026-11-03", reason: "" };
+    expect(sourceWhy({ fund_id: "x", amount: 1 }, f({ type: "bills" }), { advances: [adv] })).toBe(
+      "Ứng tạm, Momchi hoàn trước 3/11, kịp hạn hóa đơn.",
+    );
+    expect(sourceWhy({ fund_id: "x", amount: 1 }, f({ type: "bills" }), none)).toBe(
+      "Ứng tạm từ Quỹ Nhà, có lịch hoàn trả.",
+    );
+  });
+  it("Quỹ chi tiêu: thiết yếu hoặc khác", () => {
+    expect(sourceWhy({ fund_id: "x", amount: 1 }, f({ categories: ["an_uong"] }), none)).toBe(
+      "Phần dư sau khi chừa tiền ăn tối thiểu.",
+    );
+    expect(sourceWhy({ fund_id: "x", amount: 1 }, f({ categories: ["mua_sam"] }), none)).toBe(
+      "Quỹ chi tiêu còn dư, chưa tới lúc cần.",
+    );
+  });
+});
+
+describe("confirmLabel / confirmMode / rescueFromNav", () => {
+  const payment = { tx_id: "t1", merchant: "Phúc Long" };
+  it("không có thanh toán gốc: gom về ví, mode hold", () => {
+    expect(confirmLabel({ payment: null })).toBe("Gom về Ví MoMo");
+    expect(confirmMode({ payment: undefined })).toBe("hold");
+  });
+  it("có thanh toán gốc: gom và trả đúng cửa hàng, mode pay", () => {
+    expect(confirmLabel({ payment })).toBe("Gom & trả Phúc Long");
+    expect(confirmMode({ payment })).toBe("pay");
+  });
+  it("chuyển tiền cho người: nút nói chuyển cho ai", () => {
+    const toMom = { tx_id: "t2", merchant: "Mẹ", raw_desc: "Chuyển tiền" };
+    expect(confirmLabel({ payment: toMom })).toBe("Gom & chuyển cho Mẹ");
+    expect(confirmMode({ payment: toMom })).toBe("pay");
+  });
+  it("chỉ lưu để duyệt sau", () => {
+    expect(confirmLabel({ payment }, true)).toBe("Lưu để duyệt sau");
+  });
+  it("rescueFromNav giữ payment, bỏ state sai", () => {
+    expect(rescueFromNav({ rescue: { amount: 85_000, reason: "Phúc Long", payment } })).toEqual({
+      amount: 85_000,
+      reason: "Phúc Long",
+      is_need: true,
+      payment,
+    });
+    expect(rescueFromNav({ rescue: { amount: 0, reason: "x" } })).toBeNull();
+    expect(rescueFromNav(null)).toBeNull();
+  });
+  it("rescueRequestBody mang theo payment", () => {
+    expect(rescueRequestBody({ amount: 5, reason: "x", payment }, false).payment).toEqual(payment);
+    expect(rescueRequestBody({ amount: 5, reason: "x" }, false)).not.toHaveProperty("payment");
   });
 });

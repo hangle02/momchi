@@ -6,6 +6,7 @@ import { formatShortDate, formatShortVND } from "./format";
 import type { Fund, Persona, RescuePlan, RescueRequest, RescueSource, UserState } from "./types";
 import { WALLET_ID } from "./types";
 import { lockedOn } from "./savingLock";
+import { heldTotal } from "./holds";
 
 /** "Hôm nay" mặc định của demo (backend Settings.demo_today). */
 export const DEMO_TODAY = "2026-11-02";
@@ -53,7 +54,7 @@ export function initialValues(plan: RescuePlan): Record<string, number> {
  *  vượt mức dự phòng (mirror `confirm_rescue` / `buffer_surplus` của backend, quá thì 422). */
 export function sliderMax(
   fundId: string,
-  state: Pick<UserState, "funds" | "wallet_balance">,
+  state: Pick<UserState, "funds" | "wallet_balance"> & Partial<Pick<UserState, "holds">>,
   isNeed: boolean,
   maxAmount?: number | null,
 ): number {
@@ -61,7 +62,8 @@ export function sliderMax(
     const b = Math.max(0, balance);
     return maxAmount != null ? Math.min(b, Math.max(0, maxAmount)) : b;
   };
-  if (fundId === WALLET_ID) return cap(state.wallet_balance);
+  // Tiền đã gom đang giữ cho khoản khác thì không rút lại được (mirror `free_wallet`).
+  if (fundId === WALLET_ID) return cap(state.wallet_balance - heldTotal({ holds: state.holds }));
   const f = state.funds.find((x) => x.id === fundId);
   if (!f || f.ai_locked || lockedOn(f)) return 0;
   if (!isNeed && f.type === "bills") return 0;
@@ -159,6 +161,74 @@ export function requestFromNav(navState: unknown): RescueRequest | null {
   return { amount: r.amount, reason: r.reason, is_need: r.is_need !== false };
 }
 
+/** Đọc `location.state.rescue` khi mở /rescue từ kết quả thanh toán thiếu tiền (RouteResult.rescue):
+ *  giữ nguyên `payment` để Momchi gom rồi trả đúng cửa hàng đó. */
+export function rescueFromNav(navState: unknown): RescueRequest | null {
+  const r = (navState as { rescue?: unknown } | null)?.rescue as Partial<RescueRequest> | undefined;
+  if (!r || typeof r.amount !== "number" || r.amount <= 0 || typeof r.reason !== "string") return null;
+  return {
+    amount: r.amount,
+    reason: r.reason,
+    is_need: r.is_need !== false,
+    ...(r.payment ? { payment: r.payment } : {}),
+  };
+}
+
+/** Nhãn nút chính của phương án: có thanh toán gốc thì gom và trả cửa hàng đó, không thì gom về ví.
+ *  `draftOnly`: lớp 1 chưa đủ, nút chỉ lưu các cách gom thêm thành Lời dặn. */
+export function confirmLabel(plan: Pick<RescuePlan, "payment">, draftOnly = false): string {
+  if (draftOnly) return "Lưu để duyệt sau";
+  if (!plan.payment) return "Gom về Ví MoMo";
+  return `Gom & ${isPersonTransfer(plan.payment) ? "chuyển cho" : "trả"} ${plan.payment.merchant}`;
+}
+
+/** Khoản gốc là chuyển tiền cho một người (QR cá nhân), không phải trả cửa hàng
+ *  (mirror `is_person_transfer` ở backend/app/rules/rescue.py). */
+export function isPersonTransfer(payment: { raw_desc?: string | null } | null | undefined): boolean {
+  return (payment?.raw_desc ?? "").trim().toLowerCase().startsWith("chuyển tiền");
+}
+
+/** `mode` gửi lên khi xác nhận: trả luôn đúng cửa hàng, hoặc gom về ví và giữ. */
+export function confirmMode(plan: Pick<RescuePlan, "payment">): "pay" | "hold" {
+  return plan.payment ? "pay" : "hold";
+}
+
+/** Vì sao Momchi lấy từ Quỹ này (một câu ngắn dưới mỗi nguồn lớp 1). */
+export function sourceWhy(
+  source: Pick<RescueSource, "fund_id" | "amount">,
+  fund: Pick<Fund, "id" | "type" | "balance" | "target" | "deadline" | "categories"> | undefined,
+  plan: Pick<RescuePlan, "advances">,
+): string {
+  if (source.fund_id === WALLET_ID) return "Phần dư trong ví sau khi chừa tiền ăn.";
+  if (!fund) return "";
+  switch (fund.type) {
+    case "buffer": {
+      const surplus = fund.target ? Math.max(0, fund.balance - fund.target) : 0;
+      return source.amount <= surplus
+        ? "Phần vượt mức dự phòng, rút lúc nào cũng được."
+        : "Quỹ Dự phòng: để dành cho lúc cần gấp như thế này.";
+    }
+    case "saving":
+      return "Tiền để dành chưa có hạn dùng, rút ít ảnh hưởng nhất.";
+    case "goal":
+      return fund.deadline
+        ? `Mục tiêu còn xa hạn (${formatShortDate(fund.deadline)}), ứng tạm rồi hoàn.`
+        : "Mục tiêu chưa có hạn, ứng tạm rồi hoàn.";
+    case "bills": {
+      const adv = plan.advances.find((a) => a.from_fund === fund.id);
+      return adv
+        ? `Ứng tạm, Momchi hoàn trước ${formatShortDate(adv.repay_by)}, kịp hạn hóa đơn.`
+        : "Ứng tạm từ Quỹ Nhà, có lịch hoàn trả.";
+    }
+    case "spending":
+      return fund.categories.some((c) => c === "an_uong" || c === "di_chuyen")
+        ? "Phần dư sau khi chừa tiền ăn tối thiểu."
+        : "Quỹ chi tiêu còn dư, chưa tới lúc cần.";
+    default:
+      return "";
+  }
+}
+
 /** 409 "Phương án này đã được thực hiện rồi": phương án đã xác nhận (VD bấm hai lần, hoặc đã tới
  *  màn Xong): tải lại state và hiện thẻ Xong thay vì báo lỗi hoặc lập lại phương án. */
 export function isPlanAlreadyDone(err: unknown): boolean {
@@ -170,7 +240,7 @@ export function isPlanAlreadyDone(err: unknown): boolean {
 export function clampValues(
   plan: RescuePlan,
   values: Record<string, number>,
-  state: Pick<UserState, "funds" | "wallet_balance">,
+  state: Pick<UserState, "funds" | "wallet_balance"> & Partial<Pick<UserState, "holds">>,
 ): Record<string, number> {
   const out: Record<string, number> = {};
   for (const s of layer1Sources(plan)) {
@@ -195,10 +265,16 @@ export function checkpointSentence(checkpoint: string, today: string): string {
 
 /** Body POST /rescue: `scenario: true` chỉ khi đang dùng tình huống mẫu (cờ dùng 1 lần). */
 export function rescueRequestBody(
-  req: { amount: number; reason: string; is_need?: boolean },
+  req: { amount: number; reason: string; is_need?: boolean; payment?: RescueRequest["payment"] },
   usingSample: boolean,
 ): RescueRequest {
-  return { amount: req.amount, reason: req.reason, is_need: req.is_need, ...(usingSample ? { scenario: true } : {}) };
+  return {
+    amount: req.amount,
+    reason: req.reason,
+    is_need: req.is_need,
+    ...(req.payment ? { payment: req.payment } : {}),
+    ...(usingSample ? { scenario: true } : {}),
+  };
 }
 
 /** Lập phương án rồi LUÔN tải lại state trước khi trả về: backend có thể vừa nạp trạng thái mẫu,

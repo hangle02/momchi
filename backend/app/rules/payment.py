@@ -82,9 +82,20 @@ def vnd(v: int) -> str:
     return f"{v:,}đ".replace(",", ".")
 
 
+def money(v: int) -> str:
+    """Như `vnd` nhưng số lẻ trên 1 triệu ghi đủ ("1.365.000đ") thay vì "1365k"."""
+    return vnd(v) if v < 1_000_000 or v % 100_000 == 0 else f"{v:,}đ".replace(",", ".")
+
+
+# Phần đầu mô tả chỉ nói kênh trả ("Quét QR - Phở Thìn"): không phải tên khoản chi.
+_CHANNEL_PREFIXES = frozenset({"quét qr", "quet qr", "chuyển tiền", "chuyen tien"})
+
+
 def _label(tx: Transaction) -> str:
     desc = tx.raw_desc.split(" - ")[0].strip()
-    return desc if desc and desc.lower() != tx.merchant.lower() else tx.merchant
+    if not desc or desc.lower() == tx.merchant.lower() or desc.lower() in _CHANNEL_PREFIXES:
+        return tx.merchant
+    return desc
 
 
 def candidates(funds: list[Fund], guessed: str | None, day: date | None = None) -> list[str]:
@@ -152,7 +163,7 @@ def float_target(state: UserState) -> int:
 
 def fund_needed(state: UserState, amount: int) -> int:
     """Số tiền Quỹ được chọn phải tự chịu để trả `amount` mà không rút ví dưới mức ví đệm."""
-    return max(0, amount - max(0, state.wallet_balance - float_target(state)))
+    return max(0, amount - max(0, state.free_wallet - float_target(state)))
 
 
 def payable_candidates(state: UserState, tx: Transaction, guessed: str | None) -> list[str]:
@@ -194,7 +205,8 @@ def _rescue_result(state: UserState, tx: Transaction, d: RoutingDecision, where:
     """Thanh toán thất bại mà không Quỹ chi tiêu nào đủ trả: gợi ý "Cần tiền gấp" cho TOÀN BỘ hóa
     đơn (không chỉ phần thiếu), mang theo giao dịch gốc để ghi đúng giao dịch khi trả."""
     label = _label(tx)
-    rescue = RescueRequest(amount=tx.amount, reason=f"Thanh toán {label} {vnd(tx.amount)}",
+    what = "Chuyển cho" if tx.raw_desc.strip().lower().startswith("chuyển tiền") else "Thanh toán"
+    rescue = RescueRequest(amount=tx.amount, reason=f"{what} {label} {vnd(tx.amount)}",
                            is_need=d.category not in WANT_CATEGORIES,
                            payment=rescue_payment(tx, d.category))
     return RouteResult(
@@ -210,7 +222,7 @@ def ensure_next_step(result: RouteResult, state: UserState, tx: Transaction) -> 
     gấp". Lưới an toàn cho mọi nhánh failed."""
     if result.status != "failed" or result.proposals or result.rescue is not None:
         return result
-    missing = max(result.decision.shortfall, tx.amount - state.wallet_balance, 0) or tx.amount
+    missing = max(result.decision.shortfall, tx.amount - state.free_wallet, 0) or tx.amount
     return _rescue_result(state, tx, result.decision, "ví và các Quỹ chi tiêu", missing)
 
 
@@ -222,6 +234,7 @@ def process_payment(
     new_id: Callable[[str], str] = _new_id,
     approved: bool = False,
     chosen_fund: str | None = None,
+    hold_id: str | None = None,
 ) -> RouteResult:
     """Một khoản chi mới → RouteResult (state mới, giao dịch cần ghi, Lời dặn, Nhật ký).
 
@@ -234,8 +247,67 @@ def process_payment(
     """
     if tx.channel == PaymentChannel.CASH:
         raise ValueError("Tiền mặt không thanh toán qua MoMo")
+    if hold_id is not None:
+        return _pay_from_hold(state, tx, now, classification, new_id, approved, chosen_fund,
+                              hold_id)
     result = _process(state, tx, now, classification, new_id, approved, chosen_fund)
     return ensure_next_step(result, state, tx)
+
+
+def _pay_from_hold(
+    state: UserState,
+    tx: Transaction,
+    now: datetime,
+    classification: tuple[Category, float] | None,
+    new_id: Callable[[str], str],
+    approved: bool,
+    chosen_fund: str | None,
+    hold_id: str,
+) -> RouteResult:
+    """"Trả bằng tiền đã gom": ví trả từ khoản giữ (WalletHold) trước, không trừ Quỹ nào. Khoản giữ
+    không đủ thì phần còn lại đi như thanh toán thường; phần đó thất bại thì không dùng tiền giữ,
+    trả kết quả của thanh toán thường cho toàn bộ (không tiền nào di chuyển). ValueError nếu khoản
+    giữ không có / đã chốt."""
+    hold = next((h for h in state.holds if h.id == hold_id), None)
+    if hold is None or hold.status != "active" or hold.remaining <= 0:
+        raise ValueError("Khoản tiền đã gom này không còn để trả nữa.")
+    take = min(tx.amount, hold.remaining)
+    rest = tx.amount - take
+    used = hold.model_copy(update={"used": hold.used + take})
+    after_hold = state.model_copy(update={
+        "wallet_balance": state.wallet_balance - take,
+        "holds": [used if h.id == hold.id else h for h in state.holds]})
+    label = tx.merchant
+    left = used.remaining
+    tail = (f" Còn giữ {money(left)} cho {hold.reason}." if left > 0 else "")
+    if rest == 0:
+        d0 = route_payment(tx, state.funds, state.overrides, state.free_wallet, classification)
+        d = d0.model_copy(update={
+            "sources": [(WALLET_ID, take)], "fund_id": None, "timing": "pay_from_fund",
+            "topup_before": 0, "refill_after": 0, "shortfall": 0, "confidence": 1.0,
+            "needs_confirmation": False, "note": f"Trả bằng tiền đã gom cho {hold.reason}."})
+        paid = tx.model_copy(update={"category": d.category, "fund_id": None})
+        return RouteResult(
+            status="applied", decision=d, transaction=paid, state=after_hold,
+            message=(f"Đã trả {money(tx.amount)} cho {label} bằng tiền đã gom cho "
+                     f"{hold.reason}.{tail}"))
+    part = _process(after_hold, tx.model_copy(update={"amount": rest}), now, classification,
+                    new_id, approved, chosen_fund)
+    if part.status == "failed":
+        full = ensure_next_step(_process(state, tx, now, classification, new_id, approved,
+                                         chosen_fund), state, tx)
+        return full.model_copy(update={"message": (
+            f"Tiền đã gom cho {hold.reason} còn {money(hold.remaining)}, chưa đủ {label} "
+            f"{money(tx.amount)}. " + full.message)})
+    d = part.decision.model_copy(update={
+        "sources": [*part.decision.sources, (WALLET_ID, take)],
+        "note": (f"{money(take)} trả bằng tiền đã gom cho {hold.reason}. "
+                 + part.decision.note).strip()})
+    paid = part.transaction.model_copy(update={"amount": tx.amount}) if part.transaction else None
+    return part.model_copy(update={
+        "decision": d, "transaction": paid,
+        "message": (f"{money(take)} trả bằng tiền đã gom cho {hold.reason}, phần còn lại: "
+                    f"{part.message}")})
 
 
 def _process(
@@ -251,7 +323,7 @@ def _process(
     if chosen_fund is not None:
         forced = f"{tx.merchant} {tx.raw_desc}".lower().strip()
         overrides = [RoutingOverride(match=forced, fund_id=chosen_fund), *overrides]
-    d = route_payment(tx, state.funds, overrides, state.wallet_balance, classification)
+    d = route_payment(tx, state.funds, overrides, state.free_wallet, classification)
     by_id = {f.id: f for f in state.funds}
     fund_id, fund_part = _fund_part(d)
     fund = by_id.get(fund_id) if fund_id else None
@@ -268,8 +340,8 @@ def _process(
             p = _confirm_proposal(tx, state.funds, None, cands=options,
                                   payment=payment_payload(tx, d))
             short = (f"{guess.name} chỉ còn {vnd(guess.balance)}, ví còn "
-                     f"{vnd(state.wallet_balance)}" if guess is not None else
-                     f"Ví chỉ còn {vnd(state.wallet_balance)}")
+                     f"{vnd(state.free_wallet)}" if guess is not None else
+                     f"Ví chỉ còn {vnd(state.free_wallet)}")
             return RouteResult(
                 status="failed", decision=d, proposals=[p], state=state,
                 message=(f"{short}, chưa trả được {label} {vnd(tx.amount)}. Bạn chọn Quỹ "
@@ -321,10 +393,10 @@ def _process(
     # Chưa đủ quyền tự chuyển tiền giữa các Quỹ: ví tự trả nếu đủ, phần Quỹ thành Lời dặn.
     why = ("bạn đang để Momchi hỏi trước" if level != AutonomyLevel.AUTO_NOTIFY
            else f"khoản này vượt hạn mức tự động {vnd(state.autonomy.max_auto_amount)}")
-    if state.wallet_balance < tx.amount and d.needs_confirmation:
+    if state.free_wallet < tx.amount and d.needs_confirmation:
         # Chưa chắc Quỹ nào: hỏi user chọn Quỹ trước, không đề xuất chuyển tiền từ Quỹ đoán.
         # Chỉ đưa Quỹ chạy lại được (Quỹ + cả ví đủ trả); Quỹ đoán luôn đủ vì shortfall = 0.
-        need = tx.amount - state.wallet_balance
+        need = tx.amount - state.free_wallet
         cands = [c for c in candidates(state.funds, fund.id, tx.date) if by_id[c].balance >= need]
         return RouteResult(
             status="failed", decision=d,
@@ -333,12 +405,12 @@ def _process(
             message=(f"Ví chưa đủ trả {label} {vnd(tx.amount)}, mà {why}. Bạn chọn giúp Momchi "
                      "khoản này tính vào Quỹ nào rồi thử lại nha."),
         )
-    if state.wallet_balance < tx.amount:
+    if state.free_wallet < tx.amount:
         # Duyệt = Quỹ chịu `fund_part` và thanh toán gốc được chạy lại ngay (payload.payment),
         # nên Quỹ chỉ bị trừ đúng một lần và không có Nhật ký cho giao dịch chưa ghi.
         p = _transfer_proposal(
             tx, fund, fund_part,
-            reason=(f"Ví chỉ còn {vnd(state.wallet_balance)}, chưa đủ trả {label} "
+            reason=(f"Ví chỉ còn {vnd(state.free_wallet)}, chưa đủ trả {label} "
                     f"{vnd(tx.amount)}. Momchi trả {vnd(fund_part)} từ {fund.name} cho khoản "
                     "này nhé?"),
             if_not=f"Nếu không duyệt, thanh toán {label} sẽ không thành công.",
@@ -358,7 +430,7 @@ def _process(
             tx, fund, fund_part,
             reason=(f"{label} {vnd(tx.amount)} là khoản {fund.name} chịu. Ví đã trả trước, "
                     f"Momchi chuyển {vnd(fund_part)} từ {fund.name} về ví nhé?"),
-            if_not=(f"Nếu không chuyển, ví còn {vnd(new_state.wallet_balance)} và "
+            if_not=(f"Nếu không chuyển, ví còn {vnd(new_state.free_wallet)} và "
                     f"{fund.name} không phản ánh khoản chi này."),
         )
     return RouteResult(

@@ -1,30 +1,28 @@
 // Màn "Hỏi Momchi" (design.md §7E, spec rescue-chat-permissions R2).
 import { useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
 import FundMark from "../components/funds/FundMark";
 import Icon from "../components/ui/icons";
 import MomchiBubble from "../components/ui/MomchiBubble";
 import MomchiMark from "../components/ui/MomchiMark";
 import Money from "../components/ui/Money";
-import ProposalList from "../components/rules/ProposalList";
+import ChatComposer from "../components/chat/ChatComposer";
+import ChatMessageList from "../components/chat/ChatMessageList";
+import PastSessions from "../components/chat/ChatSessions";
+import RecordTransaction from "../components/home/RecordTransaction";
+import ReceiptNote from "../components/home/ReceiptNote";
 import { ErrorState, SkeletonCards } from "../components/ui/States";
 import { api } from "../lib/api";
-import {
-  CHAT_MAX_LENGTH,
-  CHAT_SUGGESTIONS,
-  applyLatest,
-  canSend,
-  draftFromNav,
-  pendingUserMessage,
-  replaceProposal,
-} from "../lib/chat";
+import { CHAT_SUGGESTIONS, applyLatest, draftFromNav } from "../lib/chat";
 import { decisionFailure, friendlyError } from "../lib/errors";
 import { getCurrentUser } from "../lib/format";
-import { stripEmoji } from "../lib/proposalView";
-import type { ChatMessage, Proposal, UserState } from "../lib/types";
+import type { ChatMessage, ChatSessionInfo, UserState } from "../lib/types";
+import { addRecords, loadActivity, saveActivity } from "../lib/activity";
+import { spendingCandidates } from "../lib/payments";
+import { presetFromReceipt, useReceiptReader } from "../lib/receipt";
 import { useAsync } from "../lib/useAsync";
-import { refreshState, useUserState } from "../lib/userState";
+import { useChatThread } from "../lib/useChatThread";
+import { setUserState, useUserState } from "../lib/userState";
 
 async function loadChat(user: string): Promise<ChatMessage[]> {
   const [messages, proposals] = await Promise.all([api.chatHistory(user), api.proposals(user)]);
@@ -43,6 +41,14 @@ export default function Chat() {
   return <ChatView user={user} state={state} initial={history.data} />;
 }
 
+const PAST_RETRY = "Chưa mở được cuộc trò chuyện này, bạn thử lại giúp Momchi nha.";
+
+interface Viewing {
+  id: string;
+  title: string;
+  messages: ChatMessage[];
+}
+
 export function ChatView({
   user,
   state,
@@ -53,71 +59,63 @@ export function ChatView({
   initial: ChatMessage[];
 }) {
   const location = useLocation();
-  const [messages, setMessages] = useState<ChatMessage[]>(initial);
-  const [text, setText] = useState(() => draftFromNav(location.state));
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState("");
-  const [note, setNote] = useState("");
+  const thread = useChatThread(user, initial, draftFromNav(location.state));
+  const { messages, sending, error, note } = thread;
+  // Đang đọc lại một cuộc trò chuyện cũ (chỉ đọc): chưa đổi cuộc hiện tại cho tới khi bấm "Tiếp tục".
+  const [viewing, setViewing] = useState<Viewing | null>(null);
+  const [opening, setOpening] = useState<string | null>(null);
+  const [pastError, setPastError] = useState("");
   const end = useRef<HTMLDivElement>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const composingRef = useRef(false);
-  const justSentRef = useRef(false);
+  // Ảnh hóa đơn gửi trong chat: code đọc (POST /receipt, không qua chat LLM), điền sẵn một khoản
+  // chi; tiền chỉ đổi khi người dùng bấm Ghi.
+  const receipt = useReceiptReader(user);
+  const [receiptKey, setReceiptKey] = useState(0);
+  const attach = (file: File) => {
+    setReceiptKey((k) => k + 1);
+    void receipt.readFile(file);
+  };
 
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: "end" });
-  }, [messages.length, sending]);
+  }, [messages.length, sending, viewing, receipt.reading, receipt.read]);
 
-  const send = async (raw: string) => {
-    if (sending || !canSend(raw)) return;
-    const sent = raw.trim();
-    justSentRef.current = true;
-    setTimeout(() => {
-      justSentRef.current = false;
-    }, 50);
-    setSending(true);
-    setError("");
-    setNote("");
-    const mine = pendingUserMessage(sent);
-    setMessages((m) => [...m, mine]);
-    setText("");
-    if (textareaRef.current) textareaRef.current.value = "";
-    try {
-      const reply = await api.chat(user, sent);
-      setMessages((m) => [...m, reply]);
-      // "Cơm trưa 55k" ghi tiền mặt vào đúng Quỹ: số dư đã đổi.
-      await refreshState(user);
-    } catch (e) {
-      // Không mất câu đã gõ: bỏ bong bóng tạm, trả chữ về ô nhập.
-      justSentRef.current = false;
-      setMessages((m) => m.filter((x) => x !== mine));
-      setText(sent);
-      setError(
-        decisionFailure(
-          e,
-          "Momchi chưa trả lời được, bạn bấm gửi lại giúp Momchi nha. Câu của bạn vẫn còn đó.",
-        ).message,
-      );
-    } finally {
-      setSending(false);
+  const startNew = async () => {
+    if (await thread.startNew()) {
+      setViewing(null);
+      setPastError("");
     }
   };
 
-  const onSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    void send(textareaRef.current?.value ?? text);
+  const openPast = async (s: ChatSessionInfo) => {
+    setPastError("");
+    if (s.current) {
+      setViewing(null);
+      return;
+    }
+    setOpening(s.id);
+    try {
+      const [msgs, proposals] = await Promise.all([api.chatHistory(user, s.id), api.proposals(user)]);
+      setViewing({ id: s.id, title: s.title, messages: applyLatest(msgs, proposals) });
+    } catch (e) {
+      setPastError(decisionFailure(e, PAST_RETRY).message);
+    } finally {
+      setOpening(null);
+    }
   };
 
-  const onDecided = (next: Proposal, msg: string) => {
-    setMessages((m) => replaceProposal(m, next));
-    setNote(msg);
-  };
-
-  // Lời dặn đã đổi ở nơi khác (Quyền, Lời dặn): tải lại để thẻ trong chat khớp backend.
-  const onStale = () => {
-    api.proposals(user).then(
-      (all) => setMessages((m) => applyLatest(m, all)),
-      () => undefined,
-    );
+  const resume = async () => {
+    if (!viewing) return;
+    setOpening(viewing.id);
+    setPastError("");
+    try {
+      await api.switchChatSession(user, viewing.id);
+      thread.load(viewing.messages);
+      setViewing(null);
+    } catch (e) {
+      setPastError(decisionFailure(e, PAST_RETRY).message);
+    } finally {
+      setOpening(null);
+    }
   };
 
   // Desktop ≥1280: cuộc trò chuyện ≤ 760 bên trái + một cột 320 "Momchi giúp được gì" và các Quỹ lúc này
@@ -126,145 +124,178 @@ export function ChatView({
     <div className="flex flex-col gap-4">
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex w-full max-w-[760px] flex-col gap-4 xl:min-h-[min(640px,calc(100dvh-260px))]">
-          <MomchiBubble>
-            Momchi đây! Bạn muốn chỉnh kế hoạch, hỏi chi tiêu hay ghi nhanh tiền mặt?
-          </MomchiBubble>
-          {!(state.plan_approved && state.funds.length > 0) && <NoPlanNote />}
+          <div className="flex flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-x-4">
+              <button
+                type="button"
+                onClick={() => void startNew()}
+                disabled={thread.starting || sending}
+                className="btn-text inline-flex min-h-11 items-center gap-2 text-sm disabled:opacity-60"
+              >
+                <Icon name="plus" size={16} />
+                Cuộc trò chuyện mới
+              </button>
+              <PastSessions user={user} onOpen={(s) => void openPast(s)} busyId={opening} />
+            </div>
+            {pastError && (
+              <p role="alert" className="flex items-start gap-2 text-sm font-medium text-amber-text">
+                <Icon name="alert" size={16} className="mt-0.5" />
+                {pastError}
+              </p>
+            )}
+          </div>
 
-          <ol
-            role="log"
-            aria-live="polite"
-            aria-relevant="additions"
-            className="flex flex-1 flex-col gap-4"
-            aria-label="Cuộc trò chuyện"
-          >
-            {messages.map((m, i) => (
-              <li key={i} className="flex flex-col gap-3">
-                {m.role === "user" ? (
-                  <div className="flex justify-end">
-                    <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-tr-md border border-line bg-surface px-4 py-3 text-sm leading-6 text-ink">
-                      <span className="sr-only">Bạn nói: </span>
-                      {m.text}
-                    </p>
-                  </div>
-                ) : (
-                  <>
-                    <MomchiBubble>
-                      <span className="whitespace-pre-wrap">{stripEmoji(m.text)}</span>
-                    </MomchiBubble>
-                    {m.proposals.length > 0 && (
-                      <div className="sm:ml-10">
-                        <ProposalList
-                          user={user}
-                          state={state}
-                          proposals={m.proposals}
-                          onDecided={onDecided}
-                          onStale={onStale}
-                        />
-                      </div>
-                    )}
-                  </>
-                )}
-              </li>
-            ))}
-          </ol>
+          {viewing ? (
+            <>
+              <section
+                aria-label="Cuộc trò chuyện cũ"
+                className="flex flex-col items-start gap-2 rounded-2xl border border-line bg-surface px-4 py-3"
+              >
+                <p className="text-sm leading-6 text-ink">
+                  Bạn đang xem lại cuộc trò chuyện cũ: {viewing.title}. Cuộc này chỉ để đọc.
+                </p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => void resume()}
+                    disabled={opening !== null}
+                    className="btn btn-secondary disabled:opacity-60"
+                  >
+                    Tiếp tục trò chuyện này
+                  </button>
+                  <button type="button" onClick={() => setViewing(null)} className="btn-text text-sm">
+                    Về cuộc hiện tại
+                  </button>
+                </div>
+              </section>
+              <ChatMessageList user={user} messages={viewing.messages} linkProposals />
+            </>
+          ) : (
+            <>
+              <MomchiBubble>
+                Momchi đây! Bạn muốn chỉnh kế hoạch, hỏi chi tiêu hay ghi nhanh tiền mặt?
+              </MomchiBubble>
+              {!(state.plan_approved && state.funds.length > 0) && <NoPlanNote />}
 
-          {sending && (
-            <p role="status" className="flex items-center gap-3 text-sm text-muted">
-              <MomchiMark size={28} />
-              Momchi đang nghĩ…
-            </p>
-          )}
-          {note && (
-            <p
-              role="status"
-              className="flex items-start gap-2 rounded-xl bg-mint-soft px-4 py-3 text-sm font-medium text-mint-text"
-            >
-              <Icon name="check" size={16} className="mt-0.5" />
-              {note}
-            </p>
+              <ChatMessageList
+                user={user}
+                state={state}
+                messages={messages}
+                onDecided={thread.onDecided}
+                onStale={thread.onStale}
+              />
+
+              {sending && (
+                <p role="status" className="flex items-center gap-3 text-sm text-muted">
+                  <MomchiMark size={28} />
+                  Momchi đang nghĩ…
+                </p>
+              )}
+              <ReceiptDraft
+                key={receiptKey}
+                user={user}
+                state={state}
+                reading={receipt.reading}
+                read={receipt.read}
+                error={receipt.error}
+                onClose={receipt.clear}
+              />
+              {note && (
+                <p
+                  role="status"
+                  className="flex items-start gap-2 rounded-xl bg-mint-soft px-4 py-3 text-sm font-medium text-mint-text"
+                >
+                  <Icon name="check" size={16} className="mt-0.5" />
+                  {note}
+                </p>
+              )}
+            </>
           )}
           <div ref={end} />
 
-          <div className="flex flex-col gap-3 bg-ground pt-2 lg:sticky lg:bottom-0 lg:pb-6">
-            <div role="group" aria-label="Gợi ý câu hỏi" className="flex flex-wrap gap-2">
-              {CHAT_SUGGESTIONS.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  disabled={sending}
-                  onClick={() => void send(s)}
-                  className="min-h-11 rounded-full border border-control bg-surface px-4 text-left text-sm text-ink hover:border-muted disabled:opacity-60 lg:min-h-9"
-                >
-                  {s}
-                </button>
-              ))}
+          {!viewing && (
+            <div className="flex flex-col gap-3 bg-ground pt-2 lg:sticky lg:bottom-0 lg:pb-6">
+              <div role="group" aria-label="Gợi ý câu hỏi" className="flex flex-wrap gap-2">
+                {CHAT_SUGGESTIONS.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    disabled={sending}
+                    onClick={() => void thread.send(s)}
+                    className="min-h-11 rounded-full border border-control bg-surface px-4 text-left text-sm text-ink hover:border-muted disabled:opacity-60 lg:min-h-9"
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+              {error && (
+                <p role="alert" className="flex items-start gap-2 text-sm font-medium text-amber-text">
+                  <Icon name="alert" size={16} className="mt-0.5" />
+                  {error}
+                </p>
+              )}
+              <ChatComposer thread={thread} onAttach={attach} attaching={receipt.reading} />
             </div>
-            {error && (
-              <p role="alert" className="flex items-start gap-2 text-sm font-medium text-amber-text">
-                <Icon name="alert" size={16} className="mt-0.5" />
-                {error}
-              </p>
-            )}
-            <form
-              onSubmit={onSubmit}
-              className="flex min-h-12 items-center gap-2 rounded-3xl border border-control bg-surface py-0.5 pr-0.5 pl-4 transition-shadow lg:py-1 lg:pr-1 focus-within:border-muted focus-within:ring-2 focus-within:ring-brand/15"
-            >
-              <label className="flex min-w-0 flex-1">
-                <span className="sr-only">Nhắn cho Momchi</span>
-                <textarea
-                  ref={textareaRef}
-                  value={text}
-                  rows={1}
-                  maxLength={CHAT_MAX_LENGTH}
-                  onCompositionStart={() => {
-                    composingRef.current = true;
-                  }}
-                  onCompositionEnd={(e) => {
-                    composingRef.current = false;
-                    if (justSentRef.current) {
-                      e.currentTarget.value = "";
-                      setText("");
-                    }
-                  }}
-                  onChange={(e) => {
-                    if (justSentRef.current) {
-                      e.currentTarget.value = "";
-                      setText("");
-                      return;
-                    }
-                    setText(e.target.value);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.nativeEvent.isComposing || composingRef.current || e.keyCode === 229) {
-                      return;
-                    }
-                    if (e.key !== "Enter") {
-                      justSentRef.current = false;
-                      return;
-                    }
-                    if (!e.shiftKey) {
-                      e.preventDefault();
-                      void send(e.currentTarget.value);
-                    }
-                  }}
-                  placeholder="VD: Cơm trưa 55k"
-                  className="max-h-32 min-h-10 w-full resize-none bg-transparent py-2 text-base leading-6 text-ink outline-none focus-visible:outline-none placeholder:text-faint [field-sizing:content] lg:text-sm"
-                />
-              </label>
-              <button
-                type="submit"
-                disabled={sending || !canSend(text)}
-                aria-label="Gửi"
-                className="flex size-11 shrink-0 items-center justify-center self-end rounded-full bg-brand lg:size-10 text-white disabled:opacity-50"
-              >
-                <Icon name="send" size={18} />
-              </button>
-            </form>
-          </div>
+          )}
         </div>
         <ChatRail state={state} />
       </div>
+    </div>
+  );
+}
+
+/** Khoản chi đọc từ ảnh hóa đơn gửi trong chat: Momchi báo đọc được gì, form ghi điền sẵn để xem
+ *  lại. Tiền chỉ đổi khi bấm Ghi lại (cùng đường với "Nhập số tiền"). */
+export function ReceiptDraft({
+  user,
+  state,
+  reading,
+  read,
+  error,
+  onClose,
+}: {
+  user: string;
+  state: UserState;
+  reading: boolean;
+  read: ReturnType<typeof useReceiptReader>["read"];
+  error: string | null;
+  onClose: () => void;
+}) {
+  if (reading) {
+    return (
+      <p role="status" className="flex items-center gap-3 text-sm text-muted">
+        <MomchiMark size={28} />
+        Momchi đang đọc hóa đơn…
+      </p>
+    );
+  }
+  if (error) {
+    return (
+      <p role="alert" className="flex items-start gap-2 text-sm font-medium text-amber-text">
+        <Icon name="alert" size={16} className="mt-0.5" />
+        {error}
+      </p>
+    );
+  }
+  if (!read) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      <ReceiptNote read={read} />
+      <RecordTransaction
+        user={user}
+        state={state}
+        initialOpen
+        preset={presetFromReceipt(read, spendingCandidates(state.funds))}
+        title="Ghi khoản chi từ ảnh hóa đơn"
+        subtitle="Xem lại rồi bấm Ghi lại"
+        onResult={(res) => {
+          setUserState(user, res.state);
+          saveActivity(user, addRecords(loadActivity(user), [res.action, ...(res.actions ?? [])], res.proposals));
+        }}
+      />
+      <button type="button" onClick={onClose} className="btn-text min-h-11 self-start text-sm">
+        Đóng
+      </button>
     </div>
   );
 }

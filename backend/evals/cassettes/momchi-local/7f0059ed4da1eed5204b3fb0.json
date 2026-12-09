@@ -8,13 +8,13 @@
  "stop_reason": "end_turn",
  "usage": {
   "in": 4191,
-  "out": 58,
-  "cache_read": 3731,
+  "out": 39,
+  "cache_read": 3730,
   "cache_write": 0
  },
  "content": [
   {
-   "text": "Momchi thấy trong Quỹ Nhà & Hóa đơn hiện tại đang có 0đ, mà ngày 6/11 bạn có khoản cần trả cho chủ nhà anh Tuấn là 4,5tr đó. Bạn kiểm tra lại xem mình đã thanh toán chưa nhé!"
+   "text": "Momchi chưa thấy bạn ghi khoản tiền nhà đã trả. Theo lịch thì đến 6/11 bạn có khoản 4,5tr trả cho chủ nhà anh Tuấn đó."
   }
  ]
 }

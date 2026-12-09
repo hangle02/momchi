@@ -1,0 +1,31 @@
+{
+ "about": {
+  "last_user": "Bạn vừa nói Momchi đã soạn Lời dặn và mời duyệt, nhưng lượt này chưa có Lời dặn nào được tạo (chưa gọi tool, hoặc tool báo lỗi). Nếu cần thì gọi đúng tool bây giờ; nếu tool báo lỗi thì nói thật với ng",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 4370,
+  "out": 112,
+  "cache_read": 4195,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "toolUse": {
+    "toolUseId": "HhX7lm7eJHzAvfEJVEdFzjaA17WKSn4l",
+    "name": "propose_fund",
+    "input": {
+     "deadline": "2027-01-25",
+     "if_not": "Bạn sẽ khó có đủ 20tr để mua laptop đúng kế hoạch trước Tết.",
+     "name": "Quỹ Laptop",
+     "reason": "Bạn muốn có 20tr mua laptop trước Tết, Momchi tính mỗi tuần bạn cần để dành khoảng 1,1tr từ nay đến đó.",
+     "target": 20000000,
+     "type": "goal"
+    }
+   }
+  }
+ ]
+}

@@ -20,6 +20,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from app.agent.context import affordability_line, snapshot
+from app.agent.hold_intent import hold_fast_path
 from app.agent.prompt import SYSTEM_PROMPT, TOOL_SPECS
 from app.agent.safety import safety_reply
 from app.agent.tools import (
@@ -409,7 +410,12 @@ def run_chat(ctx: AgentContext, text: str, history: list[ChatMessage], llm: LLMC
     mỗi lần gọi LLM (kể cả LLM phân loại giao dịch lạ trong `log_cash_expense`)."""
     # "Kiểm trước tin sau": dấu hiệu lừa đảo → trả lời bằng code, không gọi LLM, không tool nào.
     # Sau đó là câu "Đi / mua X <số tiền>" chưa rõ đã chi hay sắp chi: hỏi lại bằng code.
-    warning = safety_reply(text) or ambiguous_spend_reply(text)
+    warning = safety_reply(text)
+    if not warning and (held := hold_fast_path(ctx, text)):
+        # "Hàn răng chỉ hết 300k" khi đang giữ tiền đã gom: Lời dặn trả phần thừa, bằng code.
+        msg = ChatMessage(role="assistant", text=held, proposals=list(ctx.created), at=ctx.now)
+        return ChatResult(message=msg, llm_calls=0)
+    warning = warning or ambiguous_spend_reply(text)
     if warning:
         msg = ChatMessage(role="assistant", text=warning, proposals=[], at=ctx.now)
         return ChatResult(message=msg, llm_calls=0)

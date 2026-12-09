@@ -1,0 +1,31 @@
+{
+ "about": {
+  "last_user": "Bạn vừa nói Momchi đã soạn Lời dặn và mời duyệt, nhưng lượt này chưa có Lời dặn nào được tạo (chưa gọi tool, hoặc tool báo lỗi). Nếu cần thì gọi đúng tool bây giờ; nếu tool báo lỗi thì nói thật với ng",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 4309,
+  "out": 95,
+  "cache_read": 4150,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "toolUse": {
+    "toolUseId": "DPHfFBVt5j4mwmjDoQukyRuytnKP23AF",
+    "name": "propose_fund",
+    "input": {
+     "deadline": "2026-12-02",
+     "if_not": "Đến lúc đi bạn sẽ khó xoay xở đủ 3tr cho chuyến đi.",
+     "name": "Quỹ Đà Lạt",
+     "reason": "Bạn muốn có 3tr để đi Đà Lạt vào tháng sau.",
+     "target": 3000000,
+     "type": "goal"
+    }
+   }
+  }
+ ]
+}

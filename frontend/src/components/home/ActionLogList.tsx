@@ -1,12 +1,13 @@
 import { useState } from "react";
-import { actionGroup, canUndo, demoNow, loadActivity, saveActivity } from "../../lib/activity";
+import { actionGlyph, actionGroup, canUndo, demoNow, loadActivity, saveActivity } from "../../lib/activity";
 import type { ActionGroup } from "../../lib/activity";
 import { api } from "../../lib/api";
 import { decisionFailure, isAlreadyUndone } from "../../lib/errors";
 import { formatShortDate } from "../../lib/format";
 import { routingChangeOf, spendingCandidates } from "../../lib/payments";
+import type { FundTone } from "../../lib/fundStyle";
 import type { ActionLog, Fund, Transaction } from "../../lib/types";
-import { toneForId } from "../../lib/fundStyle";
+import { toneForId, toneStyle } from "../../lib/fundStyle";
 import FundMark from "../funds/FundMark";
 import FundPicker from "../funds/FundPicker";
 import Icon from "../ui/icons";
@@ -116,7 +117,7 @@ export default function ActionLogList({
             const undoable = !a.undone && canUndo(a, now);
             return (
               <li key={a.id} className="flex gap-3 border-b border-rule py-3 last:border-b-0">
-                <FundMark tone={toneForId(fundId, funds)} size={32} />
+                <ActionMark a={a} tone={toneForId(fundId, funds)} />
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <div className="flex items-baseline justify-between gap-3">
                     <p className={`text-sm font-medium ${a.undone ? "text-muted line-through" : "text-ink"}`}>
@@ -194,6 +195,21 @@ export default function ActionLogList({
         </button>
       )}
     </div>
+  );
+}
+
+/** Dấu hiệu dòng Nhật ký: biểu tượng theo LOẠI việc (cất tiền thừa, chia thu nhập, trừ Quỹ…), màu theo Quỹ. */
+function ActionMark({ a, tone }: { a: ActionLog; tone: FundTone }) {
+  const glyph = actionGlyph(a);
+  if (!glyph) return <FundMark tone={tone} size={32} />;
+  return (
+    <span
+      aria-hidden
+      className="inline-flex size-8 shrink-0 items-center justify-center rounded-[10px]"
+      style={toneStyle(tone)}
+    >
+      <Icon name={glyph} size={18} />
+    </span>
   );
 }
 

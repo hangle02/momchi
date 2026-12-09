@@ -54,6 +54,30 @@ describe("Sắp tới trên Tổng quan", () => {
     expect(html).toContain('aria-expanded="false"');
   });
 
+  it("điện thoại: 2 khoản + Xem thêm; khoản thứ 3 và nút lịch ẩn dưới lg, desktop vẫn đủ 3", () => {
+    const html = upcoming(state, analysis);
+    expect(html).toContain("Xem thêm");
+    expect(html).toContain("lg:hidden");
+    // Khoản thứ 3 (Tiền nhà 6/11) nằm trong danh sách riêng, ẩn dưới lg.
+    const tail = html.match(/<ul[^>]*aria-label="Khoản tiền sắp tới, tiếp theo"[^>]*>/);
+    expect(tail?.[0]).toContain("hidden lg:block");
+    expect(html.indexOf("Tiền nhà")).toBeGreaterThan(html.indexOf("hidden lg:block"));
+    expect(html.indexOf("Tiền nước")).toBeLessThan(html.indexOf("hidden lg:block"));
+    // Nút lịch tháng chỉ hiện sau "Xem thêm" trên điện thoại.
+    expect(html).toMatch(/class="btn-text min-h-11 items-center gap-1 self-start text-sm lg:inline-flex lg:min-h-9 hidden"/);
+  });
+
+  it("compact={false}: đủ 3 khoản ở mọi cỡ, không có Xem thêm", () => {
+    const html = renderToStaticMarkup(
+      <StaticRouter location="/home">
+        <UpcomingMoney state={state} analysis={analysis} proposals={[]} compact={false} />
+      </StaticRouter>,
+    );
+    expect(html).not.toContain("Xem thêm");
+    expect(html).not.toContain("hidden lg:block");
+    expect((html.match(/<li/g) ?? []).length).toBe(3);
+  });
+
   it("không có khoản nào → một dòng trống", () => {
     const html = upcoming({ ...state, rules: [] } as unknown as UserState, null);
     expect(html).toContain("Chưa có khoản nào sắp tới.");
@@ -83,14 +107,14 @@ const base: MonthCompare = {
 describe("Dòng so với tháng trước", () => {
   it("chi ít hơn: khen, chữ xanh, dẫn tới /month", () => {
     const html = line(base);
-    expect(html).toContain("Giải trí tháng 10 ít hơn tháng 9 58%.");
+    expect(html).toContain("Giải trí tháng 10 giảm 58% so với tháng 9.");
     expect(html).toContain("text-mint-text");
     expect(html).toContain('href="/month"');
   });
 
   it("chi nhiều hơn: chỉ nói, không đỏ", () => {
     const html = line({ ...base, pct: 55, current: 1_550_000 });
-    expect(html).toContain("Giải trí tháng 10 nhiều hơn tháng 9 55%.");
+    expect(html).toContain("Giải trí tháng 10 tăng 55% so với tháng 9.");
     expect(html).not.toContain("text-mint-text");
     expect(html).not.toMatch(/red|coral|danger/);
   });

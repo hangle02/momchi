@@ -8,13 +8,13 @@
  "stop_reason": "end_turn",
  "usage": {
   "in": 4152,
-  "out": 79,
-  "cache_read": 3728,
+  "out": 73,
+  "cache_read": 3729,
   "cache_write": 0
  },
  "content": [
   {
-   "text": "Momchi soạn Lời dặn tạo Quỹ Đà Lạt, bạn duyệt nhé.\n\nVì bạn muốn có 3tr đi chơi vào tháng sau, Momchi đề xuất lập Quỹ Đà Lạt (loại Mục tiêu) và mỗi tuần góp khoảng 750k. Nếu không làm thì đến tháng sau bạn sẽ khó có sẵn một khoản riêng để đi chơi thoải mái."
+   "text": "Momchi soạn Lời dặn tạo Quỹ Đà Lạt, bạn duyệt nhé. Nếu không làm thì bạn sẽ khó có sẵn 3tr để đi chơi vào tháng sau. Vì bạn muốn đi Đà Lạt 3tr vào tháng sau nên Momchi gợi ý lập Quỹ mục tiêu, mỗi tuần bạn cần để dành khoảng 750k."
   }
  ]
 }

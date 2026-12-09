@@ -5,6 +5,8 @@ import type {
   AuthResult,
   AutonomySettings,
   ChatMessage,
+  ChatSessionCreated,
+  ChatSessionInfo,
   ClockRequest,
   LoginRequest,
   ManualTransaction,
@@ -16,6 +18,7 @@ import type {
   Proposal,
   ProposalDecision,
   ProposalStatus,
+  HoldSettleResult,
   RescueConfirmPlanRequest,
   RescueConfirmRequest,
   RescueConfirmResult,
@@ -33,6 +36,8 @@ import type {
   UnlockAsk,
   RoutingOverride,
   SimulatePaymentRequest,
+  FundTransferRequest,
+  FundTransferResult,
   TransferCheck,
   TransferCheckRequest,
   SimulateRequest,
@@ -177,6 +182,9 @@ export const api = {
   /** Chốt chặn chuyển tiền: chỉ chấm dấu hiệu, không chuyển tiền. */
   transferCheck: (userId: string, body: TransferCheckRequest) =>
     post<TransferCheck>(`${u(userId)}/transfer-check`, body),
+  /** Chuyển quỹ: người dùng tự chuyển giữa Quỹ / ví (422 sai luật, 409 chưa duyệt kế hoạch). */
+  fundTransfer: (userId: string, body: FundTransferRequest) =>
+    post<FundTransferResult>(`${u(userId)}/funds/transfer`, body),
   /** Tổng kết tháng (mặc định tháng trước). */
   monthReport: (userId: string, month?: string) =>
     request<MonthReport>(`${u(userId)}/month-report${month ? `?month=${encodeURIComponent(month)}` : ""}`),
@@ -214,11 +222,25 @@ export const api = {
   confirmRescuePlan: (userId: string, body: RescueConfirmPlanRequest) =>
     post<RescueConfirmResult>(`${u(userId)}/rescue/confirm`, body),
 
+  /** Chốt khoản tiền đã gom: thực tế hết `spent` (null = không dùng nữa), phần thừa về lại đúng Quỹ. */
+  settleHold: (userId: string, holdId: string, spent: number | null) =>
+    post<HoldSettleResult>(`${u(userId)}/holds/${encodeURIComponent(holdId)}/settle`, { spent }),
+
   /** Hỏi Momchi: câu trả lời + Lời dặn mới (chưa áp dụng; "Cơm trưa 55k" thì ghi luôn khoản
    *  tiền mặt vào đúng Quỹ, hoàn tác được trong Nhật ký). */
   chat: (userId: string, text: string) => post<ChatMessage>(`${u(userId)}/chat`, { text }),
-  /** Lịch sử chat của phiên (cũ trước). */
-  chatHistory: (userId: string) => request<ChatMessage[]>(`${u(userId)}/chat`),
+  /** Tin nhắn của một cuộc trò chuyện (cũ trước); không truyền `session` = cuộc hiện tại. */
+  chatHistory: (userId: string, session?: string) =>
+    request<ChatMessage[]>(
+      `${u(userId)}/chat${session ? `?session=${encodeURIComponent(session)}` : ""}`,
+    ),
+  /** Các cuộc trò chuyện có tin nhắn, mới nhất trước. */
+  chatSessions: (userId: string) => request<ChatSessionInfo[]>(`${u(userId)}/chat/sessions`),
+  /** "Cuộc trò chuyện mới": tạo và đặt làm hiện tại (Momchi không mang ngữ cảnh cũ sang). */
+  newChatSession: (userId: string) => post<ChatSessionCreated>(`${u(userId)}/chat/sessions`),
+  /** "Tiếp tục trò chuyện này": đặt một cuộc cũ (id từ chatSessions) làm hiện tại. */
+  switchChatSession: (userId: string, session: string) =>
+    put<ChatSessionCreated>(`${u(userId)}/chat/sessions/current`, { session }),
   /** Lời dặn, mới nhất trước; truyền status để lọc (VD "pending"). */
   proposals: (userId: string, status?: ProposalStatus) =>
     request<Proposal[]>(

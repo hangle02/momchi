@@ -8,13 +8,13 @@
  "stop_reason": "end_turn",
  "usage": {
   "in": 4250,
-  "out": 46,
+  "out": 51,
   "cache_read": 3737,
   "cache_write": 0
  },
  "content": [
   {
-   "text": "Từ giờ đến lúc có lương (5/11), bạn còn tiêu được tổng cộng 3,21tr. Chia đều ra thì mỗi ngày bạn có khoảng 1,07tr để chi tiêu nhé."
+   "text": "Từ giờ đến lúc có lương (5/11), bạn còn tiêu được tổng cộng 3,21tr. Nếu chia đều cho 3 ngày tới, mỗi ngày bạn có khoảng 1,07tr để chi tiêu nhé."
   }
  ]
 }

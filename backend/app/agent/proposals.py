@@ -33,6 +33,7 @@ from app.models import (
 )
 from app.planner.validator import structural_errors
 from app.rules.autonomy import action_of_proposal, apply_raise_autonomy
+from app.rules.hold import HoldError, settle_hold
 from app.rules.payment import ACTION as PAYMENT_ACTION
 from app.rules.payment import UNDO_WINDOW, fund_needed, process_payment, vnd
 from app.rules.rescue import buffer_surplus
@@ -197,10 +198,10 @@ def _checked(state: UserState, funds: list[Fund], rules: list) -> UserState:
 
 
 def _log(p: Proposal, now: datetime, action: str, description: str, payload: dict,
-         undo: bool = True) -> ActionLog:
+         undo: bool = True, reason: str | None = None) -> ActionLog:
     return ActionLog(id=_action_id(p), at=now, action=action, description=description,
-                     reason=p.reason, undo_until=now + UNDO_WINDOW if undo else None,
-                     payload=payload)
+                     reason=p.reason if reason is None else reason,
+                     undo_until=now + UNDO_WINDOW if undo else None, payload=payload)
 
 
 # ---------- từng loại Lời dặn ----------
@@ -329,7 +330,9 @@ def _transfer(state: UserState, p: Proposal, now: datetime, decision: ProposalDe
                {"moves": [{"from_fund": s, "to_fund": d, "amount": a} for s, d, a in resolved],
                 "amount": total})
     action = _log(p, now, action_of_proposal(p) or "transfer", f"Chuyển {names}",
-                  {**payload, "rule_type": pl.get("rule_type"), "approved": p.id})
+                  {**payload, "rule_type": pl.get("rule_type"), "approved": p.id},
+                  # Lời dặn của quy tắc có `why` (lý do không kèm câu hỏi): Nhật ký không còn "…?".
+                  reason=pl["why"] if isinstance(pl.get("why"), str) else None)
     return Applied(new_state, p, [action])
 
 
@@ -517,6 +520,13 @@ def apply_proposal(
         res = _update_fund(state, p, now)
     elif p.kind in ("add_rule", "update_rule", "remove_rule"):
         res = _rule_change(state, p, now)
+    elif p.kind == "release_hold":
+        try:
+            new_state, action, _, _, _ = settle_hold(state, p.payload["hold_id"],
+                                                     p.payload.get("spent"), now)
+        except HoldError as exc:
+            raise ApplyError(exc.status, exc.message) from exc
+        res = Applied(new_state, p, actions=[action] if action else [])
     elif p.kind == "record_income":
         # Tiền vào cần chạy quy tắc khi có tiền về (engine + store): routes.approve_proposal xử lý
         # trước khi tới đây. Tới đây là gọi sai chỗ: không lặng lẽ đánh dấu đã duyệt.

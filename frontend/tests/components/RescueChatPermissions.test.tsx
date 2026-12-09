@@ -256,10 +256,10 @@ function planHtml(over: Partial<PlanViewProps> = {}, p: RescuePlan = plan) {
 }
 
 describe("PlanView (Cần tiền gấp)", () => {
-  it("mặc định chỉ 1 câu kết luận + nút Gom & thanh toán, chi tiết đóng", () => {
+  it("mặc định chỉ 1 câu kết luận + nút Gom về Ví MoMo, chi tiết đóng", () => {
     const out = planHtml();
     expect(out).toContain("Tiếc quá! Các Quỹ gom được 692k");
-    expect(out).toContain("Gom &amp; thanh toán");
+    expect(out).toContain("Gom về Ví MoMo");
     expect(out).toContain('aria-expanded="false"');
     expect(out).not.toContain("Lịch hoàn trả");
     expect(out).not.toContain('type="range"');
@@ -318,7 +318,7 @@ describe("PlanView (Cần tiền gấp)", () => {
     };
     const out = planHtml({}, l1);
     expect(out).not.toContain("Cách gom thêm");
-    expect(out).toContain("Momchi gom từ các Quỹ rồi trả một lần");
+    expect(out).toContain("giữ riêng cho khoản này");
   });
 
   it("lỗi 409 của backend: hiện lý do + nút Lập lại phương án", () => {
@@ -356,7 +356,7 @@ describe("PlanView: thanh kéo thấp hơn khoản cần chi", () => {
   it("đủ trả ngay: không cảnh báo, nút bật", () => {
     const out = planHtml({ values: full }, l1);
     expect(out).not.toContain("Kéo thêm");
-    expect(out).toMatch(/<button type="button" class="[^"]*">Gom &amp; thanh toán/);
+    expect(out).toMatch(/<button type="button" class="[^"]*">Gom về Ví MoMo/);
   });
 
   it("kéo thiếu: cảnh báo 'Kéo thêm X để đủ trả ngay' và vô hiệu nút", () => {
@@ -364,7 +364,7 @@ describe("PlanView: thanh kéo thấp hơn khoản cần chi", () => {
     expect(out).toContain("Kéo thêm");
     expect(out).toContain("60k");
     expect(out).toContain("để đủ trả ngay");
-    expect(out).toMatch(/<button type="button" disabled=""[^>]*>Gom &amp; thanh toán/);
+    expect(out).toMatch(/<button type="button" disabled=""[^>]*>Gom về Ví MoMo/);
     expect(out).toContain("chưa rút tiền nào");
   });
 
@@ -372,8 +372,23 @@ describe("PlanView: thanh kéo thấp hơn khoản cần chi", () => {
     const withL2 = { ...l1, sources: plan.sources };
     const out = planHtml({ values: { ...full, nha: 40_000 } }, withL2);
     expect(out).toContain("Lưu để duyệt sau");
-    expect(out).not.toContain("Gom &amp; thanh toán");
+    expect(out).not.toContain("Gom về Ví MoMo");
     expect(out).not.toMatch(/<button type="button" disabled/);
+  });
+
+  it("có thanh toán gốc: nút Gom & trả cửa hàng, câu giải thích nói trả luôn", () => {
+    const out = planHtml(
+      { values: full },
+      { ...l1, payment: { tx_id: "t1", merchant: "Phúc Long" } },
+    );
+    expect(out).toContain("Gom &amp; trả Phúc Long");
+    expect(out).toContain("trả Phúc Long luôn");
+    expect(out).not.toContain("Gom về Ví MoMo");
+  });
+
+  it("mở chi tiết: mỗi nguồn có một câu vì sao", () => {
+    const out = planHtml({ values: full, defaultOpen: true }, l1);
+    expect(out).toContain("Ứng tạm, Momchi hoàn trước 3/11, kịp hạn hóa đơn.");
   });
 
   it("điểm kiểm tra D-3 nói rõ hạn hóa đơn = ngày kiểm tra + 3", () => {

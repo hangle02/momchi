@@ -267,7 +267,8 @@ export type ProposalKind =
   | "routing_confirm"
   | "raise_autonomy"
   | "restock_reminder"
-  | "record_income";
+  | "record_income"
+  | "release_hold";
 
 /** "Lời dặn của Momchi": làm gì · vì sao · nếu không làm thì sao. */
 export interface Proposal {
@@ -569,6 +570,37 @@ export interface SimulationResult {
   coverage: Record<string, number>;
 }
 
+// ---------- Tiền đã gom về ví (WalletHold) ----------
+
+/** Một nguồn của khoản giữ: lấy từ Quỹ nào ("vi" = phần dư sẵn trong ví), bao nhiêu, đã trả về bao nhiêu. */
+export interface HoldSource {
+  fund_id: string;
+  amount: number;
+  returned: number;
+}
+
+/** Tiền đã gom về Ví MoMo cho khoản sắp chi ("Gom về Ví MoMo" ở Cần tiền gấp), chưa trả cho ai. */
+export interface WalletHold {
+  id: string;
+  plan_id: string;
+  reason: string;
+  amount: number;
+  used: number;
+  released: number;
+  created: string;
+  sources: HoldSource[];
+  status: "active" | "closed";
+}
+
+/** POST /users/{id}/holds/{hid}/settle: `spent` null = không dùng nữa. */
+export interface HoldSettleResult {
+  state: UserState;
+  action: ActionLog | null;
+  released: number;
+  kept: number;
+  message: string;
+}
+
 // ---------- Trạng thái người dùng ----------
 
 export interface UserState {
@@ -589,6 +621,8 @@ export interface UserState {
   last_run?: string | null;
   /** Khoản thanh toán đã chia theo hóa đơn; hoàn tác thì mất bản ghi. */
   receipt_splits?: ReceiptSplitRecord[];
+  /** Tiền đã gom về Ví MoMo cho khoản sắp chi (chưa trả cho ai). */
+  holds?: WalletHold[];
 }
 
 export interface ChatMessage {
@@ -597,6 +631,23 @@ export interface ChatMessage {
   /** Lời dặn mới (hoặc thẻ đang chờ trùng) trong lượt trả lời này. */
   proposals: Proposal[];
   at?: string | null;
+  /** Cuộc trò chuyện chứa tin này (null/thiếu = cuộc đầu "legacy"). */
+  session?: string | null;
+}
+
+/** Một cuộc trò chuyện (GET /chat/sessions); id "legacy" = cuộc đầu. */
+export interface ChatSessionInfo {
+  id: string;
+  title: string;
+  started_at?: string | null;
+  last_at?: string | null;
+  count: number;
+  current: boolean;
+}
+
+export interface ChatSessionCreated {
+  session: string;
+  sessions: ChatSessionInfo[];
 }
 
 // ---------- Payment routing (POST /route, /simulate-payment) ----------
@@ -708,6 +759,8 @@ export interface RescueRequest {
 
 export interface RescueConfirmRequest {
   adjustments?: Record<string, number>; // fund_id -> số tiền chỉnh bằng thanh kéo
+  /** "pay": gom rồi trả luôn (phương án có `payment`); "hold": gom về Ví MoMo và giữ cho khoản sắp chi. */
+  mode?: "pay" | "hold" | null;
 }
 
 export interface ChatRequest {
@@ -722,6 +775,8 @@ export interface SimulatePaymentRequest {
   channel?: PaymentChannel;
   /** Quỹ user tự chọn làm nguồn tiền (VD chuyển tiền sau chốt chặn); bỏ trống = Momchi trừ đúng Quỹ. */
   fund_id?: string | null;
+  /** Trả bằng tiền đã gom (WalletHold.id); phần còn lại (nếu có) đi như thanh toán thường. */
+  hold_id?: string | null;
 }
 
 /** POST /users/{id}/transfer-check: chấm dấu hiệu trước khoản chuyển tiền (không đổi state). */
@@ -732,8 +787,21 @@ export interface TransferCheckRequest {
   fund_id?: string | null;
 }
 
+/** POST /users/{id}/funds/transfer: người dùng tự chuyển giữa Quỹ / ví ("vi" = ví MoMo). */
+export interface FundTransferRequest {
+  from_fund: string;
+  to_fund: string;
+  amount: number;
+  note?: string | null;
+}
+
+export interface FundTransferResult {
+  state: UserState;
+  action: ActionLog;
+}
+
 export interface TransferSignal {
-  kind: "new_recipient" | "unusual_amount" | "protected_fund" | "plan_short";
+  kind: "reported" | "new_recipient" | "unusual_amount" | "protected_fund" | "plan_short";
   text: string;
 }
 
@@ -743,6 +811,8 @@ export interface TransferCheck {
   signals: TransferSignal[];
   checklist: string[];
   message: string;
+  /** Đã từng chuyển cho người này và người này chưa bị báo cáo: thiếu tiền thì gom luôn. */
+  trusted?: boolean;
 }
 
 /** POST /users/{id}/clock: đổi "hôm nay" của demo (ISO date "YYYY-MM-DD"). */

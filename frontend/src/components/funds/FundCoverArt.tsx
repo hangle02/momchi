@@ -41,11 +41,18 @@ export function MoMoMiniBadge({ size = 20 }: { size?: number }) {
 }
 
 /** Bespoke pastel vector artwork anchored on the right of a MoMo-style fund banner card. */
-export default function FundCoverArt({ coverId }: { coverId: FundCoverId }) {
+export default function FundCoverArt({
+  coverId,
+  className = "inset-y-0 right-0 w-[68%] sm:w-[58%]",
+}: {
+  coverId: FundCoverId;
+  /** Vị trí và cỡ khung hình (mặc định: nửa phải thẻ ở màn Quỹ). */
+  className?: string;
+}) {
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute inset-y-0 right-0 w-[68%] overflow-hidden select-none sm:w-[58%]"
+      className={`pointer-events-none absolute overflow-hidden select-none ${className}`}
     >
       <svg
         viewBox="0 0 260 150"

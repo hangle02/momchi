@@ -5,26 +5,16 @@
   "tool_choice": null,
   "n_tools": 11
  },
- "stop_reason": "tool_use",
+ "stop_reason": "end_turn",
  "usage": {
   "in": 4156,
-  "out": 83,
+  "out": 47,
   "cache_read": 3727,
   "cache_write": 0
  },
  "content": [
   {
-   "toolUse": {
-    "toolUseId": "2R44oSLulMqUawllizAqKJSuUKxxwRTP",
-    "name": "propose_transfer",
-    "input": {
-     "amount": 50000,
-     "from_fund": "Quỹ Chi tiêu",
-     "if_not": "Nếu không chuyển, tiền trong ví sẽ không tăng thêm để bạn chi tiêu linh hoạt hơn.",
-     "reason": "Bạn muốn chuyển 50k từ Quỹ Chi tiêu về ví.",
-     "to_fund": "ví"
-    }
-   }
+   "text": "Momchi soạn Lời dặn chuyển 50k từ Quỹ Chi tiêu về ví, bạn duyệt nhé. Nếu không làm thì số dư trong ví của bạn sẽ không tăng thêm 50k như mong muốn."
   }
  ]
 }

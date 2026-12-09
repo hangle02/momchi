@@ -735,6 +735,13 @@ cd frontend && npm test && npm run build
 
 Sinh lại dữ liệu demo: `cd backend && uv run python ../scripts/gen_synthetic.py`
 
+### Demo quét QR
+
+Mở `/qr-demo` trên laptop (không cần đăng nhập), rồi trên điện thoại vào **Thanh toán → Quét mã QR → Mở camera quét mã** và quét mã trên màn hình laptop (hoặc bản in). Đây là mã riêng của Momchi (`momchi-pay:v1?...`), không phải VietQR, nên app ngân hàng thật không trả tiền với mã này; quét mã thanh toán thật sẽ bị từ chối.
+
+- Camera trình duyệt chỉ mở được qua **https hoặc localhost**. Điện thoại vào bản chạy local qua mạng LAN (`http://192.168...`) sẽ bị chặn camera: dùng bản deploy https, hoặc bấm **Chọn ảnh có mã QR** (chụp/ảnh màn hình mã), hoặc **Chạm một mã mẫu** ngay dưới khung quét.
+- Mã "Tiệm bánh mì" không kèm số tiền (mã tĩnh): người trả tự nhập. Mã "Bách hóa XANH" 486k dùng để thử Chia hóa đơn.
+
 ## Deploy lên AWS
 
 Hướng dẫn đầy đủ (CloudShell, lần đầu, mỗi lần sửa code, lỗi hay gặp): [docs/deploy.md](docs/deploy.md).

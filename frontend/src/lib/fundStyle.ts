@@ -23,7 +23,7 @@ const TONES = {
   transport: { bg: "#d5f2ee", ink: "#0d5c55", bgDark: "#0f2a27", pastel: "#8cdcd1", pastelDark: "#5ecbc0", glyph: "scooter" },
   fun: { bg: "#ffe0ea", ink: "#8c1d43", bgDark: "#331620", pastel: "#f5a3be", pastelDark: "#f082a7", glyph: "ticket" },
   care: { bg: "#f3efc8", ink: "#5b5208", bgDark: "#2a2710", pastel: "#f2de88", pastelDark: "#e3ca62", glyph: "bottle" },
-  buffer: { bg: "#dff1fb", ink: "#0b5468", bgDark: "#11272f", pastel: "#94d4f2", pastelDark: "#64bde8", glyph: "shield" },
+  buffer: { bg: "#dff1fb", ink: "#0b5468", bgDark: "#11272f", pastel: "#94d4f2", pastelDark: "#64bde8", glyph: "piggy" },
   saving: { bg: "#e2f4dc", ink: "#2f5d14", bgDark: "#18281a", pastel: "#93db9f", pastelDark: "#67c979", glyph: "sprout" },
   goal: { bg: "#ffe5dc", ink: "#8a2e14", bgDark: "#331a12", pastel: "#f9b39d", pastelDark: "#f29274", glyph: "flag" },
   wallet: { bg: "#efe6ea", ink: "#2b2126", bgDark: "#2a2a2a", pastel: "#d9c6cf", pastelDark: "#8f7e87", glyph: "wallet" },

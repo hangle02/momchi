@@ -1,11 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import ActionLogList from "../components/home/ActionLogList";
-import FundGrid, { StartOnboarding, pickFunds } from "../components/funds/FundGrid";
-import FundMark from "../components/funds/FundMark";
+import { StartOnboarding, pickFunds } from "../components/funds/FundGrid";
 import FamilyHomeCard from "../components/family/FamilyHomeCard";
+import FundCarousel, { FundTile } from "../components/home/FundCarousel";
+import HeroBalance from "../components/home/HeroBalance";
+import HoldCards from "../components/home/HoldCard";
 import HomeProposals from "../components/home/HomeProposals";
+import ProposalsEmptyBar from "../components/home/ProposalsEmptyBar";
+import QuickActions from "../components/home/QuickActions";
 import Icon from "../components/ui/icons";
+import MomchiMark from "../components/ui/MomchiMark";
 import Money from "../components/ui/Money";
 import UpcomingMoney from "../components/home/UpcomingMoney";
 import { ErrorState, Skeleton, SkeletonCards } from "../components/ui/States";
@@ -22,8 +27,10 @@ import { api } from "../lib/api";
 import { coverageMap, fundCoverageInfo, safeUntil } from "../lib/coverage";
 import type { NeedInfo } from "../lib/coverage";
 import { friendlyError } from "../lib/errors";
-import { formatShortDate, getCurrentUser, spokenVND } from "../lib/format";
-import { toneForId } from "../lib/fundStyle";
+import { childStatus } from "../lib/family";
+import { loadFamily } from "../lib/familyStore";
+import { formatShortDate, getCurrentUser } from "../lib/format";
+import { bannerKey, dismiss, isDismissed } from "../lib/homeDismiss";
 import { loadHomeData } from "../lib/homeData";
 import { monthCompare } from "../lib/monthCompare";
 import type { MonthCompare } from "../lib/monthCompare";
@@ -39,9 +46,12 @@ import { setUserState, useUserState } from "../lib/userState";
  * Desktop grid (canvas content 1120px, 12 cols, gap 16):
  *   column = (1120 − 11 × 16) / 12 = 78.67 · left 8 cols = 8 × 78.67 + 7 × 16 = 741.3
  *   right 4 cols = 4 × 78.67 + 3 × 16 = 362.7 · 741.3 + 16 + 362.7 = 1120.
- * Left: số dư + "An tâm đến" + 1 dòng so với tháng trước (chạm → /month) → việc Momchi làm hôm nay
- * → (Lời dặn, tối đa 1 thẻ, nếu có) → Sắp tới (3 khoản; lịch tháng gập sau 1 nút) → Quỹ.
- * Right: Lời dặn (khi không có gì chờ) → Nhà Mình → Nhật ký. Below 1024px the columns stack.
+ * Left: số dư + "An tâm đến" + 1 dòng so với tháng trước (chạm → /month) → (điện thoại: 4 lối tắt)
+ * → việc Momchi làm hôm nay (điện thoại) → (Lời dặn, tối đa 1 thẻ, nếu có) → Quỹ → Sắp tới (3 khoản;
+ * điện thoại 2 + "Xem thêm"; lịch tháng gập sau 1 nút).
+ * Right: Lời dặn (không có gì chờ thì chỉ một dòng mỏng) → Nhà Mình (chỉ khi chưa dùng, hoặc có việc cần
+ * ba mẹ) → Nhật ký. Below 1024px the columns stack. Điện thoại: thẻ tổng tiền là hero magenta, Quỹ xếp
+ * ngang cuộn được.
  * Phím tắt, Tổng kết tháng (nay ở /month) và lối Thanh toán (đã có ở thanh dưới) không nằm ở đây. */
 const LOG_ROWS = 3;
 const HOME_FUNDS = 4;
@@ -72,20 +82,8 @@ export default function Home() {
   return <HomeApproved user={user} state={state} />;
 }
 
-/** 32px answer figure with "đ" as a smaller grey suffix. */
-function BigMoney({ amount }: { amount: number }) {
-  const n = new Intl.NumberFormat("vi-VN").format(Math.round(amount));
-  const spoken = spokenVND(amount);
-  return (
-    <p aria-label={spoken} className="tabular text-[32px] leading-10 font-semibold text-ink">
-      <span aria-hidden>
-        {n}
-        <span className="ml-1 text-xl font-medium text-muted">đ</span>
-      </span>
-      <span className="sr-only">{spoken}</span>
-    </p>
-  );
-}
+const HERO_LINK =
+  "font-semibold text-brand-text underline";
 
 function SafeLine({ state, analysis }: { state: UserState; analysis: Analysis }) {
   const s = safeUntil(state, analysis);
@@ -109,7 +107,7 @@ function SafeLine({ state, analysis }: { state: UserState; analysis: Analysis })
         <p className="text-muted">
           Tới {formatShortDate(s.nextIncome)} còn thiếu khoảng <Money amount={s.missing} format="short" />
           . Momchi có cách ở{" "}
-          <Link to="/rescue" className="font-semibold text-brand-text underline">
+          <Link to="/rescue" className={HERO_LINK}>
             Cần tiền gấp
           </Link>
           , bạn xem thử?
@@ -139,34 +137,34 @@ function SafeLine({ state, analysis }: { state: UserState; analysis: Analysis })
 }
 
 /** Một dòng so với tháng trước; chạm để mở Nhìn lại tháng. Chi ít hơn thì khen, nhiều hơn chỉ nói.
- * Chưa có gì đáng so (c = null) thì vẫn giữ lối vào Nhìn lại tháng bằng một dòng trung tính. */
+ * Chưa có gì đáng so (c = null) thì vẫn giữ lối vào Nhìn lại tháng bằng một dòng trung tính.
+ * Nằm cuối thẻ tổng tiền: viền trên ngăn với phần trên, chữ và mũi tên đứng sát nhau. */
 export function MonthCompareLine({ c }: { c: MonthCompare | null }) {
+  const row =
+    "mt-1 flex min-h-11 items-center gap-1.5 border-t border-line pt-1 text-sm";
   if (!c) {
     return (
-      <Link to="/month" className="flex min-h-11 items-center gap-1.5 text-sm text-muted">
-        <span className="min-w-0 flex-1">Nhìn lại tháng</span>
+      <Link to="/month" className={`${row} text-muted`}>
+        <span>Nhìn lại tháng</span>
         <Icon name="chevron-right" size={16} className="shrink-0" />
       </Link>
     );
   }
   const less = c.pct < 0;
   return (
-    <Link
-      to="/month"
-      className={`flex min-h-11 items-center gap-1.5 text-sm ${less ? "font-medium text-mint-text" : "text-ink"}`}
-    >
+    <Link to="/month" className={`${row} ${less ? "font-medium text-mint-text" : "text-ink"}`}>
       {less && <Icon name="check" size={16} className="shrink-0" />}
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0">
         {less
-          ? `${c.label} ${c.currentLabel} ít hơn ${c.previousLabel} ${Math.abs(c.pct)}%.`
-          : `${c.label} ${c.currentLabel} nhiều hơn ${c.previousLabel} ${c.pct}%.`}
+          ? `${c.label} ${c.currentLabel} giảm ${Math.abs(c.pct)}% so với ${c.previousLabel}.`
+          : `${c.label} ${c.currentLabel} tăng ${c.pct}% so với ${c.previousLabel}.`}
       </span>
       <Icon name="chevron-right" size={16} className="shrink-0 text-muted" />
     </Link>
   );
 }
 
-function HomeApproved({ user, state }: { user: string; state: UserState }) {
+export function HomeApproved({ user, state }: { user: string; state: UserState }) {
   const [act, setAct] = useState(() => loadActivity(user));
   // "Đã chuyển 11,8tr vào 5 Quỹ…": /plan để lại câu này lúc vừa duyệt; hiện một lần rồi bỏ.
   const [splitDone] = useState(() => peekConfirm(user));
@@ -281,29 +279,7 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
     <>
       <div className={GRID}>
         <div className={LEFT}>
-          <section
-            aria-labelledby="total"
-            className="flex flex-col gap-3 rounded-[24px] border border-[#f2d4e1] bg-gradient-to-br from-[#fff7fa] via-surface to-[#fff0f6] p-5 dark:border-[#3c2430] dark:from-[#261820] dark:via-surface dark:to-[#21151b]"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 id="total" className="text-xs font-semibold tracking-wide text-muted uppercase">
-                Tổng tiền trong các Quỹ
-              </h2>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-surface/90 px-2.5 py-1 text-xs text-muted ring-1 ring-line">
-                <FundMark tone={toneForId("vi")} size={24} className="!size-4 !rounded-md" />
-                <span>
-                  Ví <Money amount={state.wallet_balance} format="short" className="font-semibold text-ink" />
-                  {float > 0 && (
-                    <>
-                      {" · "}giữ sẵn <Money amount={float} format="short" />
-                    </>
-                  )}
-                </span>
-              </span>
-            </div>
-
-            <BigMoney amount={totalFunds} />
-
+          <HeroBalance total={totalFunds} wallet={state.wallet_balance} float={float}>
             {analysis ? (
               <SafeLine state={view} analysis={analysis} />
             ) : extra.loading ? (
@@ -311,7 +287,9 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
             ) : null}
 
             {labeled.data && <MonthCompareLine c={compare} />}
-          </section>
+          </HeroBalance>
+
+          <QuickActions className="lg:hidden" />
 
           {splitDone && (
             <p
@@ -325,37 +303,42 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
 
           <TodayBanner user={user} today={state.today} actions={actions} onUndone={refreshAll} />
 
-          {proposalsOnTop && proposalsBlock}
+          <HoldCards user={user} state={state} onChanged={refreshAll} />
 
-          {sideLoading ? (
-            <div className="card flex flex-col gap-3" aria-hidden>
-              <Skeleton className="h-6 w-1/2" />
-              <Skeleton className="h-24 w-full" />
-            </div>
-          ) : (
-            <UpcomingMoney state={view} analysis={analysis} proposals={pending as Proposal[]} />
-          )}
+          {proposalsOnTop && proposalsBlock}
 
           <section aria-labelledby="funds-grid" className="flex flex-col gap-3">
             <div className="flex min-h-10 items-center justify-between gap-3">
               <h2 id="funds-grid" className="card-title">
                 Các Quỹ của bạn
               </h2>
-              <Link to="/funds" className="btn-text inline-flex items-center text-sm">
+              {/* Điện thoại: thẻ cuối của dải Quỹ đã là "Xem tất cả". */}
+              <Link to="/funds" className="btn-text hidden items-center text-sm lg:inline-flex">
                 {hiddenFunds > 0 ? `Xem tất cả (${state.funds.length})` : "Xem tất cả"}
               </Link>
             </div>
-            <FundGrid
-              funds={state.funds}
-              rules={rules}
-              advances={state.advances}
-              coverage={coverage}
-              needs={needs}
-              today={state.today}
-              limit={HOME_FUNDS}
-              hideRule
-            />
+            <FundCarousel funds={state.funds} coverage={coverage} needs={needs} customCovers={act.fundCovers} className="lg:hidden" />
+            <div className="hidden lg:block">
+              <ul aria-label="Các Quỹ" className="grid grid-cols-2 gap-4">
+                {pickFunds(state.funds, state.advances, coverage, HOME_FUNDS).map((f) => (
+                  <li key={f.id}>
+                    <FundTile fund={f} coverage={coverage[f.id]} need={needs?.[f.id]} customCovers={act.fundCovers} />
+                  </li>
+                ))}
+              </ul>
+            </div>
           </section>
+
+          <div id="home-upcoming" className="contents">
+            {sideLoading ? (
+              <div className="card flex flex-col gap-3" aria-hidden>
+                <Skeleton className="h-6 w-1/2" />
+                <Skeleton className="h-24 w-full" />
+              </div>
+            ) : (
+              <UpcomingMoney state={view} analysis={analysis} proposals={pending as Proposal[]} />
+            )}
+          </div>
         </div>
 
         <div className={RIGHT}>
@@ -363,10 +346,10 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
             (sideLoading || extra.error || pending.length > 0 ? (
               proposalsBlock
             ) : (
-              <div className="hidden lg:block">{proposalsBlock}</div>
+              <ProposalsEmptyBar className="hidden lg:flex" />
             ))}
 
-          <FamilyHomeCard user={user} />
+          <FamilySlot user={user} />
 
           <section aria-labelledby="home-log" className="card flex flex-col gap-2">
             <div className="flex min-h-10 items-center justify-between gap-3">
@@ -402,8 +385,18 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
   );
 }
 
-/** "Hôm nay Momchi đã chia 10tr vào 5 Quỹ · Hoàn tác": cho người dùng thấy Momchi đang làm việc. */
-function TodayBanner({
+/** Cột phải: Nhà Mình chỉ hiện khi đang dùng thật (đã có con) và có việc cần ba mẹ. Chưa dùng thì
+ *  không hiện gì: lối vào đã có ở menu, trang Quỹ và lối tắt dưới thẻ tổng tiền. */
+function FamilySlot({ user }: { user: string }) {
+  const [family] = useState(() => loadFamily(user));
+  const attention = family.children.filter((c) => childStatus(family, c).tone === "attention").length;
+  return attention > 0 ? <FamilyHomeCard user={user} family={family} /> : null;
+}
+
+/** "Hôm nay Momchi đã chia 10tr vào 5 Quỹ · Hoàn tác": cho người dùng thấy Momchi đang làm việc.
+ *  Chỉ ở điện thoại: từ lg, khung "Momchi đã làm gì" ở cột phải đã liệt kê đúng các việc này (mỗi dòng
+ *  có Hoàn tác riêng), nên dải tóm tắt chỉ lặp lại. Bấm × để ẩn tới hết ngày. */
+export function TodayBanner({
   user,
   today,
   actions,
@@ -416,9 +409,10 @@ function TodayBanner({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [hidden, setHidden] = useState(() => isDismissed(bannerKey(user, today)));
   const done = todayActions(actions, today);
   const text = todaySummary(done);
-  if (!text) return null;
+  if (!text || hidden) return null;
   const one = singleUndo(done, nowOn(today));
   const undo = async () => {
     if (!one) return;
@@ -436,9 +430,9 @@ function TodayBanner({
   return (
     <section
       aria-label="Việc Momchi đã làm hôm nay"
-      className="flex items-center gap-3 rounded-2xl border border-mint/30 bg-mint-soft px-4 py-3"
+      className="flex items-center gap-3 rounded-2xl border border-mint/30 bg-mint-soft py-2 pr-2 pl-4 lg:hidden"
     >
-      <Icon name="check" size={18} className="shrink-0 text-mint-text" />
+      <MomchiMark size={24} />
       <p className="min-w-0 flex-1 text-sm text-ink">
         {text}
         {error && <span className="block text-xs text-coral-text">{error}</span>}
@@ -448,15 +442,26 @@ function TodayBanner({
           type="button"
           disabled={busy}
           onClick={undo}
-          className="btn-text shrink-0 text-sm"
+          className="btn-text inline-flex shrink-0 items-center text-sm"
         >
           Hoàn tác
         </button>
       ) : (
-        <a href="#home-log" className="btn-text shrink-0 text-sm">
+        <a href="#home-log" className="btn-text inline-flex shrink-0 items-center text-sm">
           Xem lại
         </a>
       )}
+      <button
+        type="button"
+        aria-label="Đóng"
+        onClick={() => {
+          dismiss(bannerKey(user, today));
+          setHidden(true);
+        }}
+        className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-black/5"
+      >
+        <Icon name="close" size={16} />
+      </button>
     </section>
   );
 }

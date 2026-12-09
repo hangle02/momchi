@@ -406,13 +406,12 @@ def _fill_declared(b: Builder, s: ProfileSpec) -> None:
             add(date(y, m, s.income_day), s.monthly_income, "in", "Lương", "thu_nhap",
                 "transfer", recurring=True)
         elif s.income_kind == "variable":
-            base = s.monthly_income * 6 // 10 // 1000 * 1000
-            add(date(y, m, s.income_day), base, "in", "Thu nhập chính", "thu_nhap", "transfer",
+            # "Thất thường": một khoản chính về đúng ngày người dùng chọn, số tiền lên xuống
+            # quanh mức khai (±20%). Không tự thêm nguồn phụ: nguồn khác người dùng tự khai qua
+            # "Thêm nguồn thu khác" (extra_incomes).
+            amount = round(s.monthly_income * rng.uniform(0.8, 1.2) / 1000) * 1000
+            add(date(y, m, s.income_day), amount, "in", "Thu nhập chính", "thu_nhap", "transfer",
                 recurring=True)
-            extra = round(s.monthly_income * rng.uniform(0.2, 0.6))
-            for amount in _split(rng, extra, rng.randint(3, 5)):
-                add(date(y, m, rng.randint(1, last)), amount, "in", "Thu nhập thêm", "thu_nhap",
-                    "transfer")
         else:
             total = round(s.monthly_income * rng.uniform(0.6, 1.4))
             for amount in _split(rng, total, rng.randint(2, 3), step=500_000):

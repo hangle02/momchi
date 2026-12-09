@@ -104,7 +104,7 @@ def test_max_three_extra_incomes():
     # Băm lấy từ synth.py trước khi có nguồn thu thêm (cùng băm ở test_profile_followup).
     ({"seed": 7}, "18e6d98a04f44254"),
     ({"seed": 7, "cooks": True}, "e64582d06dff3173"),
-    ({"seed": 7, "income_kind": "variable"}, "a4c2d871945b3a97"),
+    ({"seed": 7, "income_kind": "variable"}, "2bc2661d1c6b3663"),  # 1 khoản chính
 ])
 def test_account_history_without_extras_identical(kw, digest):
     assert _digest(account_history(ProfileSpec(**kw), END)) == digest
@@ -442,3 +442,13 @@ def test_income_days_one_day_per_source():
     one = [f(date(2027, 1, 30), "Lương"), f(date(2027, 2, 28), "Lương")]
     assert _income_days(one) == (30,)
     assert _income_days([f(date(2026, 12, 1), "Gia đình"), *one]) == (1, 30)
+
+
+def test_variable_account_invents_no_side_income():
+    """"Thất thường" mà không khai nguồn thu thêm: nền ước tính chỉ có một khoản chính mỗi tháng
+    (số tiền lên xuống quanh mức khai), không tự sinh "Thu nhập thêm" người dùng không nói."""
+    spec = ProfileSpec(seed=7, income_kind="variable", monthly_income=6_000_000, income_day=27)
+    incomes = [t for t in account_history(spec, END) if t.direction == Direction.IN]
+    assert {t.merchant for t in incomes} == {"Thu nhập chính"}
+    assert all(t.date.day == 27 for t in incomes)
+    assert all(4_800_000 <= t.amount <= 7_200_000 for t in incomes)

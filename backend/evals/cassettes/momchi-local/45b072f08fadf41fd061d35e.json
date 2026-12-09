@@ -1,0 +1,27 @@
+{
+ "about": {
+  "last_user": "Số liệu (code đã tính):\n{\"can_chi\":\"1,5tr\",\"ly_do\":\"Điện thoại vỡ màn hình, cần sửa\",\"loai_ly_do\":\"repair\",\"loai\":\"cần\",\"situation\":\"timing\",\"khoang_thieu\":\"1,83tr\",\"con_thieu_sau_lop_1\":\"0k\",\"lan_co_",
+  "rounds": 1,
+  "tool_choice": "submit_rescue_text",
+  "n_tools": 1
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 1248,
+  "out": 122,
+  "cache_read": 1247,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "toolUse": {
+    "toolUseId": "1eo2lexi1qwZhuq001pt93VTMTBg3b1l",
+    "name": "submit_rescue_text",
+    "input": {
+     "question": "Nếu mình tìm được chỗ nào sửa điện thoại uy tín mà có chế độ bảo hành tốt hơn thì có thể cân nhắc lại chi phí không bạn?",
+     "summary": "Bạn chỉ kẹt tiền vài ngày thôi. Momchi sẽ gom 1,08tr từ các Quỹ cá nhân và ứng tạm 747k từ Quỹ Nhà & Hóa đơn để lo việc sửa điện thoại cùng tiền ăn tối thiểu đến ngày 2/11. Bạn xem lại phương án này rồi quyết định nhé."
+    }
+   }
+  }
+ ]
+}

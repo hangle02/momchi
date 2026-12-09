@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Mình cần gấp 1 triệu đóng tiền học thêm",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 4248,
+  "out": 54,
+  "cache_read": 4147,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Momchi soạn Lời dặn \"Cần tiền gấp\" để tìm phương án giúp bạn có 1tr đóng tiền học, bạn duyệt nhé. Nếu không làm, bạn sẽ gặp khó khăn khi đến hạn đóng học ngay lúc này."
+  }
+ ]
+}

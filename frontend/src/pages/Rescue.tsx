@@ -5,7 +5,7 @@
 // Desktop (≥1024): hai cột, 5fr + 7fr, gap 16 (≈ 440 + 16 + 664 = 1120). Trái: yêu cầu (số tiền, lý do,
 // Cần/Muốn, tình huống mẫu). Phải: Momchi sẽ làm gì (trước khi có phương án: câu giải thích + các Quỹ
 // đang có; sau: kết luận, nguồn, lịch hoàn trả, D-3, rủi ro, lớp 2). Điện thoại: một cột.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import CopyMessage from "../components/ui/CopyMessage";
@@ -29,6 +29,8 @@ import {
   certaintyLabel,
   checkpointSentence,
   conclusion,
+  confirmLabel,
+  confirmMode,
   gathered,
   isPlanAlreadyDone,
   loadRescuePlan,
@@ -38,9 +40,11 @@ import {
   payNowShortfall,
   repaySchedule,
   requestFromNav,
+  rescueFromNav,
   rescueRequestBody,
   scenarioRequest,
   sliderMax,
+  sourceWhy,
 } from "../lib/rescue";
 import type {
   Persona,
@@ -87,7 +91,9 @@ type Step = "form" | "plan" | "done";
 
 function RescueFlow({ user, state }: { user: string; state: UserState }) {
   const location = useLocation();
-  const fromChat = useMemo(() => requestFromNav(location.state), [location.state]);
+  // Từ Lời dặn chat ({ request }) hoặc từ thanh toán thiếu tiền ({ rescue }, kèm `payment`).
+  const fromPay = useMemo(() => rescueFromNav(location.state), [location.state]);
+  const fromChat = useMemo(() => requestFromNav(location.state) ?? fromPay, [location.state, fromPay]);
   // Tài khoản thật không có tình huống mẫu (đi theo ngày thật, không đổi đồng hồ demo).
   const personaState = useAsync(async (): Promise<Persona | undefined> => {
     if (isRealUser(user)) return undefined;
@@ -171,6 +177,16 @@ function RescueFlow({ user, state }: { user: string; state: UserState }) {
     }
   };
 
+  // Mở từ một thanh toán quét mã bị thiếu tiền: lập phương án ngay cho đúng hóa đơn đó (chỉ là
+  // bản nháp, chưa đồng nào di chuyển cho tới khi bấm "Gom & trả …"). Một lần mỗi lần mở.
+  const autoPlanned = useRef(false);
+  useEffect(() => {
+    if (autoPlanned.current || !fromPay?.payment) return;
+    autoPlanned.current = true;
+    void requestPlan(rescueRequestBody(fromPay, false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fromPay]);
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const amount = parseAmount(amountText);
@@ -182,7 +198,11 @@ function RescueFlow({ user, state }: { user: string; state: UserState }) {
       setMessage("Bạn cho Momchi biết lý do cần tiền nha, để Momchi chọn cách phù hợp.");
       return;
     }
-    void requestPlan(rescueRequestBody({ amount, reason: reason.trim(), is_need: isNeed }, usingSample));
+    // Còn nguyên số tiền của hóa đơn gốc thì giữ `payment`: Momchi gom rồi trả đúng cửa hàng đó.
+    const payment = fromPay?.payment && amount === fromPay.amount ? fromPay.payment : null;
+    void requestPlan(
+      rescueRequestBody({ amount, reason: reason.trim(), is_need: isNeed, payment }, usingSample),
+    );
   };
 
   const confirm = async () => {
@@ -194,6 +214,7 @@ function RescueFlow({ user, state }: { user: string; state: UserState }) {
       const res = await api.confirmRescuePlan(user, {
         plan,
         adjustments: adjustmentsOf(plan, values),
+        mode: confirmMode(plan),
       });
       setUserState(user, res.state);
       setUsingSample(false);
@@ -228,7 +249,10 @@ function RescueFlow({ user, state }: { user: string; state: UserState }) {
   const regenerate = () => {
     if (plan)
       void requestPlan(
-        rescueRequestBody({ amount: plan.need, reason: plan.reason, is_need: plan.is_need }, usingSample),
+        rescueRequestBody(
+          { amount: plan.need, reason: plan.reason, is_need: plan.is_need, payment: plan.payment },
+          usingSample,
+        ),
       );
   };
 
@@ -551,11 +575,13 @@ export function PlanView({
         </p>
         <p className="text-sm text-muted">
           {payNow
-            ? "Bấm Gom & thanh toán, Momchi gom từ các Quỹ rồi trả một lần. Mọi khoản ứng đều có lịch hoàn trả."
+            ? plan.payment
+              ? `Momchi gom đủ từ các Quỹ rồi trả ${plan.payment.merchant} luôn. Mọi khoản ứng đều có lịch hoàn trả.`
+              : "Momchi gom từ các Quỹ về Ví MoMo và giữ riêng cho khoản này. Lúc trả, bạn quét mã, ở Nguồn tiền chọn \"Tiền đã gom\". Mọi khoản ứng đều có lịch hoàn trả."
             : blocked && !draftOnly
               ? "Bạn kéo thêm các nguồn trong phần chi tiết cho đủ khoản cần chi thì Momchi mới trả được. Momchi chưa rút tiền nào."
               : `Các Quỹ chưa đủ để trả ngay nên Momchi chưa rút tiền nào. Bấm ${
-                  draftOnly ? "Lưu để duyệt sau" : "Gom & thanh toán"
+                  confirmLabel(plan, draftOnly)
                 } để Momchi lưu các cách gom thêm vào mục Cần duyệt, bạn tự quyết (Momchi không tự gửi tin hay vay giúp bạn).`}
         </p>
         {blocked && (
@@ -594,7 +620,7 @@ export function PlanView({
             onClick={onConfirm}
             className="btn btn-primary min-h-11 w-full sm:w-fit"
           >
-            {busy ? "Đang gom…" : draftOnly ? "Lưu để duyệt sau" : "Gom & thanh toán"}
+            {busy ? "Đang gom…" : confirmLabel(plan, draftOnly)}
           </button>
           <button
             type="button"
@@ -740,6 +766,7 @@ function SourceSlider({
   const locked = fund?.ai_locked ?? false;
   const reserved = !plan.is_need && fund != null && (fund.type === "buffer" || fund.type === "bills");
   const id = `src-${fid}`;
+  const why = sourceWhy(s, fund, plan);
   return (
     <li className="flex items-start gap-3">
       <FundMark fund={fund ?? null} size={32} />
@@ -763,6 +790,7 @@ function SourceSlider({
           style={{ accentColor: toneLine(fundTone(fund ?? null)) }}
           className="h-11 w-full disabled:opacity-50 lg:h-8"
         />
+        {why && !locked && !reserved && <p className="text-xs text-muted">{why}</p>}
         <p className="flex items-center gap-1 text-xs text-muted">
           {locked ? (
             <>

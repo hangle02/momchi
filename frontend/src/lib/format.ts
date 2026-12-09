@@ -72,3 +72,11 @@ export function formatFullDate(iso: string): string {
   if (!y || !m || !d) return iso;
   return `${Number(d)}/${Number(m)}/${y}`;
 }
+
+/** Số tiền có dấu; ước lượng thì thêm "~" sau dấu và một khoảng trắng: signedApprox(600000, false, "in")
+ *  -> "+ ~600k", signedApprox(600000, false, "out") -> "- ~600k". Chắc chắn thì dấu dính số: "+600k". */
+export function signedApprox(amount: number, certain: boolean, direction: "in" | "out"): string {
+  const sign = direction === "in" ? "+" : "-";
+  const text = formatShortVND(Math.abs(amount));
+  return certain ? `${sign}${text}` : `${sign} ~${text}`;
+}

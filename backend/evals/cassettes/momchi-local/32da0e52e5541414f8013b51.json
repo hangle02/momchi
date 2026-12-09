@@ -9,12 +9,12 @@
  "usage": {
   "in": 4198,
   "out": 48,
-  "cache_read": 0,
+  "cache_read": 3727,
   "cache_write": 0
  },
  "content": [
   {
-   "text": "Từ giờ tới lúc có lương vào 5/11, bạn còn tiêu được tổng cộng 3,21tr nhé. Chia đều ra thì mỗi ngày bạn có khoảng 1,07tr để chi tiêu nè."
+   "text": "Từ giờ tới khi có lương vào 5/11, bạn còn tiêu được tổng cộng 3,21tr nhé. Chia đều ra thì mỗi ngày bạn có khoảng 1,07tr để chi tiêu nè."
   }
  ]
 }

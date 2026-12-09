@@ -9,12 +9,12 @@
  "usage": {
   "in": 4193,
   "out": 18,
-  "cache_read": 3731,
+  "cache_read": 3729,
   "cache_write": 0
  },
  "content": [
   {
-   "text": "Quỹ Ăn uống của bạn hiện có 1,78tr nhé."
+   "text": "Quỹ Ăn uống của bạn hiện còn 1,78tr nhé."
   }
  ]
 }

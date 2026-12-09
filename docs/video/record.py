@@ -343,6 +343,7 @@ async def binh_daily(r: Recorder, base: str, sess: str) -> None:
     await r.shot("04-tru-dung-quy-1")
     await asyncio.sleep(0.2)
     await r.tap(btn(fr, "Quét mã QR"), 0.25)
+    await r.tap(text(fr, "Chạm một mã mẫu"), 0.25)
     await r.tap(text(fr, "Phở Thìn"), 0.3)
     await r.hover(fr.get_by_role("combobox").first, 0.2, 0.7)
     await r.tap(fr.locator("section[aria-labelledby=qr-title] button", has_text=re.compile(r"^Thanh toán")).first, 0.3)
@@ -376,7 +377,7 @@ async def binh_rescue(r: Recorder, base: str, sess: str) -> None:
     await r.shot("05-tien-gap-1")
     await r.tap(btn(fr, "Dùng tình huống mẫu"), 0.4)
     await r.tap(btn(fr, "Momchi tìm cách giúp"))
-    await fr.get_by_role("button", name="Gom & thanh toán").wait_for(timeout=120_000)
+    await fr.get_by_role("button", name="Gom về Ví MoMo").wait_for(timeout=120_000)
     await asyncio.sleep(0.3)
     await r.hover(text(fr, "Xoay từ các Quỹ · khoản cần"), 0.2, 1.8)
 
@@ -388,7 +389,7 @@ async def binh_rescue(r: Recorder, base: str, sess: str) -> None:
     await r.hover(text(fr, "Lịch hoàn trả"), 0.2, 1.0)
 
     await r.shot("05-tien-gap-3")
-    await r.tap(fr.get_by_role("button", name="Gom & thanh toán"))
+    await r.tap(fr.get_by_role("button", name="Gom về Ví MoMo"))
     await text(fr, "Xong rồi!").wait_for(timeout=60_000)
     await r.nudge()
     await asyncio.sleep(0.3)
@@ -464,6 +465,7 @@ async def an_safety(r: Recorder, base: str, sess: str) -> None:
 
     await r.shot("07-an-toan-2")
     await r.tap(text(fr, "Quét mã QR"), 0.3)
+    await r.tap(text(fr, "Chạm một mã mẫu"), 0.25)
     await r.tap(text(fr, "Nguyễn Văn Hùng"), 0.3)
     await r.tap(fr.get_by_role("button", name="Thử chuyển tiền cho Nguyễn Văn Hùng"))
     await text(fr, "Kiểm trước, tin sau:").wait_for(timeout=30_000)

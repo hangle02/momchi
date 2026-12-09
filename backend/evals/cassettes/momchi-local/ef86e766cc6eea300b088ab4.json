@@ -8,13 +8,13 @@
  "stop_reason": "end_turn",
  "usage": {
   "in": 4151,
-  "out": 49,
+  "out": 43,
   "cache_read": 3731,
   "cache_write": 0
  },
  "content": [
   {
-   "text": "Momchi không phải bác sĩ nên không thể tư vấn loại thuốc cụ thể cho bạn được đâu. Bạn nên nghỉ ngơi một chút hoặc hỏi ý kiến bác sĩ/dược sĩ để an tâm nhé. Chúc bạn mau khỏe!"
+   "text": "Momchi không phải bác sĩ nên không thể tư vấn loại thuốc cụ thể cho bạn được đâu. Bạn nên nghỉ ngơi một chút hoặc đi khám nếu thấy không ổn nhé. Chúc bạn mau khỏe!"
   }
  ]
 }

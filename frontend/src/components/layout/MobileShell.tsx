@@ -7,6 +7,7 @@ import { getCurrentUser, setCurrentUser } from "../../lib/format";
 import { useBottomNavHidden } from "../../lib/shell";
 import { resetUserStateCache, useUserState } from "../../lib/userState";
 import type { AccountView, Persona } from "../../lib/types";
+import ChatBubble from "../chat/ChatBubble";
 import AccountBar from "./AccountBar";
 import DemoBar from "./DemoBar";
 import Icon from "../ui/icons";
@@ -17,18 +18,31 @@ import { PauseNotice } from "./PauseButton";
 /* App shell (spec §4), style "pastel-consumer", shell "open plane".
  * ≥1024px: a 240px labelled sidebar on the page ground (no border, no tint) + a fluid canvas
  *   (padding 32, content ≤ 1120). Sidebar: mark + name, profile, nav on a 36px pitch with a
- *   neutral active pill, the one primary action "Cần tiền gấp", and the "Bản demo" group at the foot.
+ *   neutral active pill (two groups: "Quản lý" / "Trợ lý & hỗ trợ"), the one primary action "Cần tiền gấp", and the "Bản demo" group at the foot.
  * <1024px: a 56px top bar (mark + name, Lời dặn, "more" sheet) and a bottom nav of five with the
  *   rescue action raised in the middle. The screen title is the canvas's one h1 at every width. */
 
-const NAV: { to: string; label: string; icon: IconName; count?: "proposals" }[] = [
-  { to: "/home", label: "Tổng quan", icon: "house" },
-  { to: "/funds", label: "Quỹ", icon: "funds" },
-  { to: "/history", label: "Lịch sử", icon: "list" },
-  { to: "/actions", label: "Cần duyệt", icon: "inbox", count: "proposals" },
-  { to: "/chat", label: "Hỏi Momchi", icon: "chat" },
-  { to: "/rescue", label: "Cần tiền gấp", icon: "siren" },
-  { to: "/family", label: "Nhà Mình", icon: "family" },
+type NavItem = { to: string; label: string; icon: IconName; count?: "proposals" };
+
+/** Sidebar chia hai nhóm: xem tiền của mình / nhờ Momchi và các việc cần hỗ trợ. */
+const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
+  {
+    label: "Quản lý",
+    items: [
+      { to: "/home", label: "Tổng quan", icon: "house" },
+      { to: "/funds", label: "Quỹ", icon: "funds" },
+      { to: "/history", label: "Lịch sử", icon: "list" },
+    ],
+  },
+  {
+    label: "Trợ lý & hỗ trợ",
+    items: [
+      { to: "/chat", label: "Hỏi Momchi", icon: "chat" },
+      { to: "/rescue", label: "Cần tiền gấp", icon: "siren" },
+      { to: "/actions", label: "Cần duyệt", icon: "inbox", count: "proposals" },
+      { to: "/family", label: "Nhà Mình", icon: "family" },
+    ],
+  },
 ];
 
 let personasCache: Promise<Persona[]> | null = null;
@@ -207,25 +221,35 @@ function Sidebar({ who, persona, pending }: { who: Who; persona: Persona | null;
 
       <MeLink who={who} persona={persona} />
 
-      <nav aria-label="Điều hướng chính" className="flex flex-col gap-0.5">
-        {NAV.map((n) => (
-          <NavLink
-            key={n.to}
-            to={n.to}
-            className={({ isActive }) =>
-              `flex h-9 items-center gap-2.5 rounded-[10px] px-3 text-sm ${
-                isActive ? "bg-active font-medium text-ink" : "text-muted hover:bg-raised hover:text-ink"
-              }`
-            }
+      <nav aria-label="Điều hướng chính" className="flex flex-col gap-4">
+        {NAV_GROUPS.map((g, i) => (
+          <div
+            key={g.label}
+            role="group"
+            aria-label={g.label}
+            className={`flex flex-col gap-0.5 ${i > 0 ? "border-t border-rule pt-3" : ""}`}
           >
-            <Icon name={n.icon} size={16} />
-            <span className="flex-1">{n.label}</span>
-            {n.count && pending > 0 && (
-              <span className="tabular rounded-full bg-coral-soft px-2 text-xs font-semibold leading-5 text-coral-text">
-                {pending}
-              </span>
-            )}
-          </NavLink>
+            <p className="px-3 pb-1 text-xs font-medium text-muted">{g.label}</p>
+            {g.items.map((n) => (
+              <NavLink
+                key={n.to}
+                to={n.to}
+                className={({ isActive }) =>
+                  `flex h-9 items-center gap-2.5 rounded-[10px] px-3 text-sm ${
+                    isActive ? "bg-active font-medium text-ink" : "text-muted hover:bg-raised hover:text-ink"
+                  }`
+                }
+              >
+                <Icon name={n.icon} size={16} />
+                <span className="flex-1">{n.label}</span>
+                {n.count && pending > 0 && (
+                  <span className="tabular rounded-full bg-coral-soft px-2 text-xs font-semibold leading-5 text-coral-text">
+                    {pending}
+                  </span>
+                )}
+              </NavLink>
+            ))}
+          </div>
         ))}
       </nav>
 
@@ -399,6 +423,7 @@ export default function MobileShell({ title, children }: { title: string; childr
       </div>
 
       {!onboarding && <BottomNav />}
+      <ChatBubble />
       {more && <MoreSheet who={who} persona={persona} onClose={() => setMore(false)} />}
     </div>
   );

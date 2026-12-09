@@ -25,6 +25,7 @@ import PlanPage from "./pages/Plan";
 import ReceiptSplit from "./pages/ReceiptSplit";
 import Rescue from "./pages/Rescue";
 import Signup from "./pages/Signup";
+import Transfer from "./pages/Transfer";
 import Start from "./pages/Start";
 import UiGallery from "./pages/UiGallery";
 
@@ -41,6 +42,8 @@ function RequireRealAccount({ children }: { children: ReactNode }) {
 
 // Màn Mô phỏng kéo theo Recharts (~350 kB): tải riêng khi cần.
 const Simulate = lazy(() => import("./pages/Simulate"));
+// Trang mã QR demo kéo theo bộ tạo mã QR: tải riêng, công khai.
+const QrDemo = lazy(() => import("./pages/QrDemo"));
 
 // Onboarding (spec onboarding-screens, design.md §7A).
 const ONBOARDING: { path: string; title: string; element: ReactNode }[] = [
@@ -62,6 +65,7 @@ const MAIN: { path: string; title: string; element: ReactNode }[] = [
   { path: "/home", title: "Tổng quan", element: <Home /> },
   { path: "/funds", title: "Quỹ", element: <Funds /> },
   { path: "/funds/:id", title: "Chi tiết Quỹ", element: <FundDetail /> },
+  { path: "/transfer", title: "Chuyển quỹ", element: <Transfer /> },
   { path: "/history", title: "Lịch sử giao dịch", element: <History /> },
   { path: "/month", title: "Nhìn lại tháng", element: <MonthReview /> },
 ];
@@ -86,6 +90,15 @@ export default function App() {
       <Route path="/signup" element={<Signup />} />
       {/* Nhà Mình phía con: đăng nhập riêng bằng mã mời, không cần tài khoản Momchi. */}
       <Route path="/con" element={<ChildApp />} />
+      {/* Mã QR demo: mở trên laptop để quét bằng điện thoại, không cần đăng nhập. */}
+      <Route
+        path="/qr-demo"
+        element={
+          <Suspense fallback={<SkeletonCards count={3} />}>
+            <QrDemo />
+          </Suspense>
+        }
+      />
       <Route
         path="/start"
         element={

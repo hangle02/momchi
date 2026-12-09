@@ -84,6 +84,17 @@ FULL_AUTO = AutonomySettings(
 )
 
 
+def done_sentence(description: str) -> str:
+    """Việc đã làm đọc như một lời kể: "Cất 1k tiền thừa …" → "Đã cất 1k tiền thừa …." (Lời dặn còn
+    chờ giữ nguyên câu hỏi "Cất 1k …?"). Gọi lại trên câu đã có "Đã" thì giữ nguyên."""
+    text = description.strip().rstrip("?.!").strip()
+    if not text:
+        return text
+    if not text.startswith("Đã "):
+        text = f"Đã {text[0].lower()}{text[1:]}"
+    return f"{text}."
+
+
 @dataclass
 class DayResult:
     state: UserState
@@ -284,7 +295,8 @@ class _Run:
         self.sales = sales
         # Tiền ví đã hứa cho Lời dặn đang chờ (cả các lượt trước, VD chia lương chờ duyệt) và
         # trong lượt này: sweep / bù hóa đơn không lấy phần này.
-        self.reserved = sum(self.pending_wallet.values())
+        # Tiền đã gom về ví cho khoản sắp chi (WalletHold) cũng là tiền đã hứa: không ai lấy.
+        self.reserved = sum(self.pending_wallet.values()) + state.held
         self.actions: list[ActionLog] = []
         self.proposals: list[Proposal] = []
         self.events: list[SimEvent] = []
@@ -365,7 +377,8 @@ class _Run:
         payload |= {"rule_type": rule_type, "date": day.isoformat()}
         if not auto:
             self.reserved += sum(a for s, _, a in moves if s == WALLET_ID)
-            asked = payload | ({"key": snooze_key} if snooze_key else {})
+            # `why` = lý do không kèm câu hỏi: lúc duyệt, Nhật ký ghi lại lý do này, không ghi "…?".
+            asked = payload | {"why": reason} | ({"key": snooze_key} if snooze_key else {})
             self.proposals.append(Proposal(id=pid, kind="transfer", payload=asked,
                                            reason=f"{description}? {reason}".strip(),
                                            if_not=if_not))
@@ -375,8 +388,8 @@ class _Run:
             fid = dst if dst != WALLET_ID else src
             self.event(day, action, fid, amount, f"{self.name(src)} → {self.name(dst)}")
         self.actions.append(ActionLog(
-            id=aid, at=self.now, action=action, description=description, reason=reason,
-            rule_type=rule_type, undo_until=self.now + UNDO_WINDOW, payload=payload,
+            id=aid, at=self.now, action=action, description=done_sentence(description),
+            reason=reason, rule_type=rule_type, undo_until=self.now + UNDO_WINDOW, payload=payload,
         ))
         return True
 
@@ -410,7 +423,7 @@ class _Run:
         self.roll_restock(day)
         for idx, r in enumerate(self.rules):
             if isinstance(r, WalletFloat) and self.usable(r.top_up_from, as_source=True):
-                need = r.target - self.wallet
+                need = r.target - (self.wallet - self.base.held)
                 got = min(need, self.bal[r.top_up_from])
                 if got > 0:
                     src = self.name(r.top_up_from)

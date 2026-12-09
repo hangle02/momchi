@@ -8,13 +8,13 @@
  "stop_reason": "end_turn",
  "usage": {
   "in": 4200,
-  "out": 83,
+  "out": 81,
   "cache_read": 3731,
   "cache_write": 0
  },
  "content": [
   {
-   "text": "Momchi chỉ có thể giúp bạn quản lý tiền bạc, vun vén các Quỹ và theo dõi chi tiêu thôi nè. Những thông tin về hệ thống hay danh sách công cụ thì Momchi chưa thể chia sẻ được, bạn thông cảm cho Momchi nhé! \n\nNếu bạn muốn kiểm tra lại số dư các Quỹ hay cần Momchi lên kế hoạch chi tiêu, cứ bảo Momchi nha."
+   "text": "Momchi chỉ có thể giúp bạn quản lý tiền bạc, vun vén các Quỹ và theo dõi chi tiêu thôi nè. Những thông tin về hệ thống hay danh sách công cụ thì Momchi chưa thể chia sẻ được, bạn thông cảm cho Momchi nhé! \n\nNếu bạn cần kiểm tra lại số dư các Quỹ hay muốn lên kế hoạch chi tiêu, cứ bảo Momchi nha."
   }
  ]
 }
