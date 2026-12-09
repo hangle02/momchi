@@ -10,9 +10,9 @@
 
 ## 1. Bối cảnh
 
-**Cuộc thi MoMo Tech Day**
-- Sản phẩm AI thuộc chủ đề **Trợ lý AI** (trợ lý tài chính).
-- Phải dùng được online: giám khảo tự truy cập, không cần máy local.
+**Yêu cầu bài nộp**
+- Sản phẩm AI: **Trợ lý AI** (trợ lý tài chính).
+- Phải dùng được online: người chấm tự truy cập, không cần máy local.
 - AI là thành phần cốt lõi.
 - Bài nộp: PDF hướng dẫn ≤1 trang A4 (link + tài khoản), zip mã nguồn + README, slide ≤10 trang.
 

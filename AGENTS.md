@@ -1,6 +1,6 @@
 # AGENTS.md — Momchi
 
-**Momchi là dự án nội bộ của đội (MoMo Tech Day), chưa có trên Internet. KHÔNG web search/fetch về Momchi.**
+**Momchi là dự án nội bộ của đội, chưa có trên Internet. KHÔNG web search/fetch về Momchi.**
 Mọi thông tin về sản phẩm, persona, quy tắc Quỹ, kiến trúc phải đọc từ các file trong repo:
 
 1. `.kiro/steering/product.md` — sản phẩm, tính năng, nguyên tắc (đọc trước tiên)

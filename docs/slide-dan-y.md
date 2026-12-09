@@ -1,12 +1,19 @@
-# Dàn ý slide Momchi (MoMo Tech Day, ≤ 10 trang, PDF)
+# Dàn ý slide Momchi (≤ 10 trang, PDF)
 
-> Người xem: ban giám khảo MoMo (người làm sản phẩm Quỹ, Moni, AI, chống lừa đảo). Họ biết rõ MoMo, chưa biết Momchi.
-> Slide nộp dạng PDF, dùng cho vòng chung kết và **không sửa được sau khi nộp**: rà kỹ số liệu trước khi xuất.
+> Người xem: người chấm bài. Họ biết MoMo, chưa biết Momchi.
+> Slide nộp dạng PDF và **không sửa được sau khi nộp**: rà kỹ số liệu trước khi xuất.
 > Đề yêu cầu: **nêu rõ vấn đề và giải pháp của sản phẩm.** Phần giới thiệu app đã có video, nên slide chỉ giới thiệu
 > một trang; dồn chỗ cho **vấn đề** (4 trang) và **sản phẩm** (4 trang).
 > Nguồn nội dung: [README.md](../README.md). Mỗi số liệu trên slide phải tìm được trong README hoặc trong dữ liệu demo.
+> Số liệu phỏng vấn: 13 buổi ở [`interview/`](../interview/), phân khúc và câu nói chọn sẵn ở
+> [research/bao-cao-nguoi-dung.md](research/bao-cao-nguoi-dung.md). Luôn ghi "13 buổi phỏng vấn" kèm con số, không làm tròn thành tỷ lệ %.
 
-**Mạch kể:** Quỹ đang bị dùng làm phong bì cho tiền riêng → giữ quy tắc bằng tay tốn công và vẫn vỡ ở ba lúc →
+**Mạch kể (cập nhật 10/12/2026, bộ slide đã đổi theo):** một tháng tiền bằng lời người được phỏng vấn: đầu tháng có
+kế hoạch → giữa tháng rò rỉ → cuối tháng "hấp hối" → ghi tay, chia nhiều ví, giao cho máy đều kẹt → Momchi giữ kế hoạch
+chạy từ ngày 1 tới ngày 30 mà người dùng vẫn là người quyết. Slide 2 của bộ slide là slide câu chuyện này; số liệu Quỹ
+MoMo chuyển xuống phần lời nói và slide người dùng.
+
+**Mạch kể cũ:** Quỹ đang bị dùng làm phong bì cho tiền riêng → giữ quy tắc bằng tay tốn công và vẫn vỡ ở ba lúc →
 công cụ hiện có dừng ở "chỗ để tiền" → Momchi giữ quy tắc cho từng Quỹ, chạy đúng lúc, người dùng duyệt →
 MoMo giữ được dòng tiền chi tiêu.
 
@@ -34,12 +41,12 @@ MoMo giữ được dòng tiền chi tiêu.
 
 ## Slide 1. Momchi giữ quy tắc cho Quỹ MoMo giúp bạn
 
-**Mục tiêu:** giới thiệu ngắn, vì video đã làm phần này. Giám khảo cầm PDF vẫn biết Momchi là gì và mở thử được.
+**Mục tiêu:** giới thiệu ngắn, vì video đã làm phần này. Người chấm cầm PDF vẫn biết Momchi là gì và mở thử được.
 
 - Tên + key message **"Chi tiêu thông minh như mẹ"**, câu phụ *"Bạn đặt luật chơi, Momchi giữ luật giúp bạn."*
 - Một câu: trợ lý AI chạy trên **Quỹ MoMo có sẵn**: lập kế hoạch và quy tắc cho từng Quỹ, trừ đúng Quỹ khi thanh toán,
   đỡ bạn khi cần tiền gấp.
-- Góc dưới: link dùng thử + QR, tài khoản demo, tên đội, chủ đề Trợ lý AI (kèm lớp Chống lừa đảo).
+- Góc dưới: link dùng thử + QR, tài khoản demo.
 
 **Hình:** một ảnh màn Tổng quan trong khung điện thoại. Không thêm gì khác.
 
@@ -58,7 +65,7 @@ MoMo giữ được dòng tiền chi tiêu.
 
 **Lời nói:** "Người dùng đi trước sản phẩm. Họ đã tự biến Quỹ thành phong bì cho tiền riêng."
 
-**Lưu ý:** số liệu lấy từ case MoMo cung cấp. Hỏi ban tổ chức trước khi chiếu ở vòng chung kết công khai.
+**Lưu ý:** số liệu lấy từ case MoMo cung cấp. Hỏi giảng viên trước khi trình bày công khai.
 
 ---
 
@@ -70,6 +77,9 @@ MoMo giữ được dòng tiền chi tiêu.
   - sáng rút đúng **280k** từ Quỹ tiêu dùng về ví (tự đặt ngân sách ngày);
   - tối chuyển phần dư sang Quỹ sinh lời (không để tiền nằm không);
   - ghi khoản bạn bè còn nợ bằng **Apple Notes**; tự trả Netflix bằng tay vì sợ quên hủy gói dùng thử.
+- **13 buổi phỏng vấn của đội nói cùng một điều:** 9/13 vẫn lố hoặc hụt cuối tháng dù đã có quy tắc trong đầu; 8/13 bỏ dở
+  công cụ nhập tay. Câu nói đưa lên slide: "Nghĩ tháng này tiêu 11 triệu, sao kê ra 18–19 triệu" (Luân), "Quỹ giống chỗ
+  để cất, chưa limit được chi tiêu" (Ngọc), "Nó phải hỏi tao có đồng ý không" (Thiên Thủy).
 - **Insight:** mỗi ngăn tiền đi cùng một quy tắc (lúc nào được chi, chi bao nhiêu, phần dư đi đâu).
   **Quỹ giữ được tiền, nhưng không giữ được quy tắc.** Người dùng phải tự nhớ, tự chuyển, tự tính.
 - **Điều quan trọng nhất:** B **cố ý** làm tay để **giữ quyền kiểm soát**. Tự động hóa mà lấy mất quyền thì B không dùng.
@@ -123,7 +133,7 @@ MoMo giữ được dòng tiền chi tiêu.
 
 ## Slide 6. Mỗi khoảng trống có một cách Momchi lấp, và bạn luôn duyệt
 
-**Mục tiêu:** nối **thẳng** vấn đề với giải pháp, để giám khảo thấy sản phẩm đi ra từ vấn đề.
+**Mục tiêu:** nối **thẳng** vấn đề với giải pháp, để người chấm thấy sản phẩm đi ra từ vấn đề.
 
 | Vấn đề (slide 3–4) | Giải pháp của Momchi |
 |---|---|
@@ -167,7 +177,7 @@ MoMo giữ được dòng tiền chi tiêu.
   Tách "cần" và "muốn": An muốn đi Đà Lạt 4tr thì Momchi không đụng Dự phòng, không đụng Quỹ Nhà.
 
 **Hình:** ảnh màn Cần tiền gấp + thẻ kết "Quỹ Nhà sẽ đủ lại vào ngày …"; dòng thời gian 28/10 → 2/11 → 3/11 → 5/11
-(cùng trục với slide 4 để giám khảo thấy điểm đỏ được "vá").
+(cùng trục với slide 4 để người chấm thấy điểm đỏ được "vá").
 
 **Lời nói:** "Ứng từ Quỹ Nhà nghe đáng sợ. Momchi chỉ ứng khi tiền **chắc chắn** về trước hạn 2 ngày, và code kiểm tra
 để không ngày nào âm tiền."
@@ -187,6 +197,9 @@ MoMo giữ được dòng tiền chi tiêu.
   "Hôm nay còn tiêu được 65k"; khi thiếu tiền, **con thấy trước và tự quyết** có nhắn ba mẹ không. Tiền ba mẹ gửi trừ đúng
   Quỹ của ba mẹ. AI giúp ở hai chỗ: ba mẹ **thiết lập bằng một câu**, và AI soạn câu nhắn "hơi kẹt"
   cho con chọn (không thấy số dư, không đưa số tiền).
+- **Vì sao Nhà Mình (từ phỏng vấn, góc nhìn người con):** Ngọc kể ba mẹ hỏi *"Sao xài gì mà lố vậy?"* mà chính chị
+  cũng không biết; Minh (Quỹ nhóm): chủ quỹ chuyển tiền cho từng người rồi "không track được ai mua cái gì". Chưa phỏng vấn
+  phụ huynh: ghi rõ trên slide.
 
 **Hình:** trái: ảnh thẻ "Kiểm trước, tin sau"; phải: hai ảnh nhỏ Nhà Mình (màn của con "Hôm nay còn tiêu được",
 thẻ "Lan nhắn ba mẹ · Gọi con").
@@ -203,7 +216,7 @@ thẻ "Lan nhắn ba mẹ · Gọi con").
   % chấp nhận kế hoạch không sửa, tỉ lệ "Đổi Quỹ", 1 câu nói thật của người dùng. Điểm yếu nói thẳng: lương về ngân hàng
   → nhắm vào tiền tiêu qua MoMo.
 - **Business Model Canvas** (thay phép tính quy mô): 9 ô, giá trị ở giữa; doanh thu gián tiếp cho MoMo (tiền ở lại
-  trong Quỹ, thêm giao dịch, người mới qua Quỹ nhóm và Nhà Mình); chi phí AI ~0,002 USD/phiên đo thật. Không đưa dự báo
+  trong Quỹ, thêm giao dịch, người mới qua Quỹ nhóm và Nhà Mình); chi phí AI ~0,016 USD/phiên đo thật trên Nova Pro. Không đưa dự báo
   số tiền; đề xuất đo trong thử nghiệm 3 tháng.
 - **Ra mắt:** mời ở 4 điểm chạm (tạo Quỹ thứ 2, tiền về, Moni cuối tháng, góp Quỹ chung); khoảnh khắc à ha là mô phỏng
   "nếu áp dụng từ tháng trước". Đề xuất MoMo capability "nạp tức thì từ đúng Quỹ"; lộ trình sau đó là Quỹ chung có quy tắc
@@ -220,6 +233,6 @@ thẻ "Lan nhắn ba mẹ · Gọi con").
       kết quả Cần tiền gấp của Bình; Nhà Mình (màn của con "Hôm nay còn tiêu được", thẻ "Lan nhắn ba mẹ").
 - [ ] Deploy bản có Nhà Mình trước khi nộp, để link trên slide 1 mở được đúng những gì slide 9 nói.
 - [ ] Điền link CloudFront thật và tạo QR (slide 1 và 10). Mở thử link từ máy lạ, mạng 4G.
-- [ ] Hỏi ban tổ chức về việc dùng số liệu case trên slide công khai.
+- [ ] Hỏi giảng viên về việc dùng số liệu case trên slide công khai.
 - [ ] Đọc lại toàn bộ: không emoji, không hứa mức lãi cụ thể, không nói "Momchi phát hiện lừa đảo".
 - [ ] Đếm trang PDF: đúng 10 trang hoặc ít hơn.

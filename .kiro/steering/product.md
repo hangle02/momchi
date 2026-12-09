@@ -72,6 +72,6 @@ Người trẻ 18–30 tuổi dùng hoặc sẵn sàng dùng nhiều Quỹ cho v
 - `vanphong`: lương cố định, gần hết lương mỗi tháng; tình huống "muốn": đi Đà Lạt 4tr.
 - `freelancer`: thu nhập dồn cục; sự cố mẫu: hỏng laptop 3,5tr.
 
-## Cuộc thi (MoMo Tech Day)
-- Chủ đề: **Trợ lý AI** (trợ lý tài chính). Giám khảo dùng online, không cần máy local; AI là thành phần cốt lõi.
+## Yêu cầu bài nộp
+- Sản phẩm: **Trợ lý AI** (trợ lý tài chính). Người chấm dùng online, không cần máy local; AI là thành phần cốt lõi.
 - Nộp: PDF hướng dẫn ≤1 trang A4 (link + tài khoản), zip mã nguồn + README, slide ≤10 trang.

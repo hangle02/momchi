@@ -134,7 +134,7 @@ Ngày demo mặc định là **thứ 2, 2/11/2026**. Mỗi giám khảo có phi�
 > Chat chạy bằng Bedrock thật khi `LLM_PROVIDER=bedrock`. Ở chế độ mock (dev/test), chat dùng câu trả lời dự phòng:
 > vẫn ghi được khoản tiền mặt kiểu "Cơm trưa 55k", nhưng đề xuất Quỹ mới cần LLM thật.
 
-## 8. Checklist bài nộp Tech Day (tuần 4)
+## 8. Checklist nộp bài final
 
 - [ ] Link CloudFront mở được từ máy lạ, mạng 4G, chế độ ẩn danh.
 - [ ] PDF hướng dẫn **≤1 trang A4**: link sản phẩm, cách chọn hồ sơ demo, kịch bản demo rút gọn ở mục 7.

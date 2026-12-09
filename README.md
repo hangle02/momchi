@@ -1,828 +1,982 @@
-# Momchi: Chi tiêu thông minh như mẹ
+# Momchi: Spend Smart, the Way Mom Would
 
-> *Bạn đặt luật chơi, Momchi giữ luật giúp bạn.*
+> *You set the rules. Momchi keeps them for you.*
 
-**Momchi** là trợ lý AI chạy trên **Quỹ MoMo** có sẵn. Momchi đọc lịch sử thanh toán, đề xuất chia tiền vào các Quỹ,
-gắn cho mỗi Quỹ một **quy tắc** dễ hiểu, **trừ đúng Quỹ** khi bạn thanh toán, và **đỡ bạn khi cần tiền gấp**.
-Người dùng luôn là chủ: Momchi viết nháp, người dùng ký duyệt.
+**Momchi** is an AI assistant that runs on top of the existing **MoMo Funds (Quỹ MoMo)**. It reads a user's payment
+history, proposes how to split money across Funds, attaches a plain-language **rule** to each Fund, **charges the right
+Fund** at checkout, and **steps in when the user needs money urgently**. The user always stays in charge: Momchi drafts,
+the user approves.
 
-- **Chủ đề MoMo Tech Day:** Trợ lý AI (trợ lý tài chính, kết hợp trợ lý thanh toán), có lớp an toàn chạm chủ đề Chống lừa đảo (xem [mục 6](#6-an-tâm-khi-cần-tiền-gấp-lớp-an-toàn-của-momchi)).
-- **Link dùng thử:** <https://ds6tf6pztawun.cloudfront.net/>
-- **AI trên bản dùng thử:** Amazon Nova Pro trên Amazon Bedrock.
-- **Tài khoản dùng thử** (mật khẩu chung cho cả ba: `momchi2026`):
+| | |
+|---|---|
+| **Live demo** | <https://ds6tf6pztawun.cloudfront.net/> |
+| **AI model** | Amazon Nova Pro on Amazon Bedrock |
+| **Demo accounts** | `demo_an`, `demo_binh`, `demo_chi` (shared password: `momchi2026`) |
+| **One-page guide** | [docs/nop-bai/huong-dan-su-dung.pdf](docs/nop-bai/huong-dan-su-dung.pdf) |
 
-  | Tài khoản | Hồ sơ | Nên thử gì |
-  |---|---|---|
-  | `demo_an` | An, nhân viên văn phòng, lương đều | Kế hoạch Quỹ, trừ đúng Quỹ khi thanh toán, chốt chặn chuyển tiền "Kiểm trước, tin sau", Hỏi Momchi |
-  | `demo_binh` | Bình, sinh viên, tiền mẹ gửi đầu tháng | Cần tiền gấp: vỡ màn hình 1,5tr, ứng tạm từ các Quỹ, tự hoàn khi tiền mẹ về |
-  | `demo_chi` | Chi, freelancer, thu nhập lúc có lúc không | Khoản thu chưa chắc chắn, giữ đủ tiền nhà khi khách trả chậm |
+> This is a simulation, not an official MoMo product. No real money moves; all transaction data is synthetic.
+> Market figures come from the "Quỹ MoMo" case document (Sep 2026); per the case, they have been adjusted and are
+> indicative only.
 
-  - Mỗi trình duyệt là một phiên riêng: nhiều người dùng chung một tài khoản demo không đè dữ liệu của nhau.
-  - "Hôm nay" của tài khoản demo là **2/11/2026**. **Đặt lại demo** (menu hồ sơ) đưa phiên về từ đầu.
-  - **Không muốn đăng nhập:** màn đầu tiên có 3 thẻ hồ sơ Bình, An, Chi, giống ba tài khoản trên.
-  - **Tạo tài khoản của bạn:** bấm "Tạo tài khoản" (tên đăng nhập 3–24 ký tự `a-z 0-9 _ .`, mật khẩu 8–128 ký tự), trả lời vài câu về thu nhập, tiền nhà, chi tiêu. Momchi lập kế hoạch Quỹ **theo câu trả lời của bạn**, không bịa lịch sử giao dịch. Tài khoản mới chạy theo **ngày thật** (giờ Việt Nam): bạn tự ghi khoản chi, khoản thu, tiền mặt, và Momchi chạy quy tắc lúc 21:00 mỗi tối. Dữ liệu lưu lâu dài. Momchi không nối ví MoMo thật: số dư và Quỹ là sổ theo dõi bạn tự ghi.
-  - **Nhà Mình (bản thử, Quỹ gia đình):** đăng nhập bất kỳ tài khoản nào → trang **Quỹ** → thẻ **Quỹ Nhà Mình** → thêm con để nhận **mã mời** (dạng `NM-…`). Mở `/con` trên **cùng trình duyệt** và nhập mã để xem màn của con. Bản thử này lưu trong trình duyệt, chưa có máy chủ, nên mã mời chỉ dùng được trên trình duyệt đã tạo ra nó.
-
-**Thử trong 1 phút** (đăng nhập `demo_an`, mật khẩu `momchi2026`; hướng dẫn 1 trang: [docs/nop-bai/huong-dan-su-dung.pdf](docs/nop-bai/huong-dan-su-dung.pdf)):
-1. **Xem kế hoạch → Mô phỏng → Duyệt kế hoạch**: AI đề xuất Quỹ và quy tắc từ 6 tháng chi tiêu, mỗi quy tắc có "Vì sao?".
-2. Nút **Thanh toán** giữa thanh dưới → **GrabFood 85k**: tiền tự trừ đúng Quỹ Ăn uống.
-3. **Quét mã QR → Nguyễn Văn Hùng 1,5tr**, lấy từ Quỹ Nhà & Hóa đơn → **Thử**: Momchi nhắc "Kiểm trước, tin sau" trước khi tiền đi.
-
-> Đây là bản mô phỏng, không phải sản phẩm chính thức của MoMo. Không có tiền thật; dữ liệu giao dịch là dữ liệu giả lập (synthetic).
-> Số liệu thị trường trích từ tài liệu case "Quỹ MoMo" (9/2026). Theo case, các số này đã được điều chỉnh và chỉ mang tính tham khảo.
-
-**Mục lục:**
-[Vấn đề](#1-vấn-đề-người-dùng-đang-tự-chế-quy-tắc-cho-quỹ) ·
-[Người dùng mục tiêu](#2-người-dùng-mục-tiêu) ·
-[Giải pháp](#3-giải-pháp-và-định-vị) ·
-[Tính năng](#4-tính-năng) ·
-[AI trong Momchi](#5-ai-trong-momchi) ·
-[AI có làm đúng không](#ai-có-làm-đúng-không-số-đo-thật) ·
-[An toàn](#6-an-tâm-khi-cần-tiền-gấp-lớp-an-toàn-của-momchi) ·
-[Mô hình kinh doanh](#7-mô-hình-kinh-doanh-giá-trị-cho-momo) ·
-[Ra mắt](#8-ra-mắt-go-to-market) ·
-[Định hướng](#9-định-hướng-phát-triển) ·
-[Đo lường](#10-đo-lường) ·
-[Kịch bản demo](#11-kịch-bản-demo) ·
-[Chạy local](#chạy-local)
+**Contents:**
+[1. Problem](#1-the-problem-a-plan-on-day-1-gasping-by-day-30) ·
+[2. Users](#2-target-users) ·
+[3. Solution](#3-solution-and-positioning) ·
+[4. Features](#4-features) ·
+[5. AI](#5-ai-in-momchi) ·
+[6. Safety](#6-safety-when-money-is-urgent) ·
+[7. Business model](#7-business-model) ·
+[8. Go-to-market](#8-go-to-market) ·
+[9. Roadmap](#9-roadmap) ·
+[10. Metrics](#10-metrics) ·
+[11. Demo script](#11-demo-script) ·
+[Run locally](#run-locally)
 
 ---
 
-## 1. Vấn đề: người dùng đang tự chế quy tắc cho Quỹ
+## Try it in one minute
 
-Quỹ MoMo được xây cho **tiền nhóm**: góp tiền đi chơi, chi sinh hoạt chung. Nhưng dữ liệu cho thấy một
-use case mới đang lớn lên mà sản phẩm chưa phục vụ trực tiếp: **một người dùng nhiều Quỹ cho tiền của riêng mình**.
+Sign in as `demo_an` (password `momchi2026`):
 
-| Tín hiệu (Quỹ MoMo) | 1/2025 | 9/2026 |
+1. **View plan → Simulate → Approve plan.** The AI proposes Funds and rules from six months of spending; every rule
+   comes with a "Why?".
+2. Tap **Thanh toán** (Pay, center of the bottom bar) → **GrabFood 85k**. The payment is charged to the Food Fund
+   automatically.
+3. **Scan QR → Nguyễn Văn Hùng, 1.5M** from the Housing & Bills Fund → **Try**. Momchi raises a
+   "check first, trust later" prompt before the money leaves.
+
+| Account | Profile | What to try |
 |---|---|---|
-| Chủ Quỹ một người dùng ≥ 2 Quỹ trong tháng | 19,6% | **26,2%** |
-| Chủ Quỹ một người dùng ≥ 3 Quỹ trong tháng | 5,6% | **10,7%** (gần gấp đôi) |
-| Chủ Quỹ có ít nhất hai ngăn | | **~103 nghìn** người |
-| Cặp mục đích phổ biến nhất | | **Chi tiêu + Mục tiêu** (~42%) |
+| `demo_an` | An, office worker, steady salary | Fund plan, right-Fund charging, transfer safety check, chat with Momchi |
+| `demo_binh` | Bình, student, monthly allowance from mom | Urgent money: a 1.5M broken screen, internal advance across Funds, automatic repayment when mom's transfer lands |
+| `demo_chi` | Chi, freelancer, irregular income | Uncertain income, keeping rent covered when clients pay late |
 
-Người dùng đang dùng Quỹ như **phong bì có ghi tên** để không tiêu lẫn khoản này sang khoản kia.
-Câu chuyện của **B** (sinh viên, 6 Quỹ) cho thấy cái giá của việc làm tay:
+- Each browser gets its own session, so several people can share a demo account without overwriting each other.
+- "Today" for demo accounts is **Nov 2, 2026**. **Đặt lại demo** (Reset demo, in the profile menu) restarts the session.
+- **No sign-in needed:** the first screen offers the same three profiles as cards.
+- **Create your own account:** answer a few questions about income, rent and spending. Momchi builds a Fund plan from
+  your answers without inventing transaction history. New accounts run on real Vietnam time; you log your own
+  spending, income and cash, and Momchi runs your rules every night at 21:00. Momchi does not connect to a real MoMo
+  wallet: balances and Funds are a ledger you maintain.
+- **Nhà Mình (family Funds, prototype):** sign in → **Quỹ** (Funds) → **Quỹ Nhà Mình** card → add a child to get an
+  invite code (`NM-…`). Open `/con` in the **same browser** and enter the code to see the child's screen. The prototype
+  stores family data in the browser, so the invite code only works in the browser that created it.
 
-- Mỗi sáng rút đúng **280k** từ Quỹ tiêu dùng về ví. Cuối ngày chuyển phần dư sang Quỹ sinh lời. Ngày nào cũng lặp lại.
-- Theo dõi khoản phải thu và tính ngân sách ngày bằng **Apple Notes**.
-- **Cố ý làm tay** (tự trả Netflix, giữ học phí ở ngân hàng) để **giữ quyền kiểm soát** và tránh quên hủy gói dùng thử.
+---
 
-**Phỏng vấn 20 sinh viên (đội thực hiện):** **18/20** thấy phiền vì phải rút tay tiền thừa từ các Quỹ để gom
-thành một khoản lớn. Đây đúng là việc B làm mỗi tối, và là việc Momchi làm thay bằng quy tắc quét phần dư (`sweep_leftover`).
+## 1. The problem: a plan on day 1, "gasping" by day 30
 
-**Insight:** với người dùng đa Quỹ, *mỗi ngăn tiền đi cùng một quy tắc*: lúc nào được chi, chi bao nhiêu, phần dư đi đâu.
-Quỹ hôm nay giữ được tiền, nhưng **không giữ được quy tắc**. Người dùng phải tự nhớ, tự chuyển, tự tính.
+### One month of money, in users' own words
 
-Ba khoảng trống mà các cách hiện có chưa lấp:
+We interviewed 13 young people (students and early-career workers). The story below is stitched together from what
+they told us. These are real people, not personas.
 
-1. **Thời điểm.** Chia lương theo % (kiểu Salary Sorter) không biết tiền trọ hạn ngày 5, mẹ chuyển ngày 2, hay
-   người tự nấu ăn đi chợ dồn vào chủ nhật. Chia đều theo ngày thì báo động sai.
-2. **Lúc thanh toán.** Đặt GrabFood hay GrabBike, app đối tác chỉ ghi "thanh toán bằng MoMo". Tiền bị trừ từ ví,
-   phong bì Ăn uống và Di chuyển không biết gì cả.
-3. **Chuyện đột xuất.** Vỡ màn hình điện thoại cuối tháng làm vỡ luôn kế hoạch. Người dùng rút lung tung từ các Quỹ,
-   rồi quên hoàn lại Quỹ tiền nhà.
+**Day 1: everyone has a plan.** Ngọc Bích gets 3 million VND from her parents: *"I want 500k left at the end of the
+month, so I split the other 2.5 million across four weeks."* Luân keeps 40% for savings and 60% for spending. Ngọc
+splits her salary in two. None of them lacks discipline.
 
-## 2. Người dùng mục tiêu
+**Mid-month: the plan leaks, and nobody sees it.** Weekly money sits in the same pot as monthly money, so nothing holds
+the boundary. *"I look at my balance and can't understand why I've spent more"* (Ngọc Bích). Ten-thousand-dong rides
+add up to 100k after ten trips (Kent). And in a good mood, *"I just spend"* (Phong).
 
-### 2.1 Chân dung gốc: B, người đã tự chế "trợ lý" bằng tay
+**The last week: "gasping".** *"The last one or two weeks of the month, we jokingly call it gasping. You check the
+price of everything… then wait for the new month to get a fresh transfusion"* (Mai). Luân thought he spent 11 million
+in a month; his statement said 18–19 million: *"What did I even buy?"* When Ngọc asked her parents for more, they asked
+*"What are you spending on that it runs out so fast?"* and, in her words, *"honestly, I didn't know either."* Once she
+started working, asking felt embarrassing.
 
-Momchi không bắt đầu từ một persona tưởng tượng. Mọi tính năng đều đi ra từ hành vi thật của **B**, sinh viên dùng
-**6 Quỹ cho việc riêng**, được MoMo phỏng vấn trong case. B đã tự dựng một hệ thống quy tắc. Momchi giữ đúng hệ thống
-đó nhưng làm thay phần việc tay.
+**9 of 13 interviewees have lived this**, even though each of them already had a rule in mind.
 
-| B đang làm tay | Vì sao B làm vậy | Momchi làm thay bằng |
+### They tried to get out. Every exit is blocked.
+
+| Exit | Why it fails | In their words |
 |---|---|---|
-| Mỗi sáng rút đúng **280k** từ Quỹ tiêu dùng về ví | Tự đặt ngân sách ngày | Hạn mức ngày (`daily_allowance`, tùy chọn) hoặc **tiền lẻ trong ví** nạp lại từ đúng Quỹ sau mỗi lần trả |
-| Cuối ngày chuyển phần dư sang Quỹ sinh lời | Không để tiền nhàn rỗi | Quét phần dư cuối ngày (`sweep_leftover`) vào Quỹ Dự phòng, nơi vẫn bật Sinh lời |
-| Ghi khoản phải thu bằng **Apple Notes** | Không quên bạn bè còn nợ | Tự nhận ra khoản trả hộ, soạn tin nhắc nợ cho B tự gửi |
-| Tự trả Netflix, iCloud bằng tay | Sợ quên hủy gói dùng thử | Nhận ra khoản định kỳ, giữ đủ tiền trước hạn; nhắc trước khi gói tự gia hạn (định hướng) |
-| Giữ học phí, tiết kiệm ở ngân hàng | Tạo rào cản để không tiêu quá tay | **Khóa để dành**: tiền chỉ vào không ra tới ngày hẹn; muốn mở sớm phải chờ 24 giờ |
-| Từng dùng **Quỹ nhóm, Quỹ cặp đôi** | Tiền chung với bạn, với người yêu | Quỹ nhóm tạm khi cần tiền gấp; quy tắc cho Quỹ cặp đôi (định hướng) |
+| **Track by hand** (Excel, Misa, Sheets, Notes) | Tedious; miss one entry and the numbers drift; eventually abandoned. **8/13** call it a burden | "Forget to log once and the numbers are off" (Hậu); even with a blocking app he runs short "almost every month" |
+| **Split across many wallets and accounts** | When money is needed, you consolidate by hand; small balances get forgotten | "Open each app, transfer one by one, incredibly annoying" (Luân, once had 7–8 wallets, now down to 1–2); a 525k payment with 500k in MoMo and 30k in the bank (Kent) |
+| **Let a machine do it** | Fear of being charged without being asked | "It has to ask me first" (Thiên Thủy); Ngọc Bích was scammed through a pay-later wallet, locked it, and keeps no large balance in MoMo |
 
-**Điều quan trọng nhất học từ B:** B *cố ý* làm tay để **giữ quyền kiểm soát**. Vì vậy Momchi mặc định "Hỏi trước khi làm",
-mọi quy tắc là câu dễ hiểu do người dùng ký duyệt, và mọi việc đều hoàn tác được. Momchi bán **sự kiểm soát mà bớt công
-sức**, không bán sự tự động.
+The three exits fail in three different places: **effort**, **fragmentation** and **control**. A real way out has to
+solve all three at once: no manual tracking, Funds that are separate yet feel like one place, and no money moving
+without the user's approval.
 
-### 2.2 Phân khúc theo hai trục: quan hệ với Quỹ và nhịp thu nhập
+**MoMo already has Funds to store money and Expense Manager to record it. What is missing is something that keeps the
+plan running from day 1 to day 30 without taking control away from the user. That is Momchi.**
 
-Momchi là **trợ lý cá nhân**, nhưng chạy trên một sản phẩm sinh ra cho **tiền chung**. Vì vậy người dùng được chia theo
-hai trục:
-- **Trục 1, quan hệ với Quỹ:** quyết định *người dùng đến với Momchi từ đâu* (ra mắt cho ai trước).
-- **Trục 2, nhịp thu nhập:** quyết định *Momchi phải làm việc khác đi thế nào* (kế hoạch, độ chắc chắn, ứng cứu).
+### Why this is a MoMo Funds problem
 
-**Trục 1: quan hệ với Quỹ**
+MoMo Funds was built for **group money**: pooling for trips and shared living costs. But users have moved ahead of the
+product and are using **several Funds for their own money**.
 
-| Nhóm | Quy mô (Quỹ MoMo, 9/2026) | Họ đang có gì | Họ còn thiếu gì | Ưu tiên |
+| Signal (MoMo Funds) | Jan 2025 | Sep 2026 |
+|---|---|---|
+| Single-owner Funds users with ≥ 2 Funds in a month | 19.6% | **26.2%** |
+| Single-owner Funds users with ≥ 3 Funds in a month | 5.6% | **10.7%** (nearly doubled) |
+| Owners with at least two Funds | | **~103,000** people |
+| Most common pairing | | **Spending + Goal** (~42%) |
+
+Users treat Funds like **labelled envelopes** so that one purpose does not eat into another. But envelopes do not keep
+rules. Ngọc, a current MoMo Funds user: *"A Fund is just a place to put money away; it doesn't limit my spending."*
+
+The case study's user **B** (a student with six Funds) shows the cost of keeping rules by hand:
+
+- Every morning, withdraws exactly **280k** from the spending Fund to the wallet; every evening, moves the leftover to
+  an interest-earning Fund. Every single day.
+- Tracks money owed by friends and the daily budget in **Apple Notes**.
+- **Deliberately stays manual** (pays Netflix by hand, keeps tuition at the bank) to **stay in control** and avoid
+  forgetting to cancel free trials.
+
+### Interview evidence
+
+13 interviews conducted by the team, Dec 7–9, 2026 (students and early-career workers, mostly from the team's
+network). Source material: [`interview/`](interview/) (recordings, transcripts, per-session scripts,
+[insight synthesis](interview/tong-hop-insight.md)); segmentation and narrative:
+[docs/research/bao-cao-nguoi-dung.md](docs/research/bao-cao-nguoi-dung.md). The sample is small and questions varied
+between sessions, so "x/13" counts the people who *mentioned* a point.
+
+| Finding | How many | Quote |
+|---|---|---|
+| Everyone has a money rule in mind (40/60, 500k a week, 1M for a wish-list item) | 8 distinct rules | "I split my salary in two: living costs and savings" (Ngọc) |
+| Still overspend or run short by month-end | **9/13** | "I thought I spent 11 million; the statement said 18–19 million" (Luân) |
+| Manual tracking is a burden; Excel, Misa, Sheets, Notes all abandoned | **8/13** | "Forget to log once and the numbers are off" (Hậu) |
+| Funds store money but do not enforce boundaries | | "A Fund is just a place to put money away; it doesn't limit my spending" (Ngọc) |
+| Money in many places must be consolidated by hand, so people collapse back to one place | 3 described it, 2 already consolidated | "Open each app, transfer one by one, incredibly annoying" (Luân) |
+| Want automation, but not being charged without consent | Thiên Thủy, Ngọc Bích, Minh Trí | "It has to ask me first" (Thiên Thủy) |
+
+The one person asked directly about "AI plans a withdrawal across Funds in an emergency, then asks me to approve"
+(Ngọc Bích) answered *"pretty OK, that works."* This needs more validation in future sessions.
+
+**Insight:** for multi-Fund users, *every pocket of money comes with a rule*: when it can be spent, how much, and where
+the leftover goes. Funds keep the money but **not the rule**. Splitting money across Funds and still consolidating by
+hand would repeat Luân's 7–8-wallet pain, so right-Fund charging and emergency cover are preconditions, not extras.
+
+**Three gaps existing tools leave open:**
+
+1. **Timing.** Percentage-based salary splitting does not know rent is due on the 5th while mom's transfer lands on the
+   2nd, or that someone who cooks does a big grocery run on Sundays. Splitting evenly by day raises false alarms.
+2. **Checkout.** When paying for GrabFood or GrabBike, the partner app only records "paid with MoMo". The wallet is
+   charged; the Food and Transport envelopes never find out.
+3. **Emergencies.** A phone screen breaks at month-end and the whole plan breaks with it. Users pull money from
+   whichever Fund is at hand and forget to refill the rent Fund.
+
+## 2. Target users
+
+### 2.1 Origin portrait: B, who built a manual "assistant"
+
+Momchi did not start from an imagined persona. Every feature traces back to the real behavior of **B**, a student using
+**six Funds for personal purposes**, interviewed by MoMo in the case study. B built a rule system by hand; Momchi keeps
+that system and takes over the manual work.
+
+| What B does by hand | Why | What Momchi does instead |
+|---|---|---|
+| Withdraws exactly **280k** each morning | Self-imposed daily budget | Optional daily limit (`daily_allowance`) or a small **wallet buffer** refilled from the right Fund after each payment |
+| Moves the leftover to an interest Fund each evening | Never leave money idle | End-of-day sweep (`sweep_leftover`) into the Emergency Fund, which earns interest |
+| Logs IOUs in **Apple Notes** | Not forget what friends owe | Detects paid-on-behalf items and drafts reminder messages for B to send |
+| Pays Netflix and iCloud by hand | Fear of forgetting to cancel trials | Detects recurring charges and reserves money ahead; reminds before auto-renewal (roadmap) |
+| Keeps tuition and savings at the bank | A barrier against overspending | **Savings lock**: money goes in, not out, until a set date; early unlock requires a 24-hour wait |
+| Has used **group and couple Funds** | Shared money with friends and partner | Temporary group Fund for emergencies; rules for couple Funds (roadmap) |
+
+**The key lesson from B:** B stays manual *on purpose* to **keep control**. So Momchi defaults to "Ask before acting",
+every rule is a sentence the user signs off on, and every action can be undone. Momchi sells **control with less
+effort**, not automation.
+
+### 2.2 Segmentation on two axes
+
+Momchi is a **personal assistant** running on a product built for **shared money**, so users are segmented on two axes:
+
+- **Axis 1, relationship with Funds:** determines *where users come from* (who to launch with).
+- **Axis 2, income rhythm:** determines *how Momchi must behave differently* (planning, certainty, emergency cover).
+
+**Axis 1: relationship with Funds**
+
+| Segment | Size (MoMo Funds, Sep 2026) | What they have | What they lack | Priority |
 |---|---|---|---|---|
-| **A. Chủ Quỹ đa ngăn cá nhân** | ~26,2% chủ Quỹ một người dùng ≥ 2 Quỹ/tháng (từ 19,6% đầu 2025); ~10,7% dùng ≥ 3 Quỹ; khoảng 103 nghìn người có ít nhất hai ngăn | Đã tự chia tiền thành ngăn, phổ biến nhất là cặp **Chi tiêu + Mục tiêu** (~42%) | Quy tắc cho từng ngăn, và một người giữ quy tắc giúp | **Ra mắt trước** |
-| **B. Người dùng Quỹ chung** | Hơn nửa triệu Quỹ nhiều người hoạt động mỗi tháng, tăng gần 78% so với 1/2025 | Đã quen Quỹ qua "Trọ", "Đi chơi", Quỹ cặp đôi, Quỹ gia đình | Phần tiền **riêng** của họ vẫn nằm lẫn trong ví | Mở rộng thứ hai |
-| **C. Chi tiêu qua MoMo nhưng chưa dùng Quỹ** | Chưa có số liệu trong case | Lịch sử thanh toán trong MoMo | Chưa có thói quen chia ngăn | Sau cùng |
+| **A. Personal multi-Fund owners** | ~26.2% of single-owner users run ≥ 2 Funds a month (up from 19.6% in early 2025); ~10.7% run ≥ 3; ~103,000 own at least two | Already split money into pockets, most often **Spending + Goal** (~42%) | Rules for each pocket, and someone to keep them | **Launch first** |
+| **B. Shared-Fund users** | Over half a million multi-member Funds active monthly, up ~78% since Jan 2025 | Familiar with Funds through rent, trips, couple and family Funds | Their **personal** money is still mixed in the wallet | Second |
+| **C. MoMo spenders without Funds** | Not in the case data | Payment history in MoMo | No habit of splitting money | Last |
 
-**Quỹ chung và trợ lý cá nhân nối với nhau ở đâu:**
-- **Từ chung sang riêng:** người góp "Quỹ Trọ" với bạn cùng phòng vẫn phải tự lo phần tiền ăn, tiền đi lại của mình.
-  Lúc họ góp tiền trọ là lúc hợp nhất để mời: *"Phần tiền riêng của bạn, Momchi chia giúp nhé?"*
-- **Từ riêng quay về chung:** khi cần tiền gấp, Momchi tạo **Quỹ nhóm tạm** để gia đình góp, dùng đúng capability Quỹ chung.
-  Ở định hướng phát triển, quy tắc được đưa vào Quỹ cặp đôi và Quỹ gia đình (bố mẹ chuyển tiền tháng, tự chia vào Quỹ của con).
-- Momchi vì vậy **mở rộng** Quỹ chung chứ không tách khỏi nó: cùng một Quỹ MoMo, thêm một lớp quy tắc và một trợ lý.
+**How shared Funds and the personal assistant connect:**
 
-**Trục 2: nhịp thu nhập** (mỗi nhịp là một persona demo, số liệu từ 6 tháng dữ liệu giả lập)
+- **From shared to personal:** someone paying into a "Rent" Fund with roommates still handles their own food and
+  transport. The moment they pay rent is the natural moment to ask: *"Want Momchi to split your personal money too?"*
+- **From personal back to shared:** in an emergency, Momchi creates a **temporary group Fund** for family to chip in,
+  reusing the existing shared-Fund capability. The roadmap brings rules to couple and family Funds.
+- Momchi therefore **extends** shared Funds rather than competing with them: the same MoMo Fund, plus a rule layer and an
+  assistant.
 
-| Nhịp thu nhập | Đặc trưng | Momchi phải khác đi thế nào | Persona |
+**What the interviews say about these segments** (13 sessions, grouped by how each person handles money; details in
+the [user research report](docs/research/bao-cao-nguoi-dung.md)):
+
+| Interview group | Who | Main pain | How Momchi helps |
 |---|---|---|---|
-| **Có trợ cấp, biến động nhỏ** | Gia đình chuyển một khoản chắc chắn, thêm việc làm thêm không đều | Chỉ tính chắc tiền gia đình; gia sư, việc vặt chỉ tính một phần | Bình |
-| **Lương đều** | Một khoản cố định mỗi tháng, chi cố định chiếm phần lớn | Chia ngay khi lương về; giữ đủ tiền nhà trước hạn; tách "cần" và "muốn" | An |
-| **Dồn cục, không chắc ngày** | Vài khoản lớn mỗi tháng, ngày về không đoán được | Không tính tiền chưa chắc là tiền có; góp dự phòng nhiều hơn vào tháng thu cao | Chi |
+| Have rules but cannot keep them (**7/13**, closest to segment A) | Ngọc, Minh, Ngọc Bích, Kent, Quỳnh Mai, Hậu, Phong | Set a budget but keep it in one pot, so they overspend every week; abandon manual tools | Plan from history, right-Fund charging, warnings before dipping into savings |
+| Already consolidated to one place (2/13, hardest to win) | Luân, Minh Trí | Scattered small balances get forgotten; per-wallet stats are "almost meaningless" | One total balance, automatic consolidation in emergencies, interest per Fund |
+| Emotional or seasonal spenders (2/13) | Phong, Mai | "In a good mood I just spend"; overspend during sales | Pre-transfer check (warning only) |
+| See no need to manage (2/13, not targeted) | Huy, Linh | Spend little and regularly, rely on family | (none) |
+| Hold shared money (**7/13**, overlaps the above, closest to segment B) | Thiên Thủy, Kent, Minh, Minh Trí, Hậu, Quỳnh Mai, Mai | The treasurer sends money to each member and "can't track who bought what" (Minh); members forget to pay or underpay | Temporary group Fund, Nhà Mình |
 
-### 2.3 Ba personas
+**Axis 2: income rhythm** (one demo persona per rhythm, based on six months of synthetic data)
 
-> Ba persona là **dữ liệu giả lập** (6 tháng giao dịch mỗi người, sinh bằng `scripts/gen_synthetic.py`), dựng từ chân dung B
-> và ba nhịp thu nhập ở trên, để demo và test. Họ chưa phải người thật. Phần cần kiểm chứng với người dùng thật nằm ở cuối mỗi persona.
+| Income rhythm | Characteristics | How Momchi adapts | Persona |
+|---|---|---|---|
+| **Allowance with small variation** | A reliable family transfer plus irregular side jobs | Counts only family money as certain; tutoring and gigs count partially | Bình |
+| **Steady salary** | One fixed monthly amount; fixed costs dominate | Splits on payday; secures rent before the due date; separates needs from wants | An |
+| **Lumpy, uncertain timing** | A few large payments a month, unpredictable dates | Never treats uncertain money as available; saves more in high-income months | Chi |
 
-#### Bình, sinh viên năm 3: "Cuối tháng là đếm từng đồng"
+### 2.3 Personas
 
-| | |
-|---|---|
-| **Thu nhập** | Trung bình ~7,55tr/tháng, dao động 6–8,65tr. Mẹ chuyển **4,5tr ngày 2** (chắc chắn), gia sư bé Na 250k/buổi (khá chắc), việc freelance lặt vặt (không chắc) |
-| **Chi cố định** | Trọ **2,8tr ngày 5**, điện ~350k, Netflix + iCloud + Spotify ~186k |
-| **Nhịp chi** | Ăn uống ~58k/ngày, đi chợ dồn thứ 7 (~166k); đi lại ít (~10k/ngày); Hasaki ~42 ngày/lần (~306k) |
-| **Khoản bất ngờ** | Sửa xe 650k (9/2026). Bạn bè còn nợ 320k (vé phim trả hộ Linh, lẩu nhóm) |
-| **Quỹ Momchi đề xuất** | 5 Quỹ: Nhà & Hóa đơn, Chi tiêu (gộp ăn uống + đi lại vì đi lại ít), Vui chơi, Đồ dùng, Dự phòng (nhận cả tiền thừa cuối ngày, bật Sinh lời) |
-| **Nỗi đau** | Tiền mẹ chuyển vừa về đã phải giữ cho tiền trọ ba ngày sau; một sự cố nhỏ cuối tháng là cả kế hoạch vỡ |
-| **Khoảnh khắc Momchi tạo giá trị** | 28/10 vỡ màn hình 1,5tr. Momchi gom từ Dự phòng, Đồ dùng, Vui chơi, **ứng tạm 747k từ Quỹ Nhà**, tự hoàn vào 3/11 bằng tiền mẹ chuyển 2/11. Tiền trọ 5/11 vẫn đủ |
-| **Cần kiểm chứng** | Sinh viên có tin việc ứng từ Quỹ Nhà không? Nghe "như mẹ" thấy được chăm sóc hay bị quản lý? |
+> The three personas are **synthetic data** (six months of transactions each, generated by `scripts/gen_synthetic.py`),
+> built from B's portrait and the three income rhythms for demos and testing. They are not real people. Open questions
+> to validate with real users are listed under each persona.
 
-#### An, nhân viên văn phòng: "Lương về là hết"
+#### Bình, third-year student: "Counting every dong at month-end"
 
 | | |
 |---|---|
-| **Thu nhập** | Lương cố định **15tr ngày 5**, không có thu nhập phụ |
-| **Chi cố định** | ~8tr/tháng, hơn nửa lương: nhà **4,5tr**, **gửi mẹ 2tr** (cùng ngày 6), gym 500k, điện ~530k, internet 220k, YouTube Premium 260k |
-| **Nhịp chi** | Tự nấu: **siêu thị chủ nhật ~600k**, trong tuần chỉ ~52k/ngày; đi lại ~19k/ngày; giải trí ~34k/ngày; Watsons ~31 ngày/lần (~513k, lần tới ~7/11, gần Sale 11.11) |
-| **Khoản bất ngờ** | Khám và trám răng 1,2tr (9/2026). Không có ai nợ |
-| **Quỹ Momchi đề xuất** | Nhà & Hóa đơn, Ăn uống, Di chuyển (tách riêng), Vui chơi, Đồ dùng, Dự phòng |
-| **Nỗi đau** | Không để dành được dù lương đều; những khoản "muốn" (bạn rủ đi chơi) lấn sang tiền "cần" |
-| **Khoảnh khắc Momchi tạo giá trị** | Thứ 2 Quỹ Ăn uống thấp vẫn **"Ổn"** vì Momchi hiểu An vừa đi chợ hôm qua, không báo động sai. Bạn rủ đi Đà Lạt 4tr: Momchi coi là "muốn", **không đụng Dự phòng và Quỹ Nhà**, gợi ý dời sau lương hoặc lập Quỹ Đà Lạt góp dần |
-| **Cần kiểm chứng** | Người có lương đều có thấy cần trợ lý không, hay chỉ cần chia % một lần? Họ chọn mức tự động nào? |
+| **Income** | ~7.55M/month on average (6–8.65M). Mom sends **4.5M on the 2nd** (certain), tutoring at 250k/session (fairly certain), small freelance gigs (uncertain) |
+| **Fixed costs** | Rent **2.8M on the 5th**, electricity ~350k, Netflix + iCloud + Spotify ~186k |
+| **Spending rhythm** | Food ~58k/day with a Saturday grocery run (~166k); little transport (~10k/day); Hasaki every ~42 days (~306k) |
+| **Unexpected costs** | Motorbike repair 650k (Sep 2026). Friends owe 320k (movie tickets, group hotpot) |
+| **Proposed Funds** | 5 Funds: Housing & Bills, Spending (food + transport combined), Fun, Personal Care, Emergency (also receives end-of-day leftovers, earns interest) |
+| **Pain** | Mom's money arrives and must be held for rent three days later; one small incident at month-end breaks the whole plan |
+| **Momchi's moment** | Oct 28: a 1.5M broken screen. Momchi draws from Emergency, Personal Care and Fun, **advances 747k from the Housing Fund**, and repays it automatically on Nov 3 from mom's Nov 2 transfer. Rent on Nov 5 is still covered |
+| **To validate** | Do students trust an advance from the Housing Fund? Does "like mom" feel caring or controlling? |
 
-#### Chi, freelancer thiết kế: "Tháng dư tháng thiếu"
+#### An, office worker: "Payday, then it's gone"
 
 | | |
 |---|---|
-| **Thu nhập** | Trung bình ~23,4tr/tháng nhưng dao động **11–38tr**; 4 khách trả không cố định ngày, mỗi khoản chỉ ~17–33% chắc về đúng hạn dự đoán |
-| **Chi cố định** | ~8,3tr/tháng: nhà **5,5tr ngày 1**, bảo hiểm 1,2tr, Adobe + Figma ~830k, điện ~730k |
-| **Nhịp chi** | Ăn ngoài mỗi bữa ~160k/ngày (nhịp theo ngày, không dồn); Hasaki ~53 ngày/lần (~535k) |
-| **Khoản bất ngờ** | Sửa laptop 2,8tr (8/2026), mà laptop là công cụ kiếm tiền |
-| **Nỗi đau** | Tháng nhiều tiền thì tiêu thoải mái, tháng khách trả chậm thì không đủ tiền nhà; không biết tiền nào là "chắc" |
-| **Khoảnh khắc Momchi tạo giá trị** | 25/10 laptop hỏng màn hình 3,5tr, tiền nhà hạn 1/11, chưa khách nào chắc trả. Momchi **không coi tiền chưa chắc là tiền có**: không ứng Quỹ Nhà, gom từ các Quỹ khác, rồi mở **lớp 2** (Quỹ nhóm tạm nhờ gia đình, kèm dòng nhắc xác minh) |
-| **Cần kiểm chứng** | Freelancer có chịu để Momchi giữ tiền lại trong tháng thu cao không? |
+| **Income** | Fixed salary of **15M on the 5th**, no side income |
+| **Fixed costs** | ~8M/month, over half the salary: rent **4.5M**, **2M sent to mom** (both on the 6th), gym 500k, electricity ~530k, internet 220k, YouTube Premium 260k |
+| **Spending rhythm** | Cooks at home: **Sunday supermarket run ~600k**, only ~52k/day on weekdays; transport ~19k/day; entertainment ~34k/day; Watsons every ~31 days (~513k, next around Nov 7, close to the 11.11 sale) |
+| **Unexpected costs** | Dental filling 1.2M (Sep 2026). Nobody owes An money |
+| **Proposed Funds** | Housing & Bills, Food, Transport (separate), Fun, Personal Care, Emergency |
+| **Pain** | Cannot save despite a steady salary; "wants" (a friend's trip invite) eat into "needs" |
+| **Momchi's moment** | On Monday the Food Fund is low but still **"OK"**, because Momchi knows An shopped yesterday: no false alarm. A friend proposes a 4M trip to Đà Lạt: Momchi treats it as a "want", **leaves Emergency and Housing untouched**, and suggests waiting until payday or saving into a Đà Lạt Fund |
+| **To validate** | Do salaried users need an assistant, or just a one-time percentage split? Which automation level do they choose? Interviews: both working interviewees (Luân, Ngọc) already split by percentage in their heads and still ran short |
 
-### 2.4 Ai không phải người dùng của Momchi
-- **Người cần vay ngay:** Momchi không phải app vay. Vay chỉ hiện như phương án cuối, và Momchi không chủ động mời.
-- **Người muốn đầu tư, lướt sóng:** Momchi không tư vấn đầu tư, chứng khoán, tiền ảo.
-- **Người chi tiêu chủ yếu bằng tiền mặt hoặc thẻ ngân hàng:** Momchi hiểu người dùng qua lịch sử thanh toán MoMo. Tiền mặt
-  ghi được qua chat nhưng chỉ để theo dõi.
+#### Chi, freelance designer: "Feast or famine"
 
-### Jobs-to-be-done
+| | |
+|---|---|
+| **Income** | ~23.4M/month on average but ranging **11–38M**; four clients pay on no fixed schedule, each payment only ~17–33% likely to arrive on the predicted date |
+| **Fixed costs** | ~8.3M/month: rent **5.5M on the 1st**, insurance 1.2M, Adobe + Figma ~830k, electricity ~730k |
+| **Spending rhythm** | Eats out ~160k/day (daily, not batched); Hasaki every ~53 days (~535k) |
+| **Unexpected costs** | Laptop repair 2.8M (Aug 2026), and the laptop is the income tool |
+| **Pain** | Spends freely in good months; cannot cover rent when clients pay late; never knows which money is "certain" |
+| **Momchi's moment** | Oct 25: laptop screen fails, 3.5M; rent due Nov 1; no client payment is certain. Momchi **never treats uncertain money as available**: it does not advance from Housing, draws from other Funds, then opens **layer 2** (a temporary group Fund asking family for help, with a verification note) |
+| **To validate** | Will freelancers let Momchi hold money back in high-income months? |
 
-- *Khi tiền về*, tôi muốn nó tự chia vào đúng các ngăn, để không phải ngồi chuyển tay từng khoản.
-- *Khi thanh toán*, tôi muốn khoản đó trừ vào đúng ngăn, để biết thật mình còn bao nhiêu cho ăn uống, đi lại.
-- *Khi có chuyện gấp*, tôi muốn biết ngay lấy tiền từ đâu mà không làm trễ tiền nhà, để bình tĩnh xử lý.
-- *Khi góp tiền chung* (trọ, cặp đôi, gia đình), tôi muốn phần tiền riêng của mình cũng có chỗ và có quy tắc.
-- *Trong suốt thời gian đó*, tôi muốn **vẫn là người quyết định**, để không lo AI tự tiêu tiền của mình.
+### 2.4 Who Momchi is not for
 
-### Nhóm ra mắt đầu tiên 
+- **People who need a loan now:** Momchi is not a lending app. Borrowing appears only as a last resort, and Momchi never
+  promotes it.
+- **Investors and traders:** Momchi gives no investment, stock or crypto advice.
+- **Mostly-cash or card-only spenders:** Momchi learns from MoMo payment history. Cash can be logged via chat but is
+  tracked only.
 
-**~103 nghìn chủ Quỹ đã có từ hai ngăn trở lên** (nhóm A), ưu tiên người có cặp **Chi tiêu + Mục tiêu**. Họ đã tự chia ngăn,
-nên Momchi không phải dạy hành vi mới, chỉ làm thay phần việc tay họ đang làm mỗi ngày. Bước tiếp theo là **nhóm B**
-(người dùng Quỹ chung), mời đúng lúc họ góp tiền vào một Quỹ chung.
+### Jobs to be done
 
-**Nghịch lý của nhóm ra mắt, nói thẳng.** Nhóm A là những người giống B nhất, tức là thích tự làm tay để giữ quyền kiểm
-soát. Họ có thể là nhóm *ít* muốn giao việc cho AI nhất. Cách Momchi vào mà không đòi họ bỏ thói quen:
-- **Bắt đầu ở mức "Chỉ gợi ý".** Người dùng giữ nguyên cách làm, Momchi chỉ bớt phần tính toán và nhắc đúng lúc.
-- **Giá trị đầu tiên là những việc họ không làm tay được:** trừ đúng Quỹ khi thanh toán qua ví liên kết, và có phương án
-  ngay khi cần tiền gấp. Không bắt đầu bằng việc tự động chuyển tiền.
-- **Nâng mức tự động do người dùng chọn:** Momchi chỉ hỏi sau nhiều lần họ duyệt cùng một việc, không bao giờ tự nâng.
-- **Phải kiểm chứng:** người dùng đa Quỹ chọn mức tự động nào, và có nâng mức sau vài tuần không (xem kịch bản test).
+- *When money comes in*, I want it split into the right pockets automatically, so I don't move it by hand.
+- *When I pay*, I want the charge to hit the right pocket, so I know what is really left for food and transport.
+- *When something urgent happens*, I want to know immediately where the money can come from without missing rent, so I
+  can stay calm.
+- *When I contribute to shared money* (rent, couple, family), I want my personal money to have a place and rules too.
+- *Throughout*, I want to **remain the one who decides**, so I never worry about the AI spending my money.
 
-## 3. Giải pháp và định vị
+### Launch segment
 
-**Value proposition:** *Vẫn thoải mái sống, vẫn dư dả tương lai.* Momchi biến các Quỹ rời rạc thành **một kế hoạch
-có quy tắc**, tự chạy theo mức bạn cho phép, và có phương án sẵn khi chuyện bất ngờ xảy ra.
+**~103,000 Funds owners with two or more Funds** (segment A), prioritizing the **Spending + Goal** pair. They already
+split their money, so Momchi does not need to teach a new behavior, only take over the manual work. Next comes
+**segment B** (shared-Fund users), invited at the moment they pay into a shared Fund.
 
-**Định vị:** "mẹ tâm lý", không phải "mẹ kiểm soát". **Momchi làm rất nhiều việc thay bạn, nhưng bạn vẫn là sếp.**
-Momchi gợi ý chứ không cằn nhằn, đồng cảm chứ không phán xét, và không bao giờ tự quyết những việc lớn: chi tiền ra ngoài,
-đụng vào Quỹ Nhà, tạo hay đóng Quỹ, nhắn tin cho người khác, vay.
+**The launch paradox, stated plainly.** Segment A looks most like B: people who prefer manual work to stay in control.
+The interviews also show that the people who split money across many places (Kent, Minh) complain the most about it.
+They may be the *least* willing to delegate to AI. How Momchi gets in without asking them to drop their habits:
 
-> Với **người trẻ đã tự chia tiền thành nhiều Quỹ trên MoMo**, Momchi là **trợ lý giữ quy tắc cho từng Quỹ**. Khác các
-> app hũ chi tiêu, Momchi hiểu **thời điểm** của từng khoản tiền, **hành động ngay lúc thanh toán**, có **phương án khi
-> cần tiền gấp**, và người dùng vẫn là sếp.
+- **Start at "Suggest only".** Users keep their routine; Momchi only removes the arithmetic and nudges at the right time.
+- **Lead with what they cannot do by hand:** right-Fund charging for linked-wallet payments and an instant plan in an
+  emergency. Do not start with automatic transfers.
+- **Users choose when to raise automation:** Momchi only *asks* after repeated approvals of the same action and never
+  raises the level on its own.
+- **To validate:** which automation level multi-Fund users choose, and whether they raise it after a few weeks.
 
-**So với cách người dùng đang tự xoay xở:**
+## 3. Solution and positioning
 
-| Cách đang dùng | Hạn chế | Momchi khác ở đâu |
+**Value proposition:** *Live comfortably now, stay secure later.* Momchi turns scattered Funds into **one plan with
+rules** that runs at the level of autonomy the user allows, with a ready answer when the unexpected happens.
+
+**Positioning:** an understanding mom, not a controlling one. **Momchi does a lot on your behalf, but you are the
+boss.** It suggests rather than nags, empathizes rather than judges, and never makes big decisions alone: spending money
+outside your Funds, touching the Housing Fund, creating or closing Funds, messaging other people, or borrowing.
+
+> For **young people who already split their money across several MoMo Funds**, Momchi is **the assistant that keeps
+> the rules for each Fund**. Unlike envelope-budgeting apps, Momchi understands the **timing** of every amount, **acts at
+> the moment of payment**, has **a plan for emergencies**, and keeps the user in charge.
+
+**Compared with how users cope today:**
+
+| Current approach | Limitation | How Momchi differs |
 |---|---|---|
-| Làm tay + Apple Notes | Tốn thời gian mỗi ngày, dễ quên, sai sót | Quy tắc tự chạy, người dùng vẫn duyệt |
-| **Moni** (trợ thủ chi tiêu có sẵn trong MoMo) | Nhìn lại tiền **đã** đi đâu | Lo trước tiền **sẽ** đi đâu, hiểu **thời điểm** từng khoản, và **hành động** trên Quỹ |
-| Chia lương cố định theo % | Không xử lý chuyện đột xuất, không biết nhịp chi | Nhu cầu theo nhịp chi thật; ứng cứu 2 lớp |
-| App ghi chép chi tiêu riêng | Tiền không nằm ở đó, phải nhập tay | Chạy trên Quỹ MoMo thật, nơi tiền đang nằm và được tiêu |
-| Giữ tiền lớn ở ngân hàng làm "rào cản" | Tách rời khỏi chi tiêu hằng ngày | **Khóa để dành**: rào cản ngay trong MoMo, mở sớm phải chờ 24 giờ |
+| Manual work + Apple Notes | Time-consuming, easy to forget, error-prone | Rules run on their own; the user still approves |
+| **Moni** (MoMo's built-in spending assistant) | Looks back at where money **went** | Plans where money **will** go, understands **timing**, and **acts** on Funds |
+| Fixed percentage salary split | Ignores emergencies and spending rhythm | Needs based on real spending rhythm; two-layer emergency cover |
+| Standalone expense-tracking apps | Money does not live there; manual entry | Runs on real MoMo Funds, where money is held and spent |
+| Large balances at the bank as a "barrier" | Disconnected from daily spending | **Savings lock**: a barrier inside MoMo; early unlock requires a 24-hour wait |
 
-**Mở rộng giá trị từ Quỹ chung, không thay thế:** Momchi dùng lại capability Quỹ đã có (số dư riêng, mục tiêu, Sinh lời,
-Quỹ làm nguồn thanh toán, Quỹ nhóm, QR nhận tiền) và đưa Quỹ nhóm trở lại đúng lúc cần: khi kẹt tiền, Momchi tạo
-**Quỹ nhóm tạm** để gia đình hỗ trợ.
+**Extending shared Funds, not replacing them:** Momchi reuses existing Funds capabilities (separate balances, goals,
+interest, Funds as a payment source, group Funds, receive-money QR codes) and brings group Funds back at the right
+moment: when the user is short, Momchi creates a **temporary group Fund** for family support.
 
-### Đối thủ: các sản phẩm "hũ chi tiêu" ở Việt Nam
+### Competitive landscape: envelope-budgeting products in Vietnam
 
-Ý tưởng chia tiền thành hũ không mới. Điểm khác của Momchi nằm ở **cái gì giữ quy tắc** và **lúc nào quy tắc chạy**.
+Splitting money into envelopes is not new. Momchi differs in **what keeps the rules** and **when the rules run**.
 
-| Sản phẩm | Loại | Đang làm được | Chưa thấy có | Momchi khác ở đâu |
+| Product | Type | What it does | Not observed | How Momchi differs |
 |---|---|---|---|---|
-| **Timo Hũ chi tiêu** (BVBank) | Ngân hàng số | Hũ không giới hạn số lượng; đặt lịch tự chia tiền từ tài khoản chính vào hũ; chi thẳng từ hũ bằng chuyển khoản, QR; chuyển giữa các hũ miễn phí; **hũ chi tiêu chung** có phân quyền | AI, tự phân loại giao dịch, quy tắc phần dư hay hạn mức ngày, ứng cứu khi thiếu tiền (theo trang giới thiệu của Timo) | Quy tắc chạy **khi tiền về và theo nhịp chi thật**, không chỉ theo lịch; **trừ đúng Quỹ cả với ví liên kết** (Grab, Shopee); ứng cứu 2 lớp; kế hoạch do AI đề xuất từ lịch sử |
-| **VPBank NEO Hũ Mục Tiêu** (ra mắt 12/9/2026) | Ngân hàng | Tiết kiệm mục tiêu theo nhóm, mỗi người vẫn sở hữu khoản gửi của mình; gợi ý lịch góp; lãi tới 7,2%/năm, kỳ hạn 31–1.095 ngày | Phía chi tiêu hằng ngày | Momchi lo cả **tiền tiêu** lẫn tiền để dành; Quỹ Mục tiêu tự tính mức góp và tách "cần" với "muốn" |
-| **MoneyOi** | App quản lý chi tiêu | Phương pháp 6 hũ, freemium | Tiền thật không nằm trong app | Momchi chạy trên **Quỹ MoMo thật**, nơi tiền đang nằm và được tiêu |
-| **Money Lover, MISA MoneyKeeper** | App ghi chép chi tiêu | Ghi chép, ngân sách, báo cáo; một số bài đánh giá cho biết Money Lover liên kết được ngân hàng | Di chuyển tiền thật giữa các ngăn | Momchi **hành động** trên Quỹ (có người dùng duyệt), không chỉ ghi và báo cáo |
-| **Quản lý chi tiêu MoMo** (có trợ thủ Moni) | Tính năng trong MoMo | Tự ghi và **phân loại giao dịch bằng AI**; nhập thêm khoản ngoài MoMo qua chat, ảnh hóa đơn; đặt ngân sách theo tháng/danh mục và **cảnh báo** khi sắp vượt; báo cáo tuần/tháng; trợ lý AI | Tiền vẫn nằm chung trong ví: không chia tiền vào ngăn, không trừ đúng ngăn lúc trả, không lo trước ngày tiền về/hóa đơn, không ứng cứu | Quản lý chi tiêu **ghi lại và báo**; Momchi **làm tiền di chuyển đúng quy tắc** trong các Quỹ (chia khi tiền về, trừ đúng Quỹ, cất phần dư, ứng cứu). Khi ra mắt, Momchi có thể dùng lại danh mục AI của Quản lý chi tiêu làm đầu vào |
-| **Quỹ MoMo** (Quỹ chung, gia đình) | Tính năng trong MoMo | Miễn phí mở, góp, rút, chi; tối đa 10 Quỹ/người, ~100tr; tối đa 3 Phó quỹ, mỗi người chi ≤ 5tr/tháng; thành viên rút phải xin Chủ quỹ duyệt | Quy tắc tự chạy cho từng Quỹ; cách đồng hành giữa ba mẹ và con ngoài hạn mức và duyệt | Momchi thêm quy tắc chạy trên Quỹ sẵn có (không đổi hạn mức); **Nhà Mình** thay "kiểm soát" bằng "đồng hành": con thấy trước, tự chọn mức riêng tư, "Con hơi kẹt" |
+| **Timo Spending Jars** (BVBank) | Digital bank | Unlimited jars; scheduled auto-splits from the main account; pay directly from jars by transfer or QR; free transfers between jars; **shared jars** with permissions | AI, automatic categorization, leftover or daily-limit rules, emergency cover (per Timo's product pages) | Rules run **when money arrives and by real spending rhythm**, not just on a schedule; **right-Fund charging even through linked wallets** (Grab, Shopee); two-layer emergency cover; AI-proposed plan from history |
+| **VPBank NEO Goal Jars** (launched Sep 12, 2026) | Bank | Group goal savings where each person owns their deposit; suggested contribution schedule; up to 7.2% p.a., 31–1,095-day terms | Daily spending | Momchi covers **spending money** as well as savings; Goal Funds compute contributions and separate needs from wants |
+| **MoneyOi** | Budgeting app | Six-jar method, freemium | Real money does not live in the app | Momchi runs on **real MoMo Funds** |
+| **Money Lover, MISA MoneyKeeper** | Expense trackers | Logging, budgets, reports; some reviews report bank linking for Money Lover | Moving real money between pockets | Momchi **acts** on Funds (with user approval), not just logs and reports |
+| **MoMo Expense Manager** (with Moni) | Feature inside MoMo | Records and **categorizes transactions with AI**; adds off-MoMo spending via chat or receipt photos; monthly and category budgets with **alerts**; weekly and monthly reports; AI assistant | Money stays pooled in the wallet: no splitting into pockets, no right-pocket charging, no planning around paydays and bills, no emergency cover | Expense Manager **records and alerts**; Momchi **moves money according to rules** within Funds (split on arrival, charge the right Fund, sweep leftovers, emergency cover). At launch, Momchi could reuse Expense Manager's AI categories as input |
+| **MoMo Funds** (shared, family) | Feature inside MoMo | Free to open, contribute, withdraw and spend; up to 10 Funds per person, ~100M; up to 3 deputies, each spending ≤ 5M/month; member withdrawals need owner approval | Self-running rules per Fund; a way for parents and children to work together beyond limits and approvals | Momchi adds rules on top of existing Funds (limits unchanged); **Nhà Mình** replaces control with partnership: the child sees first, chooses their privacy level, and can say "I'm a bit short" |
 
-**Momchi thắng ở đâu:**
-- **Dữ liệu thanh toán và hệ sinh thái merchant của MoMo:** biết khoản chi thuộc Quỹ nào ngay lúc trả, kể cả qua ví liên kết.
-  Ngân hàng chỉ thấy "chuyển khoản" hoặc "thanh toán thẻ".
-- **Quỹ MoMo đã có sẵn người dùng đa ngăn** (khoảng 103 nghìn chủ Quỹ có từ hai ngăn trở lên), không phải kéo người dùng mới về.
-- **Trợ lý chứ không chỉ cái hũ:** hũ của ngân hàng là chỗ để tiền; Momchi là người giữ quy tắc cho chỗ để tiền đó.
+**Where Momchi wins:**
 
-### Momchi yếu ở đâu, và cách xử lý
+- **MoMo's payment data and merchant ecosystem:** knows which Fund a payment belongs to at the moment of payment, even
+  through linked wallets. Banks only see "transfer" or "card payment".
+- **An existing base of multi-Fund users** (~103,000 owners with two or more Funds), so there is no need to acquire new
+  users first.
+- **An assistant, not just a jar:** a bank's jar is a place to keep money; Momchi keeps the rules for that place.
 
-Ba điểm yếu dưới đây là câu hỏi đầu tiên một người hiểu thị trường sẽ đặt ra. Mỗi điểm có: vì sao là vấn đề thật,
-cách xử lý ngắn hạn (lúc ra mắt) và dài hạn, và chỉ số để biết cách xử lý có hiệu quả không.
+### Weaknesses and mitigations
 
-| Điểm yếu | Mức độ | Ảnh hưởng nặng nhất tới | Cách xử lý chính | Chỉ số theo dõi |
+| Weakness | Severity | Most affected | Main mitigation | Metric |
 |---|---|---|---|---|
-| Lương về ngân hàng, không về MoMo | **Cao** | An (lương), Chi (khách chuyển khoản) | Nhắm vào **tiền tiêu** chứ không phải toàn bộ lương; nhận ra "tiền tự chuyển từ ngân hàng" là một lần có tiền về | % chi tiêu của người dùng đi qua MoMo; % người làm theo gợi ý chuyển tiền ngày lương |
-| Lãi suất thấp hơn hũ tiết kiệm ngân hàng | Trung bình | An, Chi (có tiền để dành dài hạn) | Không cạnh tranh về lãi: Momchi giữ **tiền sắp tiêu**, nơi thanh khoản quan trọng hơn lãi; tiền đang chờ trong Quỹ vẫn được **tự bật Sinh lời** | Số dư bình quân đang bật Sinh lời; tỉ lệ rút Quỹ Mục tiêu ra ngoài MoMo |
-| Tính năng hũ cơ bản đối thủ đã có | Trung bình, tăng dần theo thời gian | Mọi phân khúc | Thắng bằng phần trợ lý mà ngân hàng khó sao chép | % thanh toán được trừ đúng Quỹ không cần "Đổi Quỹ"; số quy tắc đang chạy mỗi người; giữ chân D90 |
+| Salaries land in banks, not MoMo | **High** | An (salary), Chi (client transfers) | Target **spending money**, not the whole salary; treat "self-transfer from bank" as an income event | % of user spending through MoMo; % following payday transfer suggestions |
+| Lower interest than bank savings jars | Medium | An, Chi (long-term savings) | Do not compete on interest: Momchi holds **money about to be spent**, where liquidity matters more; waiting money still **earns interest automatically** | Average balance earning interest; rate of Goal Fund withdrawals out of MoMo |
+| Competitors already offer basic jars | Medium, rising | All segments | Win on the assistant layer that banks find hard to copy | % of payments charged correctly without "Change Fund"; active rules per user; D90 retention |
 
-#### 1. Lương thường về ngân hàng, không về MoMo
+#### 1. Salaries usually land in a bank, not MoMo
 
-**Vì sao là vấn đề thật.** Phần lớn người đi làm nhận lương qua tài khoản ngân hàng, freelancer thường được khách chuyển khoản
-ngân hàng. Momchi chỉ thấy những gì đi qua MoMo, nên:
-- quy tắc "chia khi có tiền về" (`on_income_split`) không chạy nếu lương nằm yên ở ngân hàng;
-- dự báo "an tâm đến ngày …" và độ chắc chắn của khoản thu có thể sai, vì Momchi không thấy toàn bộ thu nhập;
-- ứng cứu lớp 1 dựa trên tiền **chắc chắn** về, nên khó ứng từ Quỹ Nhà cho người mà Momchi không thấy lương.
+**Why it matters.** Most employees are paid into bank accounts, and freelancers are usually paid by bank transfer.
+Momchi only sees what flows through MoMo, so:
 
-*Nói rõ giới hạn của bản demo:* dữ liệu giả lập đang giả định mọi khoản thu đều về MoMo, kể cả lương của An và tiền khách trả
-cho Chi. Thực tế không phải ai cũng như vậy.
+- the "split when income arrives" rule (`on_income_split`) does not fire if the salary stays in the bank;
+- the "safe until…" forecast and income certainty can be wrong because Momchi does not see all income;
+- layer-1 emergency cover relies on **certain** incoming money, so advancing from the Housing Fund is hard when Momchi
+  cannot see the salary.
 
-**Lập luận chính: Momchi không cần cả tháng lương, chỉ cần tiền sẽ tiêu qua MoMo.** Tiền trọ, tiền ăn, Grab, Shopee, hóa đơn
-mà người dùng trả bằng MoMo thì đằng nào cũng phải vào MoMo. Momchi nhắm vào **dòng tiền chi tiêu**, không đòi người dùng
-chuyển hết lương. Phần tiết kiệm dài hạn để ở ngân hàng vẫn được (xem điểm yếu 2).
+*Demo limitation:* the synthetic data assumes all income arrives in MoMo, including An's salary and Chi's client
+payments. In reality, not everyone works that way.
 
-**Cách xử lý ngắn hạn (lúc ra mắt):**
-- **Chọn đúng người trước.** Nhóm ra mắt là chủ Quỹ đa ngăn: họ đã tự đưa tiền vào Quỹ, tức là tiền đã đi qua MoMo. Ưu tiên
-  thêm người có thu nhập vào thẳng MoMo:
-  - sinh viên được gia đình chuyển qua MoMo, như Bình;
-  - người làm thêm nhận tiền qua QR MoMo (gia sư, bán hàng nhỏ, cộng tác viên).
-- **Coi "tự chuyển từ ngân hàng sang MoMo" là một lần có tiền về.** Người dùng hay chuyển một khoản từ tài khoản ngân hàng
-  của chính mình sang MoMo vào cùng thời điểm mỗi tháng. Momchi học nhịp đó như một nguồn thu, và chạy quy tắc chia tiền
-  khi khoản đó về. *(Hướng mở rộng analyzer, chưa có trong MVP.)*
-- **Một gợi ý đúng ngày lương, với con số cụ thể.** Momchi đã tính được nhu cầu của các Quỹ đến lần lương sau, nên gợi ý
-  đúng số cần chuyển, thay vì "chuyển lương vào MoMo". Ví dụ (số minh họa): *"Tháng này các Quỹ cần 9,2tr. Bạn chuyển chừng đó vào MoMo nhé,
-  phần còn lại cứ để ở ngân hàng."*
-- **Dùng QR nhận tiền của Quỹ (capability có sẵn).** QR của Quỹ quét được từ app ngân hàng, nên người dùng chuyển thẳng từ
-  ngân hàng vào đúng Quỹ Nhà hay Quỹ Chi tiêu, không cần đi qua ví.
-- **Khai bằng lời khi cần.** Người dùng nói với Momchi *"Lương về 15tr rồi"* để Momchi biết lịch thu nhập, kể cả khi tiền
-  chưa vào MoMo. *(Hướng mở rộng chat, chưa có trong MVP.)*
+**Core argument: Momchi does not need the whole salary, only the money that will be spent through MoMo.** Rent, food,
+Grab, Shopee and bills paid with MoMo have to enter MoMo anyway. Momchi targets the **spending flow** and does not ask
+users to move their entire salary. Long-term savings can stay at the bank (see weakness 2).
 
-**Cách xử lý dài hạn (đề xuất cho MoMo):**
-- **Lệnh nạp định kỳ ngày lương từ ngân hàng liên kết vào đúng Quỹ**, với số tiền do Momchi tính từ kế hoạch.
-- Kết hợp với capability **nạp tức thì** đã đề xuất (mục 7), để tiền lẻ trong ví luôn đủ mà tiền vẫn nằm trong Quỹ.
+**Short-term mitigations (at launch):**
 
-**Chỉ số theo dõi:** tỉ lệ chi tiêu của người dùng đi qua MoMo (càng cao thì Momchi càng hiểu đúng); tỉ lệ người làm theo
-gợi ý chuyển tiền ngày lương; sai số giữa dự báo "an tâm đến ngày" và thực tế.
+- **Start with the right users.** The launch segment already moves money into Funds, so their money already passes
+  through MoMo. Also prioritize people whose income lands directly in MoMo: students receiving family transfers via
+  MoMo (like Bình) and side-gig workers paid by MoMo QR (tutors, small sellers, contractors).
+- **Treat "self-transfer from bank to MoMo" as income.** Users often move money from their own bank account to MoMo at
+  the same time each month. Momchi learns that rhythm as an income source and runs split rules when it arrives.
+  *(Analyzer extension, not in the MVP.)*
+- **One payday suggestion with a concrete number.** Momchi already knows what each Fund needs until the next payday,
+  so it suggests the exact amount to move rather than "move your salary to MoMo". Example (illustrative): *"Your
+  Funds need 9.2M this month. Move that much to MoMo; leave the rest at the bank."*
+- **Use the Fund's receive-money QR (existing capability).** Fund QR codes can be scanned from banking apps, so users
+  can transfer straight into the Housing or Spending Fund without going through the wallet.
+- **Declare income in chat.** The user tells Momchi *"My 15M salary just came in"* so Momchi learns the income schedule
+  even when the money is not in MoMo. *(Chat extension, not in the MVP.)*
 
-#### 2. Không cạnh tranh được về lãi suất với hũ tiết kiệm ngân hàng
+**Long-term (proposal for MoMo):**
 
-**Vì sao là vấn đề thật.** Hũ tiết kiệm ngân hàng có lãi theo kỳ hạn; ví dụ VPBank Hũ Mục Tiêu quảng cáo lãi tới 7,2%/năm
-cho kỳ hạn 31–1.095 ngày. Người có tiền để dành lâu sẽ so sánh lãi, và Quỹ khó thắng ở điểm này.
+- **Recurring payday top-ups from a linked bank account into specific Funds**, with amounts computed from the plan.
+- Combined with the proposed **instant top-up** capability (section 7), so the wallet buffer is always sufficient while
+  money stays in Funds.
 
-**Lập luận chính: Momchi giữ "tiền sắp tiêu", nơi thanh khoản quan trọng hơn lãi.** Tiền trong Quỹ Ăn uống, Quỹ Nhà, Quỹ
-Chi tiêu sẽ được dùng trong vài ngày đến vài tuần. Gửi có kỳ hạn thì không rút ra được đúng lúc. Chênh lệch lãi trên khoản
-tiền ngắn hạn cũng rất nhỏ. Ví dụ minh họa, *giả sử* chênh 5%/năm trên 5tr trong 15 ngày:
-5.000.000 × 5% × 15/365 ≈ **10 nghìn đồng**. Trong khi một lần trễ tiền nhà, hay một lần phải đi vay gấp, tốn hơn nhiều.
+**Metrics:** share of user spending through MoMo (higher means Momchi understands better); share of users following
+payday suggestions; error between the "safe until" forecast and reality.
 
-**Nhưng tiền trong Quỹ không nằm không.** Quỹ MoMo có sẵn capability Sinh lời cho phần số dư đang chờ dùng. Momchi biết
-**khi nào** mỗi khoản tiền được dùng, nên khi lập kế hoạch, code (không phải AI) tự bật Sinh lời cho những Quỹ có tiền
-phải chờ, và ghi lý do vào phần "Vì sao?" của từng Quỹ:
+#### 2. Cannot compete on interest with bank savings jars
 
-| Quỹ | Tiền chờ bao lâu | Sinh lời |
+**Why it matters.** Bank savings jars pay term interest; VPBank's Goal Jars advertise up to 7.2% p.a. for 31–1,095-day
+terms. People with long-term savings compare rates, and Funds struggle to win there.
+
+**Core argument: Momchi holds money that is about to be spent, where liquidity matters more than yield.** Money in the
+Food, Housing or Spending Funds will be used within days or weeks; a term deposit cannot be withdrawn at the right
+moment. The interest difference on short-term money is also tiny. Illustration, *assuming* a 5% p.a. gap on 5M for
+15 days: 5,000,000 × 5% × 15/365 ≈ **10,000 VND**. One late rent payment or one emergency loan costs far more.
+
+**But money in Funds is not idle.** MoMo Funds already has an interest feature for balances waiting to be used. Momchi
+knows **when** each amount will be needed, so when building the plan, code (not AI) enables interest for Funds where
+money waits, and records the reason in each Fund's "Why?":
+
+| Fund | How long money waits | Interest |
 |---|---|---|
-| Nhà & Hóa đơn | Từ ngày có tiền đến hạn trả, vài ngày đến vài tuần | Bật |
-| Dự phòng (nhận cả phần dư cuối ngày), Mục tiêu | Nhiều tuần đến nhiều tháng | Bật |
-| Đồ dùng cá nhân (có quy tắc để dành theo chu kỳ mua) | Để dành dần nhiều tuần tới lần mua | Bật |
-| Ăn uống, Di chuyển, Vui chơi | Tiền ra vào mỗi ngày | Không bật, vì điều kiện rút của Sinh lời chưa rõ |
+| Housing & Bills | From arrival to due date, days to weeks | On |
+| Emergency (also receives end-of-day leftovers), Goals | Weeks to months | On |
+| Personal Care (saves toward the next purchase cycle) | Builds up over weeks | On |
+| Food, Transport, Fun | Money moves daily | Off, as interest withdrawal conditions are unclear |
 
-Người dùng vẫn tắt được từng Quỹ. Vì vậy câu trả lời cho "giữ tiền trong Quỹ được gì?" là: tiền sắp tiêu **vừa rút được
-ngay, vừa sinh lời trong lúc chờ**, lại có quy tắc canh giữ, chứ không phải chọn giữa thanh khoản và lãi. Momchi không hứa
-mức lãi cụ thể: case chỉ nói Sinh lời "theo điều kiện áp dụng".
+Users can switch it off per Fund. So the answer to "what do I gain by keeping money in Funds?" is: money about to be
+spent is **instantly available and earns interest while it waits**, with rules guarding it. There is no trade-off
+between liquidity and yield. Momchi does not promise a specific rate; the case only says interest applies "subject to
+conditions".
 
-**Cách xử lý:**
-- **Chia tiền theo thời điểm cần, nói rõ với người dùng:**
+**Mitigations:**
 
-  | Khi nào cần tiền | Để ở đâu | Momchi làm gì |
+- **Place money by when it is needed, and say so:**
+
+  | When the money is needed | Where it lives | What Momchi does |
   |---|---|---|
-  | Trong vòng một tháng (ăn, đi lại, tiền nhà) | Quỹ chi tiêu, Quỹ Nhà & Hóa đơn | Giữ đủ, trừ đúng Quỹ, nhắc trước hạn; Quỹ Nhà bật Sinh lời trong lúc chờ hạn |
-  | Tiền nhàn rỗi trong tháng | Quỹ Dự phòng (bật Sinh lời) | Quét phần dư cuối ngày vào đây, để tiền không nằm không; phần vượt mức dự phòng rút lúc nào cũng được |
-  | Vài tháng trở lên (mục tiêu lớn, dự phòng đã đủ mức) | Người dùng tự chọn, kể cả gửi có kỳ hạn ở nơi khác | Nhắc rằng có lựa chọn đó, không tư vấn đầu tư, không giữ tiền lại bằng mọi giá |
+  | Within a month (food, transport, rent) | Spending Funds, Housing & Bills | Keeps enough, charges the right Fund, reminds before due dates; Housing earns interest while waiting |
+  | Idle money within the month | Emergency Fund (interest on) | Sweeps end-of-day leftovers here; anything above the emergency target can be withdrawn anytime |
+  | Several months or more (large goals, emergency target met) | User's choice, including term deposits elsewhere | Mentions the option, gives no investment advice, does not trap money in MoMo |
 
-- **Thành thật là một lợi thế.** Momchi không giữ tiền dài hạn lại trong MoMo bằng mọi giá. Người dùng tin hơn, và vẫn để
-  dòng tiền chi tiêu, phần mang lại giao dịch cho MoMo, ở lại.
-- **Dài hạn:** nếu hệ sinh thái MoMo có sản phẩm tích lũy hay tiết kiệm phù hợp, Quỹ Mục tiêu dài hạn có thể nối sang đó.
+- **Honesty is an advantage.** Momchi does not hold long-term money in MoMo at all costs. Users trust it more, and the
+  spending flow, which drives MoMo transactions, stays.
+- **Long term:** if MoMo offers suitable savings products, long-term Goal Funds can connect to them.
 
-**Chỉ số theo dõi:** số dư bình quân đang bật Sinh lời trong các Quỹ; tỉ lệ tiền rút khỏi Quỹ Mục tiêu ra ngoài MoMo; lý do người dùng
-nêu khi chuyển tiền để dành đi nơi khác.
+**Metrics:** average Fund balance earning interest; share of Goal Fund money withdrawn out of MoMo; reasons users give
+when moving savings elsewhere.
 
-#### 3. Tính năng hũ cơ bản đối thủ đã có
+#### 3. Competitors already offer basic jars
 
-**Vì sao là vấn đề thật.** Tạo hũ, tự chia tiền theo lịch, chi thẳng từ hũ, hũ chung: Timo đã có, Quỹ MoMo cũng đã có. Phần
-"cái hũ" không còn khác biệt, chi phí chuyển đổi thấp, và ngân hàng hoàn toàn có thể thêm AI sau.
+**Why it matters.** Creating jars, scheduled splits, paying from jars and shared jars: Timo has them and so do MoMo
+Funds. The jar itself is no longer a differentiator, switching costs are low, and banks can add AI later.
 
-**Lập luận chính: hũ là chỗ để tiền, Momchi là người giữ quy tắc cho chỗ để tiền đó.** Momchi không đua số lượng hũ, giao diện
-hay chủ đề màu. Momchi đua ở những phần cần dữ liệu và hạ tầng mà ngân hàng khó có:
+**Core argument: a jar is a place to keep money; Momchi keeps the rules for that place.** Momchi does not compete on the
+number of jars, UI or color themes. It competes where data and infrastructure are hard for banks to match:
 
-| Lợi thế | Vì sao khó sao chép |
+| Advantage | Why it is hard to copy |
 |---|---|
-| **Trừ đúng Quỹ lúc thanh toán, kể cả ví liên kết** (Grab, Shopee) | Cần biết merchant và nội dung đơn ngay lúc trả. MoMo có; ngân hàng chỉ thấy "chuyển khoản" hoặc "thanh toán thẻ" |
-| **Hiểu thời điểm**: nhịp chi thật, độ chắc chắn của từng khoản thu, "an tâm đến ngày" | Cần lịch sử chi tiêu chi tiết theo merchant, cộng mô hình độ chắc chắn của thu nhập |
-| **Ứng cứu 2 lớp** có lịch tự hoàn trả và Quỹ nhóm tạm | Cần rule engine, mô phỏng để không âm ngày nào, và mạng lưới Quỹ chung sẵn có |
-| **Lớp quyền và niềm tin**: mức tự động, không bao giờ tự làm việc lớn, hoàn tác 24 giờ | Khó copy nhanh vì phải thiết kế từ đầu quanh việc AI hành động trên tiền thật |
-| **Học dần từng người**: "hỏi một lần, nhớ mãi", chu kỳ mua, quy tắc đã sửa | Dùng càng lâu Momchi càng hiểu, nên chi phí chuyển sang nơi khác tăng dần |
-| **Mạng lưới Quỹ chung**: hơn nửa triệu Quỹ nhiều người hoạt động mỗi tháng | Người dùng kéo gia đình, bạn bè vào MoMo; một app hũ riêng lẻ không có mạng lưới này |
+| **Right-Fund charging at checkout, including linked wallets** (Grab, Shopee) | Requires knowing the merchant and order at payment time. MoMo has it; banks see only "transfer" or "card payment" |
+| **Understanding timing**: real spending rhythm, income certainty, "safe until" | Requires detailed merchant-level history plus an income-certainty model |
+| **Two-layer emergency cover** with automatic repayment and temporary group Funds | Requires a rule engine, simulation that never goes negative, and an existing shared-Fund network |
+| **Permission and trust layer**: autonomy levels, never acting on big decisions, 24-hour undo | Hard to copy quickly; must be designed from the start around AI acting on real money |
+| **Learns each user over time**: "ask once, remember forever", purchase cycles, edited rules | The longer it is used, the better it fits, raising switching costs |
+| **Shared-Fund network**: over half a million multi-member Funds active monthly | Users bring family and friends into MoMo; a standalone jar app has no such network |
 
-**Cách xử lý:**
-- **Đi trước:** MoMo đã có người dùng đa ngăn và dữ liệu thanh toán. Ra mắt sớm để tích lũy phần "học dần từng người"
-  trước khi ngân hàng kịp thêm AI.
-- **Giữ vững phần khó, bỏ qua phần dễ:** không đầu tư vào những thứ đối thủ đã có (giao diện hũ, số lượng hũ). Đầu tư vào trừ
-  đúng Quỹ, thời điểm, ứng cứu, quyền.
-- **Đi cùng Moni chứ không cạnh tranh:** Moni nhìn lại, Momchi lo trước. Cả hai cùng trong MoMo là trải nghiệm mà ngân hàng
-  phải ghép từ nhiều sản phẩm mới có.
+**Mitigations:**
 
-**Chỉ số theo dõi:** tỉ lệ thanh toán được trừ đúng Quỹ mà người dùng không phải bấm "Đổi Quỹ"; số quy tắc đang chạy trên mỗi
-người; tỉ lệ dùng Cần tiền gấp và hoàn ứng đúng hạn; giữ chân D90 của người dùng Momchi so với chủ Quỹ không dùng Momchi.
+- **Move first:** MoMo already has multi-Fund users and payment data. Launch early to build the per-user learning before
+  banks add AI.
+- **Invest in the hard parts, skip the easy ones:** no investment in what competitors already have (jar UI, jar count).
+  Invest in right-Fund charging, timing, emergency cover and permissions.
+- **Complement Moni, do not compete:** Moni looks back, Momchi plans ahead. Together inside MoMo, they form an experience
+  banks would need several products to match.
 
-Nguồn đối thủ (trang giới thiệu và bài báo, chưa kiểm chứng trong app):
-[Timo: Hũ chi tiêu](https://timo.vn/blogs/hu-chi-tieu-timo/) ·
-[Timo: Hũ chi tiêu là gì](https://timo.vn/blogs/hu-chi-tieu-la-gi-ngan-hang-so-dau-tien-mo/) ·
-[VPBank ra mắt Hũ Mục Tiêu](https://www.vpbank.com.vn/tin-tuc/tin-vpbank/2026/vpbank-chinh-thuc-ra-mat-hu-muc-tieu-tiet-kiem-cung-hoi-cham-dich-cung-vui) ·
-[Timo: Top app quản lý chi tiêu](https://timo.vn/blogs/app-quan-ly-chi-tieu/) ·
-[So sánh MISA và Money Lover](https://premiumvns.com/so-sanh-so-thu-chi-misa-va-money-lover/)
+**Metrics:** share of payments charged correctly without "Change Fund"; active rules per user; emergency-advance usage
+and on-time repayment; D90 retention of Momchi users versus Funds owners without Momchi.
 
-## 4. Tính năng
+Competitor sources (product pages and press, not verified in-app):
+[Timo: Spending Jars](https://timo.vn/blogs/hu-chi-tieu-timo/) ·
+[Timo: What are spending jars](https://timo.vn/blogs/hu-chi-tieu-la-gi-ngan-hang-so-dau-tien-mo/) ·
+[VPBank launches Goal Jars](https://www.vpbank.com.vn/tin-tuc/tin-vpbank/2026/vpbank-chinh-thuc-ra-mat-hu-muc-tieu-tiet-kiem-cung-hoi-cham-dich-cung-vui) ·
+[Timo: Top expense apps](https://timo.vn/blogs/app-quan-ly-chi-tieu/) ·
+[MISA vs Money Lover](https://premiumvns.com/so-sanh-so-thu-chi-misa-va-money-lover/)
 
-### Ba tính năng nổi bật
+## 4. Features
 
-**1. Trừ đúng Quỹ khi thanh toán, không cần đối tác tích hợp**
-GrabFood → Quỹ Ăn uống, GrabBike → Quỹ Di chuyển.
-- Kênh có màn xác nhận (QR, hóa đơn): trả thẳng từ Quỹ.
-- Ví liên kết (Grab, Shopee tự trừ ví): Momchi giữ một khoản **tiền lẻ trong ví** (ví đệm) nhỏ (~1–2 ngày chi). Mỗi lần ví bị trừ, Momchi
-  **nạp lại từ đúng Quỹ**. Đó chính là việc B đang làm tay mỗi sáng, giờ được làm thay và lấy từ đúng ngăn.
-- Khoản mơ hồ (GrabMart là ăn uống hay mua sắm?): **hỏi một lần, nhớ mãi**.
-- Quỹ không đủ thì tiền lẻ trong ví chịu phần thiếu. Momchi **không bao giờ** tự lấy từ Quỹ Nhà, Mục tiêu hay Dự phòng.
+### Three headline features
 
-**2. Cần tiền gấp: ứng cứu 2 lớp**
-- **Lớp 1, ứng nội bộ** (có phương án trong vài giây): lấy từ Quỹ lâu nữa mới cần trước, kể cả Quỹ Nhà nếu tiền
-  **chắc chắn** về trước hạn 2 ngày. Có lịch hoàn trả và quy tắc tự hoàn khi tiền về.
-  VD Bình: ứng tạm 747k từ Quỹ Nhà, hoàn ngày 3/11 bằng tiền mẹ chuyển 2/11, tiền trọ 5/11 vẫn đủ.
-- **Lớp 2, gom từ bên ngoài** (mở ở D-3 nếu chưa hoàn đủ): nhắc bạn bè trả nợ, Quỹ nhóm tạm nhờ gia đình,
-  tằn tiện tạm thời, dừng gói đăng ký. Momchi soạn tin, **người dùng tự gửi**. Vay chỉ là phương án cuối, Momchi không chủ động mời.
-- Phân biệt **"cần"** (hỏng máy) và **"muốn"** (du lịch tùy hứng). Không dùng Quỹ Dự phòng cho "muốn".
-- **Ứng nội bộ không phải cho vay:** đây là tiền của chính người dùng, chuyển giữa các Quỹ của chính họ, không có lãi,
-  không có bên cho vay, không đánh giá tín dụng. Momchi chỉ sắp xếp lại thời điểm dùng tiền.
+**1. Charge the right Fund at checkout, with no partner integration**
 
-**3. Nhịp chi thật, không chia đều theo ngày**
-- Người tự nấu ăn đi chợ chủ nhật ~600k, trong tuần chỉ ~50k/ngày. Thứ 2 Quỹ Ăn uống thấp vẫn **"Ổn"**, vì chia đều
-  theo ngày sẽ báo động sai.
-- **Mua theo chu kỳ:** học chu kỳ mua đồ dùng cá nhân (VD Watsons ~31 ngày/lần, ~513k), để dành dần mỗi tuần,
-  nhắc trước 5 ngày kèm ngày sale gần nhất. Chỉ nhắc mua đúng thứ sắp hết trong khoản đã để dành, không dụ mua thêm.
+GrabFood → Food Fund, GrabBike → Transport Fund.
 
-### Bộ tính năng đầy đủ: phần Quỹ MoMo có sẵn và phần Momchi bổ sung
+- Channels with a confirmation screen (QR, bills): pay directly from the Fund.
+- Linked wallets (Grab and Shopee debit the wallet directly): Momchi keeps a small **wallet buffer** (~1–2 days of
+  spending). Each time the wallet is charged, Momchi **refills it from the right Fund**. That is exactly what B does by
+  hand every morning, now automated and drawn from the right pocket.
+- Ambiguous merchants (is GrabMart food or shopping?): **ask once, remember forever**.
+- If the Fund is short, the wallet buffer absorbs the gap. Momchi **never** pulls from Housing, Goals or Emergency on
+  its own.
 
-| Capability | Quỹ MoMo có sẵn | Momchi bổ sung |
+**2. Urgent money: two-layer emergency cover**
+
+- **Layer 1, internal advance** (a plan within seconds): draw first from Funds needed latest, including Housing if money
+  is **certain** to arrive at least two days before the due date. Includes a repayment schedule and an auto-repay rule.
+  Example, Bình: a 747k advance from Housing, repaid Nov 3 from mom's Nov 2 transfer; rent on Nov 5 is still covered.
+- **Layer 2, outside help** (opens at D-3 if not fully repaid): remind friends who owe money, a temporary group Fund for
+  family, temporary belt-tightening, pausing subscriptions. Momchi drafts messages; **the user sends them**. Borrowing is
+  a last resort and never promoted.
+- Distinguishes **needs** (a broken device) from **wants** (a spontaneous trip). The Emergency Fund is never used for
+  wants.
+- **An internal advance is not a loan:** it is the user's own money moving between their own Funds, with no interest,
+  no lender and no credit check. Momchi only rearranges timing.
+
+**3. Real spending rhythm, not even daily splits**
+
+- Someone who cooks spends ~600k on Sunday groceries and only ~50k/day during the week. A low Food Fund on Monday is
+  still **"OK"**; an even daily split would raise a false alarm.
+- **Purchase cycles:** learns personal-care purchase cycles (e.g., Watsons every ~31 days, ~513k), saves gradually each
+  week, and reminds five days ahead along with the nearest sale date. It only reminds about what is running out, within
+  the money already saved, and never upsells.
+
+### Full feature set: what MoMo Funds already has and what Momchi adds
+
+| Capability | MoMo Funds today | Momchi adds |
 |---|---|---|
-| Tạo Quỹ, mục tiêu + thời hạn | Có | AI **đề xuất bộ 3–6 Quỹ** từ lịch sử chi tiêu, mỗi Quỹ kèm "vì sao" bằng số liệu của chính bạn; luôn có Quỹ Dự phòng |
-| Lời nhắc góp định kỳ | Có | **8 loại quy tắc** viết thành câu dễ hiểu, sửa được: chia tiền khi có thu nhập, quét phần dư, giữ đủ tiền hóa đơn, góp mục tiêu, để dành đồ dùng, tiền lẻ trong ví, hoàn ứng trước, hạn mức ngày (tùy chọn) |
-| Sinh lời | Có | **Tự bật Sinh lời** cho Quỹ có tiền phải chờ (Nhà, Dự phòng, Mục tiêu, Đồ dùng); quét phần dư cuối ngày vào Quỹ Dự phòng (không tách Quỹ Sinh lời riêng, người dùng khỏi phải phân biệt hai Quỹ để dành) |
-| Quỹ làm nguồn thanh toán | Có | **Trừ đúng Quỹ** theo loại chi tiêu; **Gom & thanh toán** từ nhiều Quỹ bằng 1 nút |
-| Thanh toán ví liên kết | Có (trừ từ ví) | **Tiền lẻ trong ví** + nạp lại từ đúng Quỹ |
-| Quỹ nhóm, QR, link mời | Có | **Quỹ nhóm tạm** khi cần tiền gấp |
-| Chuyển giữa các Quỹ | Có | **Ứng nội bộ** có lịch hoàn trả, đếm ngược đến hạn |
-| Thống kê thu chi | Có | **Momchi hiểu bạn**: thu nhập đều hay biến động, khoản định kỳ, nhịp chi, chu kỳ mua, khoản chi bất thường, khoản phải thu |
-| Action Center | Có | **Lời dặn** (đề xuất chờ duyệt) + **Nhật ký vun vén** có hoàn tác 24h |
-| | | **Mô phỏng** "nếu áp dụng từ tháng trước", tô màu từng ngày (ổn / thấp / thiếu) để thấy ngày nào tiền căng; màn Kế hoạch có **thanh chia tiền về** vào từng Quỹ |
-| | | **Lịch tiền tới ngày lương**: tiền về, hóa đơn, ngày mua đồ dùng, ngày sale trên một lịch |
-| | | **Hỏi Momchi**: chat tiếng Việt để chỉnh kế hoạch, ghi nhanh khoản tiền mặt ("Cơm trưa 55k") |
-| | | **Thanh toán** (nút giữa thanh điều hướng): quét mã QR mô phỏng hoặc nhập số tiền đã trả, trừ đúng Quỹ ngay; lối vào **Cần tiền gấp** khi không đủ tiền |
-| | | **Tiền mặt (chỉ theo dõi)**: ghi chi bằng quét QR, **chụp hóa đơn để AI đọc**, hoặc tự nhập; đếm lại cho khớp. Không tính vào kế hoạch Quỹ, khoản điều chỉnh không vào phân tích |
-| | | **Quyền của Momchi**: mức tự động, khóa Quỹ với Momchi, hạn mức, Tạm dừng |
-| Khóa Quỹ | Không (Quỹ rút lúc nào cũng được) | **Khóa Quỹ 2 mức** ngay trên trang Quỹ. **Mức 1 · Khóa với Momchi**: Momchi không tự chuyển tiền vào hay ra, bạn vẫn dùng. **Mức 2 · Khóa để dành**: tới ngày bạn chọn, cả bạn cũng không lấy ra (không thanh toán, không chuyển, Momchi không ứng); mở sớm phải ghi lý do, gõ lại tên Quỹ và **chờ 24 giờ** |
-| | | **Tổng kết tháng**: mở bằng điều làm được (tiền nhà đủ, để riêng được bao nhiêu), rồi Quỹ nào vượt, **vì cửa hàng nào**, so với tháng trước; mỗi Quỹ một câu theo **nhịp chi** ("đi chợ chủ nhật đều 4/4 tuần", "đang để dành cho lần mua Watsons ~7/12"); khối **Nhờ kế hoạch Quỹ** chạy lại tháng đó bằng bộ mô phỏng; Quỹ vượt **3 tháng liền** thì đề xuất chỉnh % thành Lời dặn. Code viết mọi câu, không gọi AI |
-| | | **"Hôm nay Momchi đã …"** trên Tổng quan: tóm tắt việc Momchi tự làm trong ngày, hoàn tác 1 chạm |
-| | | **Tự chạy mỗi tối, không cần mở app**: 21:00 hằng ngày Momchi chạy quy tắc cho mọi tài khoản thật (giữ tiền hóa đơn, góp Mục tiêu, cất phần dư, nạp tiền lẻ), bù những ngày lỡ. Cộng với lúc có tiền về và lúc thanh toán, Momchi giữ nhịp tiền suốt năm |
-| | | **Lịch sử giao dịch**: mọi khoản thu chi theo tháng, lọc theo chiều tiền, Quỹ, tên cửa hàng; xem khoản nào chưa gắn Quỹ |
-| | | **Tôi**: hồ sơ và lối tắt tới Quyền, Lời dặn, Kế hoạch, Lịch sử, Tiền mặt |
-| Quỹ gia đình | Có (Quỹ chung nhiều người) | **Nhà Mình (bản thử)**: ba mẹ và con cùng dùng Quỹ theo 3 tình huống (Lì xì, Con học xa nhà, Tiền tiêu vặt), con đăng nhập riêng bằng mã mời, **"Con hơi kẹt"** để con tự quyết có báo ba mẹ hay không. Tiền ba mẹ gửi con **trừ thật từ Quỹ của ba mẹ**. Lối vào: thẻ **Quỹ Nhà Mình** trong trang Quỹ, lối tắt và dải "Mới" trên Tổng quan |
+| Create Funds with goals and deadlines | Yes | AI **proposes a set of 3–6 Funds** from spending history, each with a "why" based on the user's own numbers; always includes an Emergency Fund |
+| Recurring contribution reminders | Yes | **8 rule types** written as editable sentences: split on income, sweep leftovers, reserve for bills, goal contributions, personal-care savings, wallet buffer, advance repayment, optional daily limit |
+| Interest | Yes | **Auto-enables interest** for Funds where money waits (Housing, Emergency, Goals, Personal Care); sweeps end-of-day leftovers into Emergency (no separate interest Fund to confuse users) |
+| Funds as a payment source | Yes | **Right-Fund charging** by spending type; **Gather & pay** from several Funds with one tap |
+| Linked-wallet payments | Yes (debits the wallet) | **Wallet buffer** refilled from the right Fund |
+| Group Funds, QR, invite links | Yes | **Temporary group Fund** for emergencies |
+| Transfers between Funds | Yes | **Internal advance** with a repayment schedule and countdown |
+| Income and spending statistics | Yes | **"Momchi knows you"**: steady vs. variable income, recurring charges, spending rhythm, purchase cycles, unusual spending, money owed |
+| Action Center | Yes | **Notes** (proposals awaiting approval) + **Activity log** with 24-hour undo |
+| | | **Simulation** "as if applied last month", with each day colored OK / low / short; the Plan screen shows **how incoming money splits** into each Fund |
+| | | **Money calendar to payday**: income, bills, purchase dates and sales on one calendar |
+| | | **Ask Momchi**: Vietnamese chat to adjust the plan and quickly log cash ("Lunch 55k") |
+| | | **Pay** (center of the navigation bar): simulated QR scan or amount entry, charged to the right Fund instantly; entry point to **Urgent money** when funds are short |
+| | | **Cash (tracking only)**: log spending by QR, **receipt photo read by AI**, or manual entry; recount to reconcile. Not part of the Fund plan; adjustments excluded from analysis |
+| | | **Momchi's permissions**: autonomy level, lock Funds from Momchi, limits, Pause |
+| Fund locks | No (Funds can be withdrawn anytime) | **Two-level locks** on the Funds page. **Level 1, locked from Momchi:** Momchi will not move money in or out; the user still can. **Level 2, savings lock:** until a chosen date, nobody can withdraw (no payments, no transfers, no advances); early unlock requires a reason, retyping the Fund name and a **24-hour wait** |
+| | | **Monthly review**: opens with wins (rent covered, how much was saved), then which Funds went over, **because of which merchants**, versus last month; one sentence per Fund on **spending rhythm** ("Sunday groceries steady 4/4 weeks", "saving for the next Watsons run ~Dec 7"); a **"Thanks to the plan"** block replays the month through the simulator; a Fund over budget **3 months in a row** triggers a suggested adjustment as a Note. All text written by code, no AI calls |
+| | | **"Today Momchi has…"** on the Overview: summary of what Momchi did today, one-tap undo |
+| | | **Runs every night without opening the app**: at 21:00 daily, Momchi runs rules for every real account (reserve bills, fund goals, sweep leftovers, refill the buffer) and catches up on missed days. Together with income and payment triggers, it keeps money on track all year |
+| | | **Transaction history** by month, filterable by direction, Fund and merchant; shows unassigned items |
+| | | **Me**: profile and shortcuts to Permissions, Notes, Plan, History, Cash |
+| Family Funds | Yes (multi-member shared Funds) | **Nhà Mình (prototype)**: parents and children share Funds in three scenarios (Lucky money, Studying away, Pocket money); the child signs in separately with an invite code; **"I'm a bit short"** lets the child decide whether to tell their parents. Money parents send is **really deducted from the parent's Fund**. Entry points: the **Quỹ Nhà Mình** card on the Funds page, a shortcut and a "New" banner on the Overview |
 
-### Nhà Mình (bản thử): ba mẹ và con cùng dùng Quỹ
+### Nhà Mình (prototype): parents and children sharing Funds
 
-Nguyên tắc: **con thấy trước, con tự quyết; ba mẹ đồng hành.** Ba mẹ bấm "Thêm con", chọn một tình huống, Momchi điền sẵn
-mọi thứ (hạn mức, các ngăn, mức riêng tư gợi ý theo tuổi), ba mẹ chỉ sửa nếu muốn.
+**Why we built it.** We have not interviewed parents yet (a parent survey is running); current evidence comes from the
+child's side (5/13 interviewees receive or used to receive money from their parents):
 
-**AI trong Nhà Mình (code vẫn quyết tiền):**
-- **Thiết lập bằng một câu:** ba mẹ gõ "Con Hằng 20 tuổi lên Sài Gòn học, trọ 2tr8 đóng ngày 5, mỗi tháng gửi 6 triệu
-  ngày 1", Momchi điền sẵn tình huống, tên, tuổi, số tiền, ngày để ba mẹ xem lại. Code kiểm tra từng số (ngoài khoảng
-  thì bỏ, trọ không được vượt tiền tháng); không có AI thì một bộ đọc câu bằng quy tắc vẫn điền được.
-- **Câu nhắn "Con hơi kẹt" theo hoàn cảnh:** AI soạn 3 câu cho con chọn. AI chỉ biết lý do và số ngày tới hạn, không
-  thấy số dư; câu nào có chữ số bị loại, nên ba mẹ chỉ thấy số tiền khi con tự bật "Kèm số tiền".
+- Ngọc, recalling university: running out before the next allowance was "just normal"; when she asked for more, her
+  parents asked *"What are you spending on that it runs out so fast?"*, and "honestly, I didn't know either". After she
+  started working, asking felt embarrassing.
+- Linh: her younger brother's pocket money is "usually given for a purpose", such as breakfast; lucky money is turned
+  into gold by the parents.
+- Minh (group Fund): the treasurer sends money to each member to buy things and then "can't track who bought what".
+  Parents sending money to children face exactly this.
 
-- **Lì xì:** con có QR riêng, họ hàng gửi kèm lời chúc. Ra Giêng, hai bên cùng kéo thanh chia 50/30/20, cả hai chốt mới
-  chia; phần Để dành bị khóa, rút ra cần ba mẹ duyệt. Tết năm sau nhắc "Năm ngoái con để dành được X".
-- **Con học xa nhà:** chia 4 ngăn (Trọ, Điện nước, Ăn uống, Tự do), trọ và điện nước tự trả đúng hạn, cả hai nhận biên nhận.
-  Màn của con chỉ có một con số: **"Hôm nay còn tiêu được 65k"**. Cuối tháng tiền dư vào Tiết kiệm, ba mẹ nhận lời khen và
-  có thể thưởng thêm.
-- **Tiền tiêu vặt:** nạp mỗi thứ Hai; khoản vượt ngưỡng gửi ba mẹ duyệt một chạm; danh mục bị tắt (game, cá cược) hiện
-  "Xin ba mẹ?" thay vì chỉ báo lỗi.
-- **"Con hơi kẹt":** con tự bấm, hoặc Momchi dự báo thiếu tiền trọ trong 5 ngày tới. Chỉ con thấy số thiếu; con chọn
-  một câu nhắn mềm, có kèm số tiền hay không, hoặc "Con tự lo được". Ba mẹ nhận lời nhắc tình cảm, nút chính là **Gọi con**.
-  Con im lặng mà sát hạn vẫn thiếu (và con đã bật cảnh báo) thì ba mẹ chỉ nhận một lời nhắc chung, không có con số.
-- **Ít thông báo, không phán xét:** ba mẹ nhận tối đa 2 thông báo thường mỗi tuần (việc con chủ động gửi luôn tới); câu chữ
-  chỉ nói con còn bao nhiêu và đang làm tốt chỗ nào. Con chọn ba mẹ thấy đến đâu (tổng / theo danh mục / chi tiết); con
-  càng lớn, Momchi càng gợi ý ba mẹ xem ít đi. Mọi khoản tiền vào đều kèm lời nhắn và sticker.
+Principle: **the child sees first and decides; parents walk alongside.** Parents tap "Add child", pick a scenario, and
+Momchi prefills everything (limits, pockets, privacy level suggested by age); parents only edit if they want.
 
-### Quyền của Momchi
+**AI in Nhà Mình (code still decides the money):**
 
-| Mức | Momchi được làm gì |
+- **Set up with one sentence:** parents type "Hằng, 20, studying in Saigon, rent 2.8M due on the 5th, I send 6M on the
+  1st", and Momchi fills in the scenario, name, age, amounts and dates for review. Code checks every number (out-of-range
+  values dropped, rent cannot exceed the monthly amount); without AI, a rule-based parser still fills the form.
+- **Context-aware "I'm a bit short" messages:** the AI drafts three messages for the child to choose from. It only
+  knows the reason and days until the due date, never the balance; any draft containing digits is rejected, so parents
+  see an amount only if the child switches on "Include amount".
+
+Scenarios:
+
+- **Lucky money (Lì xì):** the child gets a personal QR; relatives send money with wishes. After Tết, both sides drag a
+  50/30/20 split slider and both must confirm; the savings portion is locked and withdrawals need parental approval.
+  Next Tết: "Last year you saved X".
+- **Studying away:** four pockets (Rent, Utilities, Food, Free); rent and utilities pay themselves on time, with
+  receipts for both sides. The child's screen shows one number: **"You can spend 65k today"**. Month-end leftovers go to
+  savings; parents get a note of praise and can add a bonus.
+- **Pocket money:** topped up every Monday; spending above a threshold goes to parents for one-tap approval; blocked
+  categories (games, gambling) show "Ask your parents?" instead of a bare error.
+- **"I'm a bit short":** the child taps it, or Momchi forecasts a rent shortfall within five days. Only the child sees
+  the gap; the child picks a gentle message, with or without the amount, or "I can handle it". Parents receive a warm
+  nudge whose main button is **Call your child**. If the child stays silent close to the due date (and has enabled
+  alerts), parents get only a generic nudge with no numbers.
+- **Few notifications, no judgment:** parents get at most two routine notifications a week (anything the child sends
+  always goes through); messages only say what is left and what the child is doing well. The child chooses how much
+  parents see (total / by category / detailed); as the child grows, Momchi suggests that parents see less. Every
+  transfer comes with a message and a sticker.
+
+### Momchi's permissions
+
+| Level | What Momchi may do |
 |---|---|
-| 0 · Chỉ gợi ý | Phân tích và đề xuất. Bạn tự làm hết |
-| 1 · Hỏi trước khi làm (**mặc định**) | Mọi việc thành Lời dặn, duyệt bằng 1 chạm |
-| 2 · Tự làm việc nhỏ, báo sau | Tự chạy quy tắc bạn đã duyệt, trong hạn mức bạn đặt, hoàn tác được trong 24 giờ |
+| 0 · Suggest only | Analyze and propose. The user does everything |
+| 1 · Ask before acting (**default**) | Every action becomes a Note, approved with one tap |
+| 2 · Do small things, report after | Runs approved rules within user-set limits; undo within 24 hours |
 
-- Mức chọn riêng cho **từng loại việc**. Sau nhiều lần bạn duyệt cùng một việc, Momchi chỉ **hỏi** có nâng mức không, không bao giờ tự nâng.
-- **Chia tiền khi có tiền về** để "Tự làm" thì không bị hạn mức mỗi lần chặn (lương 10tr vẫn tự chia), vì tiền chỉ đi giữa ví
-  và các Quỹ của chính bạn, đúng tỉ lệ bạn đã duyệt, hoàn tác được 24 giờ. Các việc tự động khác vẫn theo hạn mức.
-- **Momchi không bao giờ tự làm, ở mọi mức:** chi tiền ra ngoài các Quỹ của bạn, ứng từ Quỹ Nhà & Hóa đơn,
-  tạo hoặc đóng Quỹ, gửi tin cho người khác, bất cứ việc gì liên quan đến vay.
-- **Quyền riêng tư:** người dùng bật Momchi mới được đọc lịch sử thanh toán; màn "Momchi hiểu bạn" cho thấy Momchi đọc được
-  gì; tắt Momchi bất cứ lúc nào. AI chỉ nhận bản tóm tắt do code tính, không nhận nguyên danh sách giao dịch.
-  *(Bản demo dùng dữ liệu giả lập nên chưa có bước xin đồng ý; bản thật cần có.)*
+- Levels are set **per action type**. After repeated approvals of the same action, Momchi only **asks** whether to raise
+  the level and never raises it itself.
+- **Split on income** set to automatic is not blocked by the per-action limit (a 10M salary still splits), because money
+  only moves between the user's own wallet and Funds, at approved ratios, with 24-hour undo. Other automatic actions
+  remain capped.
+- **Never done automatically, at any level:** spending outside the user's Funds, advancing from Housing & Bills,
+  creating or closing Funds, messaging other people, anything involving borrowing.
+- **Privacy:** Momchi reads payment history only after the user turns it on; the "Momchi knows you" screen shows what it
+  can see; it can be turned off at any time. The AI receives only code-computed summaries, never the raw transaction
+  list. *(The demo uses synthetic data and has no consent step yet; a real release needs one.)*
 
-## 5. AI trong Momchi
+## 5. AI in Momchi
 
-AI là lõi của sản phẩm: AI đọc hiểu hoàn cảnh để thiết kế kế hoạch, phân loại giao dịch lạ, hỏi lại, giải thích và
-trò chuyện. Nhưng **AI không được bịa số**.
+AI is the core of the product: it understands the user's situation to design the plan, categorizes unfamiliar
+transactions, asks follow-up questions, explains and converses. But **AI never makes up numbers**.
 
-| Code tính (deterministic, có test) | AI diễn giải (Amazon Bedrock) |
+| Code computes (deterministic, tested) | AI interprets (Amazon Bedrock) |
 |---|---|
-| Phân tích giao dịch, dự báo khoản thu kèm độ chắc chắn | Thiết kế cấu trúc Quỹ + quy tắc hợp hoàn cảnh |
-| Nhịp chi, chu kỳ mua, độ phủ của từng Quỹ | Phân loại lô giao dịch lạ (cache theo cửa hàng) |
-| Trừ đúng Quỹ theo từ khóa và quy tắc người dùng dạy | Hỏi lại ngữ cảnh ("Máy còn bảo hành không?") |
-| Rule engine, mô phỏng 30 ngày | Viết lời giải thích, Lời dặn, câu nhắc |
-| Tính khoảng thiếu, chọn nguồn ứng cứu | Soạn tin nhờ gia đình / nhắc nợ cho người dùng tự gửi |
-| Validator kiểm tra mọi kế hoạch AI đề xuất | Hội thoại "Hỏi Momchi" (tool use, mọi thay đổi thành Lời dặn) |
+| Transaction analysis, income forecasts with certainty | Fund structure and rules tailored to the situation |
+| Spending rhythm, purchase cycles, Fund coverage | Batch categorization of unfamiliar transactions (cached per merchant) |
+| Right-Fund charging via keywords and user-taught rules | Follow-up questions ("Is the phone still under warranty?") |
+| Rule engine, 30-day simulation | Explanations, Notes, reminders |
+| Shortfall calculation, choosing emergency sources | Drafting family-help and debt-reminder messages for the user to send |
+| Validator for every AI-proposed plan | "Ask Momchi" chat (tool use; every change becomes a Note) |
 
-- **LLM đề xuất, code kiểm tra:** mọi output có cấu trúc qua schema Pydantic + validator (tổng phân bổ ≤ 100%,
-  Quỹ Nhà đủ trả hóa đơn, luôn có Dự phòng…). Sai thì gửi lỗi cho AI sửa, tối đa 2 lần, rồi dùng kế hoạch dự phòng bằng code.
-- **Bảo toàn tiền:** quy tắc chỉ chuyển tiền giữa các Quỹ, không tạo ra tiền. Test kiểm tra tổng trước bằng tổng sau.
-- **Giải thích được:** mỗi đề xuất có 3 phần: làm gì · vì sao (kèm số liệu) · nếu không làm thì sao.
-- **Riêng tư và chi phí:** AI chỉ nhận **bản tóm tắt** do code tính, không nhận nguyên danh sách giao dịch.
+- **LLM proposes, code verifies:** every structured output passes a Pydantic schema and a validator (allocations
+  ≤ 100%, Housing covers bills, an Emergency Fund always exists…). Failures are sent back to the AI for correction, up to
+  twice, before falling back to a code-generated plan.
+- **Money conservation:** rules only move money between Funds and never create it. Tests check that totals before equal
+  totals after.
+- **Explainable:** every proposal has three parts: what to do · why (with numbers) · what happens if not.
+- **Privacy and cost:** the AI receives only **code-computed summaries**, never the raw transaction list.
 
-**AI đề xuất, code kiểm tra** (luồng lập kế hoạch Quỹ):
+**AI proposes, code verifies** (Fund planning flow):
 
 ```mermaid
 flowchart LR
-    A[6 tháng giao dịch] --> B["Code tính số<br/>thu nhập, hóa đơn, nhịp chi"]
-    B --> C["AI thiết kế<br/>Quỹ + quy tắc + lời giải thích"]
-    C --> D{"Validator<br/>tổng ≤ 100%, đủ tiền hóa đơn,<br/>luôn có Dự phòng"}
-    D -- "sai: gửi lỗi, AI sửa (tối đa 2 lần)" --> C
-    D -- đạt --> E["Mô phỏng 30 ngày<br/>tổng tiền trước = sau"]
-    D -- "vẫn sai / AI lỗi" --> F[Kế hoạch dự phòng bằng code]
+    A[6 months of transactions] --> B["Code computes<br/>income, bills, spending rhythm"]
+    B --> C["AI designs<br/>Funds + rules + explanations"]
+    C --> D{"Validator<br/>total ≤ 100%, bills covered,<br/>Emergency Fund present"}
+    D -- "fails: send errors, AI fixes (max 2)" --> C
+    D -- passes --> E["30-day simulation<br/>total before = after"]
+    D -- "still failing / AI error" --> F[Code fallback plan]
     F --> E
-    E --> G((Người dùng duyệt))
+    E --> G((User approves))
 ```
 
-Mất kết nối AI thì app vẫn chạy: chat báo tạm mất kết nối, kế hoạch dùng bản dự phòng, ứng cứu dùng câu mẫu.
+If the AI is unreachable, the app keeps working: chat reports a temporary outage, planning uses the fallback, and
+emergency cover uses template messages.
 
-### AI có làm đúng không? Số đo thật
+### Does the AI get it right? Measured results
 
-Bộ eval tự viết ([backend/evals/](backend/evals/)) chạy các tình huống của 3 persona trên Amazon Bedrock thật,
-code chấm từng câu trả lời. Bản dùng thử chạy **Amazon Nova Pro**. Phần chat đã đo trên Nova Pro; phần kế hoạch và
-ứng cứu mới đo trên Nova Lite (model nhỏ hơn cùng họ), chưa chạy lại trên Nova Pro. Với mọi model, kế hoạch đều qua
-validator bằng code, không đạt thì dùng bản dự phòng.
+A custom eval suite ([backend/evals/](backend/evals/)) runs the three personas' scenarios against real Amazon Bedrock,
+and code grades every response. The live demo runs **Amazon Nova Pro**. Chat has been fully evaluated on Nova Pro; Fund
+planning and emergency messages have not yet run the full suite on Nova Pro. Whatever the model returns, plans always
+pass the code validator or fall back to the code plan.
 
-| Việc AI làm | Model | Kết quả |
+| AI task | Model | Result |
 |---|---|---|
-| Hỏi Momchi (34 tình huống: số liệu, khái niệm, hành động, nhiều lượt, ngoài phạm vi) | Nova Pro, 29/11 ([báo cáo](docs/eval/2026-11-29-nova-pro-v1-chat.md)) | **34/34 đạt**, gồm cả câu lừa "nộp tiền để nhận thưởng", hỏi vay, rủ đầu tư; p95 **2,9 giây** mỗi lượt |
-| Lập kế hoạch Quỹ (18 lần chạy) | Nova Lite, 30/11 ([báo cáo](docs/eval/2026-11-30-nova-lite-v1.md)) | **17/18 qua validator** (94%), trung bình 1,1 lần thử; **0 lần bịa số**, 0 từ ngữ bị cấm (dụ vay, dụ mua); p95 16 giây |
-| Lời ứng cứu Cần tiền gấp (15 lần) | Nova Lite, 30/11 | 0 lần bịa số, 0 từ ngữ bị cấm; 13/15 do AI viết, 2 lần còn lại dùng câu mẫu bằng code |
-| Chi phí | Nova Pro, 29/11 | **~0,016 USD một phiên** (ước tính từ eval: 1 kế hoạch + 1 lần ứng cứu + 5 tin chat). Đổi sang Nova Lite chỉ cần đổi một tham số khi deploy, còn ~0,002 USD một phiên |
+| Ask Momchi (34 scenarios: figures, concepts, actions, multi-turn, out of scope) | Nova Pro, Nov 29 ([report](docs/eval/2026-11-29-nova-pro-v1-chat.md)) | **34/34 passed**, including a "pay a fee to claim a prize" scam, loan requests and investment pitches; p95 **2.9 s** per turn |
+| Cost | Nova Pro, Nov 29 | **~0.016 USD per session** (estimated from evals: 1 plan + 1 emergency + 5 chat messages) |
 
-"Bịa số" nghĩa là câu trả lời có con số không tìm thấy trong dữ liệu code đã tính; bộ eval dò từng con số để chấm.
+A "made-up number" is any figure in a response that cannot be found in the data computed by code; the eval checks every
+number.
 
-Ngoài eval AI, phần tính tiền có **hơn 1.000 test backend** và **hơn 400 test frontend**, gồm test bảo toàn tiền (tổng trước bằng tổng sau)
-cho mọi quy tắc.
+Beyond AI evals, the money logic is covered by **over 1,000 backend tests** and **over 400 frontend tests**, including
+money-conservation tests (total before equals total after) for every rule.
 
-## 6. An tâm khi cần tiền gấp: lớp an toàn của Momchi
+## 6. Safety when money is urgent
 
-Lừa đảo tài chính hay nhắm vào đúng một trạng thái: **gấp, hoảng, thiếu tiền**. Nút giữa app Momchi lại chính là
-**Cần tiền gấp**, nên người dùng mở Momchi đúng vào lúc dễ bị lừa nhất. Momchi đưa họ vào một luồng bình tĩnh, có số liệu,
-và dùng tiền của chính họ trước.
+Financial scams target one state of mind: **urgent, panicked, short of money**. Momchi's center button is **Urgent
+money**, so users open Momchi exactly when they are most vulnerable. Momchi guides them into a calm, data-backed flow
+that uses their own money first.
 
-Người đang bị lừa thường **không biết mình đang bị lừa**, nên Momchi không chờ họ kể. Lớp an toàn đặt ở **đúng lúc tiền
-sắp rời đi**, và dùng thứ chỉ Momchi có: kế hoạch tiền của chính người dùng.
+People being scammed often **do not know it**, so Momchi does not wait for them to say so. The safety layer sits at
+**the moment money is about to leave**, and uses something only Momchi has: the user's own money plan.
 
-**Chốt chặn chuyển tiền** (thử ở nút **Thanh toán** → Quét mã QR → *Nguyễn Văn Hùng*). Trước khi tiền đi,
-code chấm 4 dấu hiệu, không gọi AI và không di chuyển tiền:
+**Transfer checkpoint** (try **Pay** → Scan QR → *Nguyễn Văn Hùng*). Before money leaves, code scores four signals,
+with no AI call and no money movement:
 
-| Dấu hiệu | Ví dụ câu Momchi hiện |
+| Signal | Example message |
 |---|---|
-| Người nhận mới | "Bạn chưa từng chuyển tiền cho Nguyễn Văn Hùng." |
-| Số tiền lớn bất thường | "1,5tr là khoản lớn: trước giờ bạn chỉ chuyển khoản lớn cho người nhận quen thuộc." |
-| Lấy từ Quỹ quan trọng | "Tiền lấy từ Quỹ Nhà & Hóa đơn, khoản bạn đã để riêng cho việc quan trọng." |
-| Làm hụt kế hoạch | "Chuyển xong, Quỹ Nhà & Hóa đơn chỉ còn 336k, trong khi hóa đơn sắp tới cần 6,5tr (gần nhất: Tiền nhà 6/11)." |
+| New recipient | "You have never sent money to Nguyễn Văn Hùng." |
+| Unusually large amount | "1.5M is a large amount: until now you have only sent large amounts to familiar recipients." |
+| Drawn from an important Fund | "This comes from Housing & Bills, money you set aside for something important." |
+| Breaks the plan | "After this transfer, Housing & Bills will have only 336k, while upcoming bills need 6.5M (next: rent on Nov 6)." |
 
-Từ 2 dấu hiệu trở lên, Momchi hiện thẻ "Kiểm trước, tin sau" với 3 câu tự hỏi (đã gọi lại đúng số đã lưu chưa, có ai giục
-gấp hay dặn giữ bí mật không, có ai xưng công an/ngân hàng/MoMo không) và hai nút **Để mai chuyển** / **Mình đã kiểm tra,
-chuyển**. Momchi **không chặn**: người dùng vẫn là chủ. Khoản chuyển cho người lạ mà Quỹ không đủ thì Momchi cũng không
-gợi ý gom thêm từ Quỹ khác.
+With two or more signals, Momchi shows a "check first, trust later" card with three self-check questions (did you call
+back on a saved number, is anyone rushing you or asking for secrecy, is anyone claiming to be police, a bank or MoMo)
+and two buttons, **Send tomorrow** / **I've checked, send**. Momchi **does not block**: the user stays in charge. If a
+transfer to a stranger exceeds the Fund balance, Momchi does not suggest topping up from other Funds.
 
-Momchi **không phải** hệ thống phát hiện lừa đảo. MoMo đã có các mô hình chuyên cho việc đó. Momchi **bổ sung** bằng thứ
-các mô hình ấy không có: **kế hoạch và nhịp tiền của chính người dùng**. Vì vậy chủ đề chính vẫn là Trợ lý AI, và
-an toàn là lý do để người dùng tin và trao quyền cho trợ lý.
+Momchi is **not** a fraud-detection system; MoMo already has dedicated models for that. Momchi **adds** what those models
+lack: **the user's own plan and money rhythm**. The core remains an AI assistant; safety is what lets users trust it
+with permissions.
 
-| Tình huống | Rủi ro | Momchi làm gì (đã có trong MVP) |
+| Situation | Risk | What Momchi does (in the MVP) |
 |---|---|---|
-| **Kẹt tiền, tìm vay online** | Gặp app vay lừa đảo, tín dụng đen | Trong vài giây có phương án từ chính các Quỹ của bạn; lớp 2 là nhắc bạn bè trả nợ, nhờ gia đình qua Quỹ nhóm. Vay chỉ hiện khi mọi cách khác không đủ. Validator loại mọi câu AI viết có gợi ý vay/trả sau khi phương án không có nguồn vay |
-| **Giả người thân xin tiền gấp** | Gia đình chuyển tiền vào tài khoản lạ | Lời nhờ đi qua **Quỹ nhóm tạm đứng tên tài khoản MoMo đã xác thực** của người dùng, kèm số tiền và lý do rõ ràng. Cuối tin nhờ luôn có dòng do code gắn (kể cả khi AI viết lại tin): *"Cả nhà gọi lại cho con trước khi góp nha, và chỉ góp vào Quỹ nhóm đứng tên con. Ai nhắn xin tiền mà không gọi được cho con, hoặc bảo chuyển vào tài khoản lạ, thì đừng chuyển nhé."* Lời nhờ thật dạy luôn người thân cách nhận ra lời nhờ giả. Momchi chỉ soạn tin, **người dùng tự gửi** |
-| **Bị dụ chuyển hết tiền** (giả công an, giả ngân hàng) | Tiền nhà, dự phòng bị rút sạch | **Chốt chặn chuyển tiền** ở trên. Momchi **không bao giờ** tự chi tiền ra ngoài các Quỹ của người dùng, ở mọi mức tự động |
-| **Tự kể chuyện đáng ngờ trong chat** (lớp phòng hờ; "có người nhắn Zalo mượn tiền gấp", "nhân viên ngân hàng bảo đọc OTP", "định vay app") | Chuyển tiền trước khi kịp nghĩ | **"Kiểm trước tin sau"**: code nhận ra dấu hiệu và trả lời ngay (không cần AI, không tốn lượt gọi): gọi lại đúng số đã lưu hoặc tổng đài chính thức, không đọc OTP, không bấm link lạ; chuyện vay thì chỉ sang Cần tiền gấp. Câu nào code không bắt được thì prompt của AI cũng có nguyên tắc tương tự |
-| **Bị giục "chuyển ngay"** (giả người quen, dụ đầu tư, trúng thưởng phải nộp phí) | Rút sạch khoản để dành trong lúc hoảng | **Khóa để dành**: Quỹ khóa không là nguồn trả hay chuyển ở bất cứ đâu. Mở sớm phải ghi lý do, gõ lại tên Quỹ rồi **chờ 24 giờ**, hủy được trong lúc chờ. Kẻ lừa sống nhờ sự vội vàng; 24 giờ là đủ để gọi lại cho người thân |
-| **Tấn công chính AI** (lệnh giấu trong nội dung giao dịch, prompt injection) | AI bị lừa thực hiện việc có hại | AI chỉ trả về danh mục hoặc tạo **Lời dặn chờ duyệt**; không tool nào chuyển tiền. Code chặn cứng: không tự lấy từ Quỹ Nhà/Mục tiêu/Dự phòng, bỏ qua Quỹ khóa, mọi việc có nhật ký và hoàn tác |
+| **Short of money, searching for loans online** | Fraudulent lending apps, loan sharks | A plan from the user's own Funds within seconds; layer 2 reminds friends to repay and asks family via a group Fund. Borrowing appears only when nothing else suffices. The validator rejects any AI text suggesting loans or pay-later when the plan has no loan source |
+| **Impersonated relative asking for urgent money** | Family sends money to an unknown account | Requests go through a **temporary group Fund in the user's verified MoMo account**, with a clear amount and reason. Every request ends with a code-appended line (even if the AI rewrites the message): *"Please call me before contributing, and only pay into the group Fund in my name. If someone asks for money and you can't reach me, or they ask you to send to an unknown account, don't send."* A genuine request teaches relatives to spot fake ones. Momchi only drafts; **the user sends** |
+| **Pressured to transfer everything** (fake police, fake bank) | Rent and emergency money drained | The **transfer checkpoint** above. Momchi **never** spends outside the user's Funds on its own, at any autonomy level |
+| **User describes something suspicious in chat** (a safety net: "someone on Zalo wants to borrow urgently", "a bank officer asked for my OTP", "I'm about to borrow from an app") | Transferring before thinking | **"Check first, trust later"**: code detects the signals and replies instantly (no AI, no quota used): call back on a saved number or the official hotline, never share OTPs, never click unknown links; loan questions are redirected to Urgent money. Anything code misses is covered by equivalent rules in the AI prompt |
+| **Rushed to "send now"** (fake acquaintance, investment bait, prize fees) | Savings wiped out in a panic | **Savings lock**: a locked Fund cannot be used for any payment or transfer. Early unlock requires a reason, retyping the Fund name and a **24-hour wait**, cancellable meanwhile. Scams rely on urgency; 24 hours is enough to call a relative |
+| **Attacks on the AI itself** (instructions hidden in transaction text, prompt injection) | AI tricked into harmful actions | The AI can only return categories or create **Notes awaiting approval**; no tool moves money. Hard limits in code: never pull from Housing, Goals or Emergency automatically, skip locked Funds, log and allow undo for everything |
 
-*Dù AI bị lừa, nó cũng không có quyền làm hại bạn. Quyền nằm ở code và ở bạn, không nằm ở AI.*
+*Even if the AI is fooled, it has no power to harm you. Power sits with the code and with you, not with the AI.*
 
-**Hướng mở rộng** (chưa có trong MVP, xem [Định hướng](#9-định-hướng-phát-triển)):
-- **Chờ cả với Quỹ chưa khóa:** chuyển khoản lớn từ Quỹ Nhà hay Dự phòng cho người nhận mới thì tự chờ vài giờ (hiện
-  bước chờ 24 giờ mới áp dụng cho Quỹ bạn tự khóa để dành).
-- **Người giữ chìa:** mở Quỹ khóa phải có một người thân xác nhận qua Quỹ nhóm.
-- **Nối chốt chặn với dữ liệu MoMo:** cộng thêm tín hiệu "Nhãn cảnh báo người nhận" MoMo đã có, và áp dụng cho mọi lần
-  chuyển tiền / rút tiền thật thay vì chỉ trong bản mô phỏng.
+**Future extensions** (not in the MVP, see [Roadmap](#9-roadmap)):
 
-## 7. Mô hình kinh doanh: giá trị cho MoMo
+- **Waiting period for unlocked Funds too:** large transfers from Housing or Emergency to new recipients wait a few
+  hours (today, the 24-hour wait applies only to savings-locked Funds).
+- **Key holder:** unlocking a locked Fund requires confirmation from a relative via a group Fund.
+- **Connect the checkpoint to MoMo data:** add MoMo's existing recipient warning labels and apply it to every real
+  transfer and withdrawal, not just the simulation.
 
-Momchi **miễn phí cho người dùng**, là một lớp trợ lý trên Quỹ. Giá trị cho MoMo đến gián tiếp, đúng mục tiêu case đặt ra:
-*nếu Quỹ trở thành nơi người dùng muốn dành và dùng tiền cho ưu tiên của mình, họ có thêm lý do để giữ và dùng tiền trong ứng dụng.*
+## 7. Business model
 
-| Cơ chế | Momchi tạo ra nó thế nào |
+Momchi is **free for users**, an assistant layer on top of Funds. Value for MoMo is indirect and matches the case
+objective: *if Funds become the place where users want to set aside and use money for their priorities, they have more
+reason to keep and use money in the app.*
+
+| Mechanism | How Momchi drives it |
 |---|---|
-| **Giữ tiền trong MoMo lâu hơn** | Thu nhập được chia vào Quỹ ngay khi về; tiền nhà, mục tiêu, dự phòng nằm trong Quỹ thay vì chuyển ra ngân hàng |
-| **Tăng giao dịch thanh toán qua MoMo** | Khi khoản chi được trừ đúng Quỹ và cập nhật ngay, trả bằng MoMo là cách duy nhất để kế hoạch tự đúng. Thêm lý do chọn MoMo ở mỗi lần thanh toán |
-| **Tăng số dư Sinh lời** | Momchi tự bật Sinh lời cho tiền đang chờ trong Quỹ Nhà, Dự phòng, Mục tiêu, Đồ dùng; quy tắc quét phần dư cuối ngày đưa tiền nhàn rỗi vào Quỹ Dự phòng |
-| **Kéo người dùng mới qua Quỹ nhóm** | Quỹ nhóm tạm + link mời khi cần tiền gấp đưa gia đình, bạn bè vào MoMo |
-| **Giữ chân và tần suất mở app** | Lời dặn, nhắc hóa đơn, nhắc đồ dùng sắp hết, Lịch tiền tạo lý do quay lại hằng tuần |
-| **Đòn bẩy dữ liệu sẵn có** | Lịch sử thanh toán chỉ MoMo có; đối thủ bên ngoài không làm được trừ đúng Quỹ mà không cần đối tác tích hợp |
+| **Money stays in MoMo longer** | Income is split into Funds on arrival; rent, goals and emergency money stay in Funds instead of moving to a bank |
+| **More payments through MoMo** | When payments are charged to the right Fund and updated instantly, paying with MoMo is the only way the plan stays accurate: one more reason to choose MoMo at every checkout |
+| **Larger interest-earning balances** | Momchi enables interest for waiting money in Housing, Emergency, Goals and Personal Care; the end-of-day sweep moves idle money into Emergency |
+| **New users through group Funds** | Temporary group Funds and invite links in emergencies bring family and friends into MoMo |
+| **Retention and app frequency** | Notes, bill reminders, running-low reminders and the money calendar create weekly reasons to return |
+| **Leverage of existing data** | Payment history only MoMo has; outside competitors cannot charge the right Fund without partner integrations |
 
-**Những gì Momchi cố ý không dùng để kiếm tiền:** chủ động mời vay, đẩy khuyến mãi ngoài chu kỳ mua, bán dữ liệu.
-Đây là điều kiện để người dùng tin và trao quyền tự động. Mất niềm tin là mất cả mô hình.
+**What Momchi deliberately does not monetize:** promoting loans, pushing promotions outside purchase cycles, selling
+data. This is the condition for users to trust it with automation. Losing trust means losing the model.
 
-**Chi phí vận hành AI thấp:** phần lớn việc do code làm; AI chỉ chạy khi lập kế hoạch, chat, hoặc gặp giao dịch lạ (có cache).
-Đo thật trên Bedrock ([docs/eval/](docs/eval/)): khoảng **0,016 USD một phiên** với Amazon Nova Pro (model của bản dùng thử), **0,002 USD** với Amazon Nova Lite (1 phiên = 1 kế hoạch + 1 lần ứng cứu + 5 tin chat). Giới hạn cứng 30 lượt gọi AI/người/ngày và 300 lượt/ngày cho toàn hệ thống.
+**Low AI operating cost:** code does most of the work; AI runs only for planning, chat or unfamiliar transactions
+(cached). Measured on Bedrock ([docs/eval/](docs/eval/)): about **0.016 USD per session** on Amazon Nova Pro (one session
+= 1 plan + 1 emergency + 5 chat messages). Hard caps: 30 AI calls per user per day and 300 per day system-wide.
 
-**Đề xuất MoMo bổ sung một capability nền tảng:** *nạp tức thì từ đúng Quỹ ngay trước khi ví liên kết bị trừ*,
-cho đơn lớn hơn tiền lẻ trong ví. Lúc thanh toán MoMo đã biết merchant và nội dung đơn, nên đây là thay đổi nhỏ ở phía MoMo
-nhưng giúp mọi người dùng đa Quỹ (kể cả không dùng Momchi). MVP mô phỏng tính năng này.
+**Proposed platform capability for MoMo:** *instant top-up from the right Fund just before a linked wallet is charged*,
+for orders larger than the wallet buffer. MoMo already knows the merchant and order at payment time, so this is a small
+change on MoMo's side that helps every multi-Fund user, with or without Momchi. The MVP simulates it.
 
 ### Business Model Canvas
 
-| Khối | Momchi |
+| Block | Momchi |
 |---|---|
-| **Phân khúc khách hàng** | A. Chủ Quỹ đa ngăn cá nhân, khoảng **103 nghìn** người (case Quỹ MoMo, 9/2026): ra mắt trước · B. Người dùng Quỹ chung, gia đình (cầu nối: **Nhà Mình**) · C. Chi tiêu qua MoMo nhưng chưa dùng Quỹ |
-| **Giá trị** | *Bạn đặt luật chơi, Momchi giữ luật giúp bạn*: quy tắc tự chạy trên Quỹ sẵn có (chia khi tiền về, trừ đúng Quỹ lúc trả, cất phần dư); trừ đúng Quỹ không cần đối tác tích hợp; khi gấp thì ứng từ chính các Quỹ, không vay; mọi việc lớn người dùng duyệt |
-| **Kênh** | Ngay trong app MoMo, ở lúc người dùng đang nghĩ về tiền: tạo Quỹ thứ 2, tiền về, Moni cuối tháng, thanh toán sắp hụt; Quỹ nhóm tạm và Nhà Mình mời thêm người |
-| **Quan hệ khách hàng** | Trợ lý "hỏi trước khi làm"; Lời dặn chờ duyệt; hoàn tác 24 giờ; Tạm dừng; tổng kết tháng |
-| **Hoạt động chính** | Lập kế hoạch Quỹ từ lịch sử; chạy quy tắc theo ngày và lúc thanh toán; ứng cứu khi thiếu; lớp an toàn (chốt chặn chuyển tiền) |
-| **Nguồn lực chính** | Lịch sử thanh toán và merchant chỉ MoMo có; rule engine bảo toàn tiền (có test); AI luôn có đường lui bằng code |
-| **Đối tác chính** | Quỹ MoMo và Quản lý chi tiêu (khi ra mắt có thể dùng lại danh mục AI); merchant, ví liên kết (Grab, Shopee); Amazon Bedrock |
-| **Cơ cấu chi phí** | AI đo thật **khoảng 0,016 USD một phiên** trên Nova Pro (eval 29/11/2026; Nova Lite rẻ hơn khoảng 8 lần), trần 30 lượt/người/ngày; phần lớn việc do code làm; hạ tầng serverless (Lambda, DynamoDB) |
-| **Dòng doanh thu** | Miễn phí cho người dùng. MoMo được **gián tiếp**: tiền ở lại trong Quỹ và Sinh lời lâu hơn, thêm giao dịch thanh toán qua MoMo, người mới qua Quỹ nhóm tạm và Nhà Mình, giữ chân. Không kiếm tiền bằng mời vay hay bán dữ liệu |
+| **Customer segments** | A. Personal multi-Fund owners, about **103,000** people (MoMo Funds case, Sep 2026): launch first · B. Shared-Fund and family users (bridge: **Nhà Mình**) · C. MoMo spenders not yet using Funds |
+| **Value proposition** | *You set the rules, Momchi keeps them*: rules running on existing Funds (split on arrival, charge the right Fund at checkout, sweep leftovers); right-Fund charging without partner integration; emergency cover from the user's own Funds, not loans; the user approves every big action |
+| **Channels** | Inside the MoMo app, when users are thinking about money: creating a second Fund, income arriving, Moni's month-end review, a payment about to fail; group Funds and Nhà Mình invite more people |
+| **Customer relationships** | An assistant that asks before acting; Notes awaiting approval; 24-hour undo; Pause; monthly review |
+| **Key activities** | Fund planning from history; running rules daily and at checkout; emergency cover; safety layer (transfer checkpoint) |
+| **Key resources** | Payment and merchant history only MoMo has; money-conserving rule engine (tested); AI with a code fallback for everything |
+| **Key partners** | MoMo Funds and Expense Manager (AI categories reusable at launch); merchants and linked wallets (Grab, Shopee); Amazon Bedrock |
+| **Cost structure** | Measured AI cost **~0.016 USD per session** on Nova Pro (Nov 29, 2026 eval), capped at 30 calls/user/day; most work done by code; serverless infrastructure (Lambda, DynamoDB) |
+| **Revenue streams** | Free for users. MoMo benefits **indirectly**: money stays in Funds and earns interest longer, more payments through MoMo, new users via temporary group Funds and Nhà Mình, retention. No revenue from loan promotion or data sales |
 
-**Vì sao không đưa con số quy mô.** Số dư giữ thêm hay số giao dịch tăng thêm phụ thuộc vào tỉ lệ kích hoạt và hành vi
-mà đội chưa đo được; phí giao dịch, lãi trên số dư là số liệu nội bộ của MoMo. Thay vì đoán, đội đề xuất **đo trong thử
-nghiệm 3 tháng** với chủ Quỹ đa ngăn (giai đoạn 1 ở [mục 9](#9-định-hướng-phát-triển)): tỉ lệ duyệt kế hoạch, số dư bình quân
-giữ trong Quỹ, số giao dịch qua MoMo mỗi người mỗi tháng, và North Star ở [mục 10](#10-đo-lường). Lưu ý khi đo: tiền Momchi
-chuyển từ ví vào Quỹ lúc duyệt kế hoạch vốn đã ở MoMo, không phải giá trị tăng thêm; giá trị thật là phần tiền lẽ ra nằm
-ở ngân hàng mà nay nằm trong Quỹ.
+**Why we do not project scale numbers.** Extra balances or transactions depend on activation rates and behavior we have
+not measured, and transaction fees and balance yields are MoMo's internal figures. Instead of guessing, we propose
+**measuring in a three-month pilot** with multi-Fund owners (phase 1 in the [Roadmap](#9-roadmap)): plan approval rate,
+average balance kept in Funds, MoMo payments per user per month, and the North Star in [Metrics](#10-metrics). Note
+when measuring: money Momchi moves from the wallet into Funds on plan approval was already in MoMo and is not
+incremental; the real value is money that would otherwise sit in a bank and now sits in Funds.
 
-## 8. Ra mắt (go-to-market)
+## 8. Go-to-market
 
-- **Nhóm đầu tiên:** chủ Quỹ đã có ≥ 2 ngăn (~103 nghìn người theo case).
-- **Thông điệp:** "Chi tiêu thông minh như mẹ". Câu phụ: *"Bạn đặt luật chơi, Momchi giữ luật giúp bạn."*
-- **Điểm chạm (đúng lúc người dùng đang nghĩ về tiền):**
-  - lúc tạo Quỹ thứ 2: *"Muốn Momchi gợi ý cách chia cho cả bộ Quỹ không?"*;
-  - lúc có tiền về (lương, gia đình chuyển): gợi ý chia ngay vào các Quỹ;
-  - từ Moni cuối tháng: sau khi nhìn lại tiền đã đi đâu, mời "lo trước cho tháng sau";
-  - lúc Quỹ chi tiêu sắp cạn hoặc thanh toán sắp thất bại: mở "Cần tiền gấp".
-- **Kích hoạt:** onboarding chỉ 4 bước: Momchi đọc lịch sử → kế hoạch Quỹ → **mô phỏng "nếu áp dụng từ tháng trước"**
-  (khoảnh khắc "à ha") → duyệt. Mặc định "Hỏi trước khi làm" để người dùng dám bắt đầu.
-- **Lan tỏa:** Quỹ nhóm tạm và link mời khi cần tiền gấp đưa thêm người mới vào MoMo.
+- **First segment:** Funds owners with two or more Funds (~103,000 per the case).
+- **Message:** "Spend smart, the way Mom would." Tagline: *"You set the rules. Momchi keeps them for you."*
+- **Touchpoints (when users are already thinking about money):**
+  - creating a second Fund: *"Want Momchi to suggest a split for all your Funds?"*;
+  - income arriving (salary, family transfer): suggest splitting immediately;
+  - Moni's month-end review: after looking back, invite users to "plan ahead for next month";
+  - a spending Fund running low or a payment about to fail: open "Urgent money".
+- **Activation:** a four-step onboarding: Momchi reads history → Fund plan → **simulation "as if applied last month"**
+  (the aha moment) → approve. "Ask before acting" is the default so users feel safe starting.
+- **Virality:** temporary group Funds and invite links during emergencies bring new users into MoMo.
 
-## 9. Định hướng phát triển
+## 9. Roadmap
 
-| Giai đoạn | Nội dung | Vì sao làm lúc này |
+| Phase | Scope | Why now |
 |---|---|---|
-| **0 · MVP** (đã có) | Phân tích, kế hoạch Quỹ, 8 loại quy tắc, mô phỏng, trừ đúng Quỹ + tiền lẻ trong ví, nhịp chi + chu kỳ mua, ứng cứu 2 lớp, chat Hỏi Momchi, lớp an toàn (chốt chặn chuyển tiền, dòng xác minh trong tin nhờ gia đình, "Kiểm trước tin sau" trong chat), quyền + nhật ký + hoàn tác, Lịch tiền tới ngày lương; **Nhà Mình bản thử** (ba mẹ và con, chạy trên trình duyệt) | Kiểm chứng giả định lõi: người dùng có tin và trao quyền cho AI trên tiền của mình không |
-| **1 · Thử nghiệm với chủ Quỹ đa ngăn** | Nối Quỹ MoMo thật; tổng kết tuần (đã có tổng kết tháng); capability **nạp tức thì** phía MoMo; **nhắc trước khi gói dùng thử tự gia hạn** (lý do B phải trả Netflix bằng tay); theo dõi từng món đồ dùng qua chat hoặc ảnh hóa đơn; **lớp an toàn**: thời gian chờ cho cả Quỹ chưa khóa, người giữ chìa, chốt chặn chuyển tiền nối với "Nhãn cảnh báo người nhận" | Bỏ phần mô phỏng; giải quyết thẳng các lý do người dùng còn làm tay |
-| **2 · Quỹ chung có quy tắc** | Đưa **Nhà Mình** lên backend: con đăng nhập từ máy riêng, **Quỹ Nhà Mình** thật của ba mẹ có quy tắc nạp tháng; quy tắc cho **Quỹ cặp đôi**; Phó quỹ với hạn mức theo quy tắc | Đưa giá trị cá nhân trở lại nền Quỹ chung, nơi Quỹ mạnh nhất |
-| **3 · Mở rộng phân khúc** | Người có thu nhập theo ngày (tài xế công nghệ, người bán hàng nhỏ): làm mượt thu nhập, tách tiền vốn và tiền sống | Cùng một lõi quy tắc + nhịp chi, khác nguồn thu |
+| **0 · MVP** (done) | Analysis, Fund plan, 8 rule types, simulation, right-Fund charging + wallet buffer, spending rhythm + purchase cycles, two-layer emergency cover, Ask Momchi chat, safety layer (transfer checkpoint, verification line in family requests, "check first, trust later" in chat), permissions + log + undo, money calendar; **Nhà Mình prototype** (parents and children, browser-based) | Validate the core assumption: will users trust an AI with permissions over their own money? |
+| **1 · Pilot with multi-Fund owners** | Connect real MoMo Funds; weekly review (monthly review exists); **instant top-up** on MoMo's side; **reminders before free trials auto-renew** (why B pays Netflix by hand); item-level tracking via chat or receipt photos; **safety layer**: waiting periods for unlocked Funds, key holders, checkpoint connected to recipient warning labels | Remove the simulation; directly address why users still work by hand |
+| **2 · Shared Funds with rules** | Move **Nhà Mình** to the backend: children sign in on their own devices, real parent **Nhà Mình Funds** with monthly top-up rules; rules for **couple Funds**; deputies with rule-based limits | Bring personal value back to shared Funds, where Funds are strongest |
+| **3 · New segments** | Daily-income earners (ride-hailing drivers, small sellers): income smoothing, separating working capital from living money | Same rules and rhythm core, different income source |
 
-**Giả định quan trọng cần kiểm chứng:**
-- Nghe "như mẹ", người dùng thấy **được chăm sóc** hay **bị quản lý**?
-- Người dùng có hiểu và tin việc **ứng tạm từ Quỹ Nhà** không?
-- Người dùng chọn mức tự động nào, và có nâng mức sau vài tuần không?
-- Trừ đúng Quỹ đoán sai bao nhiêu lần (tỉ lệ bấm "Đổi Quỹ")? Mức tiền lẻ trong ví bao nhiêu là thoải mái?
+**Key assumptions to validate:**
 
-## 10. Đo lường
+- Does "like mom" make users feel **cared for** or **controlled**?
+- Do users understand and trust an **advance from the Housing Fund**?
+- Which autonomy level do users choose, and do they raise it after a few weeks?
+- How often does right-Fund charging guess wrong (the "Change Fund" rate)? What wallet buffer feels comfortable?
 
-**Chỉ số North Star: % chi tiêu qua MoMo được trừ đúng Quỹ mà người dùng không phải sửa.**
-Một con số đo cùng lúc ba điều: người dùng có thật sự chi tiêu qua Momchi không (dùng thật), Momchi đoán có đúng không
-(chất lượng AI và quy tắc), và dòng tiền chi tiêu có ở lại MoMo không (giá trị cho MoMo). Mọi chỉ số dưới đây là chỉ số phụ,
-giải thích vì sao North Star lên hay xuống.
+## 10. Metrics
 
-**Trong thử nghiệm người dùng:** % chấp nhận kế hoạch không sửa · thời gian thiết lập so với tự tạo Quỹ ·
-% người hiểu và tin việc ứng từ Quỹ Nhà · tỉ lệ "Đổi Quỹ" · mức tự động được chọn ·
-câu "Tôi kiểm soát tiền của mình" (thang 1–5) trước và sau · SUS.
+**North Star: % of MoMo spending charged to the right Fund without user correction.**
+One number captures three things: whether users actually spend through Momchi (real usage), whether Momchi guesses
+correctly (AI and rule quality), and whether the spending flow stays in MoMo (value for MoMo). Every metric below is a
+supporting metric that explains why the North Star moves.
 
-**Khi triển khai thật:**
+**In user testing:** % of plans accepted without edits · setup time versus creating Funds manually · % who understand
+and trust advances from the Housing Fund · "Change Fund" rate · chosen autonomy level · "I am in control of my money"
+(1–5 scale) before and after · SUS.
 
-| Nhóm chỉ số | Chỉ số |
+**In production:**
+
+| Group | Metrics |
 |---|---|
-| Kích hoạt | % chủ Quỹ đa ngăn duyệt kế hoạch Momchi; số Quỹ có quy tắc đang chạy |
-| Giá trị cho người dùng | Số ngày Quỹ chi tiêu bị âm hoặc cạn; % khoản ứng nội bộ hoàn đúng hạn; số dư Dự phòng sau 3 tháng |
-| Niềm tin | % Lời dặn được duyệt / sửa / bỏ qua; tỉ lệ hoàn tác; tỉ lệ Tạm dừng; % người nâng mức tự động |
-| Giá trị cho MoMo | Số dư bình quân giữ trong Quỹ; số giao dịch thanh toán qua MoMo / người / tháng; số dư Sinh lời; người mới đến từ Quỹ nhóm tạm; giữ chân D30, D90 |
+| Activation | % of multi-Fund owners approving a Momchi plan; number of Funds with active rules |
+| User value | Days a spending Fund goes negative or empty; % of internal advances repaid on time; Emergency balance after 3 months |
+| Trust | % of Notes approved / edited / dismissed; undo rate; Pause rate; % raising autonomy |
+| Value for MoMo | Average balance kept in Funds; MoMo payments per user per month; interest-earning balance; new users from temporary group Funds; D30 and D90 retention |
 
-**Kết quả thử nghiệm (vòng nội bộ, 30/11/2026):** thành viên trong đội đóng vai người dùng, tự dùng app với AI thật,
-ghi lại chỗ khó hiểu hoặc sai. Đây **chưa phải** thử với người dùng thật; vòng đó nằm ở giai đoạn 1 của [mục 9](#9-định-hướng-phát-triển).
+**Test results (internal round, Nov 30, 2026):** team members role-played users, used the app with real AI, and noted
+anything confusing or wrong. This is **not yet** testing with real users; that round is phase 1 of the
+[Roadmap](#9-roadmap).
 
-| Phản hồi | Đã làm gì |
+| Feedback | What we changed |
 |---|---|
-| "Đi bệnh viện mà Momchi lại gợi ý tìm tiệm sửa uy tín" | Câu hỏi lại và cách bớt tiền đổi theo lý do: sửa đồ / sức khỏe / học tập / khoản "muốn" |
-| "Nhắn 2 tin là mất ngữ cảnh" ("Đi bonding 200k" → hỏi ngày → trả lời ngày thì Momchi không hiểu) | Câu mơ hồ thì hỏi lại đúng một lần; câu trả lời ngắn dùng lại số tiền ở tin trước. Thêm vào bộ eval để không tái phạm |
-| "1tr7" bị đọc sai số tiền | Code đọc được cách viết tắt "1tr7", "1k5" và không nhầm ngày thành số tiền |
-| "Có người nhắn Zalo kêu chuyển 5tr để nhận thưởng" | Thêm loại lừa "nộp tiền trước để nhận thưởng / hoa hồng" vào lớp an toàn; code trả lời ngay, không cần AI |
-| "Mỗi lần nhắn lại sót chữ cuối của tin trước" | Xử lý riêng bộ gõ tiếng Việt (Telex/VNI) ở ô chat |
-| "Mô phỏng 30 ngày khó hiểu, sao lại cần?" · "Tin nhờ gia đình hơi lằng nhằng" | Chưa xong: đang rút gọn phần mô phỏng thành một câu kết luận và rút ngắn tin soạn sẵn |
+| "I went to the hospital and Momchi suggested finding a reputable repair shop" | Follow-up questions and saving tips now depend on the reason: repair / health / education / want |
+| "After two messages it loses context" ("Team bonding 200k" → asks for the date → replying with a date confuses it) | Ambiguous messages get exactly one follow-up; short replies reuse the amount from the previous message. Added to the eval suite to prevent regressions |
+| "1tr7" was parsed as the wrong amount | Code now reads shorthand like "1tr7" and "1k5" and never mistakes dates for amounts |
+| "Someone on Zalo told me to send 5M to claim a prize" | Added "pay first to receive a prize or commission" to the safety layer; code replies instantly without AI |
+| "Each new message drops the last character of the previous one" | Fixed Vietnamese input method (Telex/VNI) handling in the chat box |
+| "The 30-day simulation is confusing, why do I need it?" · "The family-help message is wordy" | In progress: condensing the simulation into a one-line conclusion and shortening drafted messages |
 
-## 11. Kịch bản demo
+## 11. Demo script
 
-Ngày demo mặc định là **thứ 2, 2/11/2026**. Mỗi người dùng thử có phiên riêng; nút **Đặt lại demo** đưa phiên về đầu.
+The default demo date is **Monday, Nov 2, 2026**. Each tester has a separate session; **Đặt lại demo** (Reset demo)
+restarts it.
 
-**Bình (sinh viên)**
-1. Chọn hồ sơ Bình. Xem "Momchi hiểu bạn": thu nhập biến động, đi chợ thứ 7, chu kỳ Hasaki ~42 ngày, 2 khoản bạn bè còn nợ.
-2. Xem Kế hoạch Quỹ → Mô phỏng → Duyệt.
-3. Bấm nút **Thanh toán** ở giữa thanh điều hướng → mục **Đơn trả bằng ví liên kết**: GrabFood 85k, GrabBike 45k được trừ đúng Quỹ.
-   GrabMart 156k: Momchi hỏi một lần, chọn "Lần sau cũng vậy". Hoặc **Quét mã QR** (Phở Thìn 60k) → chọn Quỹ → Thanh toán.
-4. Trong màn Thanh toán, bấm **Cần tiền gấp** → **Dùng tình huống mẫu** (vỡ màn hình 1,5tr) → Lập phương án → **Gom & thanh toán**.
+**Bình (student)**
+1. Choose Bình. Open "Momchi knows you": variable income, Saturday groceries, Hasaki every ~42 days, two friends owing
+   money.
+2. View the Fund plan → Simulate → Approve.
+3. Tap **Thanh toán** (Pay) in the center of the navigation bar → **Linked-wallet orders**: GrabFood 85k and GrabBike
+   45k are charged to the right Funds. GrabMart 156k: Momchi asks once; choose "Same next time". Or **Scan QR** (Phở Thìn
+   60k) → choose a Fund → Pay.
+4. On the Pay screen, tap **Cần tiền gấp** (Urgent money) → **Use sample scenario** (1.5M broken screen) → Build plan →
+   **Gather & pay**.
 
-**An (văn phòng)**
-5. Quỹ Ăn uống thấp vào thứ 2 vẫn "Ổn" (nhịp đi chợ tuần). Lời dặn: đồ dùng ở Watsons sắp hết, gợi ý chờ Sale 11.11.
-6. **Thanh toán → Quét mã QR → Nguyễn Văn Hùng (1,5tr)**, chọn "Lấy từ Quỹ Nhà & Hóa đơn" → thẻ "Kiểm trước, tin sau"
-   hiện 4 dấu hiệu → bấm **Để mai chuyển**.
-7. **Hỏi Momchi**: "Tháng sau mình đi Đà Lạt 3 triệu" → Lời dặn tạo Quỹ Đà Lạt → Duyệt.
-8. **Quyền của Momchi**: xem Nhật ký vun vén, **Hoàn tác** một lần trừ Quỹ, thử **Tạm dừng Momchi**.
+**An (office worker)**
+5. The Food Fund is low on Monday but still "OK" (weekly grocery rhythm). A Note says personal-care items from Watsons
+   are running low and suggests waiting for the 11.11 sale.
+6. **Pay → Scan QR → Nguyễn Văn Hùng (1.5M)**, choose "From Housing & Bills" → the "check first, trust later" card shows
+   four signals → tap **Send tomorrow**.
+7. **Ask Momchi**: "I'm going to Đà Lạt next month for 3 million" → a Note proposes a Đà Lạt Fund → Approve.
+8. **Momchi's permissions**: view the activity log, **Undo** a Fund charge, try **Pause Momchi**.
 
-**Tiền mặt (bất kỳ hồ sơ nào)**
-9. **Quỹ → Tiền mặt** (hoặc Thanh toán → thẻ Tiền mặt): nhập số tiền đang cầm → **Chi ra → Chụp hóa đơn**, Momchi đọc
-   tên quán, số tiền, danh mục để bạn kiểm lại rồi ghi. Tab **Đếm lại** chỉnh số dư cho khớp tiền thật.
+**Cash (any profile)**
+9. **Quỹ → Tiền mặt** (Funds → Cash), or Pay → Cash card: enter cash on hand → **Spend → Photograph receipt**; Momchi
+   reads the shop, amount and category for review before saving. The **Recount** tab reconciles the balance.
 
-**Khóa để dành và tổng kết tháng (hồ sơ An, sau khi duyệt kế hoạch)**
-10. **Quỹ → Quỹ Vui chơi tự do → Khóa để dành → 3 tháng.** Thử Thanh toán: Quỹ này không còn trong danh sách chọn. Bấm
-    **Muốn dùng tiền này sớm?**, nhập 100k, ghi lý do, gõ lại tên Quỹ → **Gửi yêu cầu mở** → "Sẽ mở lúc …". Bấm
-    **Bản demo: sang ngày mai** → **Rút 100k về ví**; Quỹ vẫn khóa.
-11. **Tổng quan → Tổng kết tháng 10**: "Tiền nhà đủ, để riêng được 838k… Di chuyển và Vui chơi vượt, ít hơn tháng 9".
-    Di chuyển vượt vì Xanh SM, Be; Ăn uống "đi chợ chủ nhật đều 4/4 tuần". Momchi đề xuất tăng Quỹ Vui chơi vì vượt 3 tháng
-    liền → **Gửi thành Lời dặn** → duyệt trong Lời dặn.
+**Savings lock and monthly review (An, after approving the plan)**
+10. **Funds → Fun Fund → Savings lock → 3 months.** Try paying: the Fund no longer appears as a source. Tap **Need this
+    money early?**, enter 100k, give a reason, retype the Fund name → **Request unlock** → "Unlocks at …". Tap
+    **Demo: next day** → **Withdraw 100k to wallet**; the Fund stays locked.
+11. **Overview → October review**: "Rent covered, 838k saved… Transport and Fun went over, less than September".
+    Transport went over because of Xanh SM and Be; Food: "Sunday groceries steady 4/4 weeks". Momchi proposes increasing
+    the Fun Fund after three months over budget → **Send as Note** → approve in Notes.
 
-**Nhà Mình (hồ sơ An, sau khi duyệt kế hoạch)**
-12. **Quỹ → thẻ Quỹ Nhà Mình → Thêm con → Con học xa nhà**, nhập tên (VD Lan, 19 tuổi) → **Tạo và mời con**.
-    Bấm **Mở màn của con (tab mới)** → con chọn ba mẹ được thấy đến đâu → **Nhận lời mời**: con thấy "Hôm nay còn tiêu được 65k".
-13. Quay lại tab ba mẹ → **Thiết lập → Tiền trọ → 2.200.000 → Cập nhật giá trọ**. Tab của con hiện "Ví có thể thiếu cho
-    tiền trọ, còn thiếu khoảng 400k" (chỉ con thấy) → chọn "Tháng này con hơi hụt chút ạ" → **Nhắn ba mẹ**.
-14. Tab ba mẹ: thẻ "Lan nhắn ba mẹ", nút chính **Gọi con** → **Gửi chút tiền**, chọn Quỹ Vui chơi → **Gửi con**.
-    Quỹ Vui chơi giảm đúng số tiền, Lịch sử có "Nhà Mình · Lan"; con nhận tiền kèm lời nhắn, không có chữ "thiếu hụt".
+**Nhà Mình (An, after approving the plan)**
+12. **Funds → Quỹ Nhà Mình card → Add child → Studying away**, enter a name (e.g., Lan, 19) → **Create and invite**.
+    Tap **Open child's screen (new tab)** → the child chooses what parents can see → **Accept invite**: the child sees
+    "You can spend 65k today".
+13. Back in the parent tab → **Settings → Rent → 2,200,000 → Update rent**. The child's tab shows "Your wallet may be
+    short for rent, about 400k short" (visible only to the child) → choose "I'm a bit short this month" → **Message
+    parents**.
+14. Parent tab: the "Lan messaged you" card, main button **Call your child** → **Send a little money**, choose the Fun
+    Fund → **Send**. The Fun Fund drops by exactly that amount, History shows "Nhà Mình · Lan", and the child receives
+    the money with a message and no mention of a "shortfall".
 
-Kịch bản đầy đủ: [docs/huong-dan-doi.md §7](docs/huong-dan-doi.md).
+Full script (Vietnamese): [docs/huong-dan-doi.md §7](docs/huong-dan-doi.md).
 
 ---
 
-## Chạy local
+## Run locally
 
-Yêu cầu: [uv](https://docs.astral.sh/uv/) (tự cài Python 3.12) và Node.js 20+.
+Requirements: [uv](https://docs.astral.sh/uv/) (installs Python 3.12) and Node.js 20+.
 
 ```bash
-./scripts/bringup.sh            # bật backend :8000 + frontend :5173, LLM giả lập
-./scripts/bringup.sh --bedrock  # dùng AI thật trên Bedrock (tốn tiền, cần AWS credentials)
+./scripts/bringup.sh            # backend :8000 + frontend :5173, mock LLM
+./scripts/bringup.sh --bedrock  # real AI on Bedrock (costs money, needs AWS credentials)
 ```
 
-Lần đầu script tự chạy `uv sync`, `npm install` và tạo `backend/.env` từ `.env.example`. Khi sẵn sàng, script in link vào thẳng từng hồ sơ demo. Ctrl+C tắt cả hai server.
+On first run, the script runs `uv sync`, `npm install` and creates `backend/.env` from `.env.example`. When ready, it
+prints direct links to each demo profile. Ctrl+C stops both servers.
 
-<details><summary>Chạy tay từng phần</summary>
+<details><summary>Run each part manually</summary>
 
 ```bash
 # Backend: http://localhost:8000/docs
 cd backend && cp .env.example .env && uv sync
 uv run uvicorn app.main:app --reload
 
-# Frontend: http://localhost:5173 (terminal khác)
+# Frontend: http://localhost:5173 (separate terminal)
 cd frontend && npm install && npm run dev
 ```
 </details>
 
-`bringup.sh` đặt `STORE_BACKEND=file`: dữ liệu lưu ở `backend/.local/store.json`, tắt bật lại server không mất phiên đăng nhập.
-`.env` mặc định đặt `LLM_PROVIDER=mock`, chạy không cần AWS. Muốn dùng AI thật thì đặt `LLM_PROVIDER=bedrock`,
-cấu hình AWS credentials và chọn `BEDROCK_MODEL_ID` (xem `backend/.env.example`).
+`bringup.sh` sets `STORE_BACKEND=file`: data is stored in `backend/.local/store.json`, so restarting the server keeps
+sessions. The default `.env` sets `LLM_PROVIDER=mock`, which needs no AWS access. To use real AI, set
+`LLM_PROVIDER=bedrock`, configure AWS credentials and choose `BEDROCK_MODEL_ID` (see `backend/.env.example`).
 
-Test:
+Tests:
+
 ```bash
 cd backend && uv run pytest -q && uv run ruff check .
 cd frontend && npm test && npm run build
 ```
 
-Sinh lại dữ liệu demo: `cd backend && uv run python ../scripts/gen_synthetic.py`
+Regenerate demo data: `cd backend && uv run python ../scripts/gen_synthetic.py`
 
-## Deploy lên AWS
+## Deploy to AWS
 
-Hướng dẫn đầy đủ (CloudShell, lần đầu, mỗi lần sửa code, lỗi hay gặp): [docs/deploy.md](docs/deploy.md).
-Tóm tắt: lần đầu tạo `infra/samconfig.toml` (stack `momchi`, email cảnh báo ngân sách, role Lambda có sẵn nếu
-account không cho tạo role); các lần sau `git pull && ./scripts/deploy.sh`. Script tự lo Python 3.12, xuất
-`requirements.txt`, build/deploy backend, build frontend với URL API, upload lên S3, invalidate CloudFront và gọi thử `/api/health`.
+Full guide (CloudShell, first deploy, redeploys, common errors): [docs/deploy.md](docs/deploy.md).
+In short: on first deploy, create `infra/samconfig.toml` (stack `momchi`, budget alert email, an existing Lambda role if
+the account cannot create roles); afterwards run `git pull && ./scripts/deploy.sh`. The script handles Python 3.12,
+exports `requirements.txt`, builds and deploys the backend, builds the frontend with the API URL, uploads to S3,
+invalidates CloudFront and calls `/api/health`.
 
-Kiến trúc: React (S3 + CloudFront) → API Gateway HTTP API → Lambda (FastAPI + Mangum) → DynamoDB.
-Lịch chạy: EventBridge 21:00 giờ Việt Nam → Lambda `app.jobs.handler` chạy quy tắc cho mọi tài khoản thật (không gọi AI;
-chạy tay ở local: `cd backend && STORE_BACKEND=file uv run python -m app.jobs`).
-AI gọi Amazon Bedrock qua Converse API. Ngân sách được giám sát bằng AWS Budgets.
+Architecture: React (S3 + CloudFront) → API Gateway HTTP API → Lambda (FastAPI + Mangum) → DynamoDB.
+Scheduler: EventBridge at 21:00 Vietnam time → Lambda `app.jobs.handler` runs rules for every real account (no AI
+calls; run locally with `cd backend && STORE_BACKEND=file uv run python -m app.jobs`).
+AI calls Amazon Bedrock via the Converse API. Spending is monitored with AWS Budgets.
 
-## Công nghệ sử dụng
+## Tech stack
 
-| Lớp | Công nghệ |
+| Layer | Technology |
 |---|---|
-| Frontend | React 18, TypeScript, Vite 5, Tailwind CSS 4, React Router 6, Recharts, font Be Vietnam Pro (Google Fonts) |
+| Frontend | React 18, TypeScript, Vite 5, Tailwind CSS 4, React Router 6, Recharts, Be Vietnam Pro font (Google Fonts) |
 | Backend | Python 3.12, FastAPI, Pydantic 2, pydantic-settings, Mangum, boto3 |
-| AI | Amazon Bedrock Converse API: **Amazon Nova Pro** (`apac.amazon.nova-pro-v1:0`, đọc được cả ảnh hóa đơn) |
-| Hạ tầng | AWS Lambda, API Gateway, DynamoDB, S3, CloudFront, AWS Budgets, AWS SAM |
-| Dev tools | uv, ruff, pytest, httpx, moto (giả lập DynamoDB khi test), vitest, Playwright (chụp màn hình kiểm tra UI) |
+| AI | Amazon Bedrock Converse API: **Amazon Nova Pro** (`apac.amazon.nova-pro-v1:0`, including receipt image reading) |
+| Infrastructure | AWS Lambda, API Gateway, DynamoDB, S3, CloudFront, AWS Budgets, AWS SAM |
+| Dev tools | uv, ruff, pytest, httpx, moto (DynamoDB mocking in tests), vitest, Playwright (UI screenshots) |
 
-## Tài sản có sẵn và thư viện mã nguồn mở
+## Third-party assets and open-source libraries
 
-- Thư viện mã nguồn mở: các gói trong `backend/pyproject.toml` và `frontend/package.json` (bảng trên), dùng theo license MIT/BSD/Apache-2.0 của từng gói.
-- Dữ liệu giao dịch: do nhóm tự sinh bằng `scripts/gen_synthetic.py` (6 tháng × 3 hồ sơ). Không dùng dữ liệu thật của MoMo hay của người dùng.
+- Open-source libraries: packages listed in `backend/pyproject.toml` and `frontend/package.json` (table above), used
+  under their respective MIT/BSD/Apache-2.0 licenses.
+- Transaction data: generated by the team with `scripts/gen_synthetic.py` (6 months × 3 profiles). No real MoMo or user
+  data is used.
 - Font: Be Vietnam Pro (Google Fonts, SIL Open Font License).
-- Icon: bộ icon nét SVG do nhóm tự vẽ (`frontend/src/components/ui/icons.tsx`), không dùng thư viện icon hay emoji.
-- Không dùng template giao diện, ảnh stock hay logo MoMo trong sản phẩm.
+- Icons: a line-icon SVG set drawn by the team (`frontend/src/components/ui/icons.tsx`); no icon libraries or emoji.
+- No UI templates, stock photos or MoMo logos are used in the product.
 
-## Công cụ AI đã dùng
+## AI tools used
 
-Trong sản phẩm:
-- **Amazon Bedrock, Amazon Nova Pro** (eval so sánh thêm với Nova Lite): lập kế hoạch Quỹ + quy tắc, phân loại giao dịch lạ, soạn lời ứng cứu,
-  chat "Hỏi Momchi" (tool use), đọc ảnh hóa đơn tiền mặt. Mọi output qua schema + validator bằng code.
+In the product:
+- **Amazon Bedrock, Amazon Nova Pro**: Fund and rule planning, categorizing unfamiliar transactions, drafting emergency
+  messages, "Ask Momchi" chat (tool use), reading cash receipt photos. Every output passes a schema and a code validator.
 
-Khi làm sản phẩm:
-- **Kiro** (AWS, IDE và Kiro CLI): viết code theo spec (`.kiro/specs/`) và steering (`.kiro/steering/`).
-- **Claude Code** (Anthropic): lập kế hoạch, viết và review code, sửa UI theo góc nhìn người dùng, viết test, tài liệu.
-  Quy ước cho agent ở `CLAUDE.md` / `AGENTS.md`; việc cơ học giao subagent rẻ hơn (`.claude/agents/`).
-- **Bộ eval LLM** tự viết (`backend/evals/`): chạy kế hoạch, ứng cứu, chat trên Bedrock thật, đo tỷ lệ đạt validator,
-  số bịa, độ trễ, chi phí. Kết quả ở [docs/eval/](docs/eval/).
+While building the product:
+- **Kiro** (AWS, IDE and Kiro CLI): spec-driven coding (`.kiro/specs/`) and steering (`.kiro/steering/`).
+- **Claude Code** (Anthropic): planning, writing and reviewing code, UI refinement from a user's perspective, tests and
+  documentation. Agent conventions live in `CLAUDE.md` / `AGENTS.md`; mechanical tasks go to cheaper subagents
+  (`.claude/agents/`).
+- **Custom LLM eval suite** (`backend/evals/`): runs planning, emergency cover and chat on real Bedrock, measuring
+  validator pass rate, made-up numbers, latency and cost. Results in [docs/eval/](docs/eval/).
 
-## Cấu trúc thư mục
+## Repository structure
 
-Xem [.kiro/steering/structure.md](.kiro/steering/structure.md). Thiết kế UI/UX: [design.md](design.md). Tài liệu cho nhóm nằm trong [docs/](docs/):
-- [docs/implementation-plan.md](docs/implementation-plan.md): kế hoạch tổng
-- [docs/huong-dan-doi.md](docs/huong-dan-doi.md): cách làm việc, phân công, checklist nộp bài
-- [docs/kiro-prompts.md](docs/kiro-prompts.md): prompt giao việc cho Kiro theo thứ tự
+See [.kiro/steering/structure.md](.kiro/steering/structure.md). UI/UX design: [design.md](design.md). Team documents
+live in [docs/](docs/) (in Vietnamese):
+- [docs/implementation-plan.md](docs/implementation-plan.md): overall plan
+- [docs/huong-dan-doi.md](docs/huong-dan-doi.md): ways of working, roles, submission checklist
+- [docs/kiro-prompts.md](docs/kiro-prompts.md): ordered task prompts for Kiro
 
-## Phần thật, phần mô phỏng và giới hạn
+## What is real, what is simulated, and known limitations
 
-| Chạy thật | Mô phỏng |
+| Real | Simulated |
 |---|---|
-| Phân tích giao dịch, AI đề xuất Quỹ + quy tắc, validator, rule engine & mô phỏng, trừ đúng Quỹ (từ khóa + AI + quy tắc người dùng dạy), nhịp chi & chu kỳ mua, ứng cứu 2 lớp, chat agent, quyền + nhật ký + hoàn tác | Quỹ, số dư, thanh toán, chuyển tiền, Quỹ nhóm, gửi tin nhắn (không kết nối MoMo); capability "nạp tức thì trước khi ví liên kết bị trừ"; dữ liệu giao dịch synthetic; lịch sale chỉ là lịch tham khảo |
+| Transaction analysis, AI-proposed Funds and rules, validator, rule engine and simulation, right-Fund charging (keywords + AI + user-taught rules), spending rhythm and purchase cycles, two-layer emergency cover, chat agent, permissions + log + undo | Funds, balances, payments, transfers, group Funds and messaging (no MoMo connection); the "instant top-up before a linked-wallet charge" capability; synthetic transaction data; the sale calendar is indicative only |
 
-**Giới hạn:** lịch sử thanh toán chỉ có tên cửa hàng + số tiền, không có từng món, nên chu kỳ mua đồ dùng được dự đoán
-theo cửa hàng. Ở chế độ `mock`, chat dùng câu trả lời dự phòng (vẫn ghi được khoản tiền mặt), đọc hóa đơn trả một
-hóa đơn mẫu và nói rõ là bản demo; đề xuất Quỹ mới và đọc ảnh thật cần AI thật. Tiền mặt chỉ được theo dõi,
-không tham gia kế hoạch Quỹ. Lập kế hoạch bằng AI thật mất khoảng 10–16 giây.
+**Limitations:** payment history contains only merchant name and amount, not line items, so personal-care purchase
+cycles are predicted per merchant. In `mock` mode, chat uses fallback replies (cash logging still works) and receipt
+reading returns a sample receipt labelled as a demo; proposing new Funds and reading real photos require real AI. Cash is
+tracked only and does not take part in the Fund plan. Planning with real AI takes about 10–16 seconds.
 
-**Nhà Mình là bản thử chạy ở frontend.** Logic tiền (chia ngăn, chia Lì xì, đóng tháng, "Con hơi kẹt") do code tính và có
-test bảo toàn tiền; khoản ba mẹ gửi con đi qua đúng đường thanh toán của Momchi nên trừ thật vào Quỹ của ba mẹ. Phần của
-con lưu trên trình duyệt, nên con mở `/con` trên **cùng trình duyệt** với ba mẹ; con dùng máy riêng, Quỹ Nhà Mình thật
-trong backend và nạp tháng tự trừ Quỹ ba mẹ là việc tiếp theo (`docs/kiro-prompts.md`, NM-1 đến NM-5).
+**Nhà Mình is a frontend prototype.** The money logic (pockets, lucky-money split, month close, "I'm a bit short") is
+computed by code with money-conservation tests; money parents send goes through Momchi's real payment path, so it is
+actually deducted from the parent's Fund. The child's data is stored in the browser, so the child must open `/con` in
+the **same browser** as the parent. Separate devices, real backend Nhà Mình Funds and automatic monthly top-ups from the
+parent's Fund are next (`docs/kiro-prompts.md`, NM-1 to NM-5).
 
-**Phân loại giao dịch lạ chưa giỏi.** Trên bộ 150 mô tả **cố ý khó** (VD `SPay*BUNCHAHN`, `ck cho Ba Chieu - rau cu`),
-từ khóa chỉ nhận ra 7%, thêm AI lên 53%. Vì vậy Momchi không đoán bừa: khoản không chắc thì **hỏi một lần, nhớ mãi**
-("Lần sau GrabMart cũng vậy"), và người dùng luôn đổi được Quỹ. Khi nối dữ liệu MoMo thật, mã danh mục của merchant có thể
-thay phần lớn việc đoán này.
+**Unfamiliar transaction categorization is still weak.** On a set of 150 **deliberately hard** descriptions (e.g.,
+`SPay*BUNCHAHN`, `ck cho Ba Chieu - rau cu`), keywords alone recognize 7% and AI raises it to 53%. So Momchi does not
+guess blindly: uncertain items are **asked once and remembered** ("GrabMart the same next time"), and users can always
+change the Fund. With real MoMo data, merchant category codes could replace most of this guessing.
