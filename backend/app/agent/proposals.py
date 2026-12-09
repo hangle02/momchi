@@ -35,6 +35,7 @@ from app.planner.validator import structural_errors
 from app.rules.autonomy import action_of_proposal, apply_raise_autonomy
 from app.rules.payment import ACTION as PAYMENT_ACTION
 from app.rules.payment import UNDO_WINDOW, fund_needed, process_payment, vnd
+from app.rules.rescue import buffer_surplus
 from app.rules.routing import is_generic_keyword
 
 MAX_FUNDS_TOTAL = 10  # thêm Quỹ qua chat: rộng hơn giới hạn 3–6 Quỹ của kế hoạch ban đầu
@@ -75,7 +76,7 @@ def _decided(p: Proposal, status: ProposalStatus, today: date) -> Proposal:
 def reject_proposal(p: Proposal, today: date) -> Proposal:
     """Bỏ qua: ghi ngày bỏ qua theo đồng hồ demo; snooze tính từ ngày này."""
     if p.status != ProposalStatus.PENDING:
-        raise ApplyError(409, "Lời dặn này đã được xử lý rồi nha.")
+        raise ApplyError(409, "Việc này đã được xử lý rồi nha.")
     return _decided(p, ProposalStatus.REJECTED, today)
 
 
@@ -184,7 +185,7 @@ def _find_rule(state: UserState, payload: dict) -> int:
     for i, r in enumerate(state.rules):
         if r == old:
             return i
-    raise ApplyError(409, "Quy tắc này đã thay đổi từ lúc Momchi soạn Lời dặn. Bạn nhờ Momchi "
+    raise ApplyError(409, "Quy tắc này đã thay đổi từ lúc Momchi soạn việc này. Bạn nhờ Momchi "
                           "soạn lại nhé.")
 
 
@@ -216,7 +217,7 @@ def _payment_tx(p: Proposal) -> tuple[Transaction, tuple[Category, float] | None
         classification = ((Category(pay["category"]), float(pay.get("confidence", 1.0)))
                           if pay.get("category") else None)
     except (KeyError, ValueError, ValidationError) as exc:
-        raise ApplyError(409, "Lời dặn này thiếu thông tin thanh toán, bạn thử thanh toán lại "
+        raise ApplyError(409, "Việc này thiếu thông tin thanh toán, bạn thử thanh toán lại "
                               "nha.") from exc
     return tx, classification
 
@@ -276,6 +277,13 @@ def _transfer(state: UserState, p: Proposal, now: datetime, decision: ProposalDe
         moves = clamped
 
     w = _Wallet(state)
+    if pl.get("rule_type") == "user_request":
+        # Chat chỉ được rút phần Quỹ Dự phòng vượt mức dự phòng (số dư có thể đã đổi từ lúc soạn).
+        for src, _, amount in moves:
+            fund = w.funds.get(src) if src else None
+            if fund is not None and fund.type == FundType.BUFFER and amount > buffer_surplus(fund):
+                raise ApplyError(409, "Quỹ Dự phòng giờ không còn đủ phần vượt mức dự phòng để "
+                                      "rút. Cần tiền gấp thì bạn bấm \"Cần tiền gấp\" nha.")
     if pl.get("all") and len(moves) == 1 and moves[0][0] is not None:
         # "Chuyển hết" (chat): lấy số dư lúc duyệt, không phải lúc soạn.
         src0 = w.check(moves[0][0])
@@ -297,7 +305,7 @@ def _transfer(state: UserState, p: Proposal, now: datetime, decision: ProposalDe
             resolved.append((src, dst, amount))
     total = sum(a for _, _, a in resolved)
     if not resolved:
-        raise ApplyError(409, "Lời dặn này không còn khoản nào để chuyển.")
+        raise ApplyError(409, "Việc này không còn khoản nào để chuyển.")
 
     advances = state.advances
     if advance is not None:
@@ -491,7 +499,7 @@ def apply_proposal(
     ghi); `payment_action`: Nhật ký trừ Quỹ (chưa hoàn tác) của giao dịch đó, cho `routing_confirm`.
     """
     if p.status != ProposalStatus.PENDING:
-        raise ApplyError(409, "Lời dặn này đã được xử lý rồi nha.")
+        raise ApplyError(409, "Việc này đã được xử lý rồi nha.")
     decision = decision or ProposalDecision()
     if p.kind == "transfer":
         res = _transfer(state, p, now, decision, tx)

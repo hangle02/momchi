@@ -1,0 +1,30 @@
+{
+ "about": {
+  "last_user": "Bạn vừa nói Momchi đã soạn Lời dặn và mời duyệt, nhưng lượt này chưa có Lời dặn nào được tạo (chưa gọi tool, hoặc tool báo lỗi). Nếu cần thì gọi đúng tool bây giờ; nếu tool báo lỗi thì nói thật với ng",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 4350,
+  "out": 109,
+  "cache_read": 4193,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "toolUse": {
+    "toolUseId": "zUmq9CQrH1K3CxdzhD2AMjWNTdcC6Oyl",
+    "name": "propose_fund",
+    "input": {
+     "if_not": "Bạn sẽ khó có khoản riêng để đi chơi thoải mái mà không ảnh hưởng đến các chi tiêu khác.",
+     "name": "Quỹ Phú Quốc",
+     "reason": "Bạn muốn để dành 2tr đi chơi. Với mức dư trung bình 2,65tr/tháng, việc lập Quỹ này sẽ giúp bạn quản lý tiền đi chơi tốt hơn.",
+     "target": 2000000,
+     "type": "goal"
+    }
+   }
+  }
+ ]
+}

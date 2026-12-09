@@ -1,0 +1,34 @@
+{
+ "about": {
+  "last_user": "Bạn vừa nói Momchi đã soạn Lời dặn và mời duyệt, nhưng lượt này chưa có Lời dặn nào được tạo (chưa gọi tool, hoặc tool báo lỗi). Nếu cần thì gọi đúng tool bây giờ; nếu tool báo lỗi thì nói thật với ng",
+  "rounds": 5,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 4443,
+  "out": 204,
+  "cache_read": 4281,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Momchi xin lỗi bạn nhé, nãy Momchi sơ suất quá. Để Momchi soạn lại Lời dặn tạo Quỹ Phú Quốc với mục tiêu 2tr vào ngày 20/12, bạn duyệt nhé. Vì bạn muốn có khoản riêng để đi chơi, Momchi tính mỗi tuần bạn cần để dành khoảng 500k để kịp mục tiêu. Nếu không làm thì đến lúc đi sẽ hơi bị động về tài chính đó."
+  },
+  {
+   "toolUse": {
+    "toolUseId": "w6sT0C0QcwqBPZFNQxHCdG29Bd3w8xJ0",
+    "name": "propose_fund",
+    "input": {
+     "deadline": "2026-12-20",
+     "if_not": "Đến lúc đi chơi bạn sẽ phải dùng tiền của các khoản chi tiêu khác, dễ gây thiếu hụt.",
+     "name": "Quỹ Phú Quốc",
+     "reason": "Bạn muốn để dành 2tr để đi du lịch vào ngày 20/12.",
+     "target": 2000000,
+     "type": "goal"
+    }
+   }
+  }
+ ]
+}

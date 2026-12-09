@@ -81,7 +81,7 @@ describe("auth storage", () => {
   it("homePath: tài khoản thật chưa có hồ sơ đi /start; demo mới đăng nhập vào onboarding", () => {
     expect(homePath({ ...real, has_profile: false })).toBe("/start");
     expect(homePath(real)).toBe("/home");
-    expect(homePath(demo, true)).toBe("/insights");
+    expect(homePath(demo, true)).toBe("/plan");
     expect(homePath(demo)).toBe("/home");
   });
 

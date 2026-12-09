@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from functools import lru_cache
 
-from app.models import SUBSCRIPTION_KEYS, IncomeKind, ProfileSpec, Transaction
+from app.models import SUBSCRIPTION_KEYS, ExtraIncome, IncomeKind, ProfileSpec, Transaction
 
 __all__ = ["ProfileSpec", "IncomeKind"]
 
@@ -179,18 +179,31 @@ COOKS_BIT = 1 << len(SUB_KEYS)  # bit tiếp theo: tự nấu ăn (đi chợ m�
 _KIND_CODE = {"fixed": "f", "variable": "v", "lump": "l"}
 _CODE_KIND = {v: k for k, v in _KIND_CODE.items()}
 CUSTOM_PREFIX = "u_"
-_ID_RE = re.compile(r"^u_([fvl])(\d+)_(\d+)_(\d+)_(\d+)_(\d+)_(\d+)_(\d+)_(\d+)$")
+# Nguồn thu thêm (tùy chọn, chỉ có khi hồ sơ có): "_x" + mỗi khoản "<mã loại><nghìn>d<ngày>",
+# nối bằng "-". VD "_xg2000d1-l1500d15". Mã cũ (không có phần này) giải mã y như trước.
+_EXTRA_CODE = {"gia_dinh": "g", "lam_them": "l", "cho_thue": "t", "khac": "k"}
+_CODE_EXTRA = {v: k for k, v in _EXTRA_CODE.items()}
+_EXTRA_ITEM = r"[gltk]\d+d\d+"
+_EXTRA_ITEM_RE = re.compile(r"^([gltk])(\d+)d(\d+)$")
+_ID_RE = re.compile(r"^u_([fvl])(\d+)_(\d+)_(\d+)_(\d+)_(\d+)_(\d+)_(\d+)_(\d+)"
+                    rf"(?:_x({_EXTRA_ITEM}(?:-{_EXTRA_ITEM})*))?$")
 
 
 def encode_profile_id(spec: ProfileSpec) -> str:
     """Mã hồ sơ khách (u_...). Không chứa được khoản tự thêm: ValueError nếu có."""
     if spec.custom_subscriptions:
         raise ValueError("Hồ sơ dùng thử không lưu được khoản trả hằng tháng tự thêm")
+    if any(e.label for e in spec.extra_incomes):
+        raise ValueError("Hồ sơ dùng thử không lưu được tên nguồn thu tự đặt")
     mask = sum(1 << i for i, k in enumerate(SUB_KEYS) if k in spec.subscriptions)
     mask |= COOKS_BIT if spec.cooks else 0
-    return (f"{CUSTOM_PREFIX}{_KIND_CODE[spec.income_kind]}{spec.monthly_income // 1000}"
-            f"_{spec.income_day}_{spec.rent // 1000}_{spec.rent_day}_{mask}"
-            f"_{spec.daily_spend // 1000}_{spec.balance // 1000}_{spec.seed}")
+    pid = (f"{CUSTOM_PREFIX}{_KIND_CODE[spec.income_kind]}{spec.monthly_income // 1000}"
+           f"_{spec.income_day}_{spec.rent // 1000}_{spec.rent_day}_{mask}"
+           f"_{spec.daily_spend // 1000}_{spec.balance // 1000}_{spec.seed}")
+    if spec.extra_incomes:
+        pid += "_x" + "-".join(f"{_EXTRA_CODE[e.kind]}{e.amount // 1000}d{e.day}"
+                               for e in spec.extra_incomes)
+    return pid
 
 
 def decode_profile_id(pid: str) -> ProfileSpec:
@@ -198,16 +211,20 @@ def decode_profile_id(pid: str) -> ProfileSpec:
     m = _ID_RE.match(pid)
     if not m:
         raise KeyError(pid)
-    code, inc, day, rent, rday, mask, daily, bal, seed = m.groups()
+    code, inc, day, rent, rday, mask, daily, bal, seed, extras = m.groups()
     mask_i = int(mask)
     if mask_i >= COOKS_BIT << 1:
         raise KeyError(pid)
     try:
+        items = [_EXTRA_ITEM_RE.match(x).groups() for x in extras.split("-")] if extras else []
+        extra_incomes = [ExtraIncome(kind=_CODE_EXTRA[k], amount=int(a) * 1000, day=int(d))
+                         for k, a, d in items]
         spec = ProfileSpec(
             income_kind=_CODE_KIND[code], monthly_income=int(inc) * 1000, income_day=int(day),
             rent=int(rent) * 1000, rent_day=int(rday), daily_spend=int(daily) * 1000,
             subscriptions=[k for i, k in enumerate(SUB_KEYS) if mask_i & (1 << i)],
-            cooks=bool(mask_i & COOKS_BIT), balance=int(bal) * 1000, seed=int(seed))
+            cooks=bool(mask_i & COOKS_BIT), balance=int(bal) * 1000, seed=int(seed),
+            extra_incomes=extra_incomes)
     except ValueError as exc:
         raise KeyError(pid) from exc
     if encode_profile_id(spec) != pid:
@@ -233,6 +250,8 @@ def _bio(s: ProfileSpec) -> str:
         "variable": f"Thu nhập biến động khoảng {_tr(s.monthly_income)}/tháng",
         "lump": f"Thu nhập dồn cục khoảng {_tr(s.monthly_income)}/tháng, không cố định ngày",
     }[s.income_kind]
+    for e in s.extra_incomes:
+        income += f" + {e.display_name} {_tr(e.amount)} ngày {e.day}"
     parts = [income]
     parts.append(f"tiền nhà {_tr(s.rent)} ngày {s.rent_day}" if s.rent else "không trả tiền nhà")
     parts.append(f"chi khoảng {_tr(s.daily_spend)}/ngày")
@@ -251,7 +270,9 @@ def _split(rng: random.Random, total: int, n: int, step: int = 50_000) -> list[i
 def custom_persona(pid: str) -> dict:
     """Dữ liệu persona (cùng dạng file JSON) cho hồ sơ tự tạo. KeyError nếu mã sai."""
     s = decode_profile_id(pid)
-    b = Builder(pid, random.Random(f"{pid}"))
+    # Seed theo mã KHÔNG có phần nguồn thu thêm ("_x…"): thêm nguồn thu không xáo lại phần còn
+    # lại của lịch sử (nguồn thu thêm không dùng rng). Mã cũ không có "_x" nên seed y như trước.
+    b = Builder(pid, random.Random(pid.split("_x", 1)[0]))
     _fill_profile(b, s)
     return b.dump("Hồ sơ của bạn", _bio(s), s.balance, [], None)
 
@@ -273,8 +294,9 @@ ACCOUNT_TX_PREFIX = "h"  # id giao dịch lịch sử của tài khoản thật:
 
 def _seed_key(s: ProfileSpec) -> str:
     """Seed của bộ sinh: giữ đúng mã u_ cũ khi không có khoản tự thêm (lịch sử tài khoản cũ không
-    đổi), thêm phần khoản tự thêm vào cuối khi có."""
-    base = s.model_copy(update={"custom_subscriptions": []})
+    đổi), thêm phần khoản tự thêm vào cuối khi có. Nguồn thu thêm không vào seed: chúng không
+    dùng số ngẫu nhiên, thêm/bớt một nguồn chỉ thêm/bớt đúng các khoản thu đó."""
+    base = s.model_copy(update={"custom_subscriptions": [], "extra_incomes": []})
     key = encode_profile_id(base)
     if s.custom_subscriptions:
         key += "|" + "|".join(c.model_dump_json() for c in s.custom_subscriptions)
@@ -284,14 +306,83 @@ def _seed_key(s: ProfileSpec) -> str:
 BASELINE_DESC = "Ước tính từ câu trả lời"
 
 
+# Tỉ lệ chi mỗi ngày theo danh mục (%), trước khi tính câu hỏi "tiền đi nhiều nhất vào đâu".
+SPEND_BASE_WEIGHTS: dict[str, int] = {"an_uong": 60, "di_chuyen": 15, "mua_sam": 15,
+                                      "giai_tri": 10}
+SPEND_FOCUS_BOOST = 1.8
+FUEL_EVERY_DAYS = 4  # xe riêng: đổ xăng mỗi 4 ngày
+# Khoản bất ngờ người dùng kể: loại → (merchant, category)
+SURPRISES: dict[str, tuple[str, str]] = {
+    "xe": ("Sửa xe", "sua_chua"),
+    "suc_khoe": ("Khám bệnh", "suc_khoe"),
+    "thiet_bi": ("Sửa điện thoại, laptop", "sua_chua"),
+    "khac": ("Khoản bất ngờ", "khac"),
+}
+SURPRISE_DAY = 12
+SURPRISE_MONTHS_BACK = 3  # tháng của khoản bất ngờ: 3 tháng trước tháng của ngày cuối lịch sử
+
+
+def spend_weights(focus: list[str] | tuple[str, ...]) -> dict[str, int]:
+    """Tỉ lệ % chi mỗi ngày theo danh mục: danh mục người dùng chọn ×1.8, chuẩn hóa về đúng 100
+    (chia phần dư lớn nhất). Không chọn gì → tỉ lệ gốc."""
+    raw = {k: w * (SPEND_FOCUS_BOOST if k in focus else 1)
+           for k, w in SPEND_BASE_WEIGHTS.items()}
+    total = sum(raw.values())
+    exact = {k: v * 100 / total for k, v in raw.items()}
+    out = {k: int(v) for k, v in exact.items()}
+    for k in sorted(exact, key=lambda k: (-(exact[k] - out[k]), k))[:100 - sum(out.values())]:
+        out[k] += 1
+    return out
+
+
+# Người gửi (merchant) của nguồn thu thêm theo loại. "khac": nhãn người dùng gõ, nếu có.
+EXTRA_INCOME_MERCHANTS: dict[str, str] = {"gia_dinh": "Gia đình", "lam_them": "Làm thêm",
+                                          "cho_thue": "Tiền cho thuê", "khac": "Khoản thu khác"}
+# Tên thay thế tự nhiên khi tên chính đã có người gửi khác dùng (VD hồ sơ khách "variable" đã
+# có "Gia đình" là nguồn chính), để lịch sử khách không hiện "Gia đình 2".
+_EXTRA_MERCHANT_ALTS: dict[str, tuple[str, ...]] = {
+    "gia_dinh": ("Bố mẹ", "Người nhà"), "lam_them": ("Việc làm thêm", "Dự án phụ"),
+    "cho_thue": ("Người thuê nhà", "Thuê phòng"), "khac": ("Khoản thu thêm", "Thu khác")}
+
+
+def _extra_income_merchants(extras: list[ExtraIncome], taken: set[str]) -> list[str]:
+    """Người gửi của từng nguồn thu thêm, không trùng nhau và không trùng người gửi của nguồn
+    chính (`taken`): analyzer nhận khoản định kỳ theo người gửi, hai nguồn cùng tên trong một
+    tháng sẽ không còn là "mỗi tháng một lần"."""
+    used = set(taken)
+    out = []
+    for e in extras:
+        if e.kind == "khac" and e.label:
+            names: tuple[str, ...] = (e.label,)
+        else:
+            names = (EXTRA_INCOME_MERCHANTS[e.kind], *_EXTRA_MERCHANT_ALTS[e.kind])
+        name = next((x for x in names if x not in used), None)
+        n = 2
+        while name is None or name in used:  # hết tên tự nhiên (VD hai nhãn tự đặt trùng)
+            name, n = f"{names[0]} {n}", n + 1
+        used.add(name)
+        out.append(name)
+    return out
+
+
 def _fill_declared(b: Builder, s: ProfileSpec) -> None:
     """Nền ước tính của tài khoản thật: CHỈ những gì người dùng khai (thu nhập, tiền nhà, khoản
-    đăng ký, mức chi mỗi ngày, có tự nấu), không thêm cửa hàng, khoản bất ngờ hay chu kỳ mua sắm
+    đăng ký, mức chi mỗi ngày, có tự nấu, câu hỏi thêm), không thêm cửa hàng, chu kỳ mua sắm
     của hồ sơ demo. Danh mục gắn sẵn trên giao dịch để analyzer không phải đoán theo tên.
 
-    Mức chi mỗi ngày chia: ăn uống 60% (tự nấu: 25% ăn ngoài + đi chợ chủ nhật 35%), đi lại 15%
-    mỗi ngày, mua sắm 15% và giải trí 10% dồn vào thứ Bảy."""
+    Mức chi mỗi ngày chia theo `spend_weights(s.spend_focus)` (gốc: ăn uống 60, đi lại 15, mua
+    sắm 15, giải trí 10): ăn uống và đi lại mỗi ngày (tự nấu: ăn ngoài 25/60 phần ăn uống mỗi
+    ngày + đi chợ chủ nhật 35/60 ×7; xe riêng: đổ xăng mỗi 4 ngày), mua sắm và giải trí dồn vào
+    thứ Bảy. Khoản bất ngờ người dùng kể (nếu có) nằm ở ngày 12 của tháng cách tháng cuối 3 tháng.
+    """
     rng = b.rng
+    w = spend_weights(s.spend_focus)
+    eat_out = round(w["an_uong"] * 25 / 60) if s.cooks else w["an_uong"]
+    market = w["an_uong"] - eat_out
+    transport_merchant, transport_channel = {
+        "ride": ("Grab", "linked"), "own": ("Đổ xăng", "confirm"),
+        "public": ("Xe buýt", "confirm"),
+    }.get(s.commute or "", ("Đi lại", "confirm"))
 
     def add(d: date, amount: int, direction: str, merchant: str, category: str,
             channel: str = "confirm", recurring: bool = False) -> None:
@@ -302,6 +393,10 @@ def _fill_declared(b: Builder, s: ProfileSpec) -> None:
 
     def share(pct: int, days: int = 1) -> int:
         return s.daily_spend * pct * days // 100 // 1000 * 1000
+
+    extra_merchants = _extra_income_merchants(s.extra_incomes, {
+        "fixed": {"Lương"}, "variable": {"Thu nhập chính", "Thu nhập thêm"},
+        "lump": {"Thu nhập"}}[s.income_kind])
 
     for y, m in b.months:
         last = days_in_month(y, m)
@@ -323,6 +418,9 @@ def _fill_declared(b: Builder, s: ProfileSpec) -> None:
             for amount in _split(rng, total, rng.randint(2, 3), step=500_000):
                 add(date(y, m, rng.randint(1, last)), amount, "in", "Thu nhập", "thu_nhap",
                     "transfer")
+        for e, merchant in zip(s.extra_incomes, extra_merchants, strict=True):
+            add(date(y, m, min(e.day, days_in_month(y, m))), e.amount, "in", merchant,
+                "thu_nhap", "transfer", recurring=True)
         if s.rent:
             add(date(y, m, s.rent_day), s.rent, "out", "Tiền nhà", "nha_o", "transfer",
                 recurring=True)
@@ -335,13 +433,28 @@ def _fill_declared(b: Builder, s: ProfileSpec) -> None:
 
         for day in range(1, days_in_month(y, m) + 1):
             d = date(y, m, day)
-            add(d, share(25 if s.cooks else 60), "out", "Ăn uống", "an_uong")
-            add(d, share(15), "out", "Đi lại", "di_chuyen")
+            add(d, share(eat_out), "out", "Ăn uống", "an_uong")
+            if s.commute == "own":
+                if d.toordinal() % FUEL_EVERY_DAYS == 0:
+                    add(d, share(w["di_chuyen"], FUEL_EVERY_DAYS), "out", transport_merchant,
+                        "di_chuyen", transport_channel)
+            else:
+                add(d, share(w["di_chuyen"]), "out", transport_merchant, "di_chuyen",
+                    transport_channel)
             if d.weekday() == 5:
-                add(d, share(15, 7), "out", "Mua sắm", "mua_sam")
-                add(d, share(10, 7), "out", "Giải trí", "giai_tri")
-            if s.cooks and d.weekday() == 6:
-                add(d, share(35, 7), "out", "Đi chợ", "an_uong")
+                add(d, share(w["mua_sam"], 7), "out", "Mua sắm", "mua_sam")
+                add(d, share(w["giai_tri"], 7), "out", "Giải trí", "giai_tri")
+            if market and d.weekday() == 6:
+                add(d, share(market, 7), "out", "Đi chợ", "an_uong")
+
+    if s.surprise_kind and s.surprise_amount:
+        y, m = b.months[-1 - SURPRISE_MONTHS_BACK]
+        merchant, cat = SURPRISES[s.surprise_kind]
+        add(date(y, m, SURPRISE_DAY), s.surprise_amount, "out", merchant, cat)
+        # Người dùng đã kể đây là khoản bất ngờ: analyzer giữ nhãn này cho giao dịch nền ("h-…")
+        # dù số tiền dưới ngưỡng tự phát hiện (analyze.label_transactions).
+        b.txs[-1]["is_unexpected"] = True
+        b.labels[b.txs[-1]["id"]]["is_unexpected"] = True
 
 
 def is_baseline(tx: Transaction) -> bool:
@@ -373,6 +486,9 @@ def _fill_profile(b: Builder, s: ProfileSpec) -> None:
     Hai mốc cố định của 3 persona (Hasaki 12/5, sửa xe 12/9) tính tương đối: ngày 12 của tháng
     đầu và tháng thứ 5."""
     rng = b.rng
+    extra_merchants = _extra_income_merchants(s.extra_incomes, {
+        "fixed": {"Cty TNHH Của Bạn"}, "variable": {"Gia đình", "Khách làm thêm"},
+        "lump": {"Agency Mặt Trời", "Studio Cầu Vồng", "Cty Biển Xanh"}}[s.income_kind])
     for y, m in b.months:
         last = days_in_month(y, m)
         if (y, m) == (b.end.year, b.end.month):
@@ -394,6 +510,9 @@ def _fill_profile(b: Builder, s: ProfileSpec) -> None:
                 b.add(date(y, m, rng.randint(1, last)), amount, "in",
                       rng.choice(["Agency Mặt Trời", "Studio Cầu Vồng", "Cty Biển Xanh"]),
                       "Thanh toán dự án", "thu_nhap", "transfer")
+        for e, merchant in zip(s.extra_incomes, extra_merchants, strict=True):
+            b.add(date(y, m, min(e.day, days_in_month(y, m))), e.amount, "in", merchant,
+                  f"{e.display_name} hằng tháng", "thu_nhap", "transfer", recurring=True)
         if s.rent:
             b.add(date(y, m, s.rent_day), s.rent, "out", "Chủ nhà", "Tiền nhà", "nha_o",
                   "transfer", recurring=True)

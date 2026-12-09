@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Ok, giờ dịch giúp mình câu 'I love you' sang tiếng Nhật",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 4235,
+  "out": 48,
+  "cache_read": 3739,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Câu đó trong tiếng Nhật là \"Aishiteru\" (愛してる) bạn nhé. Momchi không giỏi ngoại ngữ lắm, nhưng nếu bạn cần tính toán chi tiêu hay quản lý Quỹ thì cứ gọi Momchi nha!"
+  }
+ ]
+}

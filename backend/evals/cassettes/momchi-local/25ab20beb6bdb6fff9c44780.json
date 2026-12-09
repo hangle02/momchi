@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Quỹ dự phòng là gì vậy?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 4193,
+  "out": 74,
+  "cache_read": 3731,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Quỹ Dự phòng là một khoản tiền bạn để riêng ra để dùng cho những tình huống khẩn cấp hoặc những việc không nằm trong kế hoạch, như ốm đau hay hỏng hóc đồ đạc bất ngờ. Việc có một Quỹ Dự phòng giúp bạn yên tâm hơn vì không bị động về tài chính khi có chuyện xảy ra đột xuất."
+  }
+ ]
+}

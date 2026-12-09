@@ -21,7 +21,7 @@ export default function Actions() {
   const { state, error, loading, reload } = useUserState(user);
   const list = useAsync(() => api.proposals(user), [user]);
   if ((!state && loading) || (list.loading && !list.data)) {
-    return <SkeletonCards count={2} label="Momchi đang xem các Lời dặn…" />;
+    return <SkeletonCards count={2} label="Momchi đang xem các việc cần duyệt…" />;
   }
   if (!state) return <ErrorState {...friendlyError(error)} onRetry={reload} />;
   if (!list.data) return <ErrorState {...friendlyError(list.error)} onRetry={list.reload} />;
@@ -60,7 +60,7 @@ export function ActionsView({
     <div className="flex flex-col gap-4">
       <div
         role="tablist"
-        aria-label="Lọc Lời dặn"
+        aria-label="Lọc việc cần duyệt"
         className="flex w-full max-w-[760px] gap-6 border-b border-line"
       >
         <TabButton active={tab === "pending"} onClick={() => setTab("pending")}>
@@ -86,13 +86,13 @@ export function ActionsView({
             tab === "pending" ? (
               <EmptyState
                 icon="check"
-                title="Không có Lời dặn nào đang chờ"
+                title="Không có việc nào cần bạn duyệt"
                 message="Mọi thứ đang ổn nha. Khi có việc cần bạn quyết, Momchi để ở đây."
               />
             ) : (
               <EmptyState
-                title="Chưa có Lời dặn nào đã xử lý"
-                message="Lời dặn bạn duyệt hoặc bỏ qua sẽ nằm ở đây."
+                title="Chưa có việc nào đã xử lý"
+                message="Việc bạn duyệt hoặc bỏ qua sẽ nằm ở đây."
               />
             )
           ) : (

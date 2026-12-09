@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { openAdvances, rulesOfFund, statusSentence } from "../../src/lib/fundView";
+import {
+  bufferSurplus,
+  bufferSurplusLine,
+  openAdvances,
+  rulesOfFund,
+  statusSentence,
+} from "../../src/lib/fundView";
 import type { Fund, InternalAdvance, Rule } from "../../src/lib/types";
 
 function fund(over: Partial<Fund> = {}): Fund {
@@ -55,6 +61,43 @@ describe("statusSentence (design.md §5, §8)", () => {
         basis: "none",
       }),
     ).toContain("Sinh lời");
+  });
+
+  it("Dự phòng đủ mức thì nói mức dự phòng, không nói mục tiêu", () => {
+    expect(
+      statusSentence(fund({ type: "buffer", balance: 1_200_000, target: 1_000_000 }), 1.2, {
+        need: 1_000_000,
+        until: null,
+        basis: "target",
+      }),
+    ).toBe("Đã đủ mức dự phòng rồi, yên tâm nha.");
+  });
+});
+
+describe("bufferSurplus / bufferSurplusLine (Dự phòng gộp Sinh lời)", () => {
+  const buffer = (over: Partial<Fund> = {}) =>
+    fund({ id: "du-phong", name: "Quỹ Dự phòng", type: "buffer", categories: [], interest_on: true, ...over });
+
+  it("phần vượt mức dự phòng", () => {
+    expect(bufferSurplus(buffer({ balance: 7_200_000, target: 6_000_000 }))).toBe(1_200_000);
+    expect(bufferSurplusLine(buffer({ balance: 7_200_000, target: 6_000_000 }))).toBe(
+      "Đủ mức dự phòng 6tr · phần dư 1,2tr vẫn sinh lời, rút lúc nào cũng được",
+    );
+  });
+
+  it("chưa đủ mức, đúng bằng mức, hay chưa đặt mức thì không có dòng dư", () => {
+    expect(bufferSurplusLine(buffer({ balance: 500_000, target: 1_000_000 }))).toBeNull();
+    expect(bufferSurplusLine(buffer({ balance: 1_000_000, target: 1_000_000 }))).toBeNull();
+    expect(bufferSurplusLine(buffer({ balance: 1_000_000, target: null }))).toBeNull();
+    expect(bufferSurplus(buffer({ balance: 1_000_000 }))).toBe(0);
+  });
+
+  it("chỉ Quỹ Dự phòng; không bật Sinh lời thì không hứa lãi", () => {
+    expect(bufferSurplus(fund({ type: "goal", balance: 2_000_000, target: 1_000_000 }))).toBe(0);
+    expect(bufferSurplus(fund({ type: "saving", balance: 2_000_000, target: 1_000_000 }))).toBe(0);
+    expect(bufferSurplusLine(buffer({ balance: 1_500_000, target: 1_000_000, interest_on: false }))).toBe(
+      "Đủ mức dự phòng 1tr · phần dư 500k rút lúc nào cũng được",
+    );
   });
 });
 

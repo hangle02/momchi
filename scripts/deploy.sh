@@ -7,6 +7,7 @@
 #   2. không có thì từ biến môi trường:
 #        BUDGET_EMAIL=...        (bắt buộc) email nhận cảnh báo chi phí
 #        LAMBDA_ROLE_ARN=...     (tùy chọn) role có sẵn khi account không cho iam:CreateRole
+#        GEMINI_API_KEY=...      (tùy chọn) có thì Lambda dùng Gemini thay Bedrock
 #        STACK=momchi REGION=ap-southeast-1 (mặc định)
 #   VD: BUDGET_EMAIL=ban@gmail.com LAMBDA_ROLE_ARN=arn:aws:iam::...:role/... ./scripts/deploy.sh
 set -euo pipefail
@@ -42,6 +43,7 @@ if [ ! -f "$ROOT/infra/samconfig.toml" ]; then
   : "${BUDGET_EMAIL:?Chưa có infra/samconfig.toml: đặt BUDGET_EMAIL=... (và LAMBDA_ROLE_ARN=... nếu cần)}"
   PARAMS=("BudgetEmail=$BUDGET_EMAIL")
   [ -n "${LAMBDA_ROLE_ARN:-}" ] && PARAMS+=("LambdaRoleArn=$LAMBDA_ROLE_ARN")
+  [ -n "${GEMINI_API_KEY:-}" ] && PARAMS+=("LlmProvider=gemini" "GeminiApiKey=$GEMINI_API_KEY")
   DEPLOY_ARGS+=(--stack-name "$STACK" --region "$REGION" --resolve-s3
                 --capabilities CAPABILITY_IAM --parameter-overrides "${PARAMS[@]}")
 fi

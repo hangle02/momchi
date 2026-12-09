@@ -71,6 +71,10 @@ from app.models import (
     Proposal,
     ProposalDecision,
     ProposalStatus,
+    ReceiptSplitPreview,
+    ReceiptSplitPreviewRequest,
+    ReceiptSplitRequest,
+    ReceiptSplitResult,
     RescueConfirmPlanRequest,
     RescueConfirmRequest,
     RescueConfirmResult,
@@ -83,6 +87,7 @@ from app.models import (
     SimulatePaymentRequest,
     SimulateRequest,
     SimulationResult,
+    SplitPreview,
     TickRequest,
     TickResult,
     Transaction,
@@ -92,13 +97,27 @@ from app.models import (
     UserState,
 )
 from app.planner import PlanAlreadyApproved, PlanInvalid, approve_plan, generate_plan
+from app.planner.approve import check_approvable, initial_split, split_notes
+from app.planner.merge_saving import merge_saving_into_buffer
 from app.planner.validator import structural_errors
+from app.profile_goal import apply_profile_goal, goal_from_profile
 from app.receipt import MAX_IMAGE_BYTES as RECEIPT_MAX_BYTES
 from app.receipt import ReceiptRead, ReceiptRequest, read_receipt
+from app.receipt_items import ReceiptItemsRead, ReceiptItemsRequest, read_receipt_items
 from app.rules.autonomy import UndoError, raise_autonomy_proposals, undo, validate_settings
 from app.rules.engine import category_daily_average, run_day
 from app.rules.payment import ACTION as PAYMENT_ACTION
 from app.rules.payment import process_payment, vnd
+from app.rules.receipt_split import AMOUNT_TOLERANCE as SPLIT_TOLERANCE
+from app.rules.receipt_split import NOT_CHARGED as SPLIT_NOT_CHARGED
+from app.rules.receipt_split import SplitError, suggest_split
+from app.rules.receipt_split import apply_split as apply_receipt_split
+from app.rules.receipt_split import charge_of as split_charge_of
+from app.rules.receipt_split import check_targets as split_check_targets
+from app.rules.receipt_split import dominant_category as split_category
+from app.rules.receipt_split import group_items as split_group_items
+from app.rules.receipt_split import moves_sentence as split_sentence
+from app.rules.receipt_split import plan_moves as split_moves
 from app.rules.rescue import (
     RescueError,
     next_money,
@@ -233,6 +252,10 @@ def create_profile(spec: ProfileSpec) -> dict:
         raise HTTPException(
             status_code=422,
             detail="Hồ sơ dùng thử chưa lưu được khoản tự thêm, bạn tạo tài khoản nha")
+    if any(e.label for e in spec.extra_incomes):
+        raise HTTPException(
+            status_code=422,
+            detail="Hồ sơ dùng thử chưa lưu được tên nguồn thu tự đặt, bạn tạo tài khoản nha")
     return personas.persona_summary(encode_profile_id(spec))
 
 
@@ -319,24 +342,40 @@ def create_plan(uid: CurrentUser, body: PlanRequest | None = None) -> Plan:
         llm = BudgetedLLM(get_llm(), budget)
     except Exception:  # noqa: BLE001 — VD thiếu quyền Bedrock: generate_plan tự fallback
         llm = None
-    result = generate_plan(analysis, today, body.goal if body else None,
+    goal = body.goal if body else None
+    profile = from_profile = None
+    if not (goal and goal.strip()) and identity.is_account(uid):
+        # Tài khoản thật không gõ mục tiêu: dùng câu trả lời câu hỏi thêm (mục tiêu, hay hết
+        # tiền trước kỳ thu nhập → hạn mức ngày). Mục tiêu gõ tay luôn thắng. Lưu ý: goal=null
+        # ("Về kế hoạch gốc") vẫn ra Quỹ mục tiêu / hạn mức ngày từ câu trả lời; muốn bỏ thì
+        # sửa câu trả lời trong hồ sơ. Plan chưa trả câu mục tiêu đã dùng (chưa có field).
+        account = store.get_account(identity.username_of(uid))
+        profile = account.profile if account else None
+        if (from_profile := goal_from_profile(profile)) is not None:
+            goal = from_profile
+    result = generate_plan(analysis, today, goal,
                            suggest_wallet_float(txs) if linked else None,
                            persona=_persona_of(uid) or uid, llm=llm,
                            declared=identity.is_account(uid))
     trace.note(plan_source=result.source, plan_attempts=result.attempts,
                plan_errors=result.errors[-5:])
+    if profile is not None and goal == from_profile:
+        return apply_profile_goal(result.plan, profile, today)  # tên/số tiền/hạn đúng lựa chọn
     return result.plan
 
 
 @router.post("/users/{user_id}/plan/approve")
 def approve(uid: CurrentUser, body: PlanApproveRequest) -> UserState:
-    """User duyệt kế hoạch (đã giữ/sửa thẻ): tạo Quỹ + quy tắc, chia tiền trong ví theo kế hoạch."""
+    """User duyệt kế hoạch (đã giữ/sửa thẻ): tạo Quỹ + quy tắc, chia tiền trong ví theo kế hoạch.
+    Kế hoạch gửi lên còn Quỹ Sinh lời riêng (tab mở từ trước, bản sửa tay) thì vẫn gộp vào Quỹ Dự
+    phòng như `generate_plan` (idempotent)."""
     store = get_store()
     state = load_state(store, uid)
     txs = [t for t in store.get_transactions(uid) if t.date <= state.today]
     nxt, _ = next_money(analyze(txs, state.today), state.today) if txs else (None, None)
+    plan = merge_saving_into_buffer(body.plan)
     try:
-        new_state, action = approve_plan(state, body.plan, _now(state.today), body.autonomy,
+        new_state, action = approve_plan(state, plan, _now(state.today), body.autonomy,
                                          next_income=nxt, transactions=txs)
     except PlanAlreadyApproved as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
@@ -345,6 +384,34 @@ def approve(uid: CurrentUser, body: PlanApproveRequest) -> UserState:
     store.save_state(new_state)
     store.append_action(uid, action)
     return new_state
+
+
+@router.post("/users/{user_id}/plan/split-preview")
+def split_preview(uid: CurrentUser, body: PlanApproveRequest) -> SplitPreview:
+    """Xem trước tiền trong ví chia vào các Quỹ nếu duyệt kế hoạch này: cùng hàm `initial_split`
+    và cùng đầu vào với lúc duyệt (`approve`), không đổi state.
+
+    Phân loại merchant giống hệt lúc duyệt (cho phép LLM): thường không gọi LLM vì `POST /plan`
+    vừa phân loại và cache theo merchant trong process; chỉ merchant chưa có trong cache (VD
+    container Lambda mới) mới gọi, và lần duyệt sau trên cùng container dùng lại cache. Trường
+    hợp còn lệch: xem trước và duyệt rơi vào hai container khác nhau mà LLM phân loại một merchant
+    khác nhau (cache chỉ trong process, chưa lưu theo user)."""
+    store = get_store()
+    state = load_state(store, uid)
+    plan = merge_saving_into_buffer(body.plan)  # như `approve`
+    try:
+        check_approvable(state, plan)
+    except PlanAlreadyApproved as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except PlanInvalid as exc:
+        raise HTTPException(status_code=422, detail=exc.errors) from exc
+    txs = [t for t in store.get_transactions(uid) if t.date <= state.today]
+    nxt, _ = next_money(analyze(txs, state.today), state.today) if txs else (None, None)
+    split = initial_split(state, plan, nxt, txs)
+    wallet = state.wallet_balance
+    return SplitPreview(wallet_before=wallet, moves=split.moves,
+                        wallet_after=wallet - sum(split.moves.values()),
+                        notes=split_notes(plan, split))
 
 
 # ---------- Rule engine ----------
@@ -578,13 +645,13 @@ def _income_message(tx: Transaction, state: UserState, actions: list[ActionLog],
              for m in moves(a.payload) if m.get("to_fund")}
     done = []
     if repaid:
-        done.append(f"hoàn khoản ứng cho {', '.join(repaid)}")
+        done.append(f"trả lại tiền đã mượn cho {', '.join(repaid)}")
     if split:
         done.append(f"chia vào {len(split)} Quỹ theo quy tắc")
     asks = []
     kinds = [p.payload.get("rule_type") for p in proposals]
     if "repay_first" in kinds:
-        asks.append("hoàn khoản ứng")
+        asks.append("trả lại Quỹ đã mượn")
     if any(k != "repay_first" for k in kinds):
         asks.append("chia vào các Quỹ")
     message = f"Đã ghi +{_money(tx.amount)} vào ví"
@@ -592,7 +659,7 @@ def _income_message(tx: Transaction, state: UserState, actions: list[ActionLog],
         message += ", Momchi " + " và ".join(done)
     if asks:
         lead = "; Momchi còn đề xuất " if done else ", Momchi đề xuất "
-        message += lead + " và ".join(asks) + ", chờ bạn duyệt trong Lời dặn"
+        message += lead + " và ".join(asks) + ", chờ bạn duyệt ở mục Cần duyệt"
     return message + "."
 
 
@@ -679,6 +746,137 @@ def read_receipt_image(uid: CurrentUser, body: ReceiptRequest) -> ReceiptRead:
     except Exception:  # noqa: BLE001 — VD thiếu quyền Bedrock: nhập tay
         llm = None
     return read_receipt(image, body.media_type, llm)
+
+
+def _receipt_tx(uid: str, tx_id: str) -> Transaction:
+    tx = next((t for t in get_store().get_transactions(uid) if t.id == tx_id), None)
+    if tx is None:
+        raise HTTPException(status_code=404, detail=f"Không tìm thấy giao dịch {tx_id}")
+    if tx.direction != Direction.OUT or tx.channel == PaymentChannel.CASH:
+        raise HTTPException(status_code=422, detail="Chỉ chia được khoản thanh toán qua MoMo nha.")
+    return tx
+
+
+def _receipt_tx_pending(uid: str, tx_id: str) -> bool:
+    """Còn Lời dặn chờ duyệt cho khoản này (chọn Quỹ / chuyển Quỹ → ví): duyệt sau khi chia sẽ đổi
+    Quỹ đã trả, nên phải trả lời Lời dặn trước."""
+    return any(p.status == ProposalStatus.PENDING and p.payload.get("tx_id") == tx_id
+               for p in get_store().list_proposals(uid))
+
+
+SPLIT_PENDING = "Bạn trả lời Lời dặn chọn Quỹ của khoản này trước rồi mới chia hóa đơn nha."
+
+
+@router.post("/users/{user_id}/receipt/items")
+def read_receipt_items_image(uid: CurrentUser, body: ReceiptItemsRequest) -> ReceiptItemsRead:
+    """Đọc TỪNG MÓN trên hóa đơn (siêu thị) để chia vào đúng Quỹ. Không lưu ảnh, không đổi state.
+    Giới hạn ảnh và lượt AI/ngày như /receipt."""
+    try:
+        image = base64.b64decode(body.image_base64, validate=True)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="Ảnh không hợp lệ, bạn chụp lại nha") from exc
+    if len(image) > RECEIPT_MAX_BYTES:
+        raise HTTPException(status_code=413, detail="Ảnh lớn quá, bạn chụp lại gần hơn nha")
+    store = get_store()
+    day_real = datetime.now(VN_TZ).date()
+    left = get_settings().llm_daily_limit_per_user - store.llm_calls(uid, day_real)
+    budget = LLMBudget(left, on_use=lambda n: store.add_llm_calls(uid, day_real, n))
+    try:
+        llm = BudgetedLLM(get_llm(), budget)
+    except Exception:  # noqa: BLE001 — VD thiếu quyền Bedrock: chụp lại / nhập tay
+        llm = None
+    return read_receipt_items(image, body.media_type, llm, body.expected_total)
+
+
+@router.post("/users/{user_id}/receipt/split-preview")
+def receipt_split_preview(uid: CurrentUser,
+                          body: ReceiptSplitPreviewRequest) -> ReceiptSplitPreview:
+    """Momchi gợi ý Quỹ cho từng món và các khoản "trả lại" giữa Quỹ. Không đổi state."""
+    store = get_store()
+    state = load_state(store, uid)
+    by_id = {f.id: f for f in state.funds}
+    warnings: list[str] = []
+    x = None
+    charged: int | None = None
+    wallet_paid = 0
+    if body.tx_id is not None:
+        tx = _receipt_tx(uid, body.tx_id)
+        charge = split_charge_of(tx, store.list_actions(uid))
+        if charge is None or charge[0] not in by_id:
+            warnings.append(SPLIT_NOT_CHARGED)
+        else:
+            x, charged = charge
+            wallet_paid = max(0, tx.amount - charged)
+            if by_id[x].ai_locked:
+                warnings.append(f"{by_id[x].name} đang khóa với Momchi nên chưa chia được.")
+        if _receipt_tx_pending(uid, tx.id):
+            warnings.append(SPLIT_PENDING)
+        if any(r.tx_id == tx.id for r in state.receipt_splits):
+            warnings.append("Khoản này đã chia theo hóa đơn rồi.")
+        total = sum(i.amount for i in body.items)
+        if abs(total - tx.amount) > SPLIT_TOLERANCE:
+            warnings.append(f"Hóa đơn {vnd(total)} khác khoản thanh toán {vnd(tx.amount)}.")
+    groups = suggest_split(state, body.items, x)
+    if any(g.fund_id is None for g in groups):
+        warnings.append("Bạn chưa có Quỹ chi tiêu nào cho vài món, duyệt kế hoạch Quỹ trước nha.")
+    shares = {g.fund_id: g.amount for g in groups if g.fund_id is not None}
+    moves, move_warnings = split_moves(state, x, shares, charged=charged,
+                                       wallet_paid=wallet_paid)
+    return ReceiptSplitPreview(groups=groups, paid_from=x, moves=moves,
+                               warnings=[*warnings, *move_warnings])
+
+
+@router.post("/users/{user_id}/receipt/split")
+def receipt_split(uid: CurrentUser, body: ReceiptSplitRequest) -> ReceiptSplitResult:
+    """Chia hóa đơn user đã duyệt (chỉ chạy khi user bấm).
+    - `tx_id`: Quỹ khác "trả lại" Quỹ đã trả phần món của mình (giới hạn số dư), một Nhật ký hoàn
+      tác được; 404 / 422 (không phải thanh toán MoMo, lệch tổng > 1.000đ, Quỹ Dự phòng / khóa) /
+      409 (đã chia / còn Lời dặn chọn Quỹ chờ duyệt). Chỉ chia khoản đã thật sự trừ vào một Quỹ.
+    - không `tx_id` (tiền mặt): ghi mỗi Quỹ một khoản tiền mặt, không chuyển tiền. Dựng đủ các
+      giao dịch trước rồi mới ghi (id chung một mã yêu cầu); store lỗi giữa chừng thì các dòng đã
+      ghi vẫn còn (store không có giao dịch nhiều dòng)."""
+    store = get_store()
+    state = load_state(store, uid)
+    merchant = " ".join((body.merchant or "").split()) or None
+    if body.tx_id is not None:
+        tx = _receipt_tx(uid, body.tx_id)
+        if _receipt_tx_pending(uid, tx.id):
+            raise HTTPException(status_code=409, detail=SPLIT_PENDING)
+        try:
+            new_state, action, moves, warnings = apply_receipt_split(
+                state, tx, body.items, merchant, _now(state.today), store.list_actions(uid))
+        except SplitError as exc:
+            raise HTTPException(status_code=exc.status, detail=exc.message) from exc
+        store.save_state(new_state)
+        store.append_action(uid, action)
+        message = " ".join([split_sentence(state, moves), *warnings])
+        return ReceiptSplitResult(moves=moves, warnings=warnings, action=action,
+                                  message=message, state=new_state)
+
+    shares = split_group_items(body.items)
+    try:
+        split_check_targets(state, set(shares))
+    except SplitError as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.message) from exc
+    by_id = {f.id: f for f in state.funds}
+    label = merchant or "Hóa đơn"
+    rid = uuid.uuid4().hex[:10]
+    pending: list[tuple[Transaction, str]] = []
+    for i, fid in enumerate(shares):
+        group = [it for it in body.items if it.fund_id == fid]
+        names = ", ".join(it.name for it in group)
+        pending.append((Transaction(
+            id=f"m-{rid}-{i}", date=state.today, amount=shares[fid],
+            direction=Direction.OUT, merchant=label, raw_desc=names[:RAW_DESC_MAX],
+            channel=PaymentChannel.CASH, category=split_category(group, by_id.get(fid)),
+        ), fid))
+    recorded = [_record_cash(uid, state, tx, fid).transaction for tx, fid in pending]
+    parts = ", ".join(f"{vnd(t.amount)} vào {by_id[t.fund_id].name}" for t in recorded
+                      if t.fund_id in by_id)
+    return ReceiptSplitResult(
+        transactions=recorded, state=state,
+        message=(f"Đã ghi hóa đơn tiền mặt {vnd(sum(shares.values()))}: {parts}. Tiền mặt nằm "
+                 "ngoài MoMo nên số dư ví và các Quỹ giữ nguyên."))
 
 
 @router.post("/users/{user_id}/routing-overrides")
@@ -789,7 +987,7 @@ def apply_month_suggestion(uid: CurrentUser, body: MonthSuggestionApply,
     except ToolError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     if not ctx.created:
-        raise HTTPException(status_code=409, detail="Momchi chưa tạo được Lời dặn")
+        raise HTTPException(status_code=409, detail="Momchi chưa tạo được việc cần duyệt")
     return ctx.created[-1]
 
 
@@ -1056,7 +1254,7 @@ def list_proposals(uid: CurrentUser, status: ProposalStatus | None = None) -> li
 def _find_proposal(uid: str, pid: str) -> Proposal:
     p = next((p for p in get_store().list_proposals(uid) if p.id == pid), None)
     if p is None:
-        raise HTTPException(status_code=404, detail=f"Không tìm thấy lời dặn {pid}")
+        raise HTTPException(status_code=404, detail=f"Không tìm thấy việc cần duyệt {pid}")
     return p
 
 
@@ -1065,13 +1263,13 @@ def _approve_income(uid: str, state: UserState, p: Proposal) -> Proposal:
     y như form "Thu" của POST /transactions (ví += amount rồi quy tắc khi có tiền về theo quyền;
     tiền mặt chỉ ghi để theo dõi). Câu báo kết quả lưu vào `payload.result`."""
     if p.status != ProposalStatus.PENDING:
-        raise HTTPException(status_code=409, detail="Lời dặn này đã được xử lý rồi nha.")
+        raise HTTPException(status_code=409, detail="Việc này đã được xử lý rồi nha.")
     try:
         amount = int(p.payload.get("amount", 0))
     except (TypeError, ValueError):
         amount = 0
     if amount <= 0:
-        raise HTTPException(status_code=409, detail="Lời dặn này thiếu số tiền nên chưa ghi được.")
+        raise HTTPException(status_code=409, detail="Việc này thiếu số tiền nên chưa ghi được.")
     source = str(p.payload.get("source") or "Tiền về")
     cash = bool(p.payload.get("cash"))
     tx = Transaction(

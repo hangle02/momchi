@@ -1,6 +1,6 @@
 {
   "role": "assistant",
-  "text": "Tai nghe 1tr trước Tết thì từ giờ tới 31/1 còn khoảng 13 tuần, mỗi tuần góp 80k là đủ. 80k này lấy từ phần dư cuối ngày mà trước giờ Momchi vẫn quét vào Quỹ Sinh lời, nên không đụng tiền ăn hay tiền trọ. Momchi tạo Quỹ Tai nghe nhé, bạn xem thử?",
+  "text": "Tai nghe 1tr trước Tết thì từ giờ tới 31/1 còn khoảng 13 tuần, mỗi tuần góp 80k là đủ. 80k này lấy từ phần dư cuối ngày mà trước giờ Momchi vẫn quét vào Quỹ Dự phòng, nên không đụng tiền ăn hay tiền trọ. Momchi tạo Quỹ Tai nghe nhé, bạn xem thử?",
   "proposals": [
     {
       "id": "p-sinhvien-chat-1",
@@ -25,7 +25,7 @@
           }
         ]
       },
-      "reason": "13 tuần × 80k = 1,04tr, vừa đủ trước 31/1. Tiền góp lấy từ phần dư cuối ngày (trước đây vào Quỹ Sinh lời).",
+      "reason": "13 tuần × 80k = 1,04tr, vừa đủ trước 31/1. Tiền góp lấy từ phần dư cuối ngày (trước đây vào Quỹ Dự phòng).",
       "if_not": "Không có Quỹ riêng thì tiền tai nghe dễ lẫn vào tiền ăn.",
       "status": "pending"
     }

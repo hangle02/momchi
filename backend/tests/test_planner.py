@@ -41,7 +41,18 @@ from app.planner.context import (
 )
 from app.planner.fallback import approx_vnd, fallback_plan, next_due
 from app.planner.interest import REASON_NOTE, apply_interest_policy
-from app.planner.prompt import ITEM_SHAPE, TOOL_NAME, facts
+from app.planner.merge_saving import MERGE_MARK
+from app.planner.planner import post_policies
+from app.planner.prompt import (
+    ITEM_SHAPE,
+    SYSTEM_PROMPT,
+    TOOL_NAME,
+    draft_payload,
+    facts,
+    plan_schema,
+    plan_tool,
+    user_message,
+)
 from app.planner.validator import structural_errors, validate_plan
 from app.rules.routing import suggest_wallet_float
 from app.state import initial_state
@@ -198,13 +209,138 @@ def test_llm_valid_json_first_try():
     call = llm.calls[0]
     assert call["tool_choice"] == TOOL_NAME
     schema = call["tools"][0]["toolSpec"]["inputSchema"]["json"]
-    assert schema == Plan.model_json_schema()
+    assert schema == plan_schema()
     json.dumps(schema)  # gửi được qua Converse
     text = call["messages"][0]["content"][0]["text"]
     assert ITEM_SHAPE in text
     assert "Chủ trọ cô Lan" in text
     # chỉ gửi tóm tắt: không có id giao dịch nào trong tin nhắn
     assert not any(t.id in text for t in persona_transactions("sinhvien")[:50])
+
+
+def _conforms(value, schema: dict, path: str = "$") -> list[str]:
+    """Kiểm tra tối thiểu `value` theo schema gọn (không có jsonschema trong deps)."""
+    if "anyOf" in schema:
+        if any(not _conforms(value, o, path) for o in schema["anyOf"]):
+            return []
+        return [f"{path}: không khớp nhánh anyOf nào"]
+    errs: list[str] = []
+    if "const" in schema and value != schema["const"]:
+        errs.append(f"{path}: {value!r} != const")
+    if "enum" in schema and value not in schema["enum"]:
+        errs.append(f"{path}: {value!r} ngoài enum")
+    kind = schema.get("type")
+    if kind == "object":
+        if not isinstance(value, dict):
+            return [f"{path}: không phải object"]
+        props = schema.get("properties")
+        errs += [f"{path}.{k}: thiếu" for k in schema.get("required", []) if k not in value]
+        for k, v in value.items():
+            if props is not None and k in props:
+                errs += _conforms(v, props[k], f"{path}.{k}")
+            elif props is not None:
+                errs.append(f"{path}.{k}: trường không có trong schema")
+            elif "additionalProperties" in schema:
+                errs += _conforms(v, schema["additionalProperties"], f"{path}.{k}")
+    elif kind == "array":
+        if not isinstance(value, list):
+            return [f"{path}: không phải array"]
+        for i, v in enumerate(value):
+            errs += _conforms(v, schema["items"], f"{path}[{i}]")
+    elif kind == "string" and not isinstance(value, str):
+        errs.append(f"{path}: không phải string")
+    elif kind == "integer" and (not isinstance(value, int) or isinstance(value, bool)):
+        errs.append(f"{path}: không phải integer")
+    elif kind == "number" and not isinstance(value, (int, float)):
+        errs.append(f"{path}: không phải number")
+    return errs
+
+
+def _walk(node):
+    yield node
+    if isinstance(node, dict):
+        for v in node.values():
+            yield from _walk(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _walk(v)
+
+
+def test_compact_plan_schema_is_flat_and_keeps_required_and_enums():
+    schema = plan_tool()["toolSpec"]["inputSchema"]["json"]
+    nodes = list(_walk(schema))
+    keys = {k for n in nodes if isinstance(n, dict) for k in n}
+    assert not keys & {"$ref", "$defs", "title", "description", "discriminator", "oneOf"}
+    assert set(schema["required"]) == {"summary", "funds", "rules"}
+    fund = schema["properties"]["funds"]["items"]["properties"]["fund"]
+    assert {"id", "name", "type"} <= set(fund["required"])
+    assert fund["properties"]["type"]["enum"] == [t.value for t in FundType]
+    assert fund["properties"]["categories"]["items"]["enum"] == [c.value for c in Category]
+    # trường code ghi đè không hỏi LLM
+    assert not {"balance", "interest_on", "ai_locked", "saving_lock"} & set(fund["properties"])
+    rules = schema["properties"]["rules"]["items"]["anyOf"]
+    kinds = {r["properties"]["type"]["const"] for r in rules}
+    assert kinds == {"on_income_split", "daily_allowance", "sweep_leftover", "bill_reserve",
+                     "goal_contribution", "restock_reserve", "wallet_float", "repay_first"}
+    assert all(r["required"][0] == "type" for r in rules)  # discriminator bắt buộc
+    assert plan_tool() == plan_tool()  # ổn định từng byte giữa các lần gọi (prefix cache)
+
+
+def test_compact_plan_schema_much_smaller_than_full():
+    full = len(json.dumps(Plan.model_json_schema(), ensure_ascii=False))
+    compact = len(json.dumps(plan_schema(), ensure_ascii=False))
+    assert compact < 4000 and compact * 2 < full
+
+
+@pytest.mark.parametrize("persona", PERSONAS)
+@pytest.mark.parametrize("goal", [None, "Mình muốn để dành 3 triệu đi Đà Lạt trong 3 tháng"])
+def test_draft_payload_fits_compact_schema_and_round_trips(persona, goal):
+    """Bản nháp gửi LLM khớp schema gọn; LLM chép y nguyên thì ra đúng kế hoạch như bản nháp."""
+    ctx = _ctx(persona, goal)
+    draft = post_policies(fallback_plan(ctx))
+    payload = draft_payload(draft)
+    assert _conforms(payload, plan_schema()) == []
+    llm = MockLLM([_tool(payload)])
+    result = generate_plan(_analysis(persona), TODAY, goal, _wf(persona), persona="", llm=llm)
+    assert result.source == "llm" and result.attempts == 1, result.errors
+    assert validate_plan(Plan.model_validate(result.plan.model_dump()), ctx) == []
+    # tiền, Quỹ, quy tắc giống hệt bản nháp (reason Quỹ Dự phòng có thể thêm câu Sinh lời: xem
+    # post_policies chạy lần hai)
+    assert [i.fund for i in result.plan.funds] == [i.fund for i in draft.funds]
+    assert result.plan.rules == draft.rules
+    assert result.plan.expected_monthly_income == draft.expected_monthly_income
+    assert result.plan.summary == draft.summary
+
+
+def test_system_prompt_has_no_user_data():
+    for persona in PERSONAS:
+        ctx = _ctx(persona)
+        draft = post_policies(fallback_plan(ctx))
+        text = user_message(ctx, draft)
+        for value in (str(ctx.income), str(ctx.wallet_float), draft.summary[:30],
+                      *(r.merchant for r in ctx.recurring)):
+            assert value in text and value not in SYSTEM_PROMPT
+        assert "KHÔNG thêm Quỹ Mục tiêu" not in SYSTEM_PROMPT  # điều kiện theo user: ở tin nhắn
+
+
+def test_time_budget_setting_overrides_constant(monkeypatch):
+    from app.config import get_settings
+
+    clock = _Clock()
+    monkeypatch.setattr(planner_mod, "_now", lambda: clock.t)
+    monkeypatch.setenv("LLM_TIME_BUDGET_S", "60")
+    get_settings.cache_clear()
+    try:
+        assert planner_mod._budget_s() == 60
+        llm = _slow_llm(clock, 15, [LLMResponse(text="hỏng")] * 3)
+        result = _gen("sinhvien", llm)
+        assert len(llm.calls) == 3 and result.source == "fallback"  # 20s mặc định chỉ được 1
+    finally:
+        monkeypatch.delenv("LLM_TIME_BUDGET_S")
+        get_settings.cache_clear()
+        # Bản settings mới đọc lại backend/.env (có thể đặt LLM_TIME_BUDGET_S): về mặc định code.
+        monkeypatch.setattr(get_settings(), "llm_time_budget_s", None)
+    assert planner_mod._budget_s() == planner_mod.TOTAL_BUDGET_S == 20.0
 
 
 def test_llm_broken_then_retry_with_errors():
@@ -233,7 +369,7 @@ def test_llm_still_broken_falls_back():
     llm = MockLLM([_tool(bad), _tool(schema_bad), LLMResponse(text="")])
     result = _gen("sinhvien", llm)
     assert result.source == "fallback" and result.attempts == 3 and len(llm.calls) == 3
-    assert result.plan == apply_interest_policy(fallback_plan(_ctx("sinhvien")))
+    assert result.plan == post_policies(fallback_plan(_ctx("sinhvien")))
     assert result.errors
 
 
@@ -470,15 +606,15 @@ def test_wants_goal_fund():
     assert wants_goal_fund("Mỗi sáng rút 280k về ví và để dành mua laptop")
 
 
-def test_daily_goal_has_no_goal_fund_but_keeps_saving_sweep():
+def test_daily_goal_has_no_goal_fund_and_sweeps_to_buffer():
     ctx = _ctx("sinhvien", "Mỗi sáng rút 280k về ví")
     assert ctx.wants_daily and not ctx.goal_fund
     plan = fallback_plan(ctx)
     assert validate_plan(plan, ctx) == []
     ids = [i.fund.id for i in plan.funds]
-    assert "muc-tieu" not in ids and "sinh-loi" in ids
-    assert not any(i.fund.type == FundType.GOAL for i in plan.funds)
-    assert _rule(plan, SweepLeftover).to_fund == "sinh-loi"
+    assert "muc-tieu" not in ids and "sinh-loi" not in ids  # Sinh lời gộp vào Dự phòng
+    assert not any(i.fund.type in (FundType.GOAL, FundType.SAVING) for i in plan.funds)
+    assert _rule(plan, SweepLeftover).to_fund == "du-phong"
     assert "mục tiêu" not in plan.summary.lower()
     assert all("Mục tiêu" not in i.reason for i in plan.funds)
 
@@ -607,28 +743,28 @@ def test_bedrock_client_has_short_timeouts_and_no_retries(monkeypatch):
 
 @pytest.mark.parametrize("persona", ["sinhvien", "vanphong", "freelancer"])
 def test_interest_on_for_waiting_money_only(persona):
-    from app.models import FundType, RestockReserve
+    from app.models import FundType
 
     result = _gen(persona, MockLLM())  # MockLLM không kịch bản → bản mẫu, vẫn qua chính sách
     plan = result.plan
-    restock = {r.fund_id for r in plan.rules if isinstance(r, RestockReserve)}
     for item in plan.funds:
         f = item.fund
-        waiting = f.type in (FundType.SAVING, FundType.BILLS, FundType.BUFFER, FundType.GOAL)
-        expected = waiting or f.id in restock
-        assert f.interest_on == expected, (persona, f.id)
-        assert (REASON_NOTE in item.reason) == (expected and f.type != FundType.SAVING), f.id
+        assert f.interest_on, (persona, f.id)  # mọi Quỹ bật Sinh lời
+        assert REASON_NOTE not in item.reason, f.id  # không lặp câu trên từng thẻ
+        if f.type == FundType.BUFFER:
+            assert MERGE_MARK in item.reason
     assert any(i.fund.type == FundType.BILLS and i.fund.interest_on for i in plan.funds)
     assert not validate_plan(plan, _ctx(persona))  # vẫn hợp lệ
 
 
 def test_interest_policy_overrides_llm_and_is_idempotent():
     raw = Plan.model_validate(_fixture_plan("vanphong"))
-    for item in raw.funds:  # LLM bật bừa cho mọi Quỹ
-        item.fund.interest_on = True
+    for item in raw.funds:  # LLM tắt bừa, kể cả để lại câu cũ trong lý do
+        item.fund.interest_on = False
+        item.reason = f"{item.reason} {REASON_NOTE}"
     once = apply_interest_policy(raw)
-    assert not next(i for i in once.funds if i.fund.id == "an-uong").fund.interest_on
-    assert next(i for i in once.funds if i.fund.id == "nha").fund.interest_on
+    assert all(i.fund.interest_on for i in once.funds)
+    assert all(REASON_NOTE not in i.reason for i in once.funds)
     twice = apply_interest_policy(once)
     assert twice == once  # không gắn câu giải thích hai lần
     assert sum(i.fund.balance for i in once.funds) == sum(i.fund.balance for i in raw.funds)

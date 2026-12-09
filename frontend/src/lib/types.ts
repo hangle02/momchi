@@ -159,10 +159,25 @@ export interface CustomSubscription {
   category: CustomSubscriptionCategory;
 }
 
+/** Loại nguồn thu thêm (ngoài nguồn thu chính). */
+export type ExtraIncomeKind = "gia_dinh" | "lam_them" | "cho_thue" | "khac";
+
+/** Nguồn thu thêm hằng tháng (backend: models.ExtraIncome): chuyển vào đều đặn vào `day`. */
+export interface ExtraIncome {
+  kind: ExtraIncomeKind;
+  /** Tên tự đặt, chỉ dùng cho "khac". */
+  label?: string | null;
+  amount: number;
+  day: number;
+}
+
 export interface ProfileSpec {
   income_kind?: IncomeKind;
+  /** Nguồn thu chính. Tổng thu = monthly_income + tổng extra_incomes. */
   monthly_income?: number;
   income_day?: number;
+  /** Nguồn thu thêm (tối đa 3); không có thì bỏ hẳn trường. */
+  extra_incomes?: ExtraIncome[];
   rent?: number;
   rent_day?: number;
   daily_spend?: number;
@@ -170,7 +185,25 @@ export interface ProfileSpec {
   custom_subscriptions?: CustomSubscription[];
   cooks?: boolean;
   balance?: number;
+  /** Câu hỏi thêm sau form (tài khoản thật). Không trả lời = để mặc định. */
+  spend_focus?: SpendFocus[];
+  commute?: Commute | null;
+  runs_short?: RunsShort | null;
+  surprise_kind?: SurpriseKind | null;
+  surprise_amount?: number;
+  goal_kind?: GoalKind | null;
+  goal_text?: string | null;
+  goal_amount?: number;
+  goal_months?: number;
 }
+
+/** Chi tiêu hằng ngày dồn vào đâu nhiều nhất (tối đa 2). */
+export type SpendFocus = "an_uong" | "di_chuyen" | "mua_sam" | "giai_tri";
+/** Đi lại: xe của mình / gọi xe / xe buýt, đi bộ. */
+export type Commute = "own" | "ride" | "public";
+export type RunsShort = "often" | "sometimes" | "rarely";
+export type SurpriseKind = "xe" | "suc_khoe" | "thiet_bi" | "khac";
+export type GoalKind = "du_lich" | "cong_nghe" | "hoc" | "khac";
 
 export interface RoutingDecision {
   tx_id: string;
@@ -554,6 +587,8 @@ export interface UserState {
   rescue_plans?: RescuePlan[];
   /** Tài khoản thật: ngày cuối Momchi đã chạy trọn quy tắc khi bù ngày (null = chưa chạy). */
   last_run?: string | null;
+  /** Khoản thanh toán đã chia theo hóa đơn; hoàn tác thì mất bản ghi. */
+  receipt_splits?: ReceiptSplitRecord[];
 }
 
 export interface ChatMessage {
@@ -647,6 +682,15 @@ export interface PlanApproveRequest {
   autonomy?: AutonomySettings | null;
 }
 
+/** POST /plan/split-preview: tiền đang có trong ví sẽ chia vào các Quỹ thế nào lúc duyệt (cùng code với
+ *  /plan/approve, không đổi gì). `moves` có đủ mọi Quỹ của kế hoạch (0 được); `notes` chỉ có ở vài Quỹ. */
+export interface SplitPreview {
+  wallet_before: number;
+  moves: Record<string, number>;
+  wallet_after: number;
+  notes: Record<string, string>;
+}
+
 export interface SimulateRequest {
   plan?: Plan | null;
 }
@@ -737,4 +781,93 @@ export interface ReceiptRead {
   /** ai = đọc bằng AI; demo = AI giả lập (số mẫu); none = không đọc được, nhập tay. */
   source: "ai" | "demo" | "none";
   note: string;
+}
+
+// ---------- Chia hóa đơn nhiều món vào Quỹ (POST /users/{id}/receipt/items, /split-preview, /split) ----------
+
+/** Một món trên hóa đơn: số tiền đã trừ giảm giá, danh mục do AI đọc (không có thu_nhap). */
+export interface ReceiptItem {
+  name: string;
+  amount: number;
+  category: Category;
+}
+
+/** POST /users/{id}/receipt/items: đọc từng món trên hóa đơn (không đổi state). */
+export interface ReceiptItemsRead {
+  merchant: string | null;
+  total: number | null;
+  items: ReceiptItem[];
+  /** ai = đọc bằng AI; demo = AI giả lập (hóa đơn mẫu); none = không đọc được. */
+  source: "ai" | "demo" | "none";
+  note: string;
+}
+
+export interface ReceiptItemsRequest {
+  image_base64: string;
+  media_type: string;
+  /** Số tiền của khoản thanh toán (nếu chia một khoản đã trả): bản demo co giãn cho khớp. */
+  expected_total?: number | null;
+}
+
+export interface ReceiptSplitGroup {
+  /** null = chưa có Quỹ nào phù hợp. */
+  fund_id: string | null;
+  amount: number;
+  /** Vị trí các món (trong danh sách gửi lên) thuộc Quỹ này. */
+  item_indexes: number[];
+}
+
+export interface ReceiptSplitMove {
+  from_fund: string;
+  to_fund: string;
+  amount: number;
+}
+
+export interface ReceiptSplitPreviewRequest {
+  tx_id?: string;
+  items: ReceiptItem[];
+}
+
+/** Gợi ý chia (không đổi state). `paid_from` = Quỹ đã trả khoản này (null khi trả tiền mặt). */
+export interface ReceiptSplitPreview {
+  groups: ReceiptSplitGroup[];
+  paid_from: string | null;
+  moves: ReceiptSplitMove[];
+  warnings: string[];
+}
+
+export interface ReceiptSplitItem {
+  name: string;
+  amount: number;
+  fund_id: string;
+  /** Danh mục AI đọc; khoản tiền mặt của mỗi Quỹ lấy danh mục chiếm nhiều tiền nhất. */
+  category?: Category | null;
+}
+
+export interface ReceiptSplitRequest {
+  /** Có: chia khoản đã trả qua MoMo (các Quỹ trả lại Quỹ đã trả). Không: ghi tiền mặt theo Quỹ. */
+  tx_id?: string;
+  merchant?: string;
+  items: ReceiptSplitItem[];
+}
+
+export interface ReceiptSplitResult {
+  status: "applied";
+  /** Các khoản trả lại đã làm (rỗng khi trả tiền mặt). */
+  moves: ReceiptSplitMove[];
+  warnings: string[];
+  /** Một dòng Nhật ký (hoàn tác được); null khi trả tiền mặt. */
+  action: ActionLog | null;
+  /** Các khoản tiền mặt đã ghi (mỗi Quỹ một khoản); rỗng khi chia khoản MoMo. */
+  transactions: Transaction[];
+  message: string;
+  state: UserState;
+}
+
+export interface ReceiptSplitRecord {
+  tx_id: string;
+  action_id: string;
+  on: string;
+  merchant: string | null;
+  moves: ReceiptSplitMove[];
 }

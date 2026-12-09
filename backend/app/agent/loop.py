@@ -6,7 +6,8 @@ ghi lượt (`on_llm_calls`, gọi ngay sau MỖI lần gọi LLM) và AgentCont
 hết thời gian / MockLLM chưa có kịch bản → câu tóm tắt việc đã làm hoặc `quick_reply` bằng code.
 
 Ngân sách thời gian như planner: tổng ≲ `TOTAL_BUDGET_S` (Lambda timeout 29s); trước mỗi vòng còn
-dưới `ROUND_RESERVE_S` thì dừng.
+dưới `ROUND_RESERVE_S` thì dừng. `llm_time_budget_s` trong config (model local chậm) thay tổng, phần
+giữ lại mỗi vòng co giãn theo cùng tỉ lệ.
 """
 
 from __future__ import annotations
@@ -31,6 +32,7 @@ from app.agent.tools import (
     parse_vnd_all,
     run_tool,
 )
+from app.config import get_settings
 from app.llm.client import LLMClient, LLMLimitReached, clean_text
 from app.models import ChatMessage, Direction, Transaction
 from app.rules.payment import vnd
@@ -121,7 +123,8 @@ PROPOSAL_NUDGE = ("Bạn vừa nói Momchi đã soạn Lời dặn và mời duy
                   "nào được tạo (chưa gọi tool, hoặc tool báo lỗi). Nếu cần thì gọi đúng tool bây "
                   "giờ; nếu tool báo lỗi thì nói thật với người dùng vì sao chưa soạn được. Đừng "
                   "nói là đã soạn.")
-NO_PLAN_TEXT = ("Bạn chưa duyệt kế hoạch Quỹ nên Momchi chưa soạn Lời dặn được. Bạn vào bước "
+NO_PLAN_TEXT = ("Bạn chưa duyệt kế hoạch Quỹ nên Momchi chưa soạn được việc gì cho bạn duyệt. "
+                "Bạn vào bước "
                 "\"Momchi hiểu bạn\", duyệt kế hoạch xong rồi nhắn lại Momchi nhé. Trong lúc đó, "
                 "bạn vẫn ghi nhanh được kiểu \"Cơm trưa 55k\".")
 
@@ -345,10 +348,10 @@ def quick_reply(ctx: AgentContext, text: str) -> str | None:
                 return (f"Bạn đã có {name} rồi nè, đang có {vnd(res['fund']['balance'])}. "
                         "Momchi không tạo thêm Quỹ trùng nha, bạn muốn đổi mục tiêu không?")
             if res.get("existing"):
-                return (f"Bạn đã có {name} rồi, Momchi soạn Lời dặn cập nhật mục tiêu "
+                return (f"Bạn đã có {name} rồi, Momchi soạn việc cập nhật mục tiêu "
                         f"{vnd(amount)}{how}. Bạn xem rồi duyệt nhé?")
             return (f"Momchi soạn {name} {vnd(amount)}{how} rồi nè. "
-                    "Bạn xem Lời dặn rồi duyệt nhé?")
+                    "Bạn xem ở mục Cần duyệt rồi duyệt nhé?")
         return None
     m = _CASH_RE.match(t) if "?" not in t else None
     if m and _is_expense(m.group("desc")):
@@ -382,6 +385,13 @@ def _clock() -> float:
     return time.monotonic()
 
 
+def time_budget() -> tuple[float, float]:
+    """(tổng giây cho một lượt chat, giây giữ lại trước mỗi vòng). Config `llm_time_budget_s`
+    đặt thì dùng nó, phần giữ lại theo tỉ lệ ROUND_RESERVE_S / TOTAL_BUDGET_S (20s → 8s)."""
+    total = get_settings().llm_time_budget_s or TOTAL_BUDGET_S
+    return total, ROUND_RESERVE_S * total / TOTAL_BUDGET_S
+
+
 def followup_text(history: list[ChatMessage]) -> str | None:
     """Tin trước của user nếu tin cuối là câu Momchi hỏi lại (có "?", không kèm Lời dặn)."""
     if len(history) < 2:
@@ -410,6 +420,7 @@ def run_chat(ctx: AgentContext, text: str, history: list[ChatMessage], llm: LLMC
     if ctx.followup_text is None:
         ctx.followup_text = followup_text(history)
     start = _clock()
+    total_s, reserve_s = time_budget()
     final: str | None = None
     tools_ran = False  # đã có tool chạy (VD đã ghi tiền mặt): không chạy lại bằng quick_reply
     limited = llm is not None and budget.left <= 0
@@ -431,7 +442,7 @@ def run_chat(ctx: AgentContext, text: str, history: list[ChatMessage], llm: LLMC
                 if budget.left <= 0:
                     limited = True
                     break
-                if TOTAL_BUDGET_S - (_clock() - start) < ROUND_RESERVE_S:
+                if total_s - (_clock() - start) < reserve_s:
                     timed_out = True
                     log.warning("chat dừng vì hết ngân sách thời gian sau %s lượt", budget.used)
                     break
@@ -497,8 +508,8 @@ def run_chat(ctx: AgentContext, text: str, history: list[ChatMessage], llm: LLMC
     if not final:
         summary = None
         if ctx.created:
-            summary = (f"Momchi soạn {len(ctx.created)} Lời dặn rồi nè, bạn xem và duyệt "
-                       "giúp Momchi nhé.")
+            summary = (f"Momchi soạn {len(ctx.created)} việc cần bạn duyệt rồi nè, bạn xem "
+                       "và duyệt giúp Momchi nhé.")
         elif tools_ran:
             summary = "Momchi ghi nhận rồi nha. Bạn cần gì thêm cứ hỏi Momchi nhé."
         if summary:
@@ -522,4 +533,5 @@ def run_chat(ctx: AgentContext, text: str, history: list[ChatMessage], llm: LLMC
 
 __all__ = ["AI_DOWN_TEXT", "MAX_ROUNDS", "ROUND_RESERVE_S", "TOTAL_BUDGET_S", "ChatResult",
            "cash_fast_path", "context_note", "history_messages", "income_fast_path",
-           "no_tool_turn", "quick_reply", "run_chat", "strip_tech_errors", "tidy_reply"]
+           "no_tool_turn", "quick_reply", "run_chat", "strip_tech_errors", "tidy_reply",
+           "time_budget"]

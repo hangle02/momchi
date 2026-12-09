@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "bh co luong",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 4189,
+  "out": 33,
+  "cache_read": 3731,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Chúc mừng bạn nhé! Bạn có thể nói cho Momchi biết lương về bao nhiêu để Momchi giúp bạn chia vào các Quỹ cho hợp lý nha."
+  }
+ ]
+}

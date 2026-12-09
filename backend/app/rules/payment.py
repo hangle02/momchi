@@ -125,7 +125,7 @@ def _confirm_proposal(tx: Transaction, funds: list[Fund], charged: str | None,
     names = " hay ".join(f"{by_id[c].emoji} {by_id[c].name}" for c in cands)
     if charged:
         if_not = (f"Momchi tạm trừ vào {by_id[charged].name}, bạn đổi lại được trong "
-                  "Nhật ký vun vén.")
+                  "mục Momchi đã làm gì.")
     elif payment is not None:
         if_not = f"Nếu không chọn, thanh toán {_label(tx)} sẽ không thành công."
     else:
@@ -364,7 +364,7 @@ def _process(
     return RouteResult(
         status="pending", decision=d, transaction=paid, proposals=[proposal], state=new_state,
         message=(f"Ví đã trả {vnd(tx.amount)} cho {label}. Vì {why}, "
-                 "Momchi để Lời dặn chờ bạn duyệt."),
+                 "Momchi để việc này chờ bạn duyệt."),
     )
 
 

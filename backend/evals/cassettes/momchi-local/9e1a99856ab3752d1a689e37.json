@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Tháng này mình chi nhiều nhất vào đâu?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 4197,
+  "out": 38,
+  "cache_read": 3731,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Tháng 10 vừa rồi bạn chi nhiều nhất vào khoản nhà ở với 6,36tr, sau đó là ăn uống với 5,02tr nè."
+  }
+ ]
+}

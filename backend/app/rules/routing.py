@@ -211,12 +211,12 @@ def route_payment(
         if need_now == 0:
             timing = "refill_after"
             if fund and fund_part > 0:
-                notes.append(f"Tiền lẻ trong ví trả trước, Momchi nạp lại {_vnd(fund_part)} từ "
+                notes.append(f"Tiền sẵn trong ví trả trước, Momchi nạp lại {_vnd(fund_part)} từ "
                              f"{fund.name}.")
         else:
             timing = "topup_before"
             if fund and topup_before > 0:
-                notes.append(f"Tiền lẻ trong ví không đủ, Momchi nạp ngay {_vnd(topup_before)} từ "
+                notes.append(f"Tiền sẵn trong ví không đủ, Momchi nạp ngay {_vnd(topup_before)} từ "
                              f"{fund.name} trước khi trừ tiền.")
 
     if fund is None:

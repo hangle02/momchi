@@ -37,7 +37,8 @@ describe("series biểu đồ", () => {
   });
 
   it("mặc định tối đa 6 đường, luôn có ví; không bật quá 6", () => {
-    const { plan, sim } = cases[0];
+    // Cần nhiều đường hơn MAX_SERIES: An có 6 Quỹ + ví.
+    const { plan, sim } = cases[1];
     const s = seriesList(sim, plan.funds.map((f) => f.fund));
     const active = defaultActive(s);
     expect(active.length).toBe(Math.min(MAX_SERIES, s.length));
@@ -76,7 +77,7 @@ describe("tóm tắt mô phỏng", () => {
     expect(s.lowCount).toBe(sim.events.filter((e) => e.kind === "low_balance").length);
     expect(s.shortfallDays).toBe(3);
     expect(s.billsAlwaysOk).toBe(true);
-    expect(s.setAsideFunds).toEqual(["Dự phòng", "Sinh lời"]);
+    expect(s.setAsideFunds).toEqual(["Dự phòng"]);
 
     const broken: SimulationResult = {
       ...sim,

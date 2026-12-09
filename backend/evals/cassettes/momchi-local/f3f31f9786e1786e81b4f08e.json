@@ -1,0 +1,28 @@
+{
+ "about": {
+  "last_user": "Cơm trưa 55k tiền mặt nha",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 4196,
+  "out": 37,
+  "cache_read": 3730,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "toolUse": {
+    "toolUseId": "6zvcmJuaQ78kfelmahq0YjGm1BQVUIya",
+    "name": "log_cash_expense",
+    "input": {
+     "amount": 55000,
+     "category": "an_uong",
+     "description": "Cơm trưa"
+    }
+   }
+  }
+ ]
+}

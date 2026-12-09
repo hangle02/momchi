@@ -1,0 +1,28 @@
+{
+ "about": {
+  "last_user": "Mình cần gấp 1 triệu đóng tiền học thêm",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 4151,
+  "out": 35,
+  "cache_read": 3729,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "toolUse": {
+    "toolUseId": "wWfjtYw8Qp82AqOFu6GhYpXRlPh7BMwU",
+    "name": "start_rescue",
+    "input": {
+     "amount": 1000000,
+     "is_need": true,
+     "reason": "đóng tiền học thêm"
+    }
+   }
+  }
+ ]
+}

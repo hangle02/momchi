@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Ví đệm là gì, sao mình cần nó?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 4198,
+  "out": 66,
+  "cache_read": 3730,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Ví đệm là số tiền bạn để lại trong ví MoMo thay vì chuyển hết vào các Quỹ. Bạn cần nó để chi trả nhanh cho những việc phát sinh nhỏ lẻ hàng ngày mà không cần phải thực hiện thao tác chuyển tiền từ Quỹ ra, giúp việc chi tiêu thuận tiện và linh hoạt hơn đó."
+  }
+ ]
+}

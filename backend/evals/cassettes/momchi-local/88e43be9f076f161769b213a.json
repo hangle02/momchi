@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "chuyển 50k từ quỹ chi tiêu về ví giúp mình",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 4320,
+  "out": 48,
+  "cache_read": 4152,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Momchi soạn Lời dặn chuyển 50k từ Quỹ Chi tiêu về ví, bạn duyệt nhé. Nếu không chuyển, tiền trong ví sẽ không tăng thêm để bạn chi tiêu linh hoạt hơn."
+  }
+ ]
+}

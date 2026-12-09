@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Mai Hà Nội có mưa không Momchi?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 4194,
+  "out": 43,
+  "cache_read": 3731,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Momchi chỉ giúp bạn vun vén tiền bạc và quản lý các Quỹ thôi nè, chuyện thời tiết thì Momchi chưa biết được. Bạn xem dự báo thời tiết trên điện thoại cho chính xác nhé!"
+  }
+ ]
+}

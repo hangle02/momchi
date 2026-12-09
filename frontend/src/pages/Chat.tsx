@@ -278,11 +278,11 @@ function NoPlanNote() {
       className="flex flex-col items-start gap-1 rounded-2xl border border-line bg-surface px-4 py-3 sm:ml-10"
     >
       <p className="text-sm leading-6 text-ink">
-        Bạn chưa duyệt kế hoạch Quỹ nên Momchi chưa soạn được Lời dặn (tạo Quỹ, Cần tiền gấp). Bạn
+        Bạn chưa duyệt kế hoạch Quỹ nên Momchi chưa soạn được việc cần bạn duyệt (tạo Quỹ, Cần tiền gấp). Bạn
         vẫn hỏi chi tiêu và ghi tiền mặt được nhé.
       </p>
-      <Link to="/insights" className="btn-text flex min-h-10 items-center text-sm">
-        Duyệt kế hoạch trước
+      <Link to="/plan" className="btn-text flex min-h-10 items-center text-sm">
+        Lập kế hoạch Quỹ
       </Link>
     </section>
   );

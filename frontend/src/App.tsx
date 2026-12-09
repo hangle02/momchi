@@ -18,9 +18,11 @@ import Home from "./pages/Home";
 import Insights from "./pages/Insights";
 import Login from "./pages/Login";
 import Me from "./pages/Me";
+import MonthReview from "./pages/MonthReview";
 import Pay from "./pages/Pay";
 import Permissions from "./pages/Permissions";
 import PlanPage from "./pages/Plan";
+import ReceiptSplit from "./pages/ReceiptSplit";
 import Rescue from "./pages/Rescue";
 import Signup from "./pages/Signup";
 import Start from "./pages/Start";
@@ -61,15 +63,17 @@ const MAIN: { path: string; title: string; element: ReactNode }[] = [
   { path: "/funds", title: "Quỹ", element: <Funds /> },
   { path: "/funds/:id", title: "Chi tiết Quỹ", element: <FundDetail /> },
   { path: "/history", title: "Lịch sử giao dịch", element: <History /> },
+  { path: "/month", title: "Nhìn lại tháng", element: <MonthReview /> },
 ];
 
 // Cần tiền gấp, Hỏi Momchi, Lời dặn, Quyền của Momchi (spec rescue-chat-permissions, design.md §7D, §7E, §7G).
 const ASSISTANT: { path: string; title: string; element: ReactNode }[] = [
   { path: "/pay", title: "Thanh toán", element: <Pay /> },
   { path: "/cash", title: "Tiền mặt", element: <Cash /> },
+  { path: "/receipt-split", title: "Chia hóa đơn", element: <ReceiptSplit /> },
   { path: "/rescue", title: "Cần tiền gấp", element: <Rescue /> },
   { path: "/chat", title: "Hỏi Momchi", element: <Chat /> },
-  { path: "/actions", title: "Lời dặn của Momchi", element: <Actions /> },
+  { path: "/actions", title: "Việc cần duyệt", element: <Actions /> },
   { path: "/permissions", title: "Quyền của Momchi", element: <Permissions /> },
   { path: "/me", title: "Tôi", element: <Me /> },
   { path: "/family", title: "Nhà Mình", element: <Family /> },

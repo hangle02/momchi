@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Bao giờ có lương?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 4191,
+  "out": 38,
+  "cache_read": 3731,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Khoảng 3 ngày nữa là bạn có lương từ Cty TNHH ABC (vào ngày 5/11) với số tiền khoảng 15tr nè."
+  }
+ ]
+}

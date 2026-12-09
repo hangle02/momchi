@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Mỗi ngày mình được tiêu bao nhiêu?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 4150,
+  "out": 57,
+  "cache_read": 3731,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Trước khi tiền từ Mẹ về, bạn còn tiêu được tổng cộng 1,06tr đến ngày 2/11. Nếu tính trung bình từ nay đến khi có tiền tiếp theo, mỗi ngày bạn có thể tiêu khoảng 1,06tr nhé."
+  }
+ ]
+}

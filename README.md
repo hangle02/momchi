@@ -90,7 +90,7 @@ Momchi không bắt đầu từ một persona tưởng tượng. Mọi tính nă
 | B đang làm tay | Vì sao B làm vậy | Momchi làm thay bằng |
 |---|---|---|
 | Mỗi sáng rút đúng **280k** từ Quỹ tiêu dùng về ví | Tự đặt ngân sách ngày | Hạn mức ngày (`daily_allowance`, tùy chọn) hoặc **tiền lẻ trong ví** nạp lại từ đúng Quỹ sau mỗi lần trả |
-| Cuối ngày chuyển phần dư sang Quỹ sinh lời | Không để tiền nhàn rỗi | Quét phần dư cuối ngày (`sweep_leftover`) |
+| Cuối ngày chuyển phần dư sang Quỹ sinh lời | Không để tiền nhàn rỗi | Quét phần dư cuối ngày (`sweep_leftover`) vào Quỹ Dự phòng, nơi vẫn bật Sinh lời |
 | Ghi khoản phải thu bằng **Apple Notes** | Không quên bạn bè còn nợ | Tự nhận ra khoản trả hộ, soạn tin nhắc nợ cho B tự gửi |
 | Tự trả Netflix, iCloud bằng tay | Sợ quên hủy gói dùng thử | Nhận ra khoản định kỳ, giữ đủ tiền trước hạn; nhắc trước khi gói tự gia hạn (định hướng) |
 | Giữ học phí, tiết kiệm ở ngân hàng | Tạo rào cản để không tiêu quá tay | **Khóa để dành**: tiền chỉ vào không ra tới ngày hẹn; muốn mở sớm phải chờ 24 giờ |
@@ -143,9 +143,9 @@ hai trục:
 | **Chi cố định** | Trọ **2,8tr ngày 5**, điện ~350k, Netflix + iCloud + Spotify ~186k |
 | **Nhịp chi** | Ăn uống ~58k/ngày, đi chợ dồn thứ 7 (~166k); đi lại ít (~10k/ngày); Hasaki ~42 ngày/lần (~306k) |
 | **Khoản bất ngờ** | Sửa xe 650k (9/2026). Bạn bè còn nợ 320k (vé phim trả hộ Linh, lẩu nhóm) |
-| **Quỹ Momchi đề xuất** | Nhà & Hóa đơn, Chi tiêu (gộp ăn uống + đi lại vì đi lại ít), Vui chơi, Đồ dùng, Dự phòng, Sinh lời |
+| **Quỹ Momchi đề xuất** | 5 Quỹ: Nhà & Hóa đơn, Chi tiêu (gộp ăn uống + đi lại vì đi lại ít), Vui chơi, Đồ dùng, Dự phòng (nhận cả tiền thừa cuối ngày, bật Sinh lời) |
 | **Nỗi đau** | Tiền mẹ chuyển vừa về đã phải giữ cho tiền trọ ba ngày sau; một sự cố nhỏ cuối tháng là cả kế hoạch vỡ |
-| **Khoảnh khắc Momchi tạo giá trị** | 28/10 vỡ màn hình 1,5tr. Momchi gom từ Sinh lời, Dự phòng, Đồ dùng, Vui chơi, **ứng tạm 747k từ Quỹ Nhà**, tự hoàn vào 3/11 bằng tiền mẹ chuyển 2/11. Tiền trọ 5/11 vẫn đủ |
+| **Khoảnh khắc Momchi tạo giá trị** | 28/10 vỡ màn hình 1,5tr. Momchi gom từ Dự phòng, Đồ dùng, Vui chơi, **ứng tạm 747k từ Quỹ Nhà**, tự hoàn vào 3/11 bằng tiền mẹ chuyển 2/11. Tiền trọ 5/11 vẫn đủ |
 | **Cần kiểm chứng** | Sinh viên có tin việc ứng từ Quỹ Nhà không? Nghe "như mẹ" thấy được chăm sóc hay bị quản lý? |
 
 #### An, nhân viên văn phòng: "Lương về là hết"
@@ -254,7 +254,7 @@ cách xử lý ngắn hạn (lúc ra mắt) và dài hạn, và chỉ số để
 | Điểm yếu | Mức độ | Ảnh hưởng nặng nhất tới | Cách xử lý chính | Chỉ số theo dõi |
 |---|---|---|---|---|
 | Lương về ngân hàng, không về MoMo | **Cao** | An (lương), Chi (khách chuyển khoản) | Nhắm vào **tiền tiêu** chứ không phải toàn bộ lương; nhận ra "tiền tự chuyển từ ngân hàng" là một lần có tiền về | % chi tiêu của người dùng đi qua MoMo; % người làm theo gợi ý chuyển tiền ngày lương |
-| Lãi suất thấp hơn hũ tiết kiệm ngân hàng | Trung bình | An, Chi (có tiền để dành dài hạn) | Không cạnh tranh về lãi: Momchi giữ **tiền sắp tiêu**, nơi thanh khoản quan trọng hơn lãi; tiền đang chờ trong Quỹ vẫn được **tự bật Sinh lời** | Số dư bình quân trong Quỹ Sinh lời; tỉ lệ rút Quỹ Mục tiêu ra ngoài MoMo |
+| Lãi suất thấp hơn hũ tiết kiệm ngân hàng | Trung bình | An, Chi (có tiền để dành dài hạn) | Không cạnh tranh về lãi: Momchi giữ **tiền sắp tiêu**, nơi thanh khoản quan trọng hơn lãi; tiền đang chờ trong Quỹ vẫn được **tự bật Sinh lời** | Số dư bình quân đang bật Sinh lời; tỉ lệ rút Quỹ Mục tiêu ra ngoài MoMo |
 | Tính năng hũ cơ bản đối thủ đã có | Trung bình, tăng dần theo thời gian | Mọi phân khúc | Thắng bằng phần trợ lý mà ngân hàng khó sao chép | % thanh toán được trừ đúng Quỹ không cần "Đổi Quỹ"; số quy tắc đang chạy mỗi người; giữ chân D90 |
 
 #### 1. Lương thường về ngân hàng, không về MoMo
@@ -312,9 +312,8 @@ phải chờ, và ghi lý do vào phần "Vì sao?" của từng Quỹ:
 | Quỹ | Tiền chờ bao lâu | Sinh lời |
 |---|---|---|
 | Nhà & Hóa đơn | Từ ngày có tiền đến hạn trả, vài ngày đến vài tuần | Bật |
-| Dự phòng, Mục tiêu | Nhiều tuần đến nhiều tháng | Bật |
+| Dự phòng (nhận cả phần dư cuối ngày), Mục tiêu | Nhiều tuần đến nhiều tháng | Bật |
 | Đồ dùng cá nhân (có quy tắc để dành theo chu kỳ mua) | Để dành dần nhiều tuần tới lần mua | Bật |
-| Sinh lời | Nhận phần dư cuối ngày | Bật |
 | Ăn uống, Di chuyển, Vui chơi | Tiền ra vào mỗi ngày | Không bật, vì điều kiện rút của Sinh lời chưa rõ |
 
 Người dùng vẫn tắt được từng Quỹ. Vì vậy câu trả lời cho "giữ tiền trong Quỹ được gì?" là: tiền sắp tiêu **vừa rút được
@@ -327,14 +326,14 @@ mức lãi cụ thể: case chỉ nói Sinh lời "theo điều kiện áp dụn
   | Khi nào cần tiền | Để ở đâu | Momchi làm gì |
   |---|---|---|
   | Trong vòng một tháng (ăn, đi lại, tiền nhà) | Quỹ chi tiêu, Quỹ Nhà & Hóa đơn | Giữ đủ, trừ đúng Quỹ, nhắc trước hạn; Quỹ Nhà bật Sinh lời trong lúc chờ hạn |
-  | Tiền nhàn rỗi trong tháng | Quỹ Sinh lời | Quét phần dư cuối ngày, để tiền không nằm không |
+  | Tiền nhàn rỗi trong tháng | Quỹ Dự phòng (bật Sinh lời) | Quét phần dư cuối ngày vào đây, để tiền không nằm không; phần vượt mức dự phòng rút lúc nào cũng được |
   | Vài tháng trở lên (mục tiêu lớn, dự phòng đã đủ mức) | Người dùng tự chọn, kể cả gửi có kỳ hạn ở nơi khác | Nhắc rằng có lựa chọn đó, không tư vấn đầu tư, không giữ tiền lại bằng mọi giá |
 
 - **Thành thật là một lợi thế.** Momchi không giữ tiền dài hạn lại trong MoMo bằng mọi giá. Người dùng tin hơn, và vẫn để
   dòng tiền chi tiêu, phần mang lại giao dịch cho MoMo, ở lại.
 - **Dài hạn:** nếu hệ sinh thái MoMo có sản phẩm tích lũy hay tiết kiệm phù hợp, Quỹ Mục tiêu dài hạn có thể nối sang đó.
 
-**Chỉ số theo dõi:** số dư bình quân trong Quỹ Sinh lời; tỉ lệ tiền rút khỏi Quỹ Mục tiêu ra ngoài MoMo; lý do người dùng
+**Chỉ số theo dõi:** số dư bình quân đang bật Sinh lời trong các Quỹ; tỉ lệ tiền rút khỏi Quỹ Mục tiêu ra ngoài MoMo; lý do người dùng
 nêu khi chuyển tiền để dành đi nơi khác.
 
 #### 3. Tính năng hũ cơ bản đối thủ đã có
@@ -406,7 +405,7 @@ GrabFood → Quỹ Ăn uống, GrabBike → Quỹ Di chuyển.
 |---|---|---|
 | Tạo Quỹ, mục tiêu + thời hạn | Có | AI **đề xuất bộ 3–6 Quỹ** từ lịch sử chi tiêu, mỗi Quỹ kèm "vì sao" bằng số liệu của chính bạn; luôn có Quỹ Dự phòng |
 | Lời nhắc góp định kỳ | Có | **8 loại quy tắc** viết thành câu dễ hiểu, sửa được: chia tiền khi có thu nhập, quét phần dư, giữ đủ tiền hóa đơn, góp mục tiêu, để dành đồ dùng, tiền lẻ trong ví, hoàn ứng trước, hạn mức ngày (tùy chọn) |
-| Sinh lời | Có | **Tự bật Sinh lời** cho Quỹ có tiền phải chờ (Nhà, Dự phòng, Mục tiêu, Đồ dùng); quét phần dư cuối ngày sang Quỹ Sinh lời |
+| Sinh lời | Có | **Tự bật Sinh lời** cho Quỹ có tiền phải chờ (Nhà, Dự phòng, Mục tiêu, Đồ dùng); quét phần dư cuối ngày vào Quỹ Dự phòng (không tách Quỹ Sinh lời riêng, người dùng khỏi phải phân biệt hai Quỹ để dành) |
 | Quỹ làm nguồn thanh toán | Có | **Trừ đúng Quỹ** theo loại chi tiêu; **Gom & thanh toán** từ nhiều Quỹ bằng 1 nút |
 | Thanh toán ví liên kết | Có (trừ từ ví) | **Tiền lẻ trong ví** + nạp lại từ đúng Quỹ |
 | Quỹ nhóm, QR, link mời | Có | **Quỹ nhóm tạm** khi cần tiền gấp |
@@ -553,7 +552,7 @@ Momchi **miễn phí cho người dùng**, là một lớp trợ lý trên Quỹ
 |---|---|
 | **Giữ tiền trong MoMo lâu hơn** | Thu nhập được chia vào Quỹ ngay khi về; tiền nhà, mục tiêu, dự phòng nằm trong Quỹ thay vì chuyển ra ngân hàng |
 | **Tăng giao dịch thanh toán qua MoMo** | Khi khoản chi được trừ đúng Quỹ và cập nhật ngay, trả bằng MoMo là cách duy nhất để kế hoạch tự đúng. Thêm lý do chọn MoMo ở mỗi lần thanh toán |
-| **Tăng số dư Sinh lời** | Momchi tự bật Sinh lời cho tiền đang chờ trong Quỹ Nhà, Dự phòng, Mục tiêu, Đồ dùng; quy tắc quét phần dư cuối ngày đưa tiền nhàn rỗi sang Quỹ Sinh lời |
+| **Tăng số dư Sinh lời** | Momchi tự bật Sinh lời cho tiền đang chờ trong Quỹ Nhà, Dự phòng, Mục tiêu, Đồ dùng; quy tắc quét phần dư cuối ngày đưa tiền nhàn rỗi vào Quỹ Dự phòng |
 | **Kéo người dùng mới qua Quỹ nhóm** | Quỹ nhóm tạm + link mời khi cần tiền gấp đưa gia đình, bạn bè vào MoMo |
 | **Giữ chân và tần suất mở app** | Lời dặn, nhắc hóa đơn, nhắc đồ dùng sắp hết, Lịch tiền tạo lý do quay lại hằng tuần |
 | **Đòn bẩy dữ liệu sẵn có** | Lịch sử thanh toán chỉ MoMo có; đối thủ bên ngoài không làm được trừ đúng Quỹ mà không cần đối tác tích hợp |

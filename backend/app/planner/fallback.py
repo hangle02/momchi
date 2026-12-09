@@ -5,7 +5,8 @@ Khoản cố định thường đã chiếm gần nửa thu nhập nên 50/30/20
 - Nhà & Hóa đơn = đủ khoản định kỳ; Đồ dùng = tiền/tháng của chu kỳ mua;
   Ăn uống/Di chuyển = chi thật;
 - "muốn" (Vui chơi tự do) tối đa 30%; Dự phòng tối thiểu max(5%, chi bất thường TB/tháng);
-- thiếu chỗ thì cắt "muốn" trước, rồi chi tiêu, rồi Mục tiêu; còn dư thì vào tiết kiệm.
+- thiếu chỗ thì cắt "muốn" trước, rồi chi tiêu, rồi Mục tiêu; còn dư thì vào Dự phòng / Mục tiêu
+  (Dự phòng đã bật Sinh lời, nhận cả tiền thừa cuối ngày; không có Quỹ Sinh lời riêng).
 Số liệu trong `reason` lấy từ PlanContext (do analyzer tính), không bịa.
 """
 
@@ -62,6 +63,8 @@ FUND_META = {  # id chuẩn → (tên, emoji, loại)
     "do-dung": ("Quỹ Đồ dùng cá nhân", "🧴", FundType.SPENDING),
     "du-phong": ("Quỹ Dự phòng", "🛟", FundType.BUFFER),
     "muc-tieu": ("Quỹ Mục tiêu", "🎯", FundType.GOAL),
+    # Bản mẫu không còn tạo Quỹ này (gộp vào Dự phòng, xem merge_saving.py), nhưng id vẫn nằm trong
+    # prompt planner (đổi prompt làm hỏng cassette eval): LLM viết "sinh-loi" thì code gộp sau.
     "sinh-loi": ("Quỹ Sinh lời", "🌱", FundType.SAVING),
 }
 
@@ -141,10 +144,8 @@ def layout(ctx: PlanContext) -> dict[str, list[Category]]:
     funds["du-phong"] = []
     if ctx.goal_fund:
         funds["muc-tieu"] = []
-    funds["sinh-loi"] = []
+    # Không có Quỹ Sinh lời riêng: tiền thừa cuối ngày vào Dự phòng (đã bật Sinh lời).
 
-    if len(funds) > MAX_FUNDS:
-        funds.pop("sinh-loi")
     if len(funds) > MAX_FUNDS and split:
         funds = _merge_daily(funds)
     return funds
@@ -244,9 +245,8 @@ def shares(ctx: PlanContext, funds: dict[str, list[Category]]) -> dict[str, int]
             over -= cut
     rest = 100 - sum(pct.values())
     if rest > 0:
-        other = "muc-tieu" if "muc-tieu" in funds else "sinh-loi" if "sinh-loi" in funds else None
-        if other:
-            pct[other] = pct.get(other, 0) + rest - rest // 2
+        if "muc-tieu" in funds:
+            pct["muc-tieu"] += rest - rest // 2
             pct["du-phong"] += rest // 2
         else:
             pct["du-phong"] += rest
@@ -370,10 +370,6 @@ def _reason(fid: str, cats: list[Category], pct: dict[str, int], ctx: PlanContex
         return (f"Cho mục tiêu của bạn: \"{ctx.goal}\". Quỹ nhận khoảng {_of_income(p, ctx)}% "
                 f"thu nhập (~{_monthly(p, ctx)}/tháng). Bạn sửa tên, số tiền và hạn cho đúng ý "
                 "nhé.")
-    if fid == "sinh-loi":
-        extra = f" Quỹ cũng nhận khoảng {_of_income(p, ctx)}% thu nhập." if p else ""
-        return (f"Phần dư cuối ngày trong ví (giữ lại {approx_vnd(ctx.wallet_float)} cho Grab, "
-                f"Shopee…) được chuyển sang đây để sinh lời.{extra}")
     return ""
 
 
@@ -387,7 +383,13 @@ def daily_allowance_amount(ctx: PlanContext, pct: dict[str, int], daily_fund: st
 
 
 def _summary(ctx: PlanContext, funds: dict[str, list[Category]], pct: dict[str, int]) -> str:
-    if ctx.income_type == "regular":
+    days = ctx.certain_income_days
+    if ctx.income_type == "regular" and ctx.declared and len(days) >= 2:
+        # Tài khoản thật khai nhiều nguồn thu hằng tháng: nói đủ các ngày tiền về.
+        listed = [f"ngày {d}" for d in days]
+        when = f", về khoảng {', '.join(listed[:-1])} và {listed[-1]}"
+        text = f"Thu nhập của bạn khoảng {approx_vnd(ctx.income)}/tháng{when}."
+    elif ctx.income_type == "regular":
         when = (f" về đều khoảng ngày {ctx.next_certain_income.date.day}"
                 if ctx.next_certain_income else " về khá đều")
         text = f"Thu nhập của bạn khoảng {approx_vnd(ctx.income)}/tháng{when}."
@@ -411,8 +413,8 @@ def _summary(ctx: PlanContext, funds: dict[str, list[Category]], pct: dict[str, 
         amount = daily_allowance_amount(ctx, pct, daily_fund)
         if 0 < amount < ctx.daily_amount:
             name = FUND_META[daily_fund][0]
-            text += (f" Hạn mức ngày {approx_vnd(ctx.daily_amount)} bạn muốn vượt phần {name} "
-                     f"nhận mỗi tháng, nên Momchi đề xuất ~{approx_vnd(amount)}/ngày, "
+            text += (f" Tiền tiêu mỗi ngày {approx_vnd(ctx.daily_amount)} bạn muốn vượt "
+                     f"phần {name} nhận mỗi tháng, nên Momchi đề xuất ~{approx_vnd(amount)}/ngày, "
                      "bạn chỉnh được.")
     return text
 
@@ -422,8 +424,7 @@ def _summary(ctx: PlanContext, funds: dict[str, list[Category]], pct: dict[str, 
 
 def _fund(fid: str, cats: list[Category], ctx: PlanContext) -> Fund:
     name, emoji, ftype = FUND_META[fid]
-    fund = Fund(id=fid, name=name, emoji=emoji, type=ftype, categories=cats,
-                interest_on=ftype == FundType.SAVING)
+    fund = Fund(id=fid, name=name, emoji=emoji, type=ftype, categories=cats)
     if fid == "nha":
         dues = [next_due(r.day_of_month, ctx.today) for r in bill_recurring(ctx, cats)]
         fund.target = bills_forecast(ctx, cats) or None
@@ -468,8 +469,7 @@ def fallback_plan(ctx: PlanContext) -> Plan:
         if amount > 0:
             rules.append(DailyAllowance(from_fund=daily_fund, amount=amount))
     rules.append(WalletFloat(target=ctx.wallet_float, top_up_from=daily_fund))
-    rules.append(SweepLeftover(to_fund="sinh-loi" if "sinh-loi" in funds else "du-phong",
-                               keep_in_wallet=ctx.wallet_float))
+    rules.append(SweepLeftover(to_fund="du-phong", keep_in_wallet=ctx.wallet_float))
 
     items = [FundPlanItem(fund=_fund(fid, cats, ctx), reason=_reason(fid, cats, pct, ctx))
              for fid, cats in funds.items()]

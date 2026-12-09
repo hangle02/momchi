@@ -319,6 +319,10 @@ def test_tool_crash_is_not_reported_as_ai_down(mock_llm, monkeypatch):
     assert AI_STATUS["status"] == "ok"
 
 
+_MUON = "Có người quen nhắn mượn hay nhờ chuyển tiền gấp thì làm sao?"
+_OTP = "Ai đó tự xưng công an, ngân hàng hay MoMo đòi chuyển tiền hoặc mã OTP?"
+
+
 @pytest.mark.parametrize("query,question", [
     ("Momchi là gì?", "Momchi là gì?"),
     ("Momchi làm được gì", "Momchi là gì?"),
@@ -335,6 +339,25 @@ def test_tool_crash_is_not_reported_as_ai_down(mock_llm, monkeypatch):
     ("tại sao ví còn có 100k", "Tiền lẻ trong ví (ví đệm) là gì?"),
     ("mỗi thứ 2 chuyển tiền gì", "Momchi chạy quy tắc vào lúc nào?"),
     ("300k là gì", "Hạn mức mỗi lần tự động là gì?"),
+    # Trang lua-dao.md / viet-quy-tac.md (chuyển từ system prompt sang wiki)
+    ("bạn mình nhắn zalo mượn tiền gấp", _MUON),
+    ("ban minh nhan zalo muon tien gap", _MUON),
+    ("công an gọi bảo chuyển tiền vào tài khoản an toàn", _OTP),
+    ("ngan hang goi doi ma otp", _OTP),
+    ("phải nạp phí mới nhận thưởng",
+     "Phải chuyển tiền hay nạp phí trước mới nhận được thưởng, quà, hoa hồng?"),
+    ("lam nhiem vu nap tien nhan hoa hong",
+     "Phải chuyển tiền hay nạp phí trước mới nhận được thưởng, quà, hoa hồng?"),
+    ("Momchi có phát hiện lừa đảo không", "Momchi có tự phát hiện lừa đảo giúp tôi không?"),
+    ("có nên vay không", "Momchi có gợi ý tôi đi vay không?"),
+    ("json goal_contribution", "JSON rule: goal_contribution"),
+    ("truong json cua daily_allowance", "JSON rule: daily_allowance"),
+    # Trang JSON không lấn mục giải thích cho người dùng
+    ("quét phần dư là gì", "Quét phần dư (sweep_leftover) là gì, chạy lúc nào?"),
+    ("sweep_leftover là gì", "Quét phần dư (sweep_leftover) là gì, chạy lúc nào?"),
+    ("giữ tiền hóa đơn", "Giữ tiền hóa đơn (bill_reserve) hoạt động thế nào?"),
+    ("quy tac on_income_split",
+     "Quy tắc chia tiền khi có tiền về (on_income_split) hoạt động thế nào?"),
 ])
 def test_real_help_search_finds_the_right_section(query, question):
     from app.agent.help import search
@@ -702,3 +725,187 @@ def test_transactions_labeled_has_categories_without_llm(mock_llm):
     assert all(t["category"] for t in lab)
     assert any(t["is_recurring"] for t in lab)
     assert llm.calls == []
+
+
+# ---------- Ngữ cảnh gọn: search_help page, get_state / get_analysis theo phần ----------
+
+
+def test_search_help_page_returns_whole_page_capped():
+    from app.agent import help as H
+    from app.agent.tools import run_tool
+
+    sections = H.page("viet-quy-tac")
+    assert sections and len(sections) == len([s for s in H.load() if s.page == "viet-quy-tac"])
+    assert sum(len(x["question"]) + len(x["answer"]) for x in sections) <= H.PAGE_MAX_CHARS
+    assert H.page("Viết quy tắc dạng JSON") == sections  # tiêu đề trang cũng được
+    assert H.page("viet-quy-tac.md") == sections
+    assert H.page("khong-co") is None
+    ctx = _ctx_for("vanphong")
+    out, ok = run_tool(ctx, "search_help", {"page": "lua-dao"})
+    assert ok and out["sections"][0]["question"].startswith("Có người quen nhắn mượn")
+    out, ok = run_tool(ctx, "search_help", {"page": "abc"})
+    assert not ok and "viet-quy-tac" in out["errors"][0]
+    out, ok = run_tool(ctx, "search_help", {})
+    assert not ok  # thiếu cả query lẫn page
+
+
+def test_search_help_page_cap_cuts_long_pages(tmp_path, monkeypatch):
+    from app.agent import help as H
+    (tmp_path / "dai.md").write_text(
+        "---\ntitle: Dài\nkeywords: dai\n---\n"
+        + "".join(f"## Mục {i}?\n{'x' * 900}\n\n" for i in range(8)), encoding="utf-8")
+    secs = H.load(str(tmp_path))
+    got = H.page("dai", secs)
+    assert sum(len(x["question"]) + len(x["answer"]) for x in got) <= H.PAGE_MAX_CHARS
+    assert 4 <= len(got) < 8
+
+
+def test_rule_json_examples_in_wiki_are_valid_rules():
+    """Ví dụ JSON trong viet-quy-tac.md phải đúng schema quy tắc (proposals.RULE), đủ 8 loại."""
+    import json
+    import re
+
+    from app.agent.help import load
+    from app.agent.proposals import RULE
+
+    text = " ".join(s.body for s in load() if s.page == "viet-quy-tac")
+    examples = [json.loads(m) for m in re.findall(r'\{"type": [^{}]*(?:\{[^{}]*\}[^{}]*)*\}', text)]
+    types = {RULE.validate_python(e).type for e in examples}
+    assert types == {"on_income_split", "daily_allowance", "sweep_leftover", "bill_reserve",
+                     "goal_contribution", "restock_reserve", "wallet_float", "repay_first"}
+
+
+def _ctx_for(persona: str):
+    from app.agent.tools import AgentContext
+    from app.analyzer import analyze as _analyze
+
+    uid, _ = _approved(persona)
+    store = get_store()
+    state = store.get_state(uid)
+    txs = [t for t in store.get_transactions(uid) if t.date <= state.today]
+    analysis = _analyze(txs, state.today, allow_llm=False)
+    return AgentContext(state=state, proposals=[], now=None, user_text="", save_proposal=[].append,
+                        route=lambda tx: None, simulate=lambda: None, analysis=lambda: analysis)
+
+
+def test_get_state_default_is_summary_with_ids_and_detail_on_request():
+    import json
+
+    from app.agent.tools import run_tool
+
+    ctx = _ctx_for("vanphong")
+    out, ok = run_tool(ctx, "get_state", {})
+    assert ok and len(json.dumps(out, ensure_ascii=False)) < 1800
+    assert {f["id"] for f in out["funds"]} == {f.id for f in ctx.state.funds}
+    assert len(out["rules"]) == len(ctx.state.rules)
+    assert all(isinstance(r, str) for r in out["rules"])  # một dòng mỗi quy tắc
+    split = next(i for i, r in enumerate(ctx.state.rules) if r.type == "on_income_split")
+    assert out["rules"][split].startswith(f"{split} on_income_split: chia ")
+    bill = next(i for i, r in enumerate(ctx.state.rules) if r.type == "bill_reserve")
+    assert vnd(ctx.state.rules[bill].amount) in out["rules"][bill]
+    # Chi tiết một quy tắc: đủ trường, dùng lại được cho propose_rule_change update
+    out, ok = run_tool(ctx, "get_state", {"rule_index": split})
+    assert ok and out["rule"] == ctx.state.rules[split].model_dump(mode="json")
+    res, ok = run_tool(ctx, "propose_rule_change", {
+        "change": "update", "rule_index": split, "rule": out["rule"] | {"min_income": 600_000},
+        "reason": "r", "if_not": "n"})
+    assert ok, res
+    # Chi tiết một Quỹ: Quỹ + các quy tắc dùng nó
+    out, ok = run_tool(ctx, "get_state", {"fund": "Quỹ Ăn uống"})
+    assert ok and out["fund"]["id"] == "an-uong"
+    assert {r["type"] for r in out["rules"]} >= {"on_income_split", "wallet_float"}
+    assert all(r["type"] != "bill_reserve" for r in out["rules"])
+    for bad in ({"rule_index": 99}, {"rule_index": "x"}, {"fund": "Quỹ Không Có"}):
+        assert not run_tool(ctx, "get_state", bad)[1]
+
+
+def test_rule_summary_covers_every_rule_type():
+    from app.agent.tools import rule_summary
+    from app.models import (
+        BillReserve,
+        DailyAllowance,
+        GoalContribution,
+        OnIncomeSplit,
+        RepayFirst,
+        RestockReserve,
+        SweepLeftover,
+        WalletFloat,
+    )
+
+    rules = [OnIncomeSplit(allocations={"an": 0.609, "dp": 0.2}, fill_to={"nha": 8_200_000}),
+             DailyAllowance(from_fund="an", amount=150_000, expires_on=date(2026, 11, 30)),
+             SweepLeftover(to_fund="dp", keep_in_wallet=100_000),
+             BillReserve(fund_id="nha", name="Tiền nhà", amount=4_500_000, day_of_month=6),
+             GoalContribution(fund_id="dl", amount=200_000, period="weekly"),
+             RestockReserve(fund_id="dd", name="Watsons", expected_amount=513_000,
+                            next_date=date(2026, 11, 7), interval_days=31),
+             WalletFloat(target=100_000, top_up_from="an"), RepayFirst()]
+    lines = [rule_summary(i, r) for i, r in enumerate(rules)]
+    assert lines[0] == "0 on_income_split: chia an 60,9%, dp 20%; bù nha tới 8,2tr; từ 0đ"
+    assert "150k/ngày từ an tới 2026-11-30" in lines[1]
+    assert "Tiền nhà 4,5tr ngày 6" in lines[3] and "góp 200k weekly → dl" in lines[4]
+    assert all(len(x) < 140 for x in lines)
+
+
+def test_get_analysis_default_overview_and_sections():
+    import json
+
+    from app.agent.tools import ANALYSIS_SECTIONS, run_tool
+
+    ctx = _ctx_for("vanphong")
+    a = ctx.analysis()
+    out, ok = run_tool(ctx, "get_analysis", {})
+    assert ok and len(json.dumps(out, ensure_ascii=False)) < 1300
+    assert "months_note" in out and out["income_by_month"]
+    assert out["recurring"]["monthly_total"] == sum(r.amount for r in a.recurring)
+    latest = sorted(a.spending_by_category)[-1]
+    assert out["spent_by_month"][latest] == sum(a.spending_by_category[latest].values())
+    top = max(a.spending_by_category[latest].items(), key=lambda kv: kv[1])
+    assert out["top_categories"][top[0].value] == top[1]
+    assert "rhythms" not in out and all(name in out["more"] for name in ANALYSIS_SECTIONS)
+    out, ok = run_tool(ctx, "get_analysis", {"section": "recurring"})
+    assert ok and out["recurring"] == [r.model_dump(mode="json") for r in a.recurring]
+    assert "income_by_month" not in out
+    for name in ANALYSIS_SECTIONS:
+        out, ok = run_tool(ctx, "get_analysis", {"section": name})
+        assert ok and name in out, name
+    out, ok = run_tool(ctx, "get_analysis", {"section": "abc"})
+    assert not ok and "recurring" in out["errors"][0]
+
+
+def test_get_analysis_enum_matches_sections():
+    from app.agent.prompt import TOOL_SPECS
+    from app.agent.tools import ANALYSIS_SECTIONS
+
+    spec = next(t["toolSpec"] for t in TOOL_SPECS if t["toolSpec"]["name"] == "get_analysis")
+    enum = spec["inputSchema"]["json"]["properties"]["section"]["enum"]
+    assert enum == list(ANALYSIS_SECTIONS)
+
+
+def test_time_budget_follows_setting(monkeypatch):
+    from types import SimpleNamespace
+
+    from app.agent import loop
+
+    monkeypatch.setattr(loop, "get_settings", lambda: SimpleNamespace(llm_time_budget_s=None))
+    assert loop.time_budget() == (loop.TOTAL_BUDGET_S, loop.ROUND_RESERVE_S) == (20.0, 8.0)
+    monkeypatch.setattr(loop, "get_settings", lambda: SimpleNamespace(llm_time_budget_s=60.0))
+    assert loop.time_budget() == (60.0, 24.0)
+
+
+def test_time_budget_setting_lets_slow_model_finish(mock_llm, monkeypatch):
+    """Model local chậm: 13s sau vòng 1 thì ngân sách mặc định (20s, giữ 8s) đã dừng, đặt 60s thì
+    vẫn chạy vòng 2."""
+    from types import SimpleNamespace
+
+    from app.agent import loop
+
+    _, h = _approved()
+    monkeypatch.setattr(loop, "get_settings", lambda: SimpleNamespace(llm_time_budget_s=60.0))
+    ticks = iter([0.0, 0.0, 13.0, 13.0, 13.0])
+    monkeypatch.setattr(loop, "_clock", lambda: next(ticks, 13.0))
+    llm = mock_llm(LLMResponse(text="", tool_calls=[{"toolUseId": "1", "name": "get_state",
+                                                     "input": {}}]),
+                   LLMResponse(text="Quỹ của bạn vẫn ổn nha."))
+    r = client.post("/api/users/vanphong/chat", headers=h, json={"text": "quỹ mình sao rồi"})
+    assert len(llm.calls) == 2 and r.json()["text"] == "Quỹ của bạn vẫn ổn nha."

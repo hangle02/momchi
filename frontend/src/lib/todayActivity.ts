@@ -35,9 +35,9 @@ export function todaySummary(actions: ActionLog[]): string | null {
   const routed = by("payment_routing");
   if (routed.length) parts.push(`trừ đúng Quỹ ${routed.length} khoản`);
   const floats = by("wallet_float");
-  if (floats.length) parts.push(`nạp lại tiền lẻ trong ví ${floats.length} lần`);
+  if (floats.length) parts.push(`nạp lại tiền sẵn trong ví ${floats.length} lần`);
   const sweeps = by("sweep_leftover");
-  if (sweeps.length) parts.push(`cất ${formatShortVND(sweeps.reduce((s, a) => s + amountOf(a), 0))} phần dư`);
+  if (sweeps.length) parts.push(`cất ${formatShortVND(sweeps.reduce((s, a) => s + amountOf(a), 0))} tiền thừa`);
   const created = by("create_fund");
   if (created.length) {
     // payload.funds: { fund_id: số tiền chuyển vào } lúc duyệt kế hoạch.

@@ -11,7 +11,7 @@ File này chỉ thêm phần thực hành cho Claude Code.
 
 | Việc | Lệnh (từ gốc repo) |
 |---|---|
-| Bật cả app (cài đặt lần đầu, chờ sẵn sàng, in link) | `./scripts/bringup.sh` (`--bedrock` để dùng AI thật) |
+| Bật cả app (cài đặt lần đầu, chờ sẵn sàng, in link) | `./scripts/bringup.sh` (`--gemini` hoặc `--bedrock` để dùng AI thật) |
 | Backend (LLM giả lập, không tốn tiền) | `cd backend && STORE_BACKEND=file uv run uvicorn app.main:app --port 8000 --reload` (dữ liệu lưu ở `backend/.local/store.json`, không mất khi nạp lại) |
 | Frontend dev | `cd frontend && npx vite --port 5173` (proxy `/api` → :8000; cổng 8000 bận thì đặt `API_TARGET`) |
 | Test backend | `cd backend && uv run pytest -q` (~20s) |
@@ -23,9 +23,12 @@ File này chỉ thêm phần thực hành cho Claude Code.
 | Chạy lịch hằng ngày (như EventBridge 21:00) | `cd backend && STORE_BACKEND=file uv run python -m app.jobs` |
 | Eval LLM (miễn phí) | `cd backend && uv run python -m evals.run --provider mock` |
 | Eval phát lại câu trả lời Bedrock đã ghi (miễn phí, không mạng) | `cd backend && uv run python -m evals.run --provider replay` (cassette ở `evals/cassettes/<model>/`; đổi prompt/tool spec làm khóa đổi → `no_cassette`, phải ghi lại bằng Bedrock) |
+| Eval với model local (miễn phí, cần Jetson bật) | `cd backend && LLM_PROVIDER=local uv run python -m evals.run --provider local` |
 | Eval LLM thật (**tốn tiền, hỏi trước**) | `cd backend && LLM_PROVIDER=bedrock uv run python -m evals.run --yes` |
 
-- `LLM_PROVIDER` mặc định là `mock` (`backend/app/config.py`). Chỉ đặt `bedrock` khi người dùng bảo, vì gọi Bedrock tốn tiền thật từ ngân sách 20$.
+- `LLM_PROVIDER` mặc định là `mock` (`backend/app/config.py`). Chỉ đặt `gemini` hoặc `bedrock` khi người dùng bảo, vì gọi AI thật tốn tiền thật.
+- Local (`LLM_PROVIDER=local`, llama-server `--jinja` trên Jetson, API kiểu OpenAI): `LOCAL_LLM_BASE_URL`, `LOCAL_LLM_API_KEY` trong `backend/.env`; `app/llm/local.py` đổi định dạng Converse sang OpenAI. Miễn phí nên không qua `GuardedLLM`. `LOCAL_LLM_FALLBACK=gemini|bedrock` bọc `FallbackLLM`: local mất mạng thì gọi provider đó (qua `GuardedLLM`, tốn tiền, có trần) và 60 giây sau mới thử lại local. Eval local không dùng dự phòng.
+- Gemini (Google AI Studio, model mặc định `gemini-4-hydrogen`): khóa `GEMINI_API_KEY` nằm trong `backend/.env`. `app/llm/gemini.py` đổi định dạng Converse sang Gemini (schema, `toolUse`/`toolResult`, `thoughtSignature`), nên nơi gọi LLM vẫn viết theo Converse. Cassette eval ghi theo model: đổi model thì `--provider replay` báo `no_cassette`.
 - Skill dự án: `/run-demo` bật cả hai server, `/check` chạy toàn bộ kiểm tra rồi tóm tắt.
 - Hooks (`.claude/settings.json`):
   - Sửa `.py` trong `backend/` thì ruff chạy ngay; sửa `.ts/.tsx` trong `frontend/` thì tsc chạy ngay. Lỗi được trả về để sửa luôn.
@@ -41,8 +44,9 @@ Bản đồ module + bảng API: `.kiro/steering/structure.md` (chưa có các p
 - **Code quyết, không qua LLM** (lớp an toàn và chính sách):
   - `agent/safety.py`: tin chat có dấu hiệu lừa đảo / định vay được `run_chat` trả câu soạn sẵn, không gọi LLM, không tạo Proposal.
   - `rules/transfer_guard.py` (`POST /users/{id}/transfer-check`, UI `TransferTry.tsx`): chấm dấu hiệu trước khi chuyển tiền; chỉ cảnh báo, không chặn, không đổi state.
-  - `planner/interest.py`: quyết Quỹ nào bật Sinh lời, áp sau validator cho kế hoạch LLM, bản mẫu và plan cache.
-- **LLM luôn có đường lui bằng code**: `llm/client.py` chọn `BedrockLLM` hoặc `MockLLM` theo `LLM_PROVIDER`; mọi chỗ gọi LLM (planner, routing_llm, rescue, agent) đều có fallback, nên test chạy hết với mock. Giới hạn của mock: chat chỉ trả câu dự phòng (vẫn ghi được khoản tiền mặt), còn đề xuất Quỹ mới qua chat cần AI thật. Không thấy đề xuất ở local thì chưa chắc là bug.
+  - `planner/interest.py`: bật Sinh lời cho mọi Quỹ (cờ hiển thị, không đổi tiền), áp sau validator cho kế hoạch LLM, bản mẫu và plan cache.
+  - `planner/merge_saving.py`: chạy ngay sau `interest.py`, gộp Quỹ Sinh lời (`saving`) vào Quỹ Dự phòng (tỉ lệ chia, quy tắc cất tiền thừa), nên kế hoạch mới không có Quỹ Sinh lời riêng dù LLM, prompt hay plan cache còn tạo nó. State đã duyệt từ trước còn Quỹ `sinh-loi` vẫn chạy (không migrate); frontend giữ hỗ trợ loại `saving`.
+- **LLM luôn có đường lui bằng code**: `llm/client.py` chọn `GeminiLLM` (`llm/gemini.py`), `BedrockLLM` hoặc `MockLLM` theo `LLM_PROVIDER`; mọi chỗ gọi LLM (planner, routing_llm, rescue, agent) đều có fallback, nên test chạy hết với mock. Giới hạn của mock: chat chỉ trả câu dự phòng (vẫn ghi được khoản tiền mặt), còn đề xuất Quỹ mới qua chat cần AI thật. Không thấy đề xuất ở local thì chưa chắc là bug.
 - **Trần lượt LLM** (giữ ngân sách): `GuardedLLM` trong `llm/client.py` giới hạn phần của khách và tổng toàn hệ thống mỗi ngày, còn trần theo từng user do `api/routes.py` tính rồi truyền vào `LLMBudget`/`BudgetedLLM` (`agent/tools.py`); các con số nằm trong `config.py`; `CallerMiddleware` (`main.py`) đánh dấu request không đi qua `/api/users/acct:` là khách. Hết lượt thì ném `LLMLimitReached` và nơi gọi rơi về fallback, nên câu trả lời "ngây ngô" trên bản deploy có thể là do hết trần.
 - **Deploy**: React (S3 + CloudFront) → API Gateway → Lambda (FastAPI + Mangum) → DynamoDB; Bedrock qua Converse API. Template SAM ở `infra/`. Cách deploy (CloudShell + `scripts/deploy.sh`, lỗi hay gặp): `docs/deploy.md`.
 - **Frontend phản chiếu backend**: `src/lib/types.ts` ↔ `app/models.py`, `src/lib/coverage.ts` ↔ `rules/engine.py`; gọi API qua `src/lib/api.ts`. Đổi model thì đổi cả hai phía.

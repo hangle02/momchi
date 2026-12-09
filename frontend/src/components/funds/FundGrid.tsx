@@ -69,36 +69,19 @@ export default function FundGrid({ funds, rules, advances, coverage, today, limi
   );
 }
 
-const STEPS = ["Momchi hiểu bạn", "Kế hoạch Quỹ", "Mô phỏng 30 ngày", "Duyệt"];
-
-/** Chưa duyệt kế hoạch (chưa có Quỹ): một thẻ mời bắt đầu onboarding ở /insights. */
+/** Chưa duyệt kế hoạch (chưa có Quỹ): một thẻ mời lập kế hoạch ở /plan (một màn, duyệt một chạm). */
 export function StartOnboarding({ className = "max-w-[640px]" }: { className?: string }) {
   return (
     <section aria-labelledby="no-plan" className={`card flex flex-col items-start gap-3 ${className}`}>
-      <div className="flex w-full flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-1">
         <h2 id="no-plan" className="card-title">
           Bạn chưa có kế hoạch Quỹ
         </h2>
-        <Link to="/insights" className="btn btn-primary">
-          Bắt đầu: Momchi hiểu bạn
-        </Link>
+        <p className="text-sm text-muted">Momchi đọc lịch sử chi tiêu và chia sẵn Quỹ cho bạn.</p>
       </div>
-      <ol className="flex w-full flex-col">
-        {STEPS.map((title, i) => (
-          <li key={title} className="flex min-h-11 items-center gap-3 border-b border-rule py-1.5 last:border-b-0">
-            <span
-              className={`tabular flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
-                i === 0 ? "bg-ink text-surface" : "bg-active text-muted"
-              }`}
-            >
-              {i + 1}
-            </span>
-            <span className={`text-sm leading-5 ${i === 0 ? "font-semibold text-ink" : "font-medium text-ink"}`}>
-              {title}
-            </span>
-          </li>
-        ))}
-      </ol>
+      <Link to="/plan" className="btn btn-primary">
+        Lập kế hoạch Quỹ
+      </Link>
     </section>
   );
 }

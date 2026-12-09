@@ -1,43 +1,114 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
 import Icon from "../ui/icons";
+import type { ApproveFailure } from "../../lib/errors";
 import { useBottomNavHidden } from "../../lib/shell";
 
 const STEPS = ["Momchi hiểu bạn", "Kế hoạch", "Mô phỏng", "Duyệt"];
 
-/** Text stepper of onboarding (spec §6): "1 Momchi hiểu bạn · 2 Kế hoạch · 3 Mô phỏng · 4 Duyệt",
- *  the current step in ink 600, the others muted. No coloured bars. `action` sits at the right
- *  of the row on desktop (the screen's primary, beside the title). */
-export function StepHeader({ step, action }: { step: 1 | 2 | 3 | 4; action?: ReactNode }) {
+/** Title row of the onboarding screens. With `step` it draws the old text stepper (spec §6:
+ *  "1 Momchi hiểu bạn · 2 Kế hoạch · 3 Mô phỏng · 4 Duyệt", current step in ink 600, others muted).
+ *  Without it, `start` sits on the left (a screen title, or a "Về kế hoạch" link on the detail
+ *  screens). `action` sits at the right of the row on desktop (the screen's primary). */
+export function StepHeader({
+  step,
+  start,
+  action,
+}: {
+  step?: 1 | 2 | 3 | 4;
+  start?: ReactNode;
+  action?: ReactNode;
+}) {
   return (
     <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      <nav aria-label="Các bước lập kế hoạch">
-        <p className="sr-only">
-          Bước {step}/{STEPS.length}: {STEPS[step - 1]}
-        </p>
-        <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-sm">
-          {STEPS.map((s, i) => {
-            const current = i + 1 === step;
-            return (
-              <li
-                key={s}
-                aria-current={current ? "step" : undefined}
-                className="flex items-center gap-2"
-              >
-                {i > 0 && (
-                  <span aria-hidden className="text-faint">
-                    ·
+      {step ? (
+        <nav aria-label="Các bước lập kế hoạch">
+          <p className="sr-only">
+            Bước {step}/{STEPS.length}: {STEPS[step - 1]}
+          </p>
+          <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-sm">
+            {STEPS.map((s, i) => {
+              const current = i + 1 === step;
+              return (
+                <li
+                  key={s}
+                  aria-current={current ? "step" : undefined}
+                  className="flex items-center gap-2"
+                >
+                  {i > 0 && (
+                    <span aria-hidden className="text-faint">
+                      ·
+                    </span>
+                  )}
+                  <span className={current ? "font-semibold text-ink" : "text-muted"}>
+                    <span className="tabular">{i + 1}</span> {s}
                   </span>
-                )}
-                <span className={current ? "font-semibold text-ink" : "text-muted"}>
-                  <span className="tabular">{i + 1}</span> {s}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-      </nav>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
+      ) : (
+        <div className="min-w-0">{start}</div>
+      )}
       {action && <div className="hidden lg:flex">{action}</div>}
+    </div>
+  );
+}
+
+/** Text link back to the plan, for the optional detail screens (/insights, /simulate). */
+export function BackToPlan() {
+  return (
+    <Link to="/plan" className="btn-text inline-flex min-h-11 items-center gap-1 text-sm lg:min-h-9">
+      <Icon name="chevron-right" size={16} className="rotate-180" />
+      Về kế hoạch
+    </Link>
+  );
+}
+
+/** Why approving the plan failed, with the way out (422: the details; 409: Tổng quan / start over).
+ *  Same pieces as ApproveStep's failure block. */
+export function ApproveFailureNote({
+  failure,
+  busy = false,
+  onGoHome,
+  onReset,
+  resetLabel = "Đặt lại demo",
+}: {
+  failure: ApproveFailure;
+  busy?: boolean;
+  onGoHome?: () => void;
+  onReset?: () => void;
+  resetLabel?: string;
+}) {
+  return (
+    <div role="alert" className="flex flex-col gap-2 rounded-xl bg-coral-soft px-4 py-3">
+      <p className="flex items-start gap-2 text-sm font-medium text-coral-text">
+        <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
+        {failure.message}
+      </p>
+      {failure.kind === "invalid" && failure.details.length > 0 && (
+        <ul className="list-disc pl-5 text-xs text-ink">
+          {failure.details.slice(0, 5).map((d, i) => (
+            <li key={i}>{d}</li>
+          ))}
+        </ul>
+      )}
+      {failure.kind === "already_approved" && (onGoHome || onReset) && (
+        <div className="flex flex-wrap gap-2">
+          {onGoHome && (
+            <button type="button" onClick={onGoHome} className="btn btn-secondary self-start">
+              Xem Tổng quan
+            </button>
+          )}
+          {onReset && (
+            <button type="button" onClick={onReset} disabled={busy} className="btn btn-secondary self-start">
+              {resetLabel}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

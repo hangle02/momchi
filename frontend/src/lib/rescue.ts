@@ -49,7 +49,8 @@ export function initialValues(plan: RescuePlan): Record<string, number> {
 
 /** Mức tối đa của thanh kéo: `maxAmount` của backend (Quỹ Nhà = phần được ứng, Quỹ thiết yếu =
  *  phần dư sau tiền ăn tối thiểu), không thì số dư hiện có; không bao giờ quá số dư. 0 nếu Quỹ khóa
- *  với Momchi, hoặc khoản "muốn" mà nguồn là Quỹ Dự phòng / Quỹ Nhà (backend trả 422). */
+ *  với Momchi, hoặc khoản "muốn" mà nguồn là Quỹ Nhà. Khoản "muốn" chỉ kéo được phần Quỹ Dự phòng
+ *  vượt mức dự phòng (mirror `confirm_rescue` / `buffer_surplus` của backend, quá thì 422). */
 export function sliderMax(
   fundId: string,
   state: Pick<UserState, "funds" | "wallet_balance">,
@@ -63,7 +64,11 @@ export function sliderMax(
   if (fundId === WALLET_ID) return cap(state.wallet_balance);
   const f = state.funds.find((x) => x.id === fundId);
   if (!f || f.ai_locked || lockedOn(f)) return 0;
-  if (!isNeed && (f.type === "buffer" || f.type === "bills")) return 0;
+  if (!isNeed && f.type === "bills") return 0;
+  if (!isNeed && f.type === "buffer") {
+    const surplus = f.target ? Math.max(0, f.balance - f.target) : 0;
+    return Math.min(cap(f.balance), surplus);
+  }
   return cap(f.balance);
 }
 

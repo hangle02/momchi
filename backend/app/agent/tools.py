@@ -29,6 +29,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from app.agent.context import vnd as short_vnd
 from app.agent.proposals import RULE, is_snoozed, new_errors
 from app.llm.client import LLMLimitReached  # re-export: chỗ cũ import từ đây
 from app.models import (
@@ -49,6 +50,7 @@ from app.models import (
     UserState,
 )
 from app.rules.payment import vnd
+from app.rules.rescue import buffer_surplus
 from app.rules.routing import route_payment
 
 CONTRIB_STEP = 10_000
@@ -287,48 +289,164 @@ def _require_text(args: dict, key: str) -> str:
 # ---------- tool chỉ đọc ----------
 
 
+def _pct(v: float) -> str:
+    return f"{v * 100:.1f}".rstrip("0").rstrip(".").replace(".", ",") + "%"
+
+
+def rule_summary(i: int, r: Any) -> str:
+    """Một dòng cho một quy tắc: index, loại, số chính (tiền / % / ngày). Đủ trường: get_state
+    với rule_index."""
+    t = r.type
+    if t == "on_income_split":
+        parts = [f"{k} {_pct(v)}" for k, v in r.allocations.items()]
+        fill = "".join(f"; bù {k} tới {short_vnd(v)}" for k, v in r.fill_to.items())
+        tail = f"; tới {r.expires_on.isoformat()}" if r.expires_on else ""
+        body = f"chia {', '.join(parts)}{fill}; từ {short_vnd(r.min_income)}{tail}"
+    elif t == "daily_allowance":
+        tail = f" tới {r.expires_on.isoformat()}" if r.expires_on else ""
+        body = f"{short_vnd(r.amount)}/ngày từ {r.from_fund}{tail}"
+    elif t == "sweep_leftover":
+        body = f"phần dư → {r.to_fund} ({r.period}), giữ ví {short_vnd(r.keep_in_wallet)}"
+    elif t == "bill_reserve":
+        body = f"{r.name} {short_vnd(r.amount)} ngày {r.day_of_month} ({r.fund_id})"
+    elif t == "goal_contribution":
+        body = f"góp {short_vnd(r.amount)} {r.period} → {r.fund_id}"
+    elif t == "restock_reserve":
+        body = (f"{r.name} {short_vnd(r.expected_amount)} ngày {r.next_date.isoformat()}, "
+                f"{r.interval_days} ngày/lần ({r.fund_id})")
+    elif t == "wallet_float":
+        body = f"ví giữ {short_vnd(r.target)}, nạp từ {r.top_up_from}"
+    else:  # repay_first
+        body = "hoàn khoản ứng trước khi chia"
+    return f"{i} {t}: {body}"
+
+
+def _rule_funds(r: Any) -> set[str]:
+    """Id các Quỹ một quy tắc dùng tới."""
+    ids = {getattr(r, k, None) for k in ("fund_id", "from_fund", "to_fund", "top_up_from")}
+    ids |= set(getattr(r, "allocations", {})) | set(getattr(r, "fill_to", {}))
+    return {i for i in ids if i}
+
+
+def _fund_brief(f: Fund) -> dict:
+    """Quỹ cho get_state (không emoji, không danh mục trống)."""
+    out = _fund_json(f)
+    out.pop("emoji", None)
+    if not out["categories"]:
+        out.pop("categories")
+    return out
+
+
 def get_state(ctx: AgentContext, args: dict) -> dict:
+    """Mặc định: ví, các Quỹ, mỗi quy tắc một dòng. `rule_index` → đủ trường một quy tắc (để sửa
+    bằng propose_rule_change); `fund` (tên / id) → một Quỹ + đủ trường các quy tắc dùng Quỹ đó."""
     s = ctx.state
-    return {
-        "today": s.today.isoformat(), "weekday": s.today.weekday(),
-        "plan_approved": s.plan_approved,
-        "wallet_balance": s.wallet_balance, "funds": [_fund_json(f) for f in s.funds],
-        "rules": [{"index": i, **r.model_dump(mode="json")} for i, r in enumerate(s.rules)],
-        "advances": [a.model_dump(mode="json") for a in s.advances],
-        "autonomy": {"paused": s.autonomy.paused, "max_auto_amount": s.autonomy.max_auto_amount},
-        "pending_proposals": [{"id": p.id, "kind": p.kind, "reason": p.reason}
-                              for p in ctx.proposals if p.status == ProposalStatus.PENDING][-5:],
+    if args.get("rule_index") is not None:
+        try:
+            idx = int(args["rule_index"])
+        except (TypeError, ValueError) as exc:
+            raise ToolError("rule_index là số nguyên.") from exc
+        if not 0 <= idx < len(s.rules):
+            raise ToolError(f"rule_index phải trong 0..{len(s.rules) - 1}.")
+        return {"rule_index": idx, "rule": s.rules[idx].model_dump(mode="json")}
+    if args.get("fund"):
+        f = _find_fund(ctx, str(args["fund"]))
+        used = [{"index": i, **r.model_dump(mode="json")} for i, r in enumerate(s.rules)
+                if f.id in _rule_funds(r)]
+        out = {"fund": _fund_brief(f) | {"interest_on": f.interest_on}, "rules": used}
+        if f.saving_lock is not None:
+            out["saving_lock_until"] = f.saving_lock.until.isoformat()
+        return out
+    out: dict[str, Any] = {
+        "today": s.today.isoformat(), "plan_approved": s.plan_approved,
+        "wallet_balance": s.wallet_balance, "funds": [_fund_brief(f) for f in s.funds],
+        "rules": [rule_summary(i, r) for i, r in enumerate(s.rules)],
     }
+    if s.advances:
+        out["advances"] = [{"from_fund": a.from_fund, "amount": a.amount, "repaid": a.repaid,
+                            "repay_by": a.repay_by.isoformat()} for a in s.advances]
+    out["autonomy"] = {"paused": s.autonomy.paused, "max_auto_amount": s.autonomy.max_auto_amount}
+    pending = [{"kind": p.kind, "reason": p.reason[:120]}
+               for p in ctx.proposals if p.status == ProposalStatus.PENDING][-5:]
+    if pending:
+        out["pending_proposals"] = pending
+    out["detail"] = "Đủ trường: gọi lại với rule_index hoặc fund."
+    return out
 
 
-def get_analysis(ctx: AgentContext, args: dict) -> dict:
-    a = ctx.analysis()
-    months = sorted(a.spending_by_category)[-3:]
-    unexpected = [t for t in a.unexpected]
+ANALYSIS_SECTIONS = {
+    "income": "thu theo tháng, tiền sắp về",
+    "recurring": "khoản cố định hằng tháng (ngày, số tiền)",
+    "categories": "chi theo danh mục 3 tháng",
+    "rhythms": "nhịp chi từng danh mục",
+    "restock": "chu kỳ mua đồ dùng",
+    "unexpected": "chi bất thường",
+    "receivables": "khoản bạn bè còn nợ",
+    "insights": "nhận xét do code rút ra",
+}
+
+
+def _months_note(ctx: AgentContext, months: list[str]) -> str:
     this_month = ctx.today.strftime("%Y-%m")
     latest = months[-1] if months else None
     if latest == this_month:
-        note = (f"Tháng {this_month} mới có dữ liệu từ đầu tháng tới hôm nay "
+        return (f"Tháng {this_month} mới có dữ liệu từ đầu tháng tới hôm nay "
                 f"({ctx.today.isoformat()}), chưa trọn tháng.")
-    else:
-        note = (f"Tháng {this_month} chưa có giao dịch nào; dữ liệu mới nhất là tháng {latest}. "
-                f"Người dùng hỏi 'tháng này' thì nói rõ đang dùng số của tháng {latest}.")
-    return {
-        "months_note": note,
+    return (f"Tháng {this_month} chưa có giao dịch nào; dữ liệu mới nhất là tháng {latest}. "
+            f"Người dùng hỏi 'tháng này' thì nói rõ đang dùng số của tháng {latest}.")
+
+
+def _analysis_section(a: Analysis, name: str, months: list[str]) -> Any:
+    if name == "income":
+        return {"income_by_month": {m: a.income_by_month[m] for m in sorted(a.income_by_month)},
+                "upcoming_income": [i.model_dump(mode="json") for i in a.upcoming_income]}
+    if name == "recurring":
+        return [r.model_dump(mode="json") for r in a.recurring]
+    if name == "categories":
+        return {m: {c.value: v for c, v in a.spending_by_category[m].items()} for m in months}
+    if name == "rhythms":
+        return [r.model_dump(mode="json") for r in a.rhythms]
+    if name == "restock":
+        return [c.model_dump(mode="json") for c in a.restock_cycles]
+    if name == "unexpected":
+        return {"count": len(a.unexpected), "total": sum(t.amount for t in a.unexpected),
+                "items": [{"date": t.date.isoformat(), "merchant": t.merchant,
+                           "amount": t.amount} for t in a.unexpected[-6:]]}
+    if name == "receivables":
+        return [r.model_dump(mode="json") for r in a.receivables]
+    return [i.model_dump(mode="json") for i in a.insights]
+
+
+def get_analysis(ctx: AgentContext, args: dict) -> dict:
+    """Không có `section`: số chính (thu, chi theo tháng, danh mục chi nhiều nhất, tổng khoản cố
+    định, chi bất thường, khoản được nợ) + danh sách mục. Có `section`: đủ mục đó."""
+    a = ctx.analysis()
+    months = sorted(a.spending_by_category)[-3:]
+    out: dict[str, Any] = {"months_note": _months_note(ctx, months)}
+    section = args.get("section")
+    if section:
+        if section not in ANALYSIS_SECTIONS:
+            raise ToolError(f"section phải là một trong: {', '.join(ANALYSIS_SECTIONS)}.")
+        return out | {section: _analysis_section(a, section, months)}
+    latest = months[-1] if months else None
+    top = sorted(a.spending_by_category[latest].items(), key=lambda kv: -kv[1])[:5] \
+        if latest else []
+    nxt = a.upcoming_income[0] if a.upcoming_income else None
+    out |= {
         "income_type": a.income_type,
         "income_by_month": {m: a.income_by_month[m] for m in sorted(a.income_by_month)[-3:]},
-        "upcoming_income": [i.model_dump(mode="json") for i in a.upcoming_income[:3]],
-        "recurring": [r.model_dump(mode="json") for r in a.recurring],
-        "spending_by_category": {m: {c.value: v for c, v in a.spending_by_category[m].items()}
-                                 for m in months},
-        "rhythms": [r.model_dump(mode="json") for r in a.rhythms],
-        "restock_cycles": [c.model_dump(mode="json") for c in a.restock_cycles],
-        "unexpected": {"count": len(unexpected), "total": sum(t.amount for t in unexpected),
-                       "items": [{"date": t.date.isoformat(), "merchant": t.merchant,
-                                  "amount": t.amount} for t in unexpected[-3:]]},
-        "receivables": [r.model_dump(mode="json") for r in a.receivables],
-        "insights": [i.model_dump(mode="json") for i in a.insights],
+        "next_income": ({"date": nxt.date.isoformat(), "amount": nxt.amount,
+                         "source": nxt.source} if nxt else None),
+        "spent_by_month": {m: sum(a.spending_by_category[m].values()) for m in months},
+        "top_categories": {"month": latest, **{c.value: v for c, v in top}},
+        "recurring": {"count": len(a.recurring),
+                      "monthly_total": sum(r.amount for r in a.recurring)},
+        "unexpected": {"count": len(a.unexpected), "total": sum(t.amount for t in a.unexpected)},
+        "receivables": {"count": len(a.receivables),
+                        "total": sum(r.amount for r in a.receivables)},
+        "more": "Chi tiết: gọi lại với section = " + " | ".join(ANALYSIS_SECTIONS),
     }
+    return out
 
 
 def simulate(ctx: AgentContext, args: dict) -> dict:
@@ -416,7 +534,7 @@ def propose_fund(ctx: AgentContext, args: dict) -> dict:
     ctx.check_snooze(key, args)
     fund = Fund(id=fid, name=name, emoji=args.get("emoji") or DEFAULT_EMOJI[ftype], type=ftype,
                 target=target, deadline=deadline if ftype == FundType.GOAL else None,
-                categories=categories, interest_on=ftype == FundType.SAVING)
+                categories=categories, interest_on=True)  # mọi Quỹ bật Sinh lời
     rules = []
     plan_text = ""
     if ftype == FundType.GOAL and target and deadline:
@@ -592,10 +710,14 @@ def propose_transfer(ctx: AgentContext, args: dict) -> dict:
         raise ToolError(f"{funds[src].name} đang khóa để dành (người dùng tự khóa): không lấy "
                         "tiền ra được. Nói người dùng muốn dùng thì mở khóa ở trang Quỹ, phải chờ "
                         "24 giờ.")
-    if src != WALLET_ID and funds[src].type == FundType.BUFFER:
+    # Quỹ Dự phòng (đã gộp Quỹ Sinh lời): chỉ phần vượt mức dự phòng được chuyển tự do; phần
+    # trong mức chỉ dùng qua "Cần tiền gấp".
+    surplus = buffer_surplus(funds[src]) if src != WALLET_ID else 0
+    if src != WALLET_ID and funds[src].type == FundType.BUFFER and surplus <= 0:
         raise ToolError("Quỹ Dự phòng chỉ dùng qua 'Cần tiền gấp' (gọi start_rescue nếu người "
                         "dùng đang cần tiền gấp), không chuyển tự do.")
-    have = ctx.state.wallet_balance if src == WALLET_ID else funds[src].balance
+    have = (ctx.state.wallet_balance if src == WALLET_ID
+            else surplus if funds[src].type == FundType.BUFFER else funds[src].balance)
     move_all = bool(args.get("all")) or (args.get("amount") is None
                                         and bool(_ALL_RE.search(ctx.current_text or "")))
     if move_all:
@@ -612,6 +734,10 @@ def propose_transfer(ctx: AgentContext, args: dict) -> dict:
         ctx.take_amount(amount)
     if amount <= 0:
         raise ToolError(f"{src_name} đang không có tiền để chuyển.")
+    if amount > have and surplus > 0:
+        raise ToolError(f"{src_name} chỉ chuyển tự do được phần vượt mức dự phòng "
+                        f"({vnd(have)}), không đủ {vnd(amount)}; phần trong mức chỉ dùng qua "
+                        "'Cần tiền gấp'. Hỏi người dùng chuyển bớt.")
     if amount > have:
         raise ToolError(f"{src_name} chỉ có {vnd(have)}, không đủ {vnd(amount)}. Hỏi người dùng "
                         "chuyển bớt hoặc chuyển hết.")
@@ -624,7 +750,7 @@ def propose_transfer(ctx: AgentContext, args: dict) -> dict:
     key = f"user_transfer:{src}:{dst}:{'all' if move_all else amount}"
     payload = {"key": key, "from_fund": src, "to_fund": dst, "amount": amount,
                "rule_type": "user_request", "date": ctx.today.isoformat()}
-    if move_all:
+    if move_all and surplus <= 0:  # Dự phòng: số cố định, lúc duyệt không lấy hết số dư
         payload["all"] = True
     ctx.check_snooze(key, args)
     p = ctx.add_proposal(Proposal(id=ctx.new_id("p-chat"), kind="transfer", payload=payload,
@@ -708,7 +834,8 @@ def start_rescue(ctx: AgentContext, args: dict) -> dict:
                         "(hoặc đã dùng rồi); hỏi lại số tiền.")
     kind = "cần" if req.is_need else "muốn"
     note = ("" if req.is_need else
-            " Vì đây là khoản \"muốn\", Momchi không dùng Quỹ Dự phòng hay ứng Quỹ Nhà.")
+            " Vì đây là khoản \"muốn\", Momchi chỉ dùng phần Quỹ Dự phòng vượt mức dự phòng, "
+            "không ứng Quỹ Nhà.")
     p = ctx.add_proposal(Proposal(
         id=ctx.new_id("p-chat"), kind="rescue",
         payload={"key": f"rescue:{req.amount}:{req.reason}",
@@ -802,16 +929,21 @@ def log_income(ctx: AgentContext, args: dict) -> dict:
     where = "tiền mặt" if cash else "vào ví"
     return {"proposal_id": p.id, "status": "pending", "amount": amount, "source": source,
             "cash": cash,
-            "message": (f"Momchi soạn Lời dặn ghi {vnd(amount)} {source.lower()} {where} rồi nè. "
+            "message": (f"Momchi soạn sẵn việc ghi {vnd(amount)} {source.lower()} {where} rồi nè. "
                         "Bạn bấm Duyệt là Momchi ghi"
                         + ("." if cash else " và chia vào các Quỹ theo quy tắc nhé.")),
             "note": "Đã soạn Lời dặn chờ duyệt; tiền chưa vào ví. Đừng nói đã ghi hay đã chia."}
 
 
 def search_help(ctx: AgentContext, args: dict) -> dict:
-    """Tra wiki trợ giúp (backend/data/help). Không tốn LLM."""
-    from app.agent.help import search
+    """Tra wiki trợ giúp (backend/data/help). Không tốn LLM. `page` → cả một trang."""
+    from app.agent.help import page, page_names, search
 
+    if args.get("page"):
+        sections = page(str(args["page"]))
+        if sections is None:
+            raise ToolError(f"Không có trang '{args['page']}'. Có: {', '.join(page_names())}.")
+        return {"page": str(args["page"]), "sections": sections}
     query = _require_text(args, "query")
     hits = search(query)
     if not hits:

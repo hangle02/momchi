@@ -1,0 +1,28 @@
+{
+ "about": {
+  "last_user": "Đã chi rồi",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 4213,
+  "out": 35,
+  "cache_read": 3729,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "toolUse": {
+    "toolUseId": "dje4EATbRAmaUk0ETMNEBamy0MBINZ2B",
+    "name": "log_cash_expense",
+    "input": {
+     "amount": 500000,
+     "category": "khac",
+     "description": "Đi đám cưới"
+    }
+   }
+  }
+ ]
+}

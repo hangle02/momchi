@@ -1,0 +1,195 @@
+{
+ "about": {
+  "last_user": "Các nhóm giao dịch cần phân loại (JSON):\n[{\"key\":0,\"merchant\":\"MoMo QR\",\"desc\":\"TT QR - Quan bun bo Hue Co Hanh\",\"count\":3,\"median_amount\":47000},{\"key\":1,\"merchant\":\"MoMo QR\",\"desc\":\"thanh toan qr - ",
+  "rounds": 1,
+  "tool_choice": "classify_transactions",
+  "n_tools": 1
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 1823,
+  "out": 579,
+  "cache_read": 0,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "toolUse": {
+    "toolUseId": "F2jjWAvBPsLr9pJJf0mAsbd0kPOUYVm6",
+    "name": "classify_transactions",
+    "input": {
+     "items": [
+      {
+       "category": "an_uong",
+       "key": 0
+      },
+      {
+       "category": "an_uong",
+       "key": 1
+      },
+      {
+       "category": "an_uong",
+       "key": 2
+      },
+      {
+       "category": "an_uong",
+       "key": 3
+      },
+      {
+       "category": "an_uong",
+       "key": 4
+      },
+      {
+       "category": "an_uong",
+       "key": 5
+      },
+      {
+       "category": "di_chuyen",
+       "key": 6
+      },
+      {
+       "category": "mua_sam",
+       "key": 7
+      },
+      {
+       "category": "an_uong",
+       "key": 8
+      },
+      {
+       "category": "di_chuyen",
+       "key": 9
+      },
+      {
+       "category": "di_chuyen",
+       "key": 10
+      },
+      {
+       "category": "di_chuyen",
+       "key": 11
+      },
+      {
+       "category": "di_chuyen",
+       "key": 12
+      },
+      {
+       "category": "di_chuyen",
+       "key": 13
+      },
+      {
+       "category": "di_chuyen",
+       "key": 14
+      },
+      {
+       "category": "nha_o",
+       "key": 15
+      },
+      {
+       "category": "hoa_don",
+       "key": 16
+      },
+      {
+       "category": "nha_o",
+       "key": 17
+      },
+      {
+       "category": "sua_chua",
+       "key": 18
+      },
+      {
+       "category": "hoa_don",
+       "key": 19
+      },
+      {
+       "category": "hoa_don",
+       "key": 20
+      },
+      {
+       "category": "dang_ky",
+       "key": 21
+      },
+      {
+       "category": "hoa_don",
+       "key": 22
+      },
+      {
+       "category": "dang_ky",
+       "key": 23
+      },
+      {
+       "category": "dang_ky",
+       "key": 24
+      },
+      {
+       "category": "dang_ky",
+       "key": 25
+      },
+      {
+       "category": "mua_sam",
+       "key": 26
+      },
+      {
+       "category": "giai_tri",
+       "key": 27
+      },
+      {
+       "category": "mua_sam",
+       "key": 28
+      },
+      {
+       "category": "mua_sam",
+       "key": 29
+      },
+      {
+       "category": "giai_tri",
+       "key": 30
+      },
+      {
+       "category": "giai_tri",
+       "key": 31
+      },
+      {
+       "category": "giai_tri",
+       "key": 32
+      },
+      {
+       "category": "giai_tri",
+       "key": 33
+      },
+      {
+       "category": "mua_sam",
+       "key": 34
+      },
+      {
+       "category": "hoc_tap",
+       "key": 35
+      },
+      {
+       "category": "hoc_tap",
+       "key": 36
+      },
+      {
+       "category": "suc_khoe",
+       "key": 37
+      },
+      {
+       "category": "suc_khoe",
+       "key": 38
+      },
+      {
+       "category": "chuyen_tien",
+       "key": 39
+      },
+      {
+       "category": "chuyen_tien",
+       "key": 40
+      },
+      {
+       "category": "khac",
+       "key": 41
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -3,9 +3,11 @@ code, không gửi danh sách giao dịch."""
 
 from __future__ import annotations
 
+import copy
 import json
+from typing import Any
 
-from app.models import Plan
+from app.models import FundType, Plan
 from app.planner.context import PlanContext
 from app.planner.fallback import FUND_META, WEEKDAYS, restock_monthly
 from app.planner.validator import MAX_FUNDS, MIN_FUNDS
@@ -34,41 +36,95 @@ Nguyên tắc bắt buộc:
 - "Bản nháp" do code tính đã thỏa mọi ràng buộc. Bạn giữ cấu trúc nếu không có lý do đổi; điều chỉnh
   theo mục tiêu của người dùng (VD thêm Quỹ Mục tiêu loại goal có target/deadline lấy từ lời
   người dùng)
-  và viết lại reason/summary cho tự nhiên. Mọi thay đổi vẫn phải thỏa ràng buộc."""
+  và viết lại reason/summary cho tự nhiên. Mọi thay đổi vẫn phải thỏa ràng buộc.
+- Số dư Quỹ, Sinh lời và thu nhập/tháng do code đặt: không cần gửi.
+
+Ràng buộc luôn có (code sẽ kiểm tra):
+- {MIN_FUNDS}–{MAX_FUNDS} Quỹ, id duy nhất, chữ thường và '-', không dùng 'vi'.
+- Đúng 1 Quỹ type buffer (Quỹ Dự phòng), categories rỗng, chỉ dùng qua 'Cần tiền gấp'.
+- Chỉ Quỹ spending/bills có categories; mỗi danh mục thuộc tối đa 1 Quỹ.
+- Có đúng 1 on_income_split; tổng allocations ≤ 1; không số âm; mọi fund_id tồn tại.
+- Quỹ bills KHÔNG có allocation: code tự đặt on_income_split.fill_to cho nó bằng tiền nhà \
++ hóa đơn dự đoán một tháng (mỗi khoản về chỉ bù tới mức đó, không dồn thừa). \
+allocations là tỉ lệ của phần thu nhập còn lại sau khi bù Quỹ bills.
+- Mọi khoản định kỳ thuộc một Quỹ.
+- bill_reserve trỏ Quỹ bills; goal_contribution trỏ Quỹ goal; restock_reserve trỏ Quỹ spending."""
+
+# Trường code ghi đè sau khi LLM trả lời (`_normalize`, `post_policies`) hoặc chỉ người dùng đặt
+# (khóa): bỏ khỏi schema và bản nháp cho gọn. `expected_monthly_income` do `_parse` điền sẵn.
+CODE_FUND_FIELDS = ("balance", "interest_on", "ai_locked", "saving_lock")
+CODE_RULE_FIELDS = ("expires_on", "instant_topup")  # quy tắc tạm / tính năng đề xuất: không do LLM
+CODE_PLAN_FIELDS = ("expected_monthly_income",)
+_DROP = {"Fund": CODE_FUND_FIELDS, "Plan": CODE_PLAN_FIELDS}
+_SKIP_KEYS = {"title", "description", "default", "discriminator"}
+
+
+def _compact(node, defs: dict, owner: str = ""):
+    """Bung `$ref`, bỏ title/description/default, `Optional[X]` → X (không bắt buộc thì bỏ trống),
+    bỏ trường code ghi đè. Ra schema phẳng cho Converse, Gemini và grammar của llama.cpp."""
+    if isinstance(node, list):
+        return [_compact(x, defs) for x in node]
+    if not isinstance(node, dict):
+        return node
+    if "$ref" in node:
+        name = node["$ref"].rsplit("/", 1)[-1]
+        return _compact(defs[name], defs, name)
+    opts = node.get("anyOf")
+    if opts and len(opts) == 2 and {"type": "null"} in opts:
+        return _compact(next(o for o in opts if o != {"type": "null"}), defs)
+    out: dict = {}
+    if "const" in node.get("properties", {}).get("type", {}):  # quy tắc: discriminator bắt buộc
+        node = {**node, "required": ["type", *node.get("required", [])]}
+    for k, v in node.items():
+        if k in _SKIP_KEYS or k == "$defs":
+            continue
+        if k == "oneOf":
+            k = "anyOf"
+        if k == "properties":
+            is_rule = "const" in v.get("type", {})
+            drop = _DROP.get(owner, CODE_RULE_FIELDS if is_rule else ())
+            v = {f: _compact(sub, defs) for f, sub in v.items() if f not in drop}
+        elif k == "required":
+            v = [f for f in v if f not in _DROP.get(owner, ())]
+        else:
+            v = _compact(v, defs)
+        out[k] = v
+    return out
+
+
+def plan_schema() -> dict:
+    """Schema gọn của `Plan` chỉ cho planner (bản đầy đủ ~10k ký tự, phần lớn là $defs/mô tả)."""
+    full = Plan.model_json_schema()
+    return _compact(full, full.get("$defs", {}), "Plan")
+
+
+_PLAN_TOOL = {"toolSpec": {
+    "name": TOOL_NAME,
+    "description": "Nộp kế hoạch Quỹ (Plan) cho Momchi. Gọi đúng một lần.",
+    "inputSchema": {"json": plan_schema()},
+}}
 
 
 def plan_tool() -> dict:
-    return {"toolSpec": {
-        "name": TOOL_NAME,
-        "description": "Nộp kế hoạch Quỹ (Plan) cho Momchi. Gọi đúng một lần.",
-        "inputSchema": {"json": Plan.model_json_schema()},
-    }}
+    return copy.deepcopy(_PLAN_TOOL)
 
 
-# Nova Lite hay nộp `funds: [{}, {}, …]` hoặc quên "reason" ở Quỹ cuối. Bung `$ref` trong schema đã
-# thử và tệ hơn (3/18 đúng ngay lần đầu so với 11/18); câu nhắc này đo được 30/36 (29/11).
+# Nova Lite hay nộp `funds: [{}, {}, …]` hoặc quên "reason" ở Quỹ cuối. Bung `$ref` trong schema
+# ĐẦY ĐỦ đã thử và tệ hơn (3/18 đúng ngay lần đầu so với 11/18); câu nhắc này đo được 30/36 (29/11).
+# Schema gọn (`plan_schema`, đã bung $ref) chưa đo lại với AI thật.
 ITEM_SHAPE = ('Mỗi phần tử của "funds" phải điền đủ, KHÔNG để {}. Dạng: {"fund": {"id": "...", '
               '"name": "...", "type": "...", "categories": [...]}, "reason": "..."}. Chép đủ từ '
               'bản nháp rồi viết lại reason. Quỹ nào cũng phải có "reason", kể cả Quỹ cuối cùng.')
 
 
 def constraints(ctx: PlanContext) -> list[str]:
+    """Ràng buộc theo số liệu của người dùng; phần cố định nằm trong SYSTEM_PROMPT."""
     out = [
-        f"{MIN_FUNDS}–{MAX_FUNDS} Quỹ, id duy nhất, chữ thường và '-', không dùng 'vi'.",
-        "Đúng 1 Quỹ type buffer (Quỹ Dự phòng), categories rỗng, chỉ dùng qua 'Cần tiền gấp'.",
-        "Chỉ Quỹ spending/bills có categories; mỗi danh mục thuộc tối đa 1 Quỹ.",
         f"Danh mục chi chính {[c.value for c in ctx.main_categories]} mỗi cái thuộc đúng 1 Quỹ.",
-        "Có đúng 1 on_income_split; tổng allocations ≤ 1; không số âm; mọi fund_id tồn tại.",
-        "Quỹ bills KHÔNG có allocation: code tự đặt on_income_split.fill_to cho nó bằng tiền nhà "
-        "+ hóa đơn dự đoán một tháng (mỗi khoản về chỉ bù tới mức đó, không dồn thừa). "
-        "allocations là tỉ lệ của phần thu nhập còn lại sau khi bù Quỹ bills.",
         f"Quỹ Dự phòng nhận ≥ {max(1, ctx.unexpected_monthly)}/tháng "
         "(allocation × phần thu nhập còn lại sau khi bù Quỹ bills).",
-        "Mọi khoản định kỳ thuộc một Quỹ.",
         f"Đúng 1 wallet_float target = {ctx.wallet_float}, top_up_from là Quỹ spending; đúng 1 "
         f"sweep_leftover keep_in_wallet = {ctx.wallet_float}, to_fund là Quỹ saving/buffer/goal.",
-        "bill_reserve trỏ Quỹ bills; goal_contribution trỏ Quỹ goal; "
-        "restock_reserve trỏ Quỹ spending.",
     ]
     if ctx.income_type != "regular":
         out.append("Thu nhập không đều: giữ on_income_split.fill_to của bản nháp (mức sàn bù trước "
@@ -135,14 +191,33 @@ SOURCE_DECLARED = ("code ước tính từ câu trả lời của người dùng
                    "không viết \"N tháng qua\", hãy nói \"theo câu trả lời của bạn\"")
 
 
+def _dumps(obj: Any) -> str:
+    return json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+
+
+def draft_payload(draft: Plan) -> dict:
+    """Bản nháp gửi LLM: bỏ trường code ghi đè (CODE_*_FIELDS), mục tiêu Quỹ bills (`_fill_bills`
+    đặt lại) và giá trị mặc định của quy tắc (giữ `type`)."""
+    funds = []
+    for item in draft.funds:
+        fund = item.fund.model_dump(mode="json", exclude_none=True, exclude=set(CODE_FUND_FIELDS))
+        if item.fund.type == FundType.BILLS:
+            fund.pop("target", None)
+        funds.append({"fund": fund, "reason": item.reason})
+    rules = [{"type": r.type, **r.model_dump(mode="json", exclude_defaults=True,
+                                             exclude=set(CODE_RULE_FIELDS))}
+             for r in draft.rules]
+    return {"summary": draft.summary, "funds": funds, "rules": rules}
+
+
 def user_message(ctx: PlanContext, draft: Plan) -> str:
     goal = ctx.goal or "(không có)"
     return (
         f"Mục tiêu của người dùng: {goal}\n\n"
         f"Dữ liệu ({SOURCE_DECLARED if ctx.declared else 'do code tính từ lịch sử thanh toán'}):\n"
-        f"{json.dumps(facts(ctx), ensure_ascii=False)}\n\n"
-        "Ràng buộc (code sẽ kiểm tra):\n" + "\n".join(f"- {c}" for c in constraints(ctx)) +
-        f"\n\nBản nháp của code:\n{draft.model_dump_json(exclude_none=True)}\n\n"
+        f"{_dumps(facts(ctx))}\n\n"
+        "Ràng buộc riêng (code sẽ kiểm tra):\n" + "\n".join(f"- {c}" for c in constraints(ctx)) +
+        f"\n\nBản nháp của code:\n{_dumps(draft_payload(draft))}\n\n"
         f"{ITEM_SHAPE}\n"
         f"Hãy gọi {TOOL_NAME} với kế hoạch cuối cùng."
     )

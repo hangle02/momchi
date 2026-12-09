@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Vậy mỗi tuần mình phải góp bao nhiêu?",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 4248,
+  "out": 27,
+  "cache_read": 3727,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Mỗi tuần bạn cần góp khoảng 600k để kịp có 3tr cho chuyến đi vào tháng sau nhé."
+  }
+ ]
+}

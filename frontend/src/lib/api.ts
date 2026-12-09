@@ -23,6 +23,12 @@ import type {
   RescueRequest,
   RouteResult,
   ReceiptRead,
+  ReceiptItemsRead,
+  ReceiptItemsRequest,
+  ReceiptSplitPreview,
+  ReceiptSplitPreviewRequest,
+  ReceiptSplitRequest,
+  ReceiptSplitResult,
   MonthReport,
   UnlockAsk,
   RoutingOverride,
@@ -31,6 +37,7 @@ import type {
   TransferCheckRequest,
   SimulateRequest,
   SimulationResult,
+  SplitPreview,
   SignupRequest,
   TickRequest,
   TickResult,
@@ -125,6 +132,16 @@ export const api = {
     request<Transaction[]>(`${u(userId)}/transactions${opts?.labeled ? "?labeled=1" : ""}`),
   readReceipt: (userId: string, body: { image_base64: string; media_type: string }) =>
     post<ReceiptRead>(`${u(userId)}/receipt`, body),
+  /** Đọc từng món trên hóa đơn (không đổi state). */
+  readReceiptItems: (userId: string, body: ReceiptItemsRequest) =>
+    post<ReceiptItemsRead>(`${u(userId)}/receipt/items`, body),
+  /** Gợi ý chia các món vào Quỹ (không đổi state). */
+  receiptSplitPreview: (userId: string, body: ReceiptSplitPreviewRequest) =>
+    post<ReceiptSplitPreview>(`${u(userId)}/receipt/split-preview`, body),
+  /** Chia theo hóa đơn: có tx_id thì các Quỹ trả lại Quỹ đã trả (hoàn tác được); không có thì ghi
+   *  tiền mặt theo từng Quỹ. 409 đã chia rồi, 422 tổng không khớp / Quỹ không dùng được. */
+  splitReceipt: (userId: string, body: ReceiptSplitRequest) =>
+    post<ReceiptSplitResult>(`${u(userId)}/receipt/split`, body),
 
   state: (userId: string) => request<UserState>(`${u(userId)}/state`),
   /** "Đặt lại demo": về trạng thái ban đầu (tiền ở ví, chưa có Quỹ, hôm nay = 2/11/2026). */
@@ -140,6 +157,10 @@ export const api = {
    *  (detail = danh sách lỗi tiếng Việt). */
   approvePlan: (userId: string, body: PlanApproveRequest) =>
     post<UserState>(`${u(userId)}/plan/approve`, body),
+  /** Xem trước tiền trong ví sẽ chuyển vào Quỹ nào khi duyệt `plan` (không đổi gì, không gọi AI).
+   *  409 nếu đã duyệt, 422 nếu kế hoạch sai, như /plan/approve. */
+  splitPreview: (userId: string, plan: Plan) =>
+    post<SplitPreview>(`${u(userId)}/plan/split-preview`, { plan }),
   simulate: (userId: string, body: SimulateRequest = {}) =>
     post<SimulationResult>(`${u(userId)}/simulate`, body),
   /** Chạy quy tắc Quỹ cho "hôm nay" (ví đệm, giữ tiền hóa đơn, góp, quét phần dư, nhắc đồ dùng).

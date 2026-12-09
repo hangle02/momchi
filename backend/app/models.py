@@ -657,6 +657,39 @@ class SimulationResult(BaseModel):
     coverage: dict[str, float]
 
 
+# ---------- Chia hóa đơn theo từng món (spec chia hóa đơn) ----------
+
+RECEIPT_ITEM_NAME_MAX = 60
+RECEIPT_ITEMS_MAX = 60
+
+
+class ReceiptItem(BaseModel):
+    """Một dòng hàng đọc từ hóa đơn (POST /receipt/items) hoặc user gửi lên để xem trước."""
+
+    name: str = Field(min_length=1, max_length=RECEIPT_ITEM_NAME_MAX)
+    amount: VND = Field(gt=0, le=1_000_000_000)
+    category: Category
+
+
+class FundMove(BaseModel):
+    """Chuyển tiền nội bộ giữa hai Quỹ (cùng dạng `payload.moves` của Nhật ký, undo đọc được)."""
+
+    from_fund: str
+    to_fund: str
+    amount: VND = Field(gt=0)
+
+
+class ReceiptSplitRecord(BaseModel):
+    """Khoản thanh toán đã chia theo hóa đơn (để Lịch sử hiện "Đã chia theo hóa đơn" và chặn chia
+    hai lần). Hoàn tác việc chia trong Nhật ký thì bỏ bản ghi này."""
+
+    tx_id: str
+    action_id: str
+    on: date
+    merchant: str | None = None
+    moves: list[FundMove] = Field(default_factory=list)
+
+
 class UserState(BaseModel):
     """Trạng thái hiện tại của một người dùng demo (GET /users/{id}/state)."""
 
@@ -676,6 +709,8 @@ class UserState(BaseModel):
     rescue_plans: list[RescuePlan] = Field(default_factory=list)
     # Tài khoản thật (ngày thật): ngày cuối engine đã chạy trọn khi bù ngày (spec accounts §2.6).
     last_run: date | None = None
+    # Khoản thanh toán đã chia theo hóa đơn (POST /receipt/split có tx_id).
+    receipt_splits: list[ReceiptSplitRecord] = Field(default_factory=list)
 
 
 class ChatMessage(BaseModel):
@@ -698,6 +733,17 @@ class PlanApproveRequest(BaseModel):
 
     plan: Plan
     autonomy: AutonomySettings | None = None
+
+
+class SplitPreview(BaseModel):
+    """POST /users/{id}/plan/split-preview: tiền trong ví sẽ chia vào các Quỹ nếu duyệt kế hoạch
+    này (cùng code với lúc duyệt). `moves` có mọi Quỹ trong kế hoạch (0 được); `notes` chỉ có
+    câu giải thích cho Quỹ cần (VD hóa đơn lấy từ khoản về sau)."""
+
+    wallet_before: VND
+    moves: dict[str, VND]
+    wallet_after: VND
+    notes: dict[str, str] = Field(default_factory=dict)
 
 
 class SimulateRequest(BaseModel):
@@ -817,6 +863,59 @@ class RouteResult(BaseModel):
     actions: list[ActionLog] = Field(default_factory=list)
 
 
+# ---------- Hợp đồng API: chia hóa đơn ----------
+
+
+class ReceiptSplitGroup(BaseModel):
+    """Một nhóm món tính vào cùng một Quỹ. `fund_id` None = chưa có Quỹ nào phù hợp."""
+
+    fund_id: str | None
+    amount: VND
+    item_indexes: list[int]  # vị trí món trong `items` của request
+
+
+class ReceiptSplitPreviewRequest(BaseModel):
+    tx_id: str | None = None  # None = trả tiền mặt (chỉ ghi, không chuyển tiền)
+    items: list[ReceiptItem] = Field(min_length=1, max_length=RECEIPT_ITEMS_MAX)
+
+
+class ReceiptSplitPreview(BaseModel):
+    """POST /users/{id}/receipt/split-preview: Momchi gợi ý Quỹ cho từng món, không đổi state."""
+
+    groups: list[ReceiptSplitGroup]
+    paid_from: str | None  # Quỹ đã trả khoản thanh toán (None khi trả tiền mặt)
+    moves: list[FundMove]  # các Quỹ khác "trả lại" paid_from phần của mình (đã giới hạn số dư)
+    warnings: list[str] = Field(default_factory=list)
+
+
+class ReceiptSplitItem(BaseModel):
+    name: str = Field(min_length=1, max_length=RECEIPT_ITEM_NAME_MAX)
+    amount: VND = Field(gt=0, le=1_000_000_000)
+    fund_id: str
+    category: Category | None = None  # danh mục AI đọc; None = theo Quỹ
+
+
+class ReceiptSplitRequest(BaseModel):
+    tx_id: str | None = None  # None = trả tiền mặt: ghi mỗi Quỹ một khoản tiền mặt
+    merchant: str | None = Field(default=None, max_length=MERCHANT_MAX)
+    items: list[ReceiptSplitItem] = Field(min_length=1, max_length=RECEIPT_ITEMS_MAX)
+
+
+class ReceiptSplitResult(BaseModel):
+    """POST /users/{id}/receipt/split.
+    - có `tx_id`: `moves` đã làm, một `action` trong Nhật ký (hoàn tác được 24 giờ);
+    - tiền mặt: `transactions` = các khoản tiền mặt đã ghi (mỗi Quỹ một khoản), không chuyển tiền.
+    """
+
+    status: Literal["applied"] = "applied"
+    moves: list[FundMove] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+    action: ActionLog | None = None
+    transactions: list[Transaction] = Field(default_factory=list)
+    message: str
+    state: UserState
+
+
 # ---------- Hợp đồng API: rule engine (POST /users/{id}/tick) ----------
 
 
@@ -863,6 +962,15 @@ IncomeKind = Literal["fixed", "variable", "lump"]
 CUSTOM_SUB_CATEGORIES = ("dang_ky", "hoa_don", "hoc_tap", "suc_khoe", "khac")
 MAX_CUSTOM_SUBSCRIPTIONS = 10
 
+# Câu hỏi thêm sau form tạo hồ sơ (tài khoản thật), mọi câu bỏ qua được (mặc định = chưa trả lời).
+SpendFocus = Literal["an_uong", "di_chuyen", "mua_sam", "giai_tri"]
+Commute = Literal["own", "ride", "public"]  # xe riêng / Grab-Be-Xanh SM / xe buýt, đi bộ
+RunsShort = Literal["often", "sometimes", "rarely"]  # hết tiền trước kỳ thu nhập tới
+SurpriseKind = Literal["xe", "suc_khoe", "thiet_bi", "khac"]
+GoalKind = Literal["du_lich", "cong_nghe", "hoc", "khac"]
+MAX_SPEND_FOCUS = 2
+GOAL_TEXT_MAX = 40
+
 
 class CustomSubscription(BaseModel):
     """Khoản trả hằng tháng người dùng tự thêm (ngoài danh sách có sẵn), VD "Học tiếng Anh"."""
@@ -881,6 +989,49 @@ class CustomSubscription(BaseModel):
         return self
 
 
+ExtraIncomeKind = Literal["gia_dinh", "lam_them", "cho_thue", "khac"]
+MAX_EXTRA_INCOMES = 3
+EXTRA_INCOME_LABEL_MAX = 30
+# Tên hiển thị của nguồn thu thêm (frontend dùng cùng tên). "khac": nhãn người dùng gõ, nếu có.
+EXTRA_INCOME_NAMES: dict[str, str] = {"gia_dinh": "Bố mẹ gửi", "lam_them": "Làm thêm",
+                                      "cho_thue": "Cho thuê", "khac": "Khoản khác"}
+
+
+class ExtraIncome(BaseModel):
+    """Nguồn thu hằng tháng ngoài nguồn chính (VD bố mẹ gửi 2tr ngày 1): chuyển khoản về đều
+    đúng ngày `day` mỗi tháng. Nguồn chính vẫn là monthly_income / income_day / income_kind."""
+
+    kind: ExtraIncomeKind
+    label: str | None = Field(None, max_length=EXTRA_INCOME_LABEL_MAX)
+    amount: int = Field(ge=100_000, le=100_000_000)
+    day: int = Field(ge=1, le=28, description="Ngày nhận trong tháng")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _clean_label(cls, data: object) -> object:
+        """Gọn nhãn TRƯỚC khi kiểm độ dài: gộp khoảng trắng, rỗng → None; nhãn chỉ có nghĩa với
+        "Khoản khác" nên loại khác bỏ luôn (không báo lỗi vì nhãn thừa)."""
+        if isinstance(data, dict) and "label" in data:
+            label = data["label"]
+            data = dict(data)
+            if data.get("kind") != "khac":
+                data["label"] = None
+            elif isinstance(label, str):
+                data["label"] = " ".join(label.split()) or None
+        return data
+
+    @model_validator(mode="after")
+    def _normalize(self) -> "ExtraIncome":
+        self.amount = self.amount // 1000 * 1000
+        return self
+
+    @property
+    def display_name(self) -> str:
+        if self.kind == "khac" and self.label:
+            return self.label
+        return EXTRA_INCOME_NAMES[self.kind]
+
+
 class ProfileSpec(BaseModel):
     """Câu trả lời khi tự tạo hồ sơ (POST /api/profiles, PUT /auth/me/profile). Tiền VND, làm tròn
     tới nghìn."""
@@ -894,18 +1045,38 @@ class ProfileSpec(BaseModel):
     subscriptions: list[str] = Field(default_factory=lambda: ["netflix"])
     custom_subscriptions: list[CustomSubscription] = Field(
         default_factory=list, max_length=MAX_CUSTOM_SUBSCRIPTIONS)
+    # Nguồn thu hằng tháng thêm (ngoài nguồn chính). Tổng thu = monthly_income + tổng các khoản.
+    extra_incomes: list[ExtraIncome] = Field(default_factory=list, max_length=MAX_EXTRA_INCOMES)
     cooks: bool = False
     balance: int = Field(3_000_000, ge=0, le=500_000_000, description="Tiền đang có (ở ví)")
     seed: int = Field(0, ge=0, le=999_999)
+    # Câu hỏi thêm (chỉ tài khoản thật dùng; mã hồ sơ khách u_… không chứa, xem synth).
+    spend_focus: list[SpendFocus] = Field(default_factory=list, max_length=MAX_SPEND_FOCUS)
+    commute: Commute | None = None
+    runs_short: RunsShort | None = None
+    surprise_kind: SurpriseKind | None = None
+    surprise_amount: int = Field(0, ge=0, le=100_000_000)
+    goal_kind: GoalKind | None = None
+    goal_text: str | None = Field(None, max_length=GOAL_TEXT_MAX)
+    goal_amount: int = Field(0, ge=0, le=500_000_000)
+    goal_months: int = Field(0, ge=0, le=36)
 
     @model_validator(mode="after")
     def _normalize(self) -> "ProfileSpec":
         unknown = [s for s in self.subscriptions if s not in SUBSCRIPTION_KEYS]
         if unknown:
             raise ValueError(f"Không có khoản đăng ký: {', '.join(unknown)}")
-        for name in ("monthly_income", "rent", "daily_spend", "balance"):
+        for name in ("monthly_income", "rent", "daily_spend", "balance", "surprise_amount",
+                     "goal_amount"):
             setattr(self, name, getattr(self, name) // 1000 * 1000)
         self.subscriptions = [k for k in SUBSCRIPTION_KEYS if k in self.subscriptions]
+        self.spend_focus = list(dict.fromkeys(self.spend_focus))
+        if self.surprise_amount and self.surprise_kind is None:
+            raise ValueError("Có số tiền khoản bất ngờ thì cần chọn loại khoản")
+        if self.goal_amount and self.goal_kind is None:
+            raise ValueError("Có số tiền mục tiêu thì cần chọn mục tiêu")
+        if self.goal_text is not None:
+            self.goal_text = " ".join(self.goal_text.split()) or None
         return self
 
 

@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Bạn vừa nói Momchi đã soạn Lời dặn và mời duyệt, nhưng lượt này chưa có Lời dặn nào được tạo (chưa gọi tool, hoặc tool báo lỗi). Nếu cần thì gọi đúng tool bây giờ; nếu tool báo lỗi thì nói thật với ng",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 4433,
+  "out": 91,
+  "cache_read": 4193,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Xin lỗi bạn, Momchi nói nhầm nhé. Vì mình chưa gọi công cụ soạn thảo nên thực tế là chưa có Lời dặn nào được tạo cả. \n\nNếu bạn muốn thiết lập cách chia tiền lương, hãy nói cho Momchi biết bạn muốn chia như thế nào (ví dụ: chia theo % hay chia theo số tiền cố định cho mỗi Quỹ), Momchi sẽ soạn Lời dặn để bạn duyệt nhé!"
+  }
+ ]
+}

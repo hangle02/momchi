@@ -86,28 +86,12 @@
         "balance": 0,
         "target": 1000000,
         "deadline": null,
-        "interest_on": false,
-        "categories": [],
-        "needed_by": null,
-        "ai_locked": false
-      },
-      "reason": "Tháng 9 bạn có 1 khoản sửa xe 650k ngoài dự kiến. Momchi đề xuất dự phòng 1tr, góp 5% mỗi khoản tiền về."
-    },
-    {
-      "fund": {
-        "id": "sinh-loi",
-        "name": "Quỹ Sinh lời",
-        "emoji": "🌱",
-        "type": "saving",
-        "balance": 0,
-        "target": null,
-        "deadline": null,
         "interest_on": true,
         "categories": [],
         "needed_by": null,
         "ai_locked": false
       },
-      "reason": "Phần dư cuối ngày trong ví được chuyển sang đây để sinh lời."
+      "reason": "Tháng 9 bạn có 1 khoản sửa xe 650k ngoài dự kiến. Momchi đề xuất dự phòng 1tr, góp khoảng 13% mỗi khoản tiền về. Tiền thừa cuối ngày cũng vào đây và vẫn sinh lời. Khi bạn bấm \"Cần tiền gấp\", Momchi lấy phần vượt mức dự phòng trước, dùng được cả cho việc muốn; phần trong mức chỉ dùng cho việc cần."
     }
   ],
   "rules": [
@@ -121,8 +105,7 @@
         "chi-tieu": 0.7638,
         "vui-choi": 0.0545,
         "do-dung": 0.0545,
-        "du-phong": 0.0909,
-        "sinh-loi": 0.0363
+        "du-phong": 0.1272
       },
       "expires_on": null,
       "fill_to": {
@@ -164,7 +147,7 @@
     },
     {
       "type": "sweep_leftover",
-      "to_fund": "sinh-loi",
+      "to_fund": "du-phong",
       "period": "daily",
       "keep_in_wallet": 100000
     }

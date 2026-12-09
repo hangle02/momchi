@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Mình cần tiền gấp 1tr7 để sửa điện thoại",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 4294,
+  "out": 52,
+  "cache_read": 4193,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Momchi soạn Lời dặn \"Cần tiền gấp\" để hỗ trợ bạn sửa điện thoại, bạn duyệt nhé. Nếu cần gấp quá, bạn có thể xem xét ứng nội bộ hoặc nhờ người thân giúp một tay nha."
+  }
+ ]
+}

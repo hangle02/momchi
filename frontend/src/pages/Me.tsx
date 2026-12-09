@@ -69,12 +69,11 @@ export default function Me() {
           <Row
             to="/actions"
             icon="inbox"
-            title="Lời dặn của Momchi"
+            title="Việc cần duyệt"
             sub={pending > 0 ? `${pending} việc đang chờ bạn duyệt` : "Không có việc nào đang chờ"}
           />
           <Row to="/insights" icon="sparkle" title="Momchi hiểu bạn" />
           <Row to="/plan" icon="sliders" title="Kế hoạch Quỹ" />
-          <Row to="/chat" icon="chat" title="Hỏi Momchi" />
         </ul>
       </section>
 

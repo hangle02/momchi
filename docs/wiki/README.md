@@ -13,15 +13,17 @@ và `backend/data/personas/`. Trang này chỉ là bản mục lục để ngư�
 
 | File | Chủ đề | Số mục |
 |---|---|---|
-| `backend/data/help/quy.md` | Quỹ là gì, 5 loại Quỹ (chi tiêu, Nhà & Hóa đơn, Mục tiêu, Tiết kiệm/Sinh lời, Dự phòng), nhãn Ổn / Cần lưu ý / Cần vun vén, tạo Quỹ, khóa Quỹ | 11 |
+| `backend/data/help/quy.md` | Quỹ là gì, 5 loại Quỹ (chi tiêu, Nhà & Hóa đơn, Mục tiêu, Tiết kiệm/Sinh lời, Dự phòng), nhãn Ổn / Cần lưu ý / Cần vun vén, tạo Quỹ, khóa Quỹ, chuyển tiền giữa Quỹ | 12 |
 | `backend/data/help/quy-tac.md` | 8 loại quy tắc bằng lời thường, lúc nào chạy (sáng / có tiền về / tối / thứ 2 / chủ nhật), sửa quy tắc | 11 |
 | `backend/data/help/vi-dem.md` | Ví đệm và lý do (Grab, Shopee tự trừ), nạp tức thì, đổi mức đệm | 7 |
 | `backend/data/help/loi-dan.md` | Lời dặn, Duyệt / Sửa / Bỏ qua, vì sao Momchi không tự làm, nâng mức tự động | 8 |
 | `backend/data/help/quyen.md` | 3 mức tự động, hạn mức mỗi lần, Tạm dừng Momchi, hoàn tác 24 giờ, Quỹ khóa | 10 |
-| `backend/data/help/can-tien-gap.md` | Ứng cứu 2 lớp, cần và muốn, không chủ động gợi ý vay | 9 |
+| `backend/data/help/can-tien-gap.md` | Ứng cứu 2 lớp, cần và muốn, không chủ động gợi ý vay (hỏi có nên vay thì trả lời thế nào) | 9 |
+| `backend/data/help/lua-dao.md` | "Kiểm trước tin sau": người quen nhắn mượn tiền gấp, giả danh công an / ngân hàng / MoMo đòi tiền hay OTP, nạp phí để nhận thưởng, Momchi không tự phát hiện lừa đảo | 4 |
 | `backend/data/help/ghi-giao-dich.md` | Ghi giao dịch: chi, thu, tiền mặt, trừ đúng Quỹ | 8 |
 | `backend/data/help/tai-khoan.md` | Tài khoản thật, dùng thử, tài khoản demo, ngày thật, Bắt đầu lại, sổ theo dõi | 9 |
 | `backend/data/help/faq.md` | 14 câu hỏi thường gặp (có phải app vay, khác Moni, dữ liệu, chuyển tiền thật…) | 14 |
+| `backend/data/help/viet-quy-tac.md` | Cho model, không cho người đọc: trường JSON của 8 loại quy tắc (rule của `propose_rule_change`), cách add / update / remove. Ví dụ JSON phải qua được `proposals.RULE` (test `test_rule_json_examples_in_wiki_are_valid_rules`) | 8 |
 
 ### Định dạng bắt buộc (do `backend/app/agent/help.py` đọc)
 
@@ -45,6 +47,11 @@ Trả lời 2–4 câu, nói luôn cách làm trong app bằng đúng nhãn trê
   Từ dừng so trên chữ có dấu (`là`, `gì`, `thế`, `vậy`…; "vay", "thẻ", "tối", "đồ", "Momchi" không
   phải từ dừng). Số tiền được chuẩn hóa (`300.000đ`, `300 nghìn` → `300k`). Trả tối đa 2 mục.
 - Mỗi mục chỉ gửi cho model **700 ký tự đầu** (`MAX_CHARS`): đặt ý chính lên đầu, giữ mục dưới ~600 ký tự.
+- `search_help` có thêm tham số `page` (tên file không đuôi, VD `viet-quy-tac`, hoặc tiêu đề trang): trả cả
+  trang, tổng tối đa 4.000 ký tự (`PAGE_MAX_CHARS`). Model dùng khi cần cả một trang, VD đủ trường JSON quy tắc.
+- Luật tình huống không cần trong mọi lượt (chi tiết lừa đảo, chính sách vay, JSON quy tắc) để trong wiki, system
+  prompt chỉ giữ một dòng và câu dặn gọi `search_help`. Trang mới cho model (như `viet-quy-tac.md`) đặt tiêu đề mục
+  kỹ thuật và tên file xếp sau trang cho người đọc, để khi hòa điểm mục giải thích cho người dùng đứng trước.
 - Viết tiêu đề mục như câu người dùng sẽ gõ ("Quỹ Dự phòng là gì?"). Viết tắt / cách nói khác chỉ hợp
   với một mục (`qdp`, `undo`, `đổi quỹ`) thì đặt ở dòng `keywords:` của mục đó, không ở frontmatter,
   vì keywords của file không chọn được mục nào.

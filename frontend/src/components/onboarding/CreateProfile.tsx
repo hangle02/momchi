@@ -1,6 +1,14 @@
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { apiDetailLines, apiStatus } from "../../lib/errors";
-import type { CustomSubscription, CustomSubscriptionCategory, IncomeKind, ProfileSpec } from "../../lib/types";
+import { formatVND } from "../../lib/format";
+import type {
+  CustomSubscription,
+  CustomSubscriptionCategory,
+  ExtraIncome,
+  ExtraIncomeKind,
+  IncomeKind,
+  ProfileSpec,
+} from "../../lib/types";
 import { FIELD } from "../ui/fields";
 import Icon from "../ui/icons";
 
@@ -10,6 +18,8 @@ export interface ProfileForm {
   income_kind: IncomeKind;
   monthly_income: string;
   income_day: number;
+  /** Nguồn thu thêm ngoài nguồn chính (VD bố mẹ gửi, làm thêm), tối đa MAX_EXTRAS. */
+  extras: ExtraRow[];
   rent: string;
   rent_day: number;
   daily_spend: string;
@@ -25,6 +35,7 @@ export const DEFAULT_FORM: ProfileForm = {
   income_kind: "fixed",
   monthly_income: "10.000.000",
   income_day: 5,
+  extras: [],
   rent: "3.000.000",
   rent_day: 5,
   daily_spend: "120.000",
@@ -35,14 +46,86 @@ export const DEFAULT_FORM: ProfileForm = {
   balance: "3.000.000",
 };
 
+/** Form trống cho tài khoản thật: không điền sẵn số của hồ sơ demo. */
+export const EMPTY_FORM: ProfileForm = {
+  income_kind: "fixed",
+  monthly_income: "",
+  income_day: 5,
+  extras: [],
+  rent: "",
+  rent_day: 5,
+  daily_spend: "",
+  subscriptions: [],
+  edited: {},
+  custom: [],
+  cooks: false,
+  balance: "",
+};
+
 type MoneyKey = "monthly_income" | "rent" | "daily_spend" | "balance";
+
+/** Một dòng nguồn thu thêm trong form (tiền còn là chữ người dùng gõ). */
+export interface ExtraRow {
+  kind: ExtraIncomeKind;
+  /** Tên tự đặt, chỉ dùng khi kind là "khac". */
+  label: string;
+  amount: string;
+  day: number;
+}
+
+/** Tên hiển thị trùng backend. */
+export const EXTRA_KINDS: [ExtraIncomeKind, string][] = [
+  ["gia_dinh", "Bố mẹ gửi"],
+  ["lam_them", "Làm thêm"],
+  ["cho_thue", "Cho thuê"],
+  ["khac", "Khác"],
+];
+export const MAX_EXTRAS = 3;
+export const EXTRA_LIMITS = { min: 100_000, max: 100_000_000, labelMax: 30 };
+export const EMPTY_EXTRA: ExtraRow = { kind: "gia_dinh", label: "", amount: "", day: 1 };
+
+/** Tên một nguồn thu thêm: "Bố mẹ gửi", "Làm thêm", "Cho thuê", tên tự đặt hoặc "Khoản khác". */
+export function extraName(x: { kind: ExtraIncomeKind; label?: string | null }): string {
+  if (x.kind === "khac") return x.label?.trim() || "Khoản khác";
+  return EXTRA_KINDS.find(([k]) => k === x.kind)?.[1] ?? "Khoản khác";
+}
+
+/** Dòng trong form → dạng gửi backend: tiền làm tròn xuống nghìn; tên chỉ gửi cho "Khác" và khi có chữ. */
+export function toExtraIncome(r: ExtraRow): ExtraIncome {
+  const out: ExtraIncome = { kind: r.kind, amount: Math.floor((moneyValue(r.amount) ?? 0) / 1000) * 1000, day: r.day };
+  const label = r.label.trim().replace(/\s+/g, " ").slice(0, EXTRA_LIMITS.labelMax);
+  if (r.kind === "khac" && label) out.label = label;
+  return out;
+}
+
+/** Thêm một dòng nguồn thu thêm (đủ MAX_EXTRAS thì giữ nguyên). */
+export function addExtraRow(f: ProfileForm): ProfileForm {
+  return f.extras.length >= MAX_EXTRAS ? f : { ...f, extras: [...f.extras, { ...EMPTY_EXTRA }] };
+}
+
+/** Bỏ dòng nguồn thu thêm thứ i. */
+export function removeExtraRow(f: ProfileForm, i: number): ProfileForm {
+  return { ...f, extras: f.extras.filter((_, j) => j !== i) };
+}
+
+/** Tổng thu mỗi tháng = nguồn chính + các nguồn thu thêm (ô trống tính 0). */
+export function totalIncome(f: ProfileForm): number {
+  return (moneyValue(f.monthly_income) ?? 0) + f.extras.reduce((sum, r) => sum + toExtraIncome(r).amount, 0);
+}
+
+/** Tổng để hiện dưới danh sách: chỉ khi nguồn chính và mọi dòng thu thêm đều hợp lệ, không thì null. */
+export function shownTotal(f: ProfileForm): number | null {
+  const e = validateForm(f);
+  if (e.monthly_income || f.extras.some((_, i) => e[`extra_${i}`])) return null;
+  return totalIncome(f);
+}
 
 /** Giới hạn trùng backend. */
 export const LIMITS: Record<MoneyKey, { min: number; max: number; label: string }> = {
   monthly_income: { min: 1_000_000, max: 200_000_000, label: "Thu nhập mỗi tháng" },
   rent: { min: 0, max: 100_000_000, label: "Tiền nhà" },
   daily_spend: { min: 20_000, max: 2_000_000, label: "Chi tiêu mỗi ngày" },
-  balance: { min: 0, max: 500_000_000, label: "Số tiền bạn đang có" },
+  balance: { min: 0, max: 500_000_000, label: "Tiền đang có trong ví" },
 };
 
 /** Khoản có sẵn. Tiền, ngày, loại trùng `SUBSCRIPTIONS` ở backend/app/store/synth.py (đổi thì sửa cả hai). */
@@ -151,8 +234,8 @@ export function toCustom(d: CustomDraft): CustomSubscription {
 
 const KINDS: { id: IncomeKind; label: string; hint: string }[] = [
   { id: "fixed", label: "Lương cố định", hint: "Mỗi tháng nhận một khoản đều đặn." },
-  { id: "variable", label: "Thất thường", hint: "Gia đình gửi + làm thêm." },
-  { id: "lump", label: "Dồn cục", hint: "Freelancer, vài khoản lớn mỗi tháng." },
+  { id: "variable", label: "Thất thường", hint: "Có khoản chính, thêm vài khoản nhỏ không đều." },
+  { id: "lump", label: "Dồn cục", hint: "Nhận theo dự án, vài khoản lớn không cố định." },
 ];
 
 /** "1500000" / "1.500.000" -> 1500000; rỗng -> null. Chỉ lấy chữ số. */
@@ -167,15 +250,23 @@ export function formatMoneyInput(text: string): string {
   return v == null ? "" : VND.format(v);
 }
 
-/** Lỗi (tiếng Việt) theo từng ô tiền; ô hợp lệ thì không có khóa. */
-export function validateForm(f: ProfileForm): Partial<Record<MoneyKey, string>> {
-  const errors: Partial<Record<MoneyKey, string>> = {};
+export type FormErrors = Partial<Record<MoneyKey | `extra_${number}`, string>>;
+
+/** Lỗi (tiếng Việt) theo từng ô tiền; ô hợp lệ thì không có khóa. Nguồn thu thêm thứ i: khóa `extra_i`. */
+export function validateForm(f: ProfileForm): FormErrors {
+  const errors: FormErrors = {};
   (Object.keys(LIMITS) as MoneyKey[]).forEach((k) => {
     const { min, max, label } = LIMITS[k];
     const v = moneyValue(f[k]);
     if (v == null) errors[k] = `${label} đang để trống, bạn nhập giúp Momchi nha.`;
     else if (v < min || v > max)
       errors[k] = `${label} nên từ ${VND.format(min)} đ đến ${VND.format(max)} đ nha.`;
+  });
+  f.extras.forEach((r, i) => {
+    const v = moneyValue(r.amount);
+    const { min, max } = EXTRA_LIMITS;
+    if (v == null || v < min) errors[`extra_${i}`] = `Nguồn thu thêm ${i + 1}: điền số tiền mỗi tháng (từ ${VND.format(min)} đ).`;
+    else if (v > max) errors[`extra_${i}`] = `Nguồn thu thêm ${i + 1}: tối đa ${VND.format(max)} đ mỗi tháng nha.`;
   });
   return errors;
 }
@@ -185,6 +276,8 @@ export function toSpec(f: ProfileForm): ProfileSpec {
     income_kind: f.income_kind,
     monthly_income: moneyValue(f.monthly_income) ?? 0,
     income_day: f.income_day,
+    // Không có nguồn thu thêm thì bỏ hẳn trường: payload cũ giữ nguyên.
+    ...(f.extras.length > 0 ? { extra_incomes: f.extras.map(toExtraIncome) } : {}),
     rent: moneyValue(f.rent) ?? 0,
     rent_day: f.rent_day,
     daily_spend: moneyValue(f.daily_spend) ?? 0,
@@ -217,12 +310,14 @@ function MoneyField({
   note,
   value,
   error,
+  placeholder,
   onChange,
 }: {
   label: string;
   note?: string;
   value: string;
   error?: string;
+  placeholder?: string;
   onChange: (v: string) => void;
 }) {
   return (
@@ -232,6 +327,7 @@ function MoneyField({
         inputMode="numeric"
         autoComplete="off"
         value={value}
+        placeholder={placeholder}
         onChange={(e) => onChange(formatMoneyInput(e.target.value))}
         aria-invalid={error ? true : undefined}
         className={`${FIELD} tabular`}
@@ -268,6 +364,8 @@ export interface CreateProfileProps {
   submitLabel?: string;
   /** Câu chân form. */
   note?: string;
+  /** Giá trị ban đầu của form (tài khoản thật dùng EMPTY_FORM); mặc định DEFAULT_FORM. */
+  initial?: ProfileForm;
 }
 
 /** Form câu hỏi về thu chi: backend dựng 6 tháng giao dịch giả lập theo câu trả lời. */
@@ -276,8 +374,9 @@ export default function CreateProfile({
   title = "Kể Momchi nghe về bạn",
   submitLabel = "Bắt đầu",
   note = "Momchi tạo 6 tháng giao dịch giả lập theo các câu trả lời này.",
+  initial = DEFAULT_FORM,
 }: CreateProfileProps) {
-  const [form, setForm] = useState<ProfileForm>(DEFAULT_FORM);
+  const [form, setForm] = useState<ProfileForm>(initial);
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -286,8 +385,33 @@ export default function CreateProfile({
   const [draftTouched, setDraftTouched] = useState(false);
 
   const set = <K extends keyof ProfileForm>(k: K, v: ProfileForm[K]) => setForm((f) => ({ ...f, [k]: v }));
+
+  // Nguồn thu thêm: thêm dòng thì đưa focus vào dòng mới, xóa dòng thì đưa về nút thêm.
+  const uid = useId();
+  const addRef = useRef<HTMLButtonElement>(null);
+  const firstControls = useRef<(HTMLButtonElement | null)[]>([]);
+  const pendingFocus = useRef<number | "add" | null>(null);
+  useEffect(() => {
+    const p = pendingFocus.current;
+    if (p == null) return;
+    pendingFocus.current = null;
+    if (p === "add") addRef.current?.focus();
+    else firstControls.current[p]?.focus();
+  }, [form.extras.length]);
+  const addExtra = () => {
+    if (form.extras.length >= MAX_EXTRAS) return;
+    pendingFocus.current = form.extras.length;
+    setForm(addExtraRow);
+  };
+  const removeExtra = (i: number) => {
+    pendingFocus.current = "add";
+    setForm((f) => removeExtraRow(f, i));
+  };
+  const updateExtra = (i: number, patch: Partial<ExtraRow>) =>
+    setForm((f) => ({ ...f, extras: f.extras.map((r, j) => (j === i ? { ...r, ...patch } : r)) }));
   const errors = touched ? validateForm(form) : {};
   const show = visibleDays(form);
+  const total = form.extras.length > 0 ? shownTotal(form) : null;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -308,6 +432,8 @@ export default function CreateProfile({
       await send(toSpec(toSend));
     } catch (err) {
       setError(createErrorText(err));
+    } finally {
+      // Form có thể vẫn còn (VD /start giữ form khi sang bước câu hỏi thêm): mở lại nút.
       setBusy(false);
     }
   };
@@ -427,7 +553,7 @@ export default function CreateProfile({
       </h2>
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-sm font-medium text-ink">Thu nhập của bạn</legend>
+          <legend className="mb-2 text-sm font-medium text-ink">Nguồn thu chính</legend>
           <div className="grid gap-2 sm:grid-cols-3">
             {KINDS.map((k) => (
               <label
@@ -455,20 +581,112 @@ export default function CreateProfile({
         <div className="grid gap-4 sm:grid-cols-2">
           <MoneyField
             label="Mỗi tháng khoảng"
+            placeholder="VD 10.000.000"
             value={form.monthly_income}
             error={errors.monthly_income}
             onChange={(v) => set("monthly_income", v)}
           />
           {show.income && (
             <DayField
-              label={form.income_kind === "variable" ? "Ngày gia đình gửi" : "Ngày nhận"}
+              label={form.income_kind === "variable" ? "Ngày nhận khoản chính" : "Ngày nhận"}
               value={form.income_day}
               onChange={(d) => set("income_day", d)}
             />
           )}
+        </div>
+
+        <fieldset className="flex flex-col gap-2">
+          <legend className="sr-only">Nguồn thu thêm</legend>
+          {form.extras.length > 0 && (
+            <ul className="flex flex-col" aria-label="Nguồn thu thêm của bạn">
+              {form.extras.map((r, i) => {
+                const err = errors[`extra_${i}`];
+                const name = `Nguồn thu thêm ${i + 1}`;
+                const nameId = `${uid}-extra-${i}`;
+                return (
+                  <li
+                    key={i}
+                    role="group"
+                    aria-labelledby={nameId}
+                    className="flex flex-col gap-3 border-t border-rule py-3 first:border-t-0 first:pt-0"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <span id={nameId} className="text-sm font-medium text-ink">{name}</span>
+                      <button
+                        type="button"
+                        onClick={() => removeExtra(i)}
+                        aria-label={`Xóa ${name}`}
+                        className="btn-text inline-flex min-h-11 items-center px-2 text-sm"
+                      >
+                        Xóa
+                      </button>
+                    </div>
+                    <div role="group" aria-label={`Loại của ${name}`} className="flex flex-wrap gap-2">
+                      {EXTRA_KINDS.map(([k, label], ki) => (
+                        <button
+                          key={k}
+                          type="button"
+                          ref={ki === 0 ? (el) => void (firstControls.current[i] = el) : undefined}
+                          aria-pressed={r.kind === k}
+                          onClick={() => updateExtra(i, { kind: k })}
+                          className={`inline-flex min-h-11 items-center rounded-full border px-3 text-sm ${
+                            r.kind === k ? "border-brand-text bg-surface font-semibold text-ink" : "border-control text-muted"
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {r.kind === "khac" && (
+                        <label className="flex flex-col gap-2 text-sm font-medium text-ink sm:col-span-2">
+                          Tên khoản
+                          <input
+                            value={r.label}
+                            maxLength={EXTRA_LIMITS.labelMax}
+                            placeholder="VD: Học bổng"
+                            autoComplete="off"
+                            onChange={(e) => updateExtra(i, { label: e.target.value })}
+                            className={FIELD}
+                          />
+                        </label>
+                      )}
+                      <MoneyField
+                        label="Mỗi tháng"
+                        placeholder="VD 2.000.000"
+                        value={r.amount}
+                        error={err}
+                        onChange={(v) => updateExtra(i, { amount: v })}
+                      />
+                      <DayField label="Ngày nhận" value={r.day} onChange={(day) => updateExtra(i, { day })} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {form.extras.length < MAX_EXTRAS && (
+            <button
+              ref={addRef}
+              type="button"
+              onClick={addExtra}
+              className="btn-text inline-flex min-h-11 w-fit items-center px-2 text-sm"
+            >
+              + Thêm nguồn thu khác
+            </button>
+          )}
+          {form.extras.length > 0 && total != null && (
+            <p className="text-xs text-muted">
+              Tổng thu mỗi tháng khoảng <span className="tabular">{formatVND(total)}</span>
+            </p>
+          )}
+        </fieldset>
+
+        <div className="grid gap-4 sm:grid-cols-2">
           <MoneyField
             label="Tiền nhà mỗi tháng"
             note="Để 0 nếu ở cùng gia đình."
+            placeholder="VD 0 hoặc 3.000.000"
             value={form.rent}
             error={errors.rent}
             onChange={(v) => set("rent", v)}
@@ -476,12 +694,15 @@ export default function CreateProfile({
           {show.rent && <DayField label="Ngày đóng" value={form.rent_day} onChange={(d) => set("rent_day", d)} />}
           <MoneyField
             label="Chi tiêu mỗi ngày khoảng"
+            placeholder="VD 150.000"
             value={form.daily_spend}
             error={errors.daily_spend}
             onChange={(v) => set("daily_spend", v)}
           />
           <MoneyField
-            label="Tiền bạn đang có"
+            label="Tiền đang có trong ví"
+            note="Duyệt kế hoạch xong, Momchi chia số này vào các Quỹ."
+            placeholder="VD 2.000.000"
             value={form.balance}
             error={errors.balance}
             onChange={(v) => set("balance", v)}

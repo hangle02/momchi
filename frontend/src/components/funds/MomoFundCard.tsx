@@ -6,6 +6,7 @@ import {
   FUND_COVER_LIST,
 } from "../../lib/fundCovers";
 import type { FundCoverId } from "../../lib/fundCovers";
+import { bufferSurplusLine } from "../../lib/fundView";
 import { ruleText } from "../../lib/ruleSentence";
 import type { Fund, FundStatus, InternalAdvance, Rule } from "../../lib/types";
 import FundCoverArt, { MoMoMiniBadge } from "./FundCoverArt";
@@ -44,6 +45,7 @@ export default function MomoFundCard({
   const style = coverStyleVars(theme);
   const open = advances.filter((a) => a.from_fund === fund.id && a.repaid < a.amount);
   const ruleLine = rule ? ruleText(rule, { funds, advances, today }) : null;
+  const surplus = bufferSurplusLine(fund);
 
   return (
     <div className="flex flex-col gap-2">
@@ -114,6 +116,13 @@ export default function MomoFundCard({
             <Icon name="image" size={16} />
           </button>
         </div>
+
+        {/* Dự phòng vượt mức (nhận cả tiền thừa cuối ngày): phần dư vẫn rút được */}
+        {surplus && (
+          <p className="relative z-10 mt-2.5 rounded-xl bg-surface/88 px-2.5 py-1.5 text-xs font-medium text-ink backdrop-blur-[2px]">
+            {surplus}
+          </p>
+        )}
 
         {/* Open internal advances (if any) */}
         {open.length > 0 && (

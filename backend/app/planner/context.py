@@ -139,6 +139,11 @@ class PlanContext:
     receivables_total: int
     # Tài khoản thật: số liệu ước tính từ câu trả lời, chưa có lịch sử thật ("N tháng qua").
     declared: bool = False
+    # Các ngày trong tháng có khoản thu chắc chắn (30 ngày tới), mỗi nguồn một ngày (lần gần
+    # nhất), tăng dần. VD lương ngày 10 + bố mẹ gửi ngày 1 → (1, 10). Chỉ câu tóm tắt của kế
+    # hoạch dự phòng (fallback._summary, tài khoản thật) dùng; prompt LLM vẫn chỉ nhận
+    # next_certain_income.
+    certain_income_days: tuple[int, ...] = ()
 
     @property
     def main_categories(self) -> list[Category]:
@@ -163,6 +168,15 @@ def essentials_monthly(recurring, spend_avg: dict[Category, int], cycles) -> int
     daily = spend_avg.get(Category.FOOD, 0) + spend_avg.get(Category.TRANSPORT, 0)
     restock = sum(round(c.typical_amount * 30 / c.interval_days) for c in cycles)
     return fixed + daily + restock
+
+
+def _income_days(certain: list[IncomeForecast]) -> tuple[int, ...]:
+    """Mỗi nguồn (người gửi) lấy ngày của lần về gần nhất: một nguồn ngày 30 lùi về 28 ở tháng
+    ngắn không bị đếm thành hai ngày. `certain` đã xếp theo ngày."""
+    first: dict[str, int] = {}
+    for i in certain:
+        first.setdefault(i.source, i.date.day)
+    return tuple(sorted(set(first.values())))
 
 
 def build_context(
@@ -219,4 +233,5 @@ def build_context(
         next_certain_income=certain[0] if certain else None,
         receivables_total=sum(r.amount for r in analysis.receivables),
         declared=declared,
+        certain_income_days=_income_days(certain),
     )

@@ -8,7 +8,20 @@ import { AUTH_KEY } from "../../src/lib/auth";
 import type { AuthResult, Fund, UserState } from "../../src/lib/types";
 import Login, { EXPIRED_TEXT, loginErrorText } from "../../src/pages/Login";
 import Signup, { signupFailure } from "../../src/pages/Signup";
-import Start, { START_NOTE } from "../../src/pages/Start";
+import Start, { START_NOTE, submitProfile } from "../../src/pages/Start";
+import { EMPTY_FORM, toSpec } from "../../src/components/onboarding/CreateProfile";
+import FollowUp, {
+  DONE_TEXT,
+  EMPTY_DRAFT,
+  draftAnswer,
+  draftFrom,
+  overCap,
+  pickChoice,
+  stepBack,
+  toggleFocus,
+} from "../../src/components/onboarding/FollowUp";
+import { api } from "../../src/lib/api";
+import { applyAnswers, nextQuestion, type Answers } from "../../src/lib/followUp";
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const data: Record<string, string> = { ...initial };
@@ -109,14 +122,143 @@ describe("Tạo tài khoản", () => {
 });
 
 describe("Kể Momchi nghe về bạn", () => {
-  it("chào theo tên gọi, nút Bắt đầu, không có Để sau", () => {
+  it("bước 1: chào theo tên gọi, form trống, nút Tiếp tục, không có Để sau", () => {
     vi.stubGlobal("localStorage", memoryStorage({ [AUTH_KEY]: JSON.stringify(realAuth) }));
     const html = render(<Start />, "/start");
     expect(html).toContain("Chào Lan");
-    expect(html).toContain("Bắt đầu");
+    expect(html).toContain("Tiếp tục");
     expect(html).not.toContain("Để sau");
     expect(html).toContain(START_NOTE);
+    expect(START_NOTE).toContain("Bước 1/2");
     expect(html).toContain("Đăng xuất");
+    expect(html).not.toContain('value="10.000.000"');
+    expect(html).not.toContain("Vài câu hỏi thêm");
+    expect(html.match(/btn-primary/g)?.length).toBe(1);
+  });
+});
+
+describe("Câu hỏi thêm (bước 2)", () => {
+  // Không có DOM trong môi trường test: đi đúng các hàm mà form, FollowUp và Start gọi theo thứ tự.
+  const form = {
+    ...EMPTY_FORM,
+    monthly_income: "12.000.000",
+    rent: "2.500.000",
+    daily_spend: "150.000",
+    balance: "1.000.000",
+  };
+  const spec = toSpec(form);
+  const navigate = vi.fn();
+
+  function stubAuth() {
+    vi.stubGlobal("localStorage", memoryStorage({ [AUTH_KEY]: JSON.stringify(realAuth) }));
+  }
+
+  it("câu đầu dùng số của bạn, có Bỏ qua, Quay lại và một nút chính Tiếp", () => {
+    const html = render(<FollowUp spec={spec} submit={async () => {}} onBack={() => {}} />);
+    expect(html).toContain("Mỗi ngày bạn tiêu khoảng 150k. Phần lớn đi vào đâu?");
+    expect(html).toContain("Chọn tối đa 2.");
+    expect(html).toContain("Câu 1/4");
+    expect(html).toContain('aria-pressed="false"');
+    expect(html).toContain("Cafe, đi chơi");
+    expect(html).toContain("Bỏ qua");
+    expect(html).toContain("Quay lại");
+    expect(html).toContain('aria-live="polite"');
+    expect(html.match(/btn-primary/g)?.length).toBe(1);
+    expect(html).toContain(">Tiếp<");
+  });
+
+  it("trả lời xong: hiện lại câu trả lời, câu đáp của Momchi và nút Lập kế hoạch", () => {
+    const answers: Answers = {
+      focus: ["an_uong"],
+      surprise: { kind: "xe", amount: 2_000_000 },
+      goal: { kind: "du_lich", amount: 5_000_000, months: 6 },
+    };
+    expect(nextQuestion(spec, answers)).toBeNull();
+    const html = render(<FollowUp spec={spec} submit={async () => {}} onBack={() => {}} initialAnswers={answers} />);
+    expect(html).toContain(DONE_TEXT);
+    expect(html).toContain("Lập kế hoạch");
+    expect(html).toContain("Sửa xe · 2tr");
+    expect(html).toContain("Momchi sẽ tính khoản này vào Quỹ Dự phòng.");
+    expect(html).toContain("Đi du lịch · 5tr · 6 tháng");
+    expect(html).not.toContain("Bỏ qua");
+    expect(html.match(/btn-primary/g)?.length).toBe(1);
+  });
+
+  it("bản nháp: chưa chọn thì chưa Tiếp được; Quay lại điền lại câu cũ", () => {
+    expect(draftAnswer("focus", EMPTY_DRAFT)).toBeNull();
+    expect(draftAnswer("surprise", { ...EMPTY_DRAFT, choice: "xe", amount: "2.000.000" })).toEqual({
+      kind: "xe",
+      amount: 2_000_000,
+    });
+    const goal = { kind: "khac" as const, text: "Mua xe", amount: 5_000_000, months: 6 };
+    const d = draftFrom("goal", { goal });
+    expect(d).toMatchObject({ choice: "khac", text: "Mua xe", amount: "5.000.000", months: 6 });
+    expect(draftAnswer("goal", d)).toEqual(goal);
+  });
+
+  it("chọn Đi vào đâu: bật/tắt, tối đa 2, chọn thêm thì bỏ cái cũ nhất", () => {
+    let f = toggleFocus([], "an_uong");
+    f = toggleFocus(f, "di_chuyen");
+    expect(f).toEqual(["an_uong", "di_chuyen"]);
+    expect(toggleFocus(f, "mua_sam")).toEqual(["di_chuyen", "mua_sam"]);
+    expect(toggleFocus(f, "an_uong")).toEqual(["di_chuyen"]);
+  });
+
+  it("đổi loại giữ số đã nhập; chọn Không có hoặc bỏ chọn thì xóa", () => {
+    const d = { ...EMPTY_DRAFT, choice: "xe", amount: "2.000.000" };
+    expect(pickChoice(d, "suc_khoe")).toMatchObject({ choice: "suc_khoe", amount: "2.000.000" });
+    expect(pickChoice(d, "none")).toMatchObject({ choice: "none", amount: "" });
+    expect(pickChoice(d, "xe")).toMatchObject({ choice: null, amount: "" });
+    const g = { ...EMPTY_DRAFT, choice: "du_lich", amount: "5.000.000", months: 6 };
+    expect(pickChoice(g, "khac")).toMatchObject({ choice: "khac", amount: "5.000.000", months: 6 });
+  });
+
+  it("Quay lại: mở lại câu vừa trả lời (điền sẵn); câu đầu thì về form", () => {
+    expect(stepBack(spec, {})).toBeNull();
+    const answers: Answers = { focus: ["an_uong"], surprise: { kind: "xe", amount: 2_000_000 } };
+    const prev = stepBack(spec, answers)!;
+    expect(prev.answers).toEqual({ focus: ["an_uong"] });
+    expect(prev.draft).toMatchObject({ choice: "xe", amount: "2.000.000" });
+    expect(nextQuestion(spec, prev.answers)).toBe("surprise");
+  });
+
+  it("số tiền vượt trần thì báo trần", () => {
+    expect(overCap("150.000.000", 100_000_000)).toBe(100_000_000);
+    expect(overCap("2.000.000", 100_000_000)).toBeNull();
+    expect(overCap("", 100_000_000)).toBeNull();
+  });
+
+  it("bỏ qua hết → setProfile nhận hồ sơ không có trường câu hỏi thêm, rồi vào /plan", async () => {
+    stubAuth();
+    const spy = vi.spyOn(api, "setProfile").mockResolvedValue({ ...realAuth.account, has_profile: true });
+    let answers: Answers = {};
+    for (let q = nextQuestion(spec, answers); q; q = nextQuestion(spec, answers)) answers = { ...answers, [q]: "skip" };
+    await submitProfile(applyAnswers(spec, answers), navigate);
+    const sent = spy.mock.calls[0][0];
+    expect(sent).toEqual(spec);
+    for (const k of ["spend_focus", "commute", "runs_short", "surprise_kind", "goal_kind", "goal_amount"])
+      expect(k in sent).toBe(false);
+    expect(navigate).toHaveBeenCalledWith("/plan");
+    spy.mockRestore();
+  });
+
+  it("trả lời mục tiêu → payload có goal_kind / goal_amount / goal_months", async () => {
+    stubAuth();
+    const spy = vi.spyOn(api, "setProfile").mockResolvedValue({ ...realAuth.account, has_profile: true });
+    const answers: Answers = {
+      focus: "skip",
+      commute: "skip",
+      surprise: "skip",
+      goal: draftAnswer("goal", { ...EMPTY_DRAFT, choice: "du_lich", amount: "5.000.000", months: 6 }) as Answers["goal"],
+    };
+    await submitProfile(applyAnswers(spec, answers), navigate);
+    expect(spy.mock.calls[0][0]).toMatchObject({
+      ...spec,
+      goal_kind: "du_lich",
+      goal_amount: 5_000_000,
+      goal_months: 6,
+    });
+    spy.mockRestore();
   });
 });
 

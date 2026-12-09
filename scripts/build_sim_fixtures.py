@@ -36,7 +36,7 @@ SET_ASIDE_TYPES = {FundType.SAVING, FundType.BUFFER, FundType.GOAL}
 # cũng ra cùng kết quả (không đọc lại từ file output).
 START_BALANCES = {
     "sinhvien": {"nha": 800_000, "chi-tieu": 300_000, "vui-choi": 150_000, "do-dung": 150_000,
-                 "du-phong": 250_000, "sinh-loi": 100_000, WALLET_ID: 100_000},
+                 "du-phong": 350_000, WALLET_ID: 100_000},
     "vanphong": {"nha": 1_800_000, "an-uong": 1_000_000, "di-chuyen": 150_000,
                  "vui-choi": 350_000, "do-dung": 450_000, "du-phong": 1_000_000,
                  WALLET_ID: 100_000},

@@ -34,6 +34,8 @@ from app.models import (
 )
 from app.rules.payment import ACTION as PAYMENT_ACTION
 from app.rules.payment import vnd
+from app.rules.receipt_split import ACTION as RECEIPT_SPLIT_ACTION
+from app.rules.receipt_split import clear_split, split_blocks_undo
 
 RAISE_AFTER = 10  # số lần duyệt cùng một loại việc trước khi hỏi nâng mức
 KNOWN_ACTIONS = frozenset(get_args(ActionType))
@@ -41,15 +43,15 @@ KNOWN_ACTIONS = frozenset(get_args(ActionType))
 ACTION_OF_RULE = {"on_income_split": "income_split", "repay_first": "repay_advance"}
 
 ACTION_LABELS = {
-    "daily_allowance": "chuyển hạn mức ngày về ví",
-    "sweep_leftover": "quét phần dư cuối ngày",
+    "daily_allowance": "nạp tiền tiêu hôm nay",
+    "sweep_leftover": "cất tiền thừa cuối ngày",
     "income_split": "chia tiền khi có tiền về",
     "goal_contribution": "góp Quỹ Mục tiêu",
     "bill_reserve": "giữ đủ tiền hóa đơn",
     "restock_reserve": "để dành đồ dùng cá nhân",
     "payment_routing": "trừ đúng Quỹ khi thanh toán",
-    "wallet_float": "nạp lại tiền lẻ trong ví",
-    "repay_advance": "hoàn khoản ứng",
+    "wallet_float": "nạp lại tiền sẵn trong ví",
+    "repay_advance": "trả lại Quỹ đã mượn",
 }
 
 
@@ -118,6 +120,9 @@ def undo(state: UserState, action: ActionLog, now: datetime) -> UndoResult:
     if now > action.undo_until:
         raise UndoError(409, "Đã quá 24 giờ nên Momchi không hoàn tác việc này được nữa. "
                              "Bạn có thể tự chuyển lại giữa các Quỹ nha.")
+    blocked = split_blocks_undo(state, action)
+    if blocked:  # khoản đã chia theo hóa đơn: hoàn tác lần chia trước
+        raise UndoError(409, blocked)
     moves = _moves(action)
     if not moves:
         raise UndoError(409, "Việc này không có khoản chuyển tiền nào để hoàn tác.")
@@ -149,6 +154,8 @@ def undo(state: UserState, action: ActionLog, now: datetime) -> UndoResult:
         "wallet_balance": bal[WALLET_ID],
         "advances": advances,
     })
+    if action.action == RECEIPT_SPLIT_ACTION:  # chia hóa đơn: khoản thanh toán chia lại được
+        new_state = clear_split(new_state, action)
     tx_id = action.payload.get("tx_id") if action.action == PAYMENT_ACTION else None
     return UndoResult(state=new_state, action=action.model_copy(update={"undone": True}),
                       tx_id=tx_id)

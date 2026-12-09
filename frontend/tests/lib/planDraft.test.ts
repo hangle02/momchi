@@ -20,7 +20,6 @@ import {
   replaceRule,
   rulesForFund,
   saveDraft,
-  splitSegments,
   syncKeepInWallet,
   unallocatedShare,
 } from "../../src/lib/planDraft";
@@ -216,10 +215,10 @@ describe("ví đệm và keep_in_wallet luôn bằng nhau", () => {
 
   it("keep_in_wallet chỉ đọc: không sửa trực tiếp được", () => {
     const sweep = sweeps(plan)[0];
-    expect(fieldSpec(sweep, "keep_in_wallet")?.readOnlyNote).toContain("tiền lẻ trong ví");
+    expect(fieldSpec(sweep, "keep_in_wallet")?.readOnlyNote).toContain("tiền sẵn trong ví");
     const res = applyRuleEdit(sweep, "keep_in_wallet", "50k");
     expect(res).toHaveProperty("error");
-    expect((res as { error: string }).error).toContain("tiền lẻ trong ví");
+    expect((res as { error: string }).error).toContain("tiền sẵn trong ví");
   });
 
   it("sửa wallet_float.target thì mọi sweep_leftover.keep_in_wallet đi theo", () => {
@@ -327,23 +326,5 @@ describe("xóa Quỹ liên quan ví đệm", () => {
     expect(impact.categories).toEqual(["giai_tri", "mua_sam"]);
     expect(impact.floatMovesTo?.id).toBe("an-uong");
     expect(removalImpact(vanphong, "do-dung").floatMovesTo).toBeNull();
-  });
-});
-
-describe("splitSegments", () => {
-  it("chia đúng thu nhập: các đoạn + phần ở ví = thu nhập, lớn trước", () => {
-    for (const p of [plan, vpPlan as unknown as Plan]) {
-      const { segments, wallet, income } = splitSegments(p);
-      expect(income).toBe(p.expected_monthly_income);
-      expect(segments.length).toBeGreaterThan(0);
-      expect(segments.reduce((s, x) => s + x.amount, 0) + wallet).toBe(income);
-      expect(wallet).toBeGreaterThanOrEqual(0);
-      const amounts = segments.map((x) => x.amount);
-      expect([...amounts].sort((a, b) => b - a)).toEqual(amounts);
-    }
-  });
-
-  it("không có thu nhập thì không vẽ", () => {
-    expect(splitSegments({ ...plan, expected_monthly_income: 0 }).segments).toEqual([]);
   });
 });

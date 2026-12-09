@@ -15,7 +15,16 @@ Parameters:
   LlmProvider:
     Type: String
     Default: bedrock
-    AllowedValues: [bedrock, mock]
+    AllowedValues: [bedrock, gemini, mock]
+  GeminiApiKey:
+    Type: String
+    Default: ""
+    NoEcho: true
+    Description: Khóa Google AI Studio (chỉ cần khi LlmProvider=gemini). Truyền lúc deploy,
+      không ghi vào file trong repo.
+  GeminiModel:
+    Type: String
+    Default: gemini-4-hydrogen
   BudgetEmail:
     Type: String
     Description: Email nhận cảnh báo chi phí (5$ / 10$ / 15$ trên tổng 20$)
@@ -71,6 +80,8 @@ Resources:
           LLM_PROVIDER: !Ref LlmProvider
           BEDROCK_MODEL_ID: !Ref BedrockModelId
           BEDROCK_REGION: !Ref BedrockRegion
+          GEMINI_API_KEY: !Ref GeminiApiKey
+          GEMINI_MODEL: !Ref GeminiModel
           LLM_GLOBAL_DAILY_LIMIT: "300" # tổng lượt LLM/ngày của mọi user (chặn cứng chi phí)
           LLM_GUEST_DAILY_LIMIT: "200" # phần của khách/demo, chừa 100 lượt cho tài khoản thật
           STORE_BACKEND: dynamodb # Lambda nhiều instance: memory không giữ được phiên demo

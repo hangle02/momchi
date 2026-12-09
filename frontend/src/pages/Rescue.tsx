@@ -312,7 +312,7 @@ function RescueFlow({ user, state }: { user: string; state: UserState }) {
               <p className="text-xs text-muted">
                 {isNeed
                   ? "Khoản cần: hỏng máy, ốm đau…"
-                  : "Khoản muốn: đi chơi, mua sắm… Momchi không dùng Quỹ Dự phòng và không ứng từ Quỹ Nhà nha."}
+                  : "Khoản muốn: đi chơi, mua sắm… Momchi chỉ dùng phần Quỹ Dự phòng vượt mức, không ứng từ Quỹ Nhà nha."}
               </p>
             </fieldset>
 
@@ -555,8 +555,8 @@ export function PlanView({
             : blocked && !draftOnly
               ? "Bạn kéo thêm các nguồn trong phần chi tiết cho đủ khoản cần chi thì Momchi mới trả được. Momchi chưa rút tiền nào."
               : `Các Quỹ chưa đủ để trả ngay nên Momchi chưa rút tiền nào. Bấm ${
-                  draftOnly ? "Lưu thành Lời dặn" : "Gom & thanh toán"
-                } để Momchi lưu các cách gom thêm thành Lời dặn, bạn tự quyết (Momchi không tự gửi tin hay vay giúp bạn).`}
+                  draftOnly ? "Lưu để duyệt sau" : "Gom & thanh toán"
+                } để Momchi lưu các cách gom thêm vào mục Cần duyệt, bạn tự quyết (Momchi không tự gửi tin hay vay giúp bạn).`}
         </p>
         {blocked && (
           <p
@@ -567,7 +567,7 @@ export function PlanView({
             <span>
               Kéo thêm <Money amount={missingToPay} format="short" /> để đủ trả ngay.
               {draftOnly
-                ? " Còn thiếu thì Momchi chỉ lưu các cách gom thêm thành Lời dặn, chưa rút tiền nào."
+                ? " Còn thiếu thì Momchi chỉ lưu các cách gom thêm vào mục Cần duyệt, chưa rút tiền nào."
                 : ""}
             </span>
           </p>
@@ -594,7 +594,7 @@ export function PlanView({
             onClick={onConfirm}
             className="btn btn-primary min-h-11 w-full sm:w-fit"
           >
-            {busy ? "Đang gom…" : draftOnly ? "Lưu thành Lời dặn" : "Gom & thanh toán"}
+            {busy ? "Đang gom…" : draftOnly ? "Lưu để duyệt sau" : "Gom & thanh toán"}
           </button>
           <button
             type="button"
@@ -1022,10 +1022,10 @@ export function DoneCard({
           {result.proposals.length > 0 && (
             <section className="card flex flex-col gap-2">
               <p className="text-sm text-ink">
-                Còn {result.proposals.length} cách gom thêm Momchi để thành Lời dặn, bạn xem khi nào tiện nha.
+                Còn {result.proposals.length} cách gom thêm Momchi để ở mục Cần duyệt, bạn xem khi nào tiện nha.
               </p>
               <Link to="/actions" className="btn-text flex min-h-11 items-center gap-1 self-start text-sm">
-                Xem Lời dặn ({result.proposals.length})
+                Xem việc cần duyệt ({result.proposals.length})
                 <Icon name="arrow-right" size={16} />
               </Link>
             </section>
