@@ -12,6 +12,9 @@ embedding / không tốn LLM.
   nhưng "dầu" không ngang hàng "đầu", "lãi" không ngang "lại").
 Từ dừng so trên chữ CÓ dấu ("vậy" là từ dừng, "vay" thì không). Số tiền được chuẩn hóa
 ("300.000đ", "300 nghìn" → "300k"). Trả tối đa 2 mục, mỗi mục cắt ≤ 700 ký tự.
+
+`page(slug)`: cả một trang (VD "viet-quy-tac" khi model cần đủ trường JSON của quy tắc), tổng
+≤ `PAGE_MAX_CHARS` ký tự.
 """
 
 from __future__ import annotations
@@ -25,6 +28,7 @@ from pathlib import Path
 HELP_DIR = Path(__file__).resolve().parents[2] / "data" / "help"
 MAX_RESULTS = 2
 MAX_CHARS = 700
+PAGE_MAX_CHARS = 4000
 W_HEADING, W_SECTION_KW, W_BODY, W_FILE_KW = 3, 3, 1, 1
 EXACT, FOLDED = 2, 1
 # So trên chữ thường CÓ dấu. Bản không dấu chỉ thêm khi không lẫn với từ có nghĩa: KHÔNG có
@@ -141,4 +145,26 @@ def search(query: str, sections: tuple[Section, ...] | None = None) -> list[dict
             for _, s in scored[:MAX_RESULTS]]
 
 
-__all__ = ["HELP_DIR", "Section", "fold", "load", "search", "tokens"]
+def page_names(sections: tuple[Section, ...] | None = None) -> list[str]:
+    return list(dict.fromkeys(s.page for s in (sections if sections is not None else load())))
+
+
+def page(name: str, sections: tuple[Section, ...] | None = None) -> list[dict] | None:
+    """Các mục của một trang theo tên file (slug) hoặc tiêu đề trang, không phân biệt dấu. Cắt
+    khi tổng vượt PAGE_MAX_CHARS. Không có trang đó → None."""
+    key = fold(name.strip()).removesuffix(".md")
+    found = [s for s in (sections if sections is not None else load())
+             if key in (s.page, fold(s.title))]
+    if not found:
+        return None
+    out, used = [], 0
+    for s in found:
+        body = s.body[:max(0, PAGE_MAX_CHARS - used - len(s.heading))]
+        if not body:
+            break
+        out.append({"question": s.heading, "answer": body})
+        used += len(s.heading) + len(body)
+    return out
+
+
+__all__ = ["HELP_DIR", "Section", "fold", "load", "page", "page_names", "search", "tokens"]

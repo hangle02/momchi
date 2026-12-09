@@ -20,25 +20,48 @@
   .tag { color: #7A6B72; font-size: 10pt; margin-top: 1mm; }
   .theme { text-align: right; font-size: 8.8pt; color: #7A6B72; white-space: nowrap; }
   .theme b { color: #2B2126; }
-  p.lead { font-size: 10.4pt; }
-  .access { display: grid; grid-template-columns: 1.25fr 1fr; gap: 4mm; }
+  h2 { font-size: 8.6pt; letter-spacing: .06em; text-transform: uppercase; color: #7A6B72; font-weight: 600; margin-bottom: 2mm; }
+  code { font-family: ui-monospace, Menlo, monospace; font-weight: 600; }
+
+  /* Link + tài khoản */
+  .access { display: grid; grid-template-columns: 1.2fr 1fr; gap: 4mm; }
   .box { background: #FFF5F8; border: 1px solid #FCE7F0; border-radius: 3mm; padding: 3.2mm 4mm; }
-  .box h2, section h2 { font-size: 8.6pt; letter-spacing: .06em; text-transform: uppercase; color: #7A6B72; font-weight: 600; margin-bottom: 1.5mm; }
-  .link { font-size: 12.5pt; font-weight: 700; color: #D82D8B; word-break: break-all; }
+  .link { font-size: 13pt; font-weight: 700; color: #D82D8B; }
   .small { font-size: 8.8pt; color: #7A6B72; margin-top: 1mm; }
-  table.acc { border-collapse: collapse; width: 100%; font-size: 9.6pt; }
-  table.acc td { padding: .7mm 0; }
-  table.acc td:first-child { font-family: ui-monospace, Menlo, monospace; font-weight: 600; width: 27mm; }
-  h2 code { text-transform: none; letter-spacing: 0; font-size: 9pt; color: #2B2126; }
-  code { font-family: ui-monospace, Menlo, monospace; font-weight: 600; background: #fff; border: 1px solid #FCE7F0; border-radius: 1mm; padding: 0 1mm; }
-  ol.steps { list-style: none; counter-reset: s; display: flex; flex-direction: column; gap: 2.3mm; }
-  ol.steps li { counter-increment: s; display: grid; grid-template-columns: 7mm 1fr; column-gap: 2mm; }
-  ol.steps li::before { content: counter(s); width: 6mm; height: 6mm; border-radius: 50%; background: #D82D8B; color: #fff; font-weight: 700; font-size: 9pt; display: flex; align-items: center; justify-content: center; margin-top: .3mm; }
-  .t { font-weight: 700; }
-  .path { color: #2B2126; }
-  .path b { font-weight: 600; background: #FCE7F0; border-radius: 1mm; padding: 0 1mm; }
-  .see { color: #177A55; font-size: 9.2pt; display: block; margin-top: .4mm; }
-  .notes { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4mm 6mm; font-size: 9pt; }
+  .acc { display: flex; flex-direction: column; gap: .8mm; font-size: 9.8pt; }
+  .acc div { display: flex; gap: 3mm; }
+  .acc code { width: 24mm; }
+  .acc .pw { margin-top: 1mm; color: #7A6B72; font-size: 9pt; }
+  .acc .pw code { color: #2B2126; width: auto; }
+
+  /* Dải Bắt đầu */
+  .flow { display: flex; align-items: stretch; gap: 0; }
+  .node { flex: 1; border: 1.5px solid #E9D9E1; border-radius: 3mm; padding: 2.6mm 2.6mm; background: #fff;
+          display: flex; flex-direction: column; gap: .8mm; text-align: center; justify-content: center; }
+  .node.start { flex: 1.35; background: #2B2126; border-color: #2B2126; color: #fff; text-align: left; }
+  .node.end { background: #D82D8B; border-color: #D82D8B; color: #fff; }
+  .node .n { font-weight: 700; font-size: 10.2pt; }
+  .node .d { font-size: 8.4pt; color: #7A6B72; line-height: 1.3; }
+  .node.start .d, .node.end .d { color: rgba(255,255,255,.82); }
+  .arrow { width: 6mm; display: flex; align-items: center; justify-content: center; color: #D82D8B; font-weight: 700; font-size: 13pt; }
+
+  /* 4 tính năng */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5mm; }
+  .card { border: 1px solid #F1E3EA; border-radius: 3mm; padding: 3.4mm 3.8mm; display: flex; flex-direction: column; gap: 2.2mm; }
+  .card .h { display: flex; align-items: center; gap: 2.2mm; font-weight: 700; font-size: 11pt; }
+  .card .h i { font-style: normal; width: 6mm; height: 6mm; border-radius: 50%; background: #D82D8B; color: #fff;
+               font-size: 9pt; display: flex; align-items: center; justify-content: center; flex: none; }
+  .chain { display: flex; flex-wrap: wrap; align-items: center; gap: 1.2mm; font-size: 9.2pt; }
+  .chain b { font-weight: 600; background: #FCE7F0; border-radius: 1.2mm; padding: .3mm 1.6mm; }
+  .chain span { color: #D82D8B; font-weight: 700; }
+  .res { font-size: 9.2pt; color: #177A55; border-top: 1px dashed #E9D9E1; padding-top: 1.8mm; }
+  .res::before { content: "Momchi: "; font-weight: 700; }
+
+  /* Bạn là chủ */
+  .boss { display: flex; align-items: center; gap: 3mm; background: #FFF5F8; border-radius: 3mm; padding: 2.8mm 4mm; font-size: 9.6pt; }
+  .boss .t { font-weight: 700; white-space: nowrap; }
+
+  .notes { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2mm 6mm; font-size: 8.8pt; color: #4A3F44; }
   .notes div::before { content: "–  "; color: #D82D8B; font-weight: 700; }
   footer { margin-top: auto; font-size: 8.2pt; color: #7A6B72; border-top: 1px solid #FCE7F0; padding-top: 2mm; }
 </style>
@@ -47,53 +70,70 @@
 <header>
   <div>
     <h1>Mom<span>chi</span></h1>
-    <div class="tag">Chi tiêu thông minh như mẹ.<br>Bạn đặt luật chơi, Momchi giữ luật giúp bạn.</div>
+    <div class="tag">Chi tiêu thông minh như mẹ.</div>
   </div>
   <div class="theme">Chủ đề: <b>Trợ lý AI</b> (tài chính, thanh toán)<br>kèm lớp <b>Chống lừa đảo</b> khi chuyển tiền</div>
 </header>
 
-<p class="lead">Momchi là trợ lý AI chạy trên <b>Quỹ MoMo</b>. Momchi đọc 6 tháng lịch sử thanh toán, đề xuất chia tiền
-vào các Quỹ kèm quy tắc dễ hiểu, <b>trừ đúng Quỹ</b> mỗi lần thanh toán, nhắc kiểm tra trước khi chuyển tiền cho người lạ,
-và <b>đỡ bạn khi cần tiền gấp</b>. Momchi chỉ đề xuất; mọi thay đổi chờ bạn duyệt.</p>
-
 <div class="access">
   <div class="box">
     <h2>Link dùng thử</h2>
-    <div class="link">https://ds6tf6pztawun.cloudfront.net</div>
-    <div class="small">Mở được trên điện thoại hoặc máy tính, không cần cài đặt. Đẹp nhất ở khổ điện thoại.</div>
+    <a class="link" href="https://ds6tf6pztawun.cloudfront.net" style="text-decoration:none">ds6tf6pztawun.cloudfront.net</a>
+    <div class="small">Điện thoại hoặc máy tính, không cần cài. Đẹp nhất ở khổ điện thoại.</div>
   </div>
   <div class="box">
-    <h2>Tài khoản dùng thử · mật khẩu <code>momchi2026</code></h2>
-    <table class="acc">
-      <tr><td>demo_an</td><td>An, văn phòng (phần A)</td></tr>
-      <tr><td>demo_binh</td><td>Bình, sinh viên (phần B)</td></tr>
-      <tr><td>demo_chi</td><td>Chi, freelancer</td></tr>
-    </table>
+    <h2>Tài khoản có sẵn</h2>
+    <div class="acc">
+      <div><code>demo_an</code>An, văn phòng (gợi ý)</div>
+      <div><code>demo_binh</code>Bình, sinh viên</div>
+      <div><code>demo_chi</code>Chi, freelancer</div>
+      <div class="pw">Mật khẩu chung: <code>momchi2026</code></div>
+    </div>
   </div>
 </div>
 
 <section>
-  <h2>A · Tiền đi đúng chỗ, đăng nhập <code>demo_an</code></h2>
-  <ol class="steps">
-    <li><div><span class="t">Momchi hiểu bạn.</span> <span class="path">Màn đầu tóm tắt 6 tháng chi tiêu của An → <b>Xem kế hoạch</b> → <b>Mô phỏng</b> → <b>Duyệt kế hoạch</b>.</span>
-      <span class="see">Thấy: AI đề xuất các Quỹ, mỗi quy tắc có nút “Vì sao?” dẫn số liệu thật; mô phỏng cho thấy tiền nhà luôn đủ trước hạn, tổng tiền trước bằng sau.</span></div></li>
-    <li><div><span class="t">Trừ đúng Quỹ khi thanh toán.</span> <span class="path">Nút <b>Thanh toán</b> giữa thanh dưới → <b>GrabFood 85k</b>, rồi <b>GrabMart 156k</b>.</span>
-      <span class="see">Thấy: GrabFood tự trừ Quỹ Ăn uống; GrabMart không rõ loại nên Momchi hỏi một lần, chọn “Lần sau GrabMart cũng vậy”.</span></div></li>
-    <li><div><span class="t">Kiểm trước, tin sau.</span> <span class="path"><b>Quét mã QR</b> → <b>Nguyễn Văn Hùng 1,5tr</b> → Lấy từ <b>Quỹ Nhà &amp; Hóa đơn</b> → <b>Thử</b>.</span>
-      <span class="see">Thấy: trước khi tiền đi, Momchi nêu 4 dấu hiệu (người nhận mới, số tiền lớn, lấy từ Quỹ tiền nhà, làm hụt hóa đơn) và 3 câu tự hỏi. Bạn vẫn quyết: “Để mai chuyển”.</span></div></li>
-    <li><div><span class="t">Hỏi Momchi.</span> <span class="path">Gõ “Cơm trưa 55k” hoặc “Tháng sau mình đi Đà Lạt 3 triệu”.</span>
-      <span class="see">Thấy: Momchi ghi khoản chi vào đúng Quỹ, hoặc soạn Lời dặn (tạo Quỹ, sửa quy tắc) chờ bạn duyệt.</span></div></li>
-    <li><div><span class="t">Bạn luôn là chủ.</span> <span class="path"><b>Quyền</b> → Nhật ký → <b>Hoàn tác</b> một lần trừ Quỹ; thử <b>Tạm dừng Momchi</b>.</span></div></li>
-  </ol>
+  <h2>Bắt đầu · khoảng 1 phút</h2>
+  <div class="flow">
+    <div class="node start"><div class="n">Vào app</div><div class="d">Đăng nhập, hoặc <b>Tạo tài khoản</b> và trả lời vài câu</div></div>
+    <div class="arrow">›</div>
+    <div class="node"><div class="n">Momchi hiểu bạn</div><div class="d">Tóm tắt thu chi</div></div>
+    <div class="arrow">›</div>
+    <div class="node"><div class="n">Kế hoạch</div><div class="d">Quỹ + quy tắc, có “Vì sao?”</div></div>
+    <div class="arrow">›</div>
+    <div class="node"><div class="n">Mô phỏng</div><div class="d">30 ngày, tiền nhà luôn đủ</div></div>
+    <div class="arrow">›</div>
+    <div class="node end"><div class="n">Duyệt</div><div class="d">Quỹ được tạo, quy tắc bắt đầu chạy</div></div>
+  </div>
 </section>
 
 <section>
-  <h2>B · Khi kẹt tiền, đăng nhập <code>demo_binh</code></h2>
-  <ol class="steps" style="counter-reset: s 5">
-    <li><div><span class="t">Cần tiền gấp.</span> <span class="path">Biểu tượng hồ sơ góc trên → <b>Đổi hồ sơ</b> → đăng nhập <code>demo_binh</code> → duyệt kế hoạch như bước 1 → <b>Thanh toán</b> → <b>Cần tiền gấp</b> → <b>Dùng tình huống mẫu</b> (vỡ màn hình 1,5tr) → <b>Momchi tìm cách giúp</b> → <b>Gom &amp; thanh toán</b>.</span>
-      <span class="see">Thấy: Momchi hỏi lại “còn bảo hành không?”, ứng tạm từ chính các Quỹ của Bình (không vay), tự hoàn Quỹ Nhà khi mẹ chuyển tiền 2/11, tiền trọ ngày 5 vẫn đủ.</span></div></li>
-  </ol>
+  <h2>Sau khi duyệt · thử 4 việc chính</h2>
+  <div class="grid">
+    <div class="card">
+      <div class="h"><i>1</i>Trừ đúng Quỹ khi thanh toán</div>
+      <div class="chain"><b>Thanh toán</b><span>›</span><b>GrabFood 85k</b><span>›</span><b>GrabMart 156k</b></div>
+      <div class="res">tự trừ Quỹ ăn uống; khoản chưa rõ thì hỏi một lần, nhớ cho lần sau.</div>
+    </div>
+    <div class="card">
+      <div class="h"><i>2</i>Kiểm trước, tin sau</div>
+      <div class="chain"><b>Thanh toán</b><span>›</span><b>Quét mã QR</b><span>›</span><b>Nguyễn Văn Hùng 1,5tr</b><span>›</span><b>Thử</b></div>
+      <div class="res">nêu dấu hiệu đáng ngờ trước khi tiền đi. Bạn vẫn là người quyết.</div>
+    </div>
+    <div class="card">
+      <div class="h"><i>3</i>Cần tiền gấp</div>
+      <div class="chain"><b>Thanh toán</b><span>›</span><b>Cần tiền gấp</b><span>›</span><b>1,5tr · Sửa điện thoại · Cần</b><span>›</span><b>Gom &amp; thanh toán</b></div>
+      <div class="res">ứng tạm từ chính các Quỹ, giữ tiền nhà, không mời vay.</div>
+    </div>
+    <div class="card">
+      <div class="h"><i>4</i>Hỏi Momchi</div>
+      <div class="chain"><b>“Cơm trưa 55k”</b><b>“Tháng sau đi Đà Lạt 3 triệu”</b><b>“Có người nhắn chuyển 5tr để nhận thưởng”</b></div>
+      <div class="res">ghi khoản chi, soạn Quỹ mới chờ duyệt, hoặc cảnh báo lừa đảo.</div>
+    </div>
+  </div>
 </section>
+
+<div class="boss"><span class="t">Bạn luôn là chủ</span><div class="chain"><b>Quyền</b><span>›</span><b>Nhật ký</b><span>›</span><b>Hoàn tác</b></div><span>· hoặc <b>Tạm dừng Momchi</b> bất cứ lúc nào.</span></div>
 
 <section>
   <h2>C · Nhà Mình: ba mẹ và con cùng dùng Quỹ, vẫn <code>demo_an</code></h2>
@@ -113,6 +153,6 @@ và <b>đỡ bạn khi cần tiền gấp</b>. Momchi chỉ đề xuất; mọi 
 </section>
 
 <footer>Bản mô phỏng cho MoMo Tech Day: không kết nối ví MoMo thật, không có tiền thật, dữ liệu giao dịch là dữ liệu giả lập.
-AI: Amazon Nova Lite trên Amazon Bedrock. Mã nguồn và hướng dẫn chạy: README trong tệp nén.</footer>
+AI: Amazon Nova Pro trên Amazon Bedrock. Mã nguồn và hướng dẫn chạy: README trong tệp nén.</footer>
 </body>
 </html>

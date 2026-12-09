@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "20/12",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 4285,
+  "out": 79,
+  "cache_read": 3727,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Momchi đã soạn Lời dặn tạo Quỹ Phú Quốc với mục tiêu 2tr vào ngày 20/12, bạn duyệt nhé. Vì bạn muốn có khoản riêng để đi chơi, Momchi tính mỗi tuần bạn cần để dành khoảng 500k để kịp mục tiêu. Nếu không làm thì đến lúc đi sẽ hơi bị động về tài chính đó."
+  }
+ ]
+}

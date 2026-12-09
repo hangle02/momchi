@@ -130,7 +130,7 @@ describe("ProposalList", () => {
     const out = list([
       prop({ kind: "raise_autonomy", payload: { action: "wallet_float", to_level: "auto_notify" } }),
     ]);
-    expect(out).toContain("Cho Momchi tự nạp lại tiền lẻ trong ví, báo sau");
+    expect(out).toContain("Cho Momchi tự nạp lại tiền sẵn trong ví, báo sau");
   });
 });
 
@@ -368,10 +368,10 @@ describe("PlanView: thanh kéo thấp hơn khoản cần chi", () => {
     expect(out).toContain("chưa rút tiền nào");
   });
 
-  it("kéo thiếu mà có nguồn lớp 2: nút đổi thành 'Lưu thành Lời dặn'", () => {
+  it("kéo thiếu mà có nguồn lớp 2: nút đổi thành 'Lưu để duyệt sau'", () => {
     const withL2 = { ...l1, sources: plan.sources };
     const out = planHtml({ values: { ...full, nha: 40_000 } }, withL2);
-    expect(out).toContain("Lưu thành Lời dặn");
+    expect(out).toContain("Lưu để duyệt sau");
     expect(out).not.toContain("Gom &amp; thanh toán");
     expect(out).not.toMatch(/<button type="button" disabled/);
   });
@@ -392,7 +392,7 @@ describe("Permissions: ví đệm khi chat không tạo được Lời dặn", (
   it("giọng Momchi + nút sang /chat, không có câu 'chưa hiểu'", () => {
     const out = html(<FloatNoProposal amount={300_000} />);
     expect(out).toContain('href="/chat"');
-    expect(out).toContain("Momchi chưa soạn sẵn được Lời dặn đổi mức tiền lẻ trong ví thành 300k");
+    expect(out).toContain("Momchi chưa soạn sẵn được việc đổi mức tiền sẵn trong ví thành 300k");
     expect(out).not.toContain("chưa hiểu");
   });
 });
@@ -455,7 +455,7 @@ describe("DoneCard (Peak-End)", () => {
     expect(out).toContain("Các Quỹ vẫn giữ nguyên");
     expect(out).toContain("Momchi chưa rút tiền khỏi Quỹ vì còn thiếu 1003k.");
     expect(out).toContain('href="/actions"');
-    expect(out).toContain("Xem Lời dặn (2)");
+    expect(out).toContain("Xem việc cần duyệt (2)");
   });
 });
 
@@ -465,12 +465,12 @@ describe("Chat", () => {
   it("chưa duyệt kế hoạch: vẫn chat được, nói trước là chưa soạn được Lời dặn", () => {
     const noPlan = { ...state, plan_approved: false, funds: [], rules: [] };
     const out = html(<ChatView user="sinhvien" state={noPlan} initial={[]} />);
-    expect(out).toContain("Bạn chưa duyệt kế hoạch Quỹ nên Momchi chưa soạn được Lời dặn");
-    expect(out).toContain('href="/insights"');
-    expect(out).toContain("Duyệt kế hoạch trước");
+    expect(out).toContain("Bạn chưa duyệt kế hoạch Quỹ nên Momchi chưa soạn được việc cần bạn duyệt");
+    expect(out).toContain('href="/plan"');
+    expect(out).toContain("Lập kế hoạch Quỹ");
     expect(out).toContain("<textarea");
     const withPlan = html(<ChatView user="sinhvien" state={state} initial={[]} />);
-    expect(withPlan).not.toContain("Duyệt kế hoạch trước");
+    expect(withPlan).not.toContain("Lập kế hoạch Quỹ");
   });
 
   it("gợi ý câu mẫu, bong bóng hai bên, Lời dặn ngay trong chat", () => {
@@ -535,7 +535,7 @@ describe("Actions", () => {
     const out = html(
       <ActionsView user="sinhvien" state={state} reload={() => undefined} initial={[]} />,
     );
-    expect(out).toContain("Không có Lời dặn nào đang chờ");
+    expect(out).toContain("Không có việc nào cần bạn duyệt");
   });
 });
 
@@ -550,28 +550,91 @@ describe("Permissions", () => {
       />,
     );
 
-  it("đủ loại việc, 3 mức, hạn mức, 5 việc không bao giờ tự làm", () => {
+  it("màn đầu: 3 mức có sẵn + công tắc trừ đúng Quỹ + nút lưu; chi tiết thu gọn", () => {
     const out = view();
+    for (const t of ["Momchi được làm gì", "Chỉ gợi ý", "Hỏi trước khi làm", "Tự làm việc nhỏ, báo sau"]) {
+      expect(out).toContain(t);
+    }
+    expect(out.match(/type="radio"/g)!.length).toBe(3);
+    // Mức đang chọn = default_level.
+    expect(out).toMatch(/checked="" value="ask_first"/);
+    expect(out).toContain("Tự trừ đúng Quỹ khi thanh toán");
+    expect(out).toMatch(/role="switch" aria-checked="false"/);
+    expect(out).toContain("Đang tắt: Momchi sẽ hỏi bạn trước mỗi lần trừ Quỹ.");
+    expect(out).toContain("Chưa có gì thay đổi");
+    // Tùy chỉnh từng việc: đóng sẵn, không có rãnh 3 mức nào.
+    expect(out).toMatch(/aria-expanded="false"[^>]*>Tùy chỉnh từng việc/);
+    expect(out).not.toContain('role="radiogroup"');
+    expect(out).not.toContain("Hạn mức mỗi lần tự động");
+    expect(out).not.toContain("Bạn đang đặt riêng");
+    // Không bao giờ tự làm: 1 câu + Xem chi tiết, danh sách đóng.
+    expect(out).toContain("Momchi không bao giờ tự chi tiền ra ngoài, tạo hay đóng Quỹ");
+    expect(out).toMatch(/aria-expanded="false"[^>]*>Xem chi tiết/);
+    expect(out).not.toContain("Ứng từ Quỹ Nhà &amp; Hóa đơn");
+  });
+
+  it("công tắc bật khi trừ đúng Quỹ đang tự làm; đặt riêng việc khác thì báo 1 dòng", () => {
+    const out = view({
+      ...state,
+      autonomy: {
+        ...state.autonomy,
+        per_action: {
+          payment_routing: "auto_notify",
+          wallet_float: "auto_notify",
+          sweep_leftover: "suggest_only",
+          bill_reserve: "auto_notify",
+        },
+      },
+    });
+    expect(out).toMatch(/role="switch" aria-checked="true"/);
+    expect(out).not.toContain("Đang tắt:");
+    expect(out).toContain("Bạn đang đặt riêng 2 việc.");
+    // Một chạm về bản mặc định của mức đang chọn.
+    expect(out).toContain("Về mặc định");
+  });
+
+  it("thẻ Tự làm việc nhỏ nêu đúng hạn mức đang đặt; công tắc tắt thì liên kết câu giải thích", () => {
+    const out = view({ ...state, autonomy: { ...state.autonomy, max_auto_amount: 500_000 } });
+    expect(out).toContain("tối đa 500k/lần");
+    expect(out).not.toContain("tối đa 300k/lần");
+    expect(out).toMatch(/role="switch"[^>]*aria-describedby="[^"]+"/);
+    // Phần thu gọn: không trỏ aria-controls tới phần tử chưa có.
+    expect(out).not.toContain("aria-controls");
+  });
+
+  it("mở Tùy chỉnh từng việc: đủ 9 loại việc, 3 mức, hạn mức, số ngày", () => {
+    const out = html(
+      <PermissionsView
+        user="sinhvien"
+        state={state}
+        reload={() => undefined}
+        data={{ proposals: [], actions: [] }}
+        initialTuningOpen
+        initialNeverOpen
+      />,
+    );
+    expect(out).toMatch(/aria-expanded="true"[^>]*>Tùy chỉnh từng việc/);
     for (const label of [
       "Trừ đúng Quỹ khi thanh toán",
-      "Nạp lại tiền lẻ trong ví",
-      "Chuyển hạn mức ngày về ví",
-      "Quét phần dư cuối ngày",
+      "Nạp lại tiền sẵn trong ví",
+      "Nạp tiền tiêu hôm nay",
+      "Cất tiền thừa cuối ngày",
       "Chia tiền khi có tiền về",
       "Góp Quỹ Mục tiêu",
       "Giữ đủ tiền hóa đơn",
       "Để dành đồ dùng cá nhân",
-      "Hoàn khoản ứng",
+      "Trả lại Quỹ đã mượn",
     ]) {
       expect(out).toContain(label);
     }
     expect(out.match(/role="radiogroup"/g)!.length).toBeGreaterThanOrEqual(9);
-    for (const lv of ["Chỉ gợi ý", "Hỏi trước", "Tự làm, báo sau"]) expect(out).toContain(lv);
+    for (const lv of ["Hỏi trước", "Tự làm, báo sau"]) expect(out).toContain(lv);
     expect(out).toContain("Hạn mức mỗi lần tự động");
     expect(out).toContain("300k");
-    expect(out).toContain("Momchi không bao giờ tự làm");
+    expect(out).toContain("Bỏ qua thì không hỏi lại trong");
     expect(out).toContain("Ứng từ Quỹ Nhà &amp; Hóa đơn");
-    expect(out).toContain("Chưa có gì thay đổi");
+    // Vẫn chung một nút Lưu.
+    expect(out.match(/Chưa có gì thay đổi/g)!.length).toBe(1);
   });
 
   it("Quỹ khóa hiện đúng trạng thái; ví đệm hiện mức hiện tại", () => {

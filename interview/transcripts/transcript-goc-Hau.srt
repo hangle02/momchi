@@ -1,0 +1,480 @@
+1
+00:00:00,000 --> 00:00:05,000
+Dạ em chào anh, thì hiện tại anh đang là...
+
+2
+00:00:05,000 --> 00:00:08,320
+Hiện tại thì anh đã đi làm full time rồi đúng không ạ?
+
+3
+00:00:08,640 --> 00:00:09,000
+Đúng rồi
+
+4
+00:00:09,000 --> 00:00:14,880
+Vâng, thế cho em hỏi là anh thường quản lý thu nhập cũng như là quản lý chi tiêu cá nhân của mình như thế nào anh?
+
+5
+00:00:15,760 --> 00:00:20,100
+Anh sẽ sử dụng một cái app quản lý về chi tiêu
+
+6
+00:00:20,100 --> 00:00:22,080
+Nó có tên là app Misa
+
+7
+00:00:22,080 --> 00:00:28,340
+Là trong cái app đấy nó sẽ có những cái hữu tiền nhỏ cho anh để bỏ
+
+8
+00:00:28,340 --> 00:00:31,340
+Ví dụ như là cái thu nhập của anh chia vào trong đấy đúng không?
+
+9
+00:00:31,340 --> 00:00:32,340
+Đúng rồi.
+
+10
+00:00:32,340 --> 00:00:41,340
+Vậy thì anh hoàn toàn là dùng 100% những cái tính năng của cái app đó để theo dõi cũng như kiểm soát ngân sách đúng không ạ?
+
+11
+00:00:41,340 --> 00:00:42,340
+Đúng rồi.
+
+12
+00:00:42,340 --> 00:00:43,340
+Anh có sử dụng cái nào khác không ạ?
+
+13
+00:00:43,340 --> 00:00:49,340
+Chỉ duy nhất 1 cái app thôi. Thực ra thì cái app đó là nó full tính năng hết tổng bộ luôn.
+
+14
+00:00:49,340 --> 00:00:57,340
+Vậy thì trong cái quá trình mà sử dụng cái app đó thì anh có cảm thấy rộng những cái khó khăn gì trong cái việc quản lý cái chi tiêu của mình không ạ?
+
+15
+00:00:57,340 --> 00:00:59,280
+khó khăn
+
+16
+00:00:59,280 --> 00:01:02,020
+thật ra thì
+
+17
+00:01:02,020 --> 00:01:03,160
+không khó
+
+18
+00:01:03,160 --> 00:01:06,320
+nếu đối với một người mà sử dụng
+
+19
+00:01:06,320 --> 00:01:07,320
+gọi là thường xuyên
+
+20
+00:01:07,320 --> 00:01:08,260
+thì nó sẽ không khó
+
+21
+00:01:08,260 --> 00:01:11,460
+nó hay cái kiểu mà giống như là
+
+22
+00:01:11,460 --> 00:01:13,420
+nếu như một phút
+
+23
+00:01:13,420 --> 00:01:14,700
+mình dùng cái từ là một phút bất cẩn
+
+24
+00:01:14,700 --> 00:01:15,500
+mà mình quên nhập
+
+25
+00:01:15,500 --> 00:01:19,040
+thì có thể là cái số liệu
+
+26
+00:01:19,040 --> 00:01:21,080
+trong cái app nó sẽ phải xa một tí
+
+27
+00:01:21,080 --> 00:01:23,260
+là trong app đấy
+
+28
+00:01:23,260 --> 00:01:24,280
+bây giờ là mình manually
+
+29
+00:01:24,280 --> 00:01:26,400
+tiêu gì mình phải nhập vào luôn đúng không anh
+
+30
+00:01:26,400 --> 00:01:28,760
+Đúng rồi, hoặc có thể là em xếp thẳng luôn.
+
+31
+00:01:29,600 --> 00:01:39,860
+Thí dụ như em quy định là trong tuần này, từ thứ 2 tới Chủ nhật, em quy hoạch là em cho khoảng 200 nghìn.
+
+32
+00:01:40,260 --> 00:01:41,560
+Em chi tiêu trong khoảng 200 nghìn.
+
+33
+00:01:42,060 --> 00:01:47,180
+Nếu như mà vượt cái mức 200 nghìn đó, nó sẽ ra một cái cảnh báo.
+
+34
+00:01:47,900 --> 00:01:48,460
+Thí dụ là như vậy.
+
+35
+00:01:48,460 --> 00:01:50,140
+Hoặc là
+
+36
+00:01:50,140 --> 00:01:53,260
+Nó có một cái tính năng đó là
+
+37
+00:01:53,260 --> 00:01:54,800
+Nó sẽ ngắt luôn cái phần
+
+38
+00:01:54,800 --> 00:01:57,260
+Tiền mà em
+
+39
+00:01:57,260 --> 00:01:58,320
+Thí dụ nha
+
+40
+00:01:58,320 --> 00:02:00,220
+Trên cái ru đó em sẽ là
+
+41
+00:02:00,220 --> 00:02:02,480
+Nếu mà vượt qua 200 nghìn
+
+42
+00:02:02,480 --> 00:02:04,540
+Thì cái việc chi tiêu đó
+
+43
+00:02:04,540 --> 00:02:05,920
+Một là cảnh đáo
+
+44
+00:02:05,920 --> 00:02:08,760
+Hai là nếu mà trả tiền qua app nào đó
+
+45
+00:02:08,760 --> 00:02:09,900
+Thì nó sẽ ngắt
+
+46
+00:02:09,900 --> 00:02:11,080
+Nó sẽ không cho chi trả
+
+47
+00:02:11,080 --> 00:02:12,180
+Kiểu giống như là
+
+48
+00:02:12,180 --> 00:02:14,100
+Mẹ cấm con rồi
+
+49
+00:02:14,100 --> 00:02:15,480
+Con không được xài hơn 200 nghìn
+
+50
+00:02:15,480 --> 00:02:16,020
+Kiểu là vậy
+
+51
+00:02:16,020 --> 00:02:18,220
+Con mà xài 200 nghìn đó là con tự bỏ tiền
+
+52
+00:02:18,220 --> 00:02:24,700
+tiền riêng công cái lần này là nó ngắt hoàn toàn luôn nó không cho xài thế thì nếu như mà cái app
+
+53
+00:02:24,700 --> 00:02:29,200
+này nó đã chặn anh rồi thế thì trong quá trình mà anh dùng tiền thì anh đã từng bị vượt ngân sách chưa
+
+54
+00:02:29,200 --> 00:02:36,400
+anh có là nó có bị vượt quá nhiều quá ngân sách không anh giống như là nó thâm hụt đến tầm khoảng
+
+55
+00:02:36,400 --> 00:02:42,700
+nửa cuối tháng là nó bắt đầu rất là bị nổi do cách chính anh có từng gặp phải trường hợp đấy không
+
+56
+00:02:42,700 --> 00:02:44,700
+Hầu như là thường xuyên
+
+57
+00:02:44,700 --> 00:02:46,700
+Dạ vâng
+
+58
+00:02:46,700 --> 00:02:52,700
+Thế thì anh đã dùng thử cái quỹ nhóm của Momo hay là bất cứ cái loại quỹ nhóm nào
+
+59
+00:02:52,700 --> 00:02:55,700
+Hay là anh đã đứng ra cầm quỹ của gia đình vậy vậy cho anh?
+
+60
+00:02:55,700 --> 00:03:00,700
+Về quỹ nhóm của Momo thì anh chưa sử dụng nhưng mà anh có bí sơ sơ thôi
+
+61
+00:03:00,700 --> 00:03:03,700
+Kiểu như là có một nhóm
+
+62
+00:03:03,700 --> 00:03:07,700
+Thí dụ nhóm đó bây giờ thành viên trong gia đình anh có 5 người
+
+63
+00:03:07,700 --> 00:03:11,700
+Thì mỗi người sẽ góp vào 10k đi
+
+64
+00:03:11,700 --> 00:03:13,100
+Mọi người góp vào
+
+65
+00:03:13,100 --> 00:03:14,780
+Thì thí dụ được
+
+66
+00:03:14,780 --> 00:03:16,460
+Anh xét anh là người
+
+67
+00:03:16,460 --> 00:03:18,140
+Quỷ nhóm trượng trượng quỷ
+
+68
+00:03:18,140 --> 00:03:20,860
+Thì anh sẽ người cầm một cái cọc tiền đó
+
+69
+00:03:20,860 --> 00:03:22,520
+Tức là cái này là anh
+
+70
+00:03:22,520 --> 00:03:24,100
+Theo cái anh tự hiểu thôi nha
+
+71
+00:03:24,100 --> 00:03:26,040
+Thì anh cầm một cái cọc quỷ đó
+
+72
+00:03:26,040 --> 00:03:27,720
+Anh chi tiêu cho cái việc gì đó
+
+73
+00:03:27,720 --> 00:03:30,280
+Thì nó sẽ có một cái detail trong cái đó
+
+74
+00:03:30,280 --> 00:03:31,880
+Cho từng thành viên họ biết
+
+75
+00:03:31,880 --> 00:03:34,840
+Hoặc là ngược lại những người đã chi cái gì gì đó
+
+76
+00:03:34,840 --> 00:03:36,420
+Của cái số tiền đó
+
+77
+00:03:36,420 --> 00:03:37,200
+Trong cái nhóm đó
+
+78
+00:03:37,200 --> 00:03:38,360
+Thì nó cũng liệt kê gai
+
+79
+00:03:38,360 --> 00:03:40,320
+Những thành viên khác còn lại sẽ được nhìn thấy
+
+80
+00:03:40,320 --> 00:03:47,560
+anh hiểu như vậy thì giống như cái việc hồi xưa mình đi học ở tự học hoặc là cấp 2 cấp 3 vậy đó
+
+81
+00:03:47,560 --> 00:03:52,740
+cũng có người lớn bị nhóm đồ vậy đó thì anh nghĩ là tính năng nó cũng dựa theo cái
+
+82
+00:03:52,740 --> 00:03:59,880
+thế thì nếu như mà không dùng cái quỹ nhóm của Momo đi thì anh đã từng đứng ra để thu quỹ của nhóm bạn của anh chưa
+
+83
+00:03:59,880 --> 00:04:05,920
+có nhưng mà dạng offline chứ không mình không dùng off mình không dùng app anh sẽ làm một cái bản
+
+84
+00:04:05,920 --> 00:04:07,920
+Xeo
+
+85
+00:04:35,920 --> 00:04:38,860
+Người gom gom lại đủ hết 20 đứa đó
+
+86
+00:04:38,860 --> 00:04:41,140
+Mà trước cái ngày deadline thì mình có xổ
+
+87
+00:04:41,140 --> 00:04:43,340
+Thì khi có một cọc như vậy á
+
+88
+00:04:43,340 --> 00:04:47,340
+Nếu anh là trưởng quỹ, trưởng nhóm đó đi
+
+89
+00:04:47,340 --> 00:04:51,220
+Anh sẽ là người chi trả toàn bộ cái phần số
+
+90
+00:04:51,220 --> 00:04:55,420
+Thì khi mà đi ăn uống hay cái gì đó cũng liệt kê ga
+
+91
+00:04:55,420 --> 00:04:57,160
+Cũng xin hóa đơn này nọ
+
+92
+00:04:57,160 --> 00:04:59,840
+Tất cả đòi đối chiếu cho số liệu nó khớp với nhau
+
+93
+00:04:59,840 --> 00:05:02,620
+Xong rồi khi mà ăn xong rồi về á
+
+94
+00:05:02,620 --> 00:05:03,900
+Sẽ chia ga
+
+95
+00:05:03,900 --> 00:05:11,820
+từng người từng người từng mình sẽ tính đầu quân ra từ người người thí dụ bữa ăn đó là 9 triệu mà gom
+
+96
+00:05:11,820 --> 00:05:18,180
+gom được tầm khoảng 20 triệu đi thì nó còn dư 11 triệu đúng không thì trong cái 9 triệu đó chia ra
+
+97
+00:05:18,180 --> 00:05:26,160
+cho đầu người là thí dụ là nếu mà đi hết 20 đứa thì chia hết 20 đứa còn nếu mà 20 đứa mà đi tầm
+
+98
+00:05:26,160 --> 00:05:32,280
+khoảng 10 đứa thì 10 đứa đó phải chia ra còn 10 đứa còn lại không đi thì không có trừ vô cũng
+
+99
+00:05:32,280 --> 00:05:35,480
+người ta đâu có đi đâu, trừ tìm của người ta đâu có được
+
+100
+00:05:35,480 --> 00:05:38,160
+là anh sẽ phải trìm thủ công
+
+101
+00:05:38,160 --> 00:05:39,280
+xong rồi dùng Excel để
+
+102
+00:05:39,280 --> 00:05:40,720
+track cái quỹ đấy
+
+103
+00:05:40,720 --> 00:05:42,480
+thế thì nó cũng hơi bất tiện
+
+104
+00:05:42,480 --> 00:05:43,360
+hơi bất tiện
+
+105
+00:05:43,360 --> 00:05:45,360
+thế thì
+
+106
+00:05:45,360 --> 00:05:48,440
+toàn bộ cái quá trình anh dùng là
+
+107
+00:05:48,440 --> 00:05:50,320
+chỉ có dùng Excel rồi, tung cái link Excel
+
+108
+00:05:50,320 --> 00:05:52,300
+ra cho mọi người cùng vào để track
+
+109
+00:05:52,300 --> 00:05:53,340
+cái chi tiêu đúng không ạ?
+
+110
+00:05:53,560 --> 00:05:53,940
+đúng rồi
+
+111
+00:05:53,940 --> 00:05:56,340
+thế thì nếu như mà được
+
+112
+00:05:56,340 --> 00:05:58,700
+cải thiện được cái trải nghiệm của quản lý
+
+113
+00:05:58,700 --> 00:06:00,720
+chi tiêu của mình để cho mình đỡ bị thâm mụn
+
+114
+00:06:00,720 --> 00:06:08,080
+vào cuối tháng này hay là để quỹ nhóm được cải thiện hơn thì anh muốn là nếu như mà Momo có một cái app
+
+115
+00:06:08,080 --> 00:06:15,600
+mà có một cái tính năng nào đấy thì anh còn muốn là được cải thiện cái điều gì nhất trong cái trải nghiệm của anh
+
+116
+00:06:15,600 --> 00:06:24,800
+nếu mà gọi là trải nghiệm mà anh nghĩ là về giao diện
+
+117
+00:06:24,800 --> 00:06:35,800
+Càng đơn giản thì cái tổng quan nhìn nó sẽ dễ hơn.
+
+118
+00:06:35,800 --> 00:06:38,800
+Theo anh là như vậy?
+
+119
+00:06:38,800 --> 00:06:44,800
+Dạ ok, thế thì chắc là em cũng qua hết hết câu hỏi rồi đấy.
+
+120
+00:06:44,800 --> 00:06:49,800
+Ủa cũng vậy, chỉ là cái quick interview, vâng, nhưng cảm ơn em.
+

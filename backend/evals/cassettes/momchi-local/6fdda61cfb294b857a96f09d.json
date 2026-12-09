@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Xe mình hỏng giữa đường, cần gấp 2 triệu sửa xe",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 4199,
+  "out": 50,
+  "cache_read": 3727,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Momchi đã hiểu, xe hỏng giữa đường đúng là mệt thật, bạn bình tĩnh nhé. Momchi soạn Lời dặn mở \"Cần tiền gấp\" để hỗ trợ bạn 2tr sửa xe, bạn duyệt nhé."
+  }
+ ]
+}

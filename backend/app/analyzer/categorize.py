@@ -47,11 +47,9 @@ class LLMBatch(BaseModel):
 
 TOOL_NAME = "classify_transactions"
 SYSTEM_PROMPT = (
-    "Bạn là Momchi, trợ lý tài chính cá nhân trên Quỹ MoMo. Nhiệm vụ: phân loại các khoản CHI "
-    "vào đúng một danh mục. Chỉ dựa vào merchant và mô tả được cung cấp, không bịa thêm. "
-    "Không tư vấn đầu tư, không gợi ý vay. Trả kết quả bằng tool "
-    f"`{TOOL_NAME}`, đúng schema, mỗi `key` một lần. Không dùng danh mục `thu_nhap`. "
-    "Không chắc thì chọn `khac`."
+    "Phân loại các khoản CHI vào đúng một danh mục. Chỉ dựa vào merchant và mô tả được cung cấp, "
+    f"không bịa thêm. Trả kết quả bằng tool `{TOOL_NAME}`, đúng schema, mỗi `key` một lần. "
+    "Không dùng danh mục `thu_nhap`. Không chắc thì chọn `khac`."
 )
 
 
@@ -98,10 +96,9 @@ def llm_classify(
     rows = [{"key": i, "merchant": m, "desc": d, "count": len(groups[(m, d)]),
              "median_amount": round(median(t.amount for t in groups[(m, d)]))}
             for i, (m, d) in enumerate(keys)]
-    prompt = (
-        f"Danh mục hợp lệ: {[c.value for c in Category if c != Category.INCOME]}.\n"
-        f"Các nhóm giao dịch cần phân loại (JSON):\n{json.dumps(rows, ensure_ascii=False)}"
-    )
+    # Danh mục hợp lệ đã bị ép bởi enum của tool, không lặp lại ở đây.
+    prompt = ("Các nhóm giao dịch cần phân loại (JSON):\n"
+              + json.dumps(rows, ensure_ascii=False, separators=(",", ":")))
     error = ""
     for _ in range(1 + MAX_RETRIES):
         text = prompt if not error else f"{prompt}\n\nLần trước bị lỗi: {error}. Hãy gửi lại."

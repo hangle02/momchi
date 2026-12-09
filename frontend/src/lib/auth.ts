@@ -97,7 +97,7 @@ export function realAccount(storage: KeyValueStorage | null = local()): AccountV
 /** Nơi vào app sau khi đăng nhập: tài khoản thật chưa kể về mình thì đi `/start`. */
 export function homePath(account: AccountView, fresh = false): string {
   if (account.kind === "real") return account.has_profile ? "/home" : "/start";
-  return fresh ? "/insights" : "/home";
+  return fresh ? "/plan" : "/home";
 }
 
 /** `/start` sau khi hỏi lại máy chủ (`api.me()`): `momchi:auth` có thể cũ (VD đã trả lời câu hỏi ở

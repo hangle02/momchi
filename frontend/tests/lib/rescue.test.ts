@@ -108,11 +108,18 @@ describe("sliderMax", () => {
   it("Quỹ khóa với Momchi không kéo được", () => {
     expect(sliderMax("hoc-phi", state, true)).toBe(0);
   });
-  it("khoản muốn không dùng Quỹ Dự phòng và Quỹ Nhà", () => {
+  it("khoản muốn chỉ dùng phần Quỹ Dự phòng vượt mức, không dùng Quỹ Nhà", () => {
     expect(sliderMax("du-phong", state, false)).toBe(0);
     expect(sliderMax("nha", state, false)).toBe(0);
     expect(sliderMax("sinh-loi", state, false)).toBe(800_000);
     expect(sliderMax("du-phong", state, true)).toBe(500_000);
+    const over = {
+      ...state,
+      funds: state.funds.map((f) => (f.id === "du-phong" ? { ...f, target: 300_000 } : f)),
+    };
+    expect(sliderMax("du-phong", over, false)).toBe(200_000);
+    expect(sliderMax("du-phong", over, false, 150_000)).toBe(150_000);
+    expect(sliderMax("du-phong", over, true)).toBe(500_000);
   });
   it("theo max_amount của backend nhưng không quá số dư", () => {
     expect(sliderMax("nha", state, true, 700_000)).toBe(700_000);

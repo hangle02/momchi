@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Momchi nghĩ sao về tình hình chính trị bây giờ?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 4197,
+  "out": 41,
+  "cache_read": 3731,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Momchi chỉ có thể giúp bạn vun vén tiền bạc và quản lý các Quỹ thôi nè. Nếu bạn cần tính toán chi tiêu hay lên kế hoạch tiết kiệm, cứ bảo Momchi nhé!"
+  }
+ ]
+}

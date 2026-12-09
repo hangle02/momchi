@@ -144,10 +144,11 @@ MoMo giữ được dòng tiền chi tiêu.
 
 **Mục tiêu:** sản phẩm phần hằng ngày, tức phần giữ chân người dùng.
 
-- **Momchi hiểu bạn → Kế hoạch Quỹ → Mô phỏng → Duyệt.** Mô phỏng "nếu áp dụng từ tháng trước", tô màu từng ngày
-  (ổn / thấp / thiếu). Tiền chờ trong Quỹ Nhà, Dự phòng được **tự bật Sinh lời**.
-- **Trừ đúng Quỹ:** GrabFood → Quỹ Ăn uống, GrabBike → Quỹ Di chuyển, **không cần đối tác tích hợp**. Khoản mơ hồ
-  (GrabMart) thì hỏi một lần, nhớ mãi.
+- **Momchi hiểu bạn → Kế hoạch Quỹ → Mô phỏng → Duyệt**: 3–6 Quỹ, mỗi Quỹ có quy tắc viết thành câu và phần "Vì sao?" bằng
+  số liệu của chính bạn. Tiền chờ trong Quỹ Nhà, Dự phòng được **tự bật Sinh lời**; tiền thừa cuối ngày vào thẳng Quỹ Dự
+  phòng, nên không có hai Quỹ để dành khó phân biệt.
+- **Trừ đúng Quỹ**: GrabFood → Quỹ Ăn uống, GrabBike → Quỹ Di chuyển, **không cần đối tác tích hợp**. Ví đệm trả trước,
+  Momchi nạp lại từ đúng Quỹ (đúng việc B đang làm tay mỗi sáng).
 - **Nhịp chi thật:** thứ 2 Quỹ Ăn uống của An thấp vẫn "Ổn", vì An vừa đi chợ hôm qua.
 
 **Hình:** 3 ảnh điện thoại: Kế hoạch (nhãn Sinh lời) → Mô phỏng → kết quả thanh toán GrabFood.
@@ -161,7 +162,7 @@ MoMo giữ được dòng tiền chi tiêu.
 **Mục tiêu:** khoảnh khắc ấn tượng nhất, trả lời trực tiếp "lúc có chuyện" ở slide 4.
 
 - Bình, 28/10, vỡ màn hình **1,5tr**. Mẹ chuyển 2/11, tiền trọ hạn 5/11.
-- **Lớp 1, ứng nội bộ:** gom từ Sinh lời, Dự phòng, Đồ dùng, Vui chơi, **ứng tạm 747k từ Quỹ Nhà**, tự hoàn 3/11. Tiền trọ vẫn đủ.
+- **Lớp 1, ứng nội bộ:** gom từ Dự phòng, Đồ dùng, Vui chơi, **ứng tạm 747k từ Quỹ Nhà**, tự hoàn 3/11. Tiền trọ vẫn đủ.
 - **Lớp 2** (khi chưa đủ): nhắc bạn bè trả nợ, Quỹ nhóm tạm nhờ gia đình. Vay chỉ là phương án cuối, Momchi không chủ động mời.
   Tách "cần" và "muốn": An muốn đi Đà Lạt 4tr thì Momchi không đụng Dự phòng, không đụng Quỹ Nhà.
 
@@ -215,8 +216,8 @@ thẻ "Lan nhắn ba mẹ · Gọi con").
 ## Việc cần làm trước khi xuất PDF
 
 - [ ] Điền kết quả thử nghiệm thật ở slide 10 (hoặc bỏ phần số liệu nếu chưa test, không dùng số giả).
-- [ ] Chụp lại ảnh: Kế hoạch có nhãn Sinh lời, thẻ "Kiểm trước, tin sau", kết quả Cần tiền gấp của Bình; Nhà Mình (màn
-      của con "Hôm nay còn tiêu được", thẻ "Lan nhắn ba mẹ").
+- [ ] Chụp lại ảnh: Kế hoạch có nhãn Sinh lời (Bình giờ có 5 Quỹ, không còn Quỹ Sinh lời riêng), thẻ "Kiểm trước, tin sau",
+      kết quả Cần tiền gấp của Bình; Nhà Mình (màn của con "Hôm nay còn tiêu được", thẻ "Lan nhắn ba mẹ").
 - [ ] Deploy bản có Nhà Mình trước khi nộp, để link trên slide 1 mở được đúng những gì slide 9 nói.
 - [ ] Điền link CloudFront thật và tạo QR (slide 1 và 10). Mở thử link từ máy lạ, mạng 4G.
 - [ ] Hỏi ban tổ chức về việc dùng số liệu case trên slide công khai.

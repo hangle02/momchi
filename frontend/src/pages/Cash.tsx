@@ -488,6 +488,10 @@ function SpendEntry({
         aria-label="Chọn ảnh hóa đơn"
         onChange={(e) => void onFile(e.target.files?.[0])}
       />
+      <Link to="/receipt-split" className="btn-text inline-flex items-center gap-1 self-start text-sm">
+        Hóa đơn nhiều món? Chia theo từng món
+        <Icon name="chevron-right" size={16} />
+      </Link>
       {reading && (
         <p role="status" className="well text-sm text-muted">
           Momchi đang đọc hóa đơn…

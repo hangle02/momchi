@@ -1,0 +1,31 @@
+{
+ "about": {
+  "last_user": "Các nhóm giao dịch cần phân loại (JSON):\n[{\"key\":0,\"merchant\":\"Grab\",\"desc\":\"GrabMart - đơn tạp hóa\",\"count\":1,\"median_amount\":156000}]",
+  "rounds": 1,
+  "tool_choice": "classify_transactions",
+  "n_tools": 1
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 308,
+  "out": 25,
+  "cache_read": 250,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "toolUse": {
+    "toolUseId": "SOcRN8F2vDRfJnf5Osl0780PEjdGARsU",
+    "name": "classify_transactions",
+    "input": {
+     "items": [
+      {
+       "category": "an_uong",
+       "key": 0
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

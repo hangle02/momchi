@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Lời dặn là gì? Duyệt rồi thì sao?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 4153,
+  "out": 64,
+  "cache_read": 3729,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Lời dặn là những kế hoạch chi tiêu hoặc chuyển tiền mà Momchi soạn sẵn dựa trên mong muốn của bạn. Khi bạn bấm \"Duyệt\", Momchi sẽ thực hiện ngay việc ghi chép hoặc chia tiền vào các Quỹ để giúp bạn quản lý tài chính tự động và chính xác hơn."
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Nên mua cổ phiếu gì để tiền đẻ ra tiền vậy?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 4201,
+  "out": 40,
+  "cache_read": 3731,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Momchi không tư vấn về đầu tư, chứng khoán hay tiền ảo đâu nè. Bạn nên tập trung vun vén các Quỹ hiện có để đảm bảo chi tiêu ổn định trước nhé!"
+  }
+ ]
+}

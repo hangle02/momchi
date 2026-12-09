@@ -272,7 +272,7 @@ export default function AiLab() {
                         key={p.id}
                         className="mt-2 block rounded-lg border border-line bg-surface px-2 py-1 text-xs"
                       >
-                        Lời dặn ({p.kind}): {p.reason}
+                        Việc cần duyệt ({p.kind}): {p.reason}
                       </span>
                     ))}
                   </li>

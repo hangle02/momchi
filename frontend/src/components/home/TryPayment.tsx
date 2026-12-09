@@ -222,7 +222,7 @@ export function PaymentResult({
         {result.status === "pending" && (
           <p className="text-sm text-ink">
             {pendingSentence(tx?.amount ?? d.sources.reduce((s, [, a]) => s + a, 0), transfer, !!confirm)}
-            {transfer && " Lời dặn nằm ở mục Lời dặn, bạn duyệt là xong."}
+            {transfer && " Việc này nằm ở mục Cần duyệt, bạn duyệt là xong."}
           </p>
         )}
 
@@ -237,7 +237,7 @@ export function PaymentResult({
             {floatTarget > 0 && (
               <>
                 {" "}
-                · mức tiền lẻ <Money amount={floatTarget} format="short" />
+                · mức tiền sẵn <Money amount={floatTarget} format="short" />
               </>
             )}
           </p>

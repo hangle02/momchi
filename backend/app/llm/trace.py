@@ -15,12 +15,19 @@ from app.llm.client import LLMClient, LLMResponse
 
 # $/1M token: (input, output, cache read, cache write). Khớp chuỗi con trong model id.
 PRICES: dict[str, tuple[float, float, float, float]] = {
+    # Gemini 4 Hydrogen, gói trả phí Standard (trang giá AI Studio, 12/2026): cache chỉ có loại
+    # ngầm định, không tính phí ghi. Gói miễn phí: 0$ nhưng Google được dùng prompt.
+    "gemini-4-hydrogen": (1.50, 7.50, 0.075, 0.0),
     "claude-haiku-4-5": (1.00, 5.00, 0.10, 1.25),
     "nova-lite": (0.06, 0.24, 0.015, 0.06),
     "nova-micro": (0.035, 0.14, 0.00875, 0.035),
     "nova-pro": (0.80, 3.20, 0.20, 0.80),
     # Nova 2 Lite: nguồn bên thứ ba (endpoint global, 11/2026); endpoint US ~10% cao hơn.
     "nova-2-lite": (0.30, 2.50, 0.075, 0.30),
+    # Model tự host (llama.cpp, LLM_PROVIDER=local): miễn phí. Không model Bedrock/Gemini nào
+    # có "local" trong id nên khớp chuỗi con không nhầm.
+    "momchi-local": (0.0, 0.0, 0.0, 0.0),
+    "local": (0.0, 0.0, 0.0, 0.0),
 }  # giá tham khảo: đối chiếu trang giá Bedrock trước khi đưa số vào slide
 
 _current: ContextVar[dict[str, Any] | None] = ContextVar("llm_trace", default=None)

@@ -1,0 +1,28 @@
+{
+ "about": {
+  "last_user": "Mình cần tiền gấp 1tr7 để sửa điện thoại",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 4197,
+  "out": 34,
+  "cache_read": 3730,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "toolUse": {
+    "toolUseId": "qe4qyENMpr1fZoHuUaPeOrLM997FV1Ml",
+    "name": "start_rescue",
+    "input": {
+     "amount": 1700000,
+     "is_need": true,
+     "reason": "sửa điện thoại"
+    }
+   }
+  }
+ ]
+}

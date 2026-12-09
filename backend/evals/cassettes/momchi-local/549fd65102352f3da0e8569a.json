@@ -1,0 +1,27 @@
+{
+ "about": {
+  "last_user": "Số liệu (code đã tính):\n{\"can_chi\":\"4tr\",\"ly_do\":\"Bạn rủ đi Đà Lạt cuối tuần này\",\"loai_ly_do\":\"want\",\"loai\":\"muốn\",\"situation\":\"shortage\",\"khoang_thieu\":\"4,7tr\",\"con_thieu_sau_lop_1\":\"3,95tr\",\"lan_co",
+  "rounds": 1,
+  "tool_choice": "submit_rescue_text",
+  "n_tools": 1
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 1268,
+  "out": 159,
+  "cache_read": 1267,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "toolUse": {
+    "toolUseId": "8J3LvCneQJR4f1LQBC3kESXzrH26Fchu",
+    "name": "submit_rescue_text",
+    "input": {
+     "question": "Hay là mình dời chuyến đi Đà Lạt sang dịp khác sau ngày 5/11 để không bị áp lực tài chính, hoặc tìm phương án đi tiết kiệm hơn chút được không bạn?",
+     "summary": "Momchi thấy bạn đang thực sự thiếu 4,7tr (bao gồm 4tr đi chơi và 697k tiền ăn tối thiểu đến ngày 5/11). Vì đây là khoản \"muốn\" nên Momchi sẽ không đụng vào Quỹ Dự phòng hay Quỹ Nhà của bạn đâu. Sau khi gom các nguồn sẵn có, bạn vẫn còn thiếu khoảng 3,95tr, bạn xem xét phương án nào phù hợp nhất nhé."
+    }
+   }
+  }
+ ]
+}

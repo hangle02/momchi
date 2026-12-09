@@ -14,6 +14,7 @@ import {
   EmptyLine,
   PrimaryButton,
   Section,
+  BackToPlan,
   StepHeader,
   StickyAction,
 } from "../components/onboarding/Onboarding";
@@ -308,7 +309,7 @@ export default function Insights() {
   return (
     <div className="flex flex-col gap-4">
       <StepHeader
-        step={1}
+        start={<BackToPlan />}
         action={
           <PrimaryButton onClick={next}>
             Xem kế hoạch

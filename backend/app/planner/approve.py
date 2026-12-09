@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Callable
+from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
 from app.analyzer.analyze import analyze
@@ -137,34 +138,46 @@ def bill_holds(plan: Plan, today: date, until: date,
     return sorted(out)
 
 
-def distribute(plan: Plan, pool: int, today: date | None = None,
-               next_income: date | None = None,
-               rhythms: list[SpendingRhythm] | None = None,
-               incomes: list[tuple[date, int]] | None = None,
-               history: list[Transaction] | None = None) -> dict[str, int]:
-    """fund_id → số tiền chuyển từ ví vào Quỹ lúc duyệt. `next_income`: ngày khoản thu CHẮC CHẮN
-    kế tiếp (analyzer, hoặc hôm nay + 30 nếu không có); `rhythms`: nhịp chi để giữ trước chi
-    thiết yếu; `incomes`: các khoản thu chắc chắn sắp về (xem `bill_holds`). `today` hoặc
-    `next_income` là None thì chỉ chia theo tỉ lệ."""
+@dataclass
+class SplitSteps:
+    """Chi tiết từng bước của `distribute` (để giải thích, không dùng để tính lại)."""
+
+    until: date | None = None
+    needs: dict[str, int] = field(default_factory=dict)  # bước 1: nhu cầu chi thiết yếu
+    essential: dict[str, int] = field(default_factory=dict)  # bước 1: số đã chuyển
+    bill_need: dict[str, int] = field(default_factory=dict)  # bước 2: cần giữ cho hóa đơn
+    bills: dict[str, int] = field(default_factory=dict)  # bước 2: đã giữ cho hóa đơn
+    restocks: dict[str, int] = field(default_factory=dict)  # bước 3: đồ dùng sắp mua
+
+
+def _distribute(plan: Plan, pool: int, today: date | None, next_income: date | None,
+                rhythms: list[SpendingRhythm] | None, incomes: list[tuple[date, int]] | None,
+                history: list[Transaction] | None) -> tuple[dict[str, int], SplitSteps]:
     keep = next((r.target for r in plan.rules if isinstance(r, WalletFloat)), 0)
     available = max(0, pool - keep)
     ids = {i.fund.id for i in plan.funds}
     out = dict.fromkeys(ids, 0)
+    steps = SplitSteps()
     left = available
     if today is not None and next_income is not None:
         until = hold_until(today, next_income)
+        steps.until = until
         # 1. Chi thiết yếu tới hết cửa sổ; thiếu tiền thì chia theo tỉ lệ nhu cầu.
         needs = {f: n for f, n in essential_needs(plan, rhythms or [], today, until).items()
                  if f in ids}
+        steps.needs = dict(needs)
         want = sum(needs.values())
         for fid, need in needs.items():
             out[fid] += need if want <= left else _floor(need * left // want)
+            steps.essential[fid] = out[fid]
         left -= sum(out.values())
         # 2. Hóa đơn đến hạn trong cửa sổ.
         for _, fid, hold in bill_holds(plan, today, until, incomes, history, next_income):
             if fid in ids:
                 got = _floor(min(hold, left))
                 out[fid] += got
+                steps.bill_need[fid] = steps.bill_need.get(fid, 0) + hold
+                steps.bills[fid] = steps.bills.get(fid, 0) + got
                 left -= got
         # 3. Đồ dùng Momchi sẽ nhắc mua trong cửa sổ.
         restocks = sorted((r for r in plan.rules
@@ -174,13 +187,26 @@ def distribute(plan: Plan, pool: int, today: date | None = None,
             if r.next_date >= today and r.next_date - timedelta(days=r.remind_days_before) <= until:
                 got = _floor(min(r.expected_amount - out[r.fund_id], left))
                 out[r.fund_id] += got
+                steps.restocks[r.fund_id] = steps.restocks.get(r.fund_id, 0) + got
                 left -= got
     split = main_split(plan)
     alloc = split.allocations if split else {}
     for fid in ids:
         out[fid] += int(left * alloc.get(fid, 0)) // ROUND * ROUND
     assert sum(out.values()) <= available  # tổng allocations ≤ 1 (đã kiểm tra)
-    return {i.fund.id: out[i.fund.id] for i in plan.funds}
+    return {i.fund.id: out[i.fund.id] for i in plan.funds}, steps
+
+
+def distribute(plan: Plan, pool: int, today: date | None = None,
+               next_income: date | None = None,
+               rhythms: list[SpendingRhythm] | None = None,
+               incomes: list[tuple[date, int]] | None = None,
+               history: list[Transaction] | None = None) -> dict[str, int]:
+    """fund_id → số tiền chuyển từ ví vào Quỹ lúc duyệt. `next_income`: ngày khoản thu CHẮC CHẮN
+    kế tiếp (analyzer, hoặc hôm nay + 30 nếu không có); `rhythms`: nhịp chi để giữ trước chi
+    thiết yếu; `incomes`: các khoản thu chắc chắn sắp về (xem `bill_holds`). `today` hoặc
+    `next_income` là None thì chỉ chia theo tỉ lệ."""
+    return _distribute(plan, pool, today, next_income, rhythms, incomes, history)[0]
 
 
 def history_inputs(transactions: list[Transaction], today: date
@@ -196,21 +222,32 @@ def history_inputs(transactions: list[Transaction], today: date
     return analysis.rhythms, incomes
 
 
-def approve_plan(
-    state: UserState, plan: Plan, now: datetime, autonomy: AutonomySettings | None = None,
-    new_id: Callable[[str], str] = _new_id, next_income: date | None = None,
-    transactions: list[Transaction] | None = None,
-) -> tuple[UserState, ActionLog]:
-    """PlanInvalid nếu sai cấu trúc; PlanAlreadyApproved nếu đã duyệt / đã có Quỹ.
-    `next_income`: ngày khoản thu chắc chắn kế tiếp (analyzer), để giữ đủ chi thiết yếu, hóa đơn
-    / đồ dùng đến hạn trong cửa sổ (xem `hold_until`). `transactions`: lịch sử để học nhịp chi và
-    khoản thu chắc chắn; None thì dùng lịch sử persona (dữ liệu chỉ đọc đóng gói cùng code)."""
+@dataclass
+class InitialSplit:
+    """Tiền trong ví chia vào Quỹ lúc duyệt (`moves`) + dữ liệu để giải thích (`split_notes`)."""
+
+    moves: dict[str, int]
+    steps: SplitSteps
+    today: date
+    next_income: date | None
+    incomes: list[tuple[date, int]] | None
+    history: list[Transaction]
+
+
+def check_approvable(state: UserState, plan: Plan) -> None:
+    """PlanAlreadyApproved nếu đã duyệt / đã có Quỹ; PlanInvalid nếu sai cấu trúc."""
     if state.plan_approved or state.funds:
         raise PlanAlreadyApproved("Kế hoạch đã được duyệt. Đặt lại demo để lập kế hoạch mới.")
     errors = structural_errors(plan)
     if errors:
         raise PlanInvalid(errors)
 
+
+def initial_split(state: UserState, plan: Plan, next_income: date | None = None,
+                  transactions: list[Transaction] | None = None) -> InitialSplit:
+    """Cách chia tiền trong ví vào các Quỹ khi duyệt (thuần, không đổi state). Duyệt và xem trước
+    (`POST /plan/split-preview`) cùng gọi hàm này nên số xem trước đúng bằng số duyệt chuyển.
+    `transactions` None thì dùng lịch sử persona (dữ liệu chỉ đọc đóng gói cùng code)."""
     pool = max(0, state.wallet_balance)
     rhythms: list[SpendingRhythm] = []
     incomes: list[tuple[date, int]] | None = None
@@ -223,8 +260,90 @@ def approve_plan(
             except KeyError:
                 transactions = []
         rhythms, incomes = history_inputs(transactions, state.today)
-    moved = distribute(plan, pool, state.today, next_income, rhythms, incomes,
-                       [t for t in transactions or [] if t.date <= state.today])
+    history = [t for t in transactions or [] if t.date <= state.today]
+    moves, steps = _distribute(plan, pool, state.today, next_income, rhythms, incomes, history)
+    return InitialSplit(moves, steps, state.today, next_income, incomes, history)
+
+
+def initial_moves(state: UserState, plan: Plan, next_income: date | None = None,
+                  transactions: list[Transaction] | None = None) -> dict[str, int]:
+    """fund_id → số tiền chuyển từ ví vào Quỹ khi duyệt (xem `initial_split`)."""
+    return initial_split(state, plan, next_income, transactions).moves
+
+
+def _dm(d: date) -> str:
+    return f"{d.day}/{d.month}"
+
+
+def _bill_source(plan: Plan, fid: str, amount: int, due: date,
+                 incomes: list[tuple[date, int]] | None) -> date | None:
+    """Ngày khoản thu chắc chắn (trước hạn) một mình đưa Quỹ lên đủ `amount`: các khoản về trước
+    ngày đó không góp gì vào Quỹ, tính cả ngày đó thì đủ (như engine, `income_credit`). Không có
+    ngày nào như vậy (VD phải cộng nhiều khoản) thì None: không ghi câu nào."""
+    def credit(before: date) -> int:
+        return income_credit(plan.rules, fid, {}, incomes or [], before, lambda _: True)
+
+    for d in sorted({d for d, _ in incomes or [] if d < due}):
+        if credit(d + timedelta(days=1)) >= amount:
+            return d if credit(d) == 0 else None
+    return None
+
+
+def split_notes(plan: Plan, split: InitialSplit) -> dict[str, str]:
+    """Câu ngắn giải thích số chuyển của từng Quỹ, chỉ khi đúng chắc theo các bước của
+    `distribute`; Quỹ nhận theo % phần còn lại thì không có câu."""
+    notes: dict[str, str] = {}
+    steps, moves = split.steps, split.moves
+    ids = set(moves)
+    # Bước 1: đủ chi thiết yếu tới hết cửa sổ.
+    if steps.until is not None:
+        for fid, need in steps.needs.items():
+            if steps.essential.get(fid, 0) >= need:
+                notes[fid] = ("Đủ chi hôm nay." if steps.until <= split.today
+                              else f"Đủ chi tới {_dm(steps.until)}.")
+    # Bước 2: hóa đơn (kỳ chưa trả sớm nhất của mỗi Quỹ).
+    bills = [r for r in plan.rules if isinstance(r, BillReserve)]
+    first: dict[str, tuple[date, BillReserve]] = {}
+    for r in bills:
+        if r.fund_id not in ids:
+            continue
+        due = next_unpaid_due(r, split.today, split.history, strictly_after=False, siblings=bills)
+        if r.fund_id not in first or due < first[r.fund_id][0]:
+            first[r.fund_id] = (due, r)
+    for fid, (due, r) in first.items():
+        if fid in notes:
+            continue
+        need, held = steps.bill_need.get(fid, 0), steps.bills.get(fid, 0)
+        if need >= r.amount and held >= need:
+            # Giữ đủ cả số cần (không trông vào khoản thu nào): ít nhất đủ hóa đơn sớm nhất.
+            one = sum(1 for b in bills if b.fund_id == fid) == 1
+            notes[fid] = (f"{r.name} {_dm(due)}: đã giữ đủ." if one
+                          else "Giữ đủ cho hóa đơn sắp tới.")
+        elif moves[fid] == 0:
+            # Không giữ gì: một khoản thu chắc chắn về trước hạn tự lấp đủ hóa đơn.
+            src = _bill_source(plan, fid, r.amount, due, split.incomes)
+            if src is not None:
+                notes[fid] = f"{r.name} {_dm(due)} sẽ lấy từ khoản về ngày {_dm(src)}."
+    # Bước 3: đồ dùng sắp mua.
+    for r in plan.rules:
+        if (isinstance(r, RestockReserve) and r.fund_id in ids and r.fund_id not in notes
+                and steps.restocks.get(r.fund_id, 0) > 0
+                and moves[r.fund_id] >= r.expected_amount):
+            notes[r.fund_id] = f"{r.name}: đủ mua khoảng {_dm(r.next_date)}."
+    return notes
+
+
+def approve_plan(
+    state: UserState, plan: Plan, now: datetime, autonomy: AutonomySettings | None = None,
+    new_id: Callable[[str], str] = _new_id, next_income: date | None = None,
+    transactions: list[Transaction] | None = None,
+) -> tuple[UserState, ActionLog]:
+    """PlanInvalid nếu sai cấu trúc; PlanAlreadyApproved nếu đã duyệt / đã có Quỹ.
+    `next_income`: ngày khoản thu chắc chắn kế tiếp (analyzer), để giữ đủ chi thiết yếu, hóa đơn
+    / đồ dùng đến hạn trong cửa sổ (xem `hold_until`). `transactions`: lịch sử để học nhịp chi và
+    khoản thu chắc chắn; None thì dùng lịch sử persona (dữ liệu chỉ đọc đóng gói cùng code)."""
+    check_approvable(state, plan)
+    moved = initial_moves(state, plan, next_income, transactions)
     funds = [i.fund.model_copy(update={"balance": moved[i.fund.id]}) for i in plan.funds]
     total = sum(moved.values())
     new_state = state.model_copy(update={

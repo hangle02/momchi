@@ -102,7 +102,7 @@ export default function DemoBar({ onDone }: { onDone?: () => void }) {
             Đặt lại demo cho hồ sơ này?
           </p>
           <p className="text-muted">
-            Các Quỹ, quy tắc, Lời dặn và Nhật ký của phiên này về như lúc đầu (tiền nằm ở ví, hôm nay
+            Các Quỹ, quy tắc, việc cần duyệt và Nhật ký của phiên này về như lúc đầu (tiền nằm ở ví, hôm nay
             là 2/11/2026).
           </p>
           {error && (

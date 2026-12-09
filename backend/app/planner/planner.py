@@ -19,11 +19,13 @@ from typing import Any, Literal
 
 from pydantic import ValidationError
 
+from app.config import get_settings
 from app.llm.client import LLMClient, LLMResponse, get_llm
 from app.models import Analysis, Category, FundType, OnIncomeSplit, Plan
 from app.planner.context import PlanContext, build_context, clean_goal
 from app.planner.fallback import FILL_DAYS, bills_forecast, bills_reason, fallback_plan
 from app.planner.interest import apply_interest_policy
+from app.planner.merge_saving import merge_saving_into_buffer
 from app.planner.prompt import SYSTEM_PROMPT, TOOL_NAME, plan_tool, retry_message, user_message
 from app.planner.validator import validate_plan
 
@@ -38,8 +40,22 @@ MIN_RETRY_REMAINING_S = 8.0  # còn ít hơn mức này thì không retry, trả
 OUT_OF_TIME = "Hết thời gian chờ LLM, dùng kế hoạch mẫu."
 
 
+def post_policies(plan: Plan) -> Plan:
+    """Chính sách do code quyết, áp sau validator cho mọi nguồn kế hoạch (LLM, bản mẫu,
+    plan_cache): bật Sinh lời cho tiền đang chờ, rồi gộp Quỹ Sinh lời vào Quỹ Dự phòng.
+    Idempotent."""
+    return merge_saving_into_buffer(apply_interest_policy(plan))
+
+
 def _now() -> float:
     return time.monotonic()
+
+
+def _budget_s() -> float:
+    """Tổng thời gian chờ LLM: `llm_time_budget_s` nếu đặt (VD model chạy máy nhà chậm hơn), không
+    thì TOTAL_BUDGET_S."""
+    budget = get_settings().llm_time_budget_s
+    return TOTAL_BUDGET_S if budget is None else budget
 
 
 @dataclass
@@ -212,6 +228,8 @@ def _extract(resp: LLMResponse) -> tuple[Any | None, dict | None]:
 def _parse(raw: Any, ctx: PlanContext) -> tuple[Plan | None, list[str]]:
     if raw is None:
         return None, [f"Không thấy kế hoạch: hãy gọi tool {TOOL_NAME}."]
+    if isinstance(raw, dict):  # schema gọn không hỏi thu nhập/tháng; `_normalize` đặt lại số này
+        raw = {**raw, "expected_monthly_income": ctx.income}
     try:
         plan = _normalize(Plan.model_validate(raw), ctx)
     except ValidationError as exc:
@@ -225,8 +243,9 @@ def _call_llm(
 ) -> tuple[Plan | None, int, list[str]]:
     messages: list[dict] = [{"role": "user", "content": [{"text": user_message(ctx, draft)}]}]
     errors: list[str] = []
+    budget = _budget_s()
     for attempt in range(1, MAX_RETRIES + 2):
-        if attempt > 1 and TOTAL_BUDGET_S - (_now() - started) < MIN_RETRY_REMAINING_S:
+        if attempt > 1 and budget - (_now() - started) < MIN_RETRY_REMAINING_S:
             log.warning("planner hết thời gian sau %s lần gọi, bỏ retry", attempt - 1)
             return None, attempt - 1, [OUT_OF_TIME]
         resp = llm.converse(SYSTEM_PROMPT, list(messages), tools=[plan_tool()],
@@ -267,10 +286,10 @@ def generate_plan(
     started = _now()
     ctx = build_context(analysis, today, goal, wallet_float, declared)
     if (saved := load_saved_plan(persona, ctx, today, goal, wallet_float)) is not None:
-        saved = apply_interest_policy(saved)  # plan_cache lưu trước khi có Sinh lời; idempotent
+        saved = post_policies(saved)  # plan_cache lưu trước các chính sách này; idempotent
         _CACHE[key] = (saved.model_copy(deep=True), "cache")
         return PlanResult(saved, "cache", 0, [])
-    draft = apply_interest_policy(fallback_plan(ctx))
+    draft = post_policies(fallback_plan(ctx))
     try:
         plan, attempts, errors = _call_llm(llm or get_llm(), ctx, draft, started)
     except Exception as exc:  # lỗi mạng/throttle: dùng bản mẫu, không cache để lần sau thử lại
@@ -279,7 +298,13 @@ def generate_plan(
 
     if plan is None and errors == [OUT_OF_TIME]:  # chậm do mạng: không cache, lần sau thử lại
         return PlanResult(draft, "fallback", attempts, errors)
-    result = (PlanResult(apply_interest_policy(plan), "llm", attempts, []) if plan is not None
+    if plan is not None:
+        plan = post_policies(plan)
+        # gộp Quỹ Sinh lời có thể làm kế hoạch LLM dưới MIN_FUNDS: kiểm lại, sai thì dùng bản mẫu
+        if errors := validate_plan(plan, ctx):
+            log.warning("planner: kế hoạch LLM sau chính sách không hợp lệ: %s", errors[:5])
+            plan = None
+    result = (PlanResult(plan, "llm", attempts, []) if plan is not None
               else PlanResult(draft, "fallback", attempts, errors))
     _CACHE[key] = (result.plan.model_copy(deep=True), result.source)
     while len(_CACHE) > CACHE_SIZE:

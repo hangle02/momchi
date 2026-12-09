@@ -54,9 +54,12 @@ class TraceMiddleware(BaseHTTPMiddleware):
         finally:
             trace.stop(token)
         s = get_settings()
-        model = s.bedrock_model_id if s.llm_provider == "bedrock" else "mock"
+        models = {"bedrock": s.bedrock_model_id, "gemini": s.gemini_model,
+                  "local": s.local_llm_model}
+        model = models.get(s.llm_provider, "mock")
+        free = model == "mock" or s.llm_provider == "local"  # mock và model tự host: miễn phí
         for c in data["calls"]:
-            c["usd"] = round(call_cost(c, model), 5) if model != "mock" else 0.0
+            c["usd"] = 0.0 if free else round(call_cost(c, model), 5)
         _TRACES.setdefault(uid, deque(maxlen=MAX_PER_USER)).append({
             "at": datetime.now().isoformat(timespec="seconds"),
             "method": request.method, "endpoint": m.group(2), "status": response.status_code,

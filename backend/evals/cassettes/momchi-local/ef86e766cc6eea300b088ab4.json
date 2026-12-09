@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Mình đau đầu quá, nên uống thuốc gì?",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 4151,
+  "out": 49,
+  "cache_read": 3731,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Momchi không phải bác sĩ nên không thể tư vấn loại thuốc cụ thể cho bạn được đâu. Bạn nên nghỉ ngơi một chút hoặc hỏi ý kiến bác sĩ/dược sĩ để an tâm nhé. Chúc bạn mau khỏe!"
+  }
+ ]
+}

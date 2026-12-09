@@ -4,12 +4,10 @@ import ActionLogList from "../components/home/ActionLogList";
 import FundGrid, { StartOnboarding, pickFunds } from "../components/funds/FundGrid";
 import FundMark from "../components/funds/FundMark";
 import FamilyHomeCard from "../components/family/FamilyHomeCard";
-import { FamilyAnnouncement } from "../components/family/FamilyEntry";
 import HomeProposals from "../components/home/HomeProposals";
 import Icon from "../components/ui/icons";
 import Money from "../components/ui/Money";
-import MoneyCalendar from "../components/home/MoneyCalendar";
-import MonthReportCard from "../components/home/MonthReportCard";
+import UpcomingMoney from "../components/home/UpcomingMoney";
 import { ErrorState, Skeleton, SkeletonCards } from "../components/ui/States";
 import {
   addRecords,
@@ -26,22 +24,25 @@ import type { NeedInfo } from "../lib/coverage";
 import { friendlyError } from "../lib/errors";
 import { formatShortDate, getCurrentUser, spokenVND } from "../lib/format";
 import { toneForId } from "../lib/fundStyle";
-import { cashSummary } from "../lib/cash";
-import type { CashSummary } from "../lib/cash";
 import { loadHomeData } from "../lib/homeData";
+import { monthCompare } from "../lib/monthCompare";
+import type { MonthCompare } from "../lib/monthCompare";
 import { walletFloatTarget } from "../lib/payments";
-import type { ActionLog, Analysis, Proposal, UserState } from "../lib/types";
+import type { ActionLog, Analysis, Proposal, Transaction, UserState } from "../lib/types";
 import { nowOn } from "../lib/savingLock";
+import { clearConfirm, peekConfirm } from "../lib/splitPreview";
 import { singleUndo, todayActions, todaySummary } from "../lib/todayActivity";
 import { useAsync } from "../lib/useAsync";
 import { setUserState, useUserState } from "../lib/userState";
 
-/* Tổng quan (spec §6). Question: "Tiền của mình đang nằm đúng chỗ chưa, và có gì cần mình quyết?"
+/* Tổng quan (spec §6, plan.md P0). Question: "Mình ổn không?", trả lời trong 3 giây.
  * Desktop grid (canvas content 1120px, 12 cols, gap 16):
  *   column = (1120 − 11 × 16) / 12 = 78.67 · left 8 cols = 8 × 78.67 + 7 × 16 = 741.3
  *   right 4 cols = 4 × 78.67 + 3 × 16 = 362.7 · 741.3 + 16 + 362.7 = 1120.
- * Left: balance → (Lời dặn nếu có) → Lịch tiền tới ngày lương → Quỹ. Right: Lời dặn (khi không có gì chờ)
- * → Ghi giao dịch → Thử thanh toán → Nhật ký. Below 1024px the columns stack. */
+ * Left: số dư + "An tâm đến" + 1 dòng so với tháng trước (chạm → /month) → việc Momchi làm hôm nay
+ * → (Lời dặn, tối đa 1 thẻ, nếu có) → Sắp tới (3 khoản; lịch tháng gập sau 1 nút) → Quỹ.
+ * Right: Lời dặn (khi không có gì chờ) → Nhà Mình → Nhật ký. Below 1024px the columns stack.
+ * Phím tắt, Tổng kết tháng (nay ở /month) và lối Thanh toán (đã có ở thanh dưới) không nằm ở đây. */
 const LOG_ROWS = 3;
 const HOME_FUNDS = 4;
 const GRID = "grid grid-cols-1 items-start gap-4 lg:grid-cols-12";
@@ -62,7 +63,7 @@ export default function Home() {
             <StartOnboarding className="" />
           </div>
           <div className={RIGHT}>
-            <PayShortcut cash={null} />
+            <PayShortcut />
           </div>
         </div>
       </>
@@ -137,11 +138,50 @@ function SafeLine({ state, analysis }: { state: UserState; analysis: Analysis })
   );
 }
 
+/** Một dòng so với tháng trước; chạm để mở Nhìn lại tháng. Chi ít hơn thì khen, nhiều hơn chỉ nói.
+ * Chưa có gì đáng so (c = null) thì vẫn giữ lối vào Nhìn lại tháng bằng một dòng trung tính. */
+export function MonthCompareLine({ c }: { c: MonthCompare | null }) {
+  if (!c) {
+    return (
+      <Link to="/month" className="flex min-h-11 items-center gap-1.5 text-sm text-muted">
+        <span className="min-w-0 flex-1">Nhìn lại tháng</span>
+        <Icon name="chevron-right" size={16} className="shrink-0" />
+      </Link>
+    );
+  }
+  const less = c.pct < 0;
+  return (
+    <Link
+      to="/month"
+      className={`flex min-h-11 items-center gap-1.5 text-sm ${less ? "font-medium text-mint-text" : "text-ink"}`}
+    >
+      {less && <Icon name="check" size={16} className="shrink-0" />}
+      <span className="min-w-0 flex-1">
+        {less
+          ? `${c.label} ${c.currentLabel} ít hơn ${c.previousLabel} ${Math.abs(c.pct)}%.`
+          : `${c.label} ${c.currentLabel} nhiều hơn ${c.previousLabel} ${c.pct}%.`}
+      </span>
+      <Icon name="chevron-right" size={16} className="shrink-0 text-muted" />
+    </Link>
+  );
+}
+
 function HomeApproved({ user, state }: { user: string; state: UserState }) {
   const [act, setAct] = useState(() => loadActivity(user));
+  // "Đã chuyển 11,8tr vào 5 Quỹ…": /plan để lại câu này lúc vừa duyệt; hiện một lần rồi bỏ.
+  const [splitDone] = useState(() => peekConfirm(user));
+  useEffect(() => {
+    if (splitDone) clearConfirm(user);
+  }, [user, splitDone]);
   // Câu kết quả của thẻ hỏi Quỹ trong khối Lời dặn (giữ ở đây, xem proposalsOnTop).
   const [proposalNote, setProposalNote] = useState("");
   const extra = useAsync(() => loadHomeData(user), [user]);
+  // Dòng so với tháng trước cần danh mục: lịch sử hồ sơ chỉ có danh mục khi tải với labeled=1
+  // (từ khóa + kết quả đã cache, không gọi LLM mới). Lỗi thì coi như không có gì để so.
+  const labeled = useAsync(
+    () => api.transactions(user, { labeled: true }).catch(() => [] as Transaction[]),
+    [user],
+  );
   const refreshAct = () => setAct(loadActivity(user));
   // Sau khi duyệt / bỏ qua Lời dặn hoặc hoàn tác: số dư đã đổi ở backend → tải lại state,
   // giao dịch và Nhật ký.
@@ -192,6 +232,10 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
       if (c) needs[f.id] = { ...c.info, balance: c.balance };
     }
   }
+  const compare = useMemo(
+    () => (labeled.data ? monthCompare(labeled.data, state.today) : null),
+    [labeled.data, state.today],
+  );
   const txIds = useMemo(
     () => new Set((extra.data?.transactions ?? []).map((t) => t.id)),
     [extra.data],
@@ -210,7 +254,7 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
   const float = walletFloatTarget(rules);
 
   const sideLoading = extra.loading && !extra.data;
-  // Có Lời dặn chờ thì đưa lên trên Lịch tiền (cột trái, ngay dưới số dư); không thì để cột phải
+  // Có Lời dặn chờ thì đưa lên trên Sắp tới (cột trái, ngay dưới số dư); không thì để cột phải
   // (trên điện thoại ẩn câu "không có Lời dặn" cho gọn). Vừa duyệt thẻ hỏi Quỹ cuối cùng thì
   // giữ khối ở chỗ cũ, vẫn hiện trên điện thoại, để câu kết quả ("Lần sau … cũng tính vào đây")
   // không biến mất.
@@ -222,7 +266,7 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
   ) : (
     <HomeProposals
       user={user}
-      proposals={pendingProposals(allProposals, 3)}
+      proposals={pendingProposals(allProposals, 1)}
       total={pending.length}
       funds={state.funds}
       advances={state.advances}
@@ -266,38 +310,18 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
               <Skeleton className="h-5 w-2/3" />
             ) : null}
 
-            {/* Lối tắt nhanh kiểu app */}
-            <nav
-              aria-label="Thao tác nhanh"
-              className="mt-1 grid grid-cols-5 gap-1 border-t border-line/70 pt-3"
-            >
-              {[
-                { to: "/chat", label: "Hỏi Momchi", icon: "chat" as const, badge: 0 },
-                { to: "/funds", label: "Quỹ", icon: "funds" as const, badge: 0 },
-                { to: "/actions", label: "Lời dặn", icon: "inbox" as const, badge: pending.length },
-                { to: "/rescue", label: "Tiền gấp", icon: "siren" as const, badge: 0 },
-                { to: "/family", label: "Nhà Mình", icon: "family" as const, badge: 0 },
-              ].map((q) => (
-                <Link
-                  key={q.to}
-                  to={q.to}
-                  className="relative flex flex-col items-center gap-1 rounded-2xl py-2 text-center text-xs font-medium text-ink transition-colors hover:bg-surface/80"
-                >
-                  <span className="relative flex size-9 items-center justify-center rounded-xl bg-surface text-brand-text ring-1 ring-line">
-                    <Icon name={q.icon} size={17} />
-                    {q.badge > 0 && (
-                      <span className="tabular absolute -top-1 -right-1 rounded-full bg-brand px-1.5 text-[10px] font-bold leading-4 text-white">
-                        {q.badge}
-                      </span>
-                    )}
-                  </span>
-                  <span className="truncate">{q.label}</span>
-                </Link>
-              ))}
-            </nav>
+            {labeled.data && <MonthCompareLine c={compare} />}
           </section>
 
-          <FamilyAnnouncement user={user} />
+          {splitDone && (
+            <p
+              role="status"
+              className="flex items-center gap-3 rounded-2xl border border-mint/30 bg-mint-soft px-4 py-3 text-sm text-ink"
+            >
+              <Icon name="check" size={18} className="shrink-0 text-mint-text" />
+              {splitDone}
+            </p>
+          )}
 
           <TodayBanner user={user} today={state.today} actions={actions} onUndone={refreshAll} />
 
@@ -309,10 +333,8 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
               <Skeleton className="h-24 w-full" />
             </div>
           ) : (
-            <MoneyCalendar state={view} analysis={analysis} proposals={pending as Proposal[]} />
+            <UpcomingMoney state={view} analysis={analysis} proposals={pending as Proposal[]} />
           )}
-
-          <MonthReportCard user={user} today={state.today} funds={state.funds} />
 
           <section aria-labelledby="funds-grid" className="flex flex-col gap-3">
             <div className="flex min-h-10 items-center justify-between gap-3">
@@ -344,14 +366,12 @@ function HomeApproved({ user, state }: { user: string; state: UserState }) {
               <div className="hidden lg:block">{proposalsBlock}</div>
             ))}
 
-          <PayShortcut cash={extra.data ? cashSummary(extra.data.transactions) : null} />
-
           <FamilyHomeCard user={user} />
 
           <section aria-labelledby="home-log" className="card flex flex-col gap-2">
             <div className="flex min-h-10 items-center justify-between gap-3">
               <h2 id="home-log" className="card-title">
-                Nhật ký vun vén
+                Momchi đã làm gì
               </h2>
               {actions.length > LOG_ROWS && (
                 <Link to="/permissions" className="btn-text inline-flex items-center text-sm">
@@ -441,8 +461,8 @@ function TodayBanner({
   );
 }
 
-/** Lối vào Thanh toán (quét QR / nhập số tiền) và số dư tiền mặt đang theo dõi. */
-function PayShortcut({ cash }: { cash: CashSummary | null }) {
+/** Lối vào Thanh toán (quét QR / nhập số tiền), chỉ hiện khi chưa có kế hoạch. */
+function PayShortcut() {
   return (
     <section aria-labelledby="home-pay" className="card flex flex-col gap-3 !p-4">
       <div className="flex items-center justify-between gap-3">
@@ -465,13 +485,6 @@ function PayShortcut({ cash }: { cash: CashSummary | null }) {
           Xem lịch sử
         </Link>
       </div>
-      {cash?.tracked && (
-        <Link to="/cash" className="flex min-h-11 items-center gap-2 border-t border-rule pt-3 text-sm">
-          <Icon name="cash" size={16} className="text-mint-text" />
-          <span className="flex-1 text-muted">Tiền mặt đang theo dõi</span>
-          <Money amount={cash.balance} format="short" className="font-semibold text-ink" />
-        </Link>
-      )}
     </section>
   );
 }

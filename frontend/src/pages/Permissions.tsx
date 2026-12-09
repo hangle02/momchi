@@ -1,5 +1,5 @@
 // Màn "Quyền của Momchi" (design.md §7G, spec rescue-chat-permissions R4).
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import ActionLogList from "../components/home/ActionLogList";
@@ -18,14 +18,19 @@ import {
   MAX_AUTO_CHOICES,
   NEVER_AUTO_TEXT,
   SNOOZE_CHOICES,
+  applyPreset,
+  customCount,
   isDirty,
-  levelLabel,
   levelOf,
   maxAutoLabel,
+  presetDesc,
+  routingOn,
   sanitized,
   walletFloatAsk,
   withLevel,
+  withRouting,
 } from "../lib/autonomyView";
+import { AUTONOMY_OPTIONS, routingOffNote } from "../lib/onboarding";
 import { decisionFailure, friendlyError } from "../lib/errors";
 import { formatShortVND, getCurrentUser } from "../lib/format";
 import { toneForId } from "../lib/fundStyle";
@@ -81,14 +86,27 @@ export function PermissionsView({
   state,
   data,
   reload,
+  initialTuningOpen = false,
+  initialNeverOpen = false,
 }: {
   user: string;
   state: UserState;
   data: PermissionsData;
   reload: () => void;
+  /** Mở sẵn "Tùy chỉnh từng việc" (mặc định đóng; dùng cho test). */
+  initialTuningOpen?: boolean;
+  /** Mở sẵn danh sách "Xem chi tiết" của phần không bao giờ tự làm (mặc định đóng). */
+  initialNeverOpen?: boolean;
 }) {
   const saved = state.autonomy;
   const [draft, setDraft] = useState<AutonomySettings | null>(null);
+  const [tuningOpen, setTuningOpen] = useState(initialTuningOpen);
+  const [neverOpen, setNeverOpen] = useState(initialNeverOpen);
+  const presetName = useId();
+  const switchLabel = useId();
+  const switchDesc = useId();
+  const tuningId = useId();
+  const neverId = useId();
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const raise = data.proposals.filter((p) => p.kind === "raise_autonomy");
@@ -122,8 +140,8 @@ export function PermissionsView({
     }
   };
 
-  const custom = ACTION_ROWS.filter((r) => levelOf(current, r.id) !== current.default_level).length;
-  const autoCount = ACTION_ROWS.filter((r) => levelOf(current, r.id) === "auto_notify").length;
+  const custom = customCount(current);
+  const routing = routingOn(current);
 
   // Bố cục cài đặt (spec §6, sheet "settings-two-column"): mỗi phần một hàng, cột nhãn 360 + panel
   // (#f7f0f3, bo 16, không viền), các phần cách nhau bằng đường kẻ 1px. Dưới 1280: nhãn nằm trên panel.
@@ -154,59 +172,141 @@ export function PermissionsView({
         </SettingsRow>
       )}
 
-      <SettingsRow
-        title="Mức tự động theo từng việc"
-        summary={
-          <>
-            Mặc định: <span className="font-medium text-ink">{levelLabel(current.default_level)}</span>
-            {custom > 0 ? ` · ${custom} việc đặt riêng` : ""}
-            {autoCount > 0 ? ` · ${autoCount} việc tự làm` : ""}
-          </>
-        }
-      >
-        <ul className="flex flex-col">
-          {ACTION_ROWS.map((r) => (
-            <li
-              key={r.id}
-              className="flex flex-col gap-2 border-b border-line py-3 first:pt-0 md:flex-row md:items-center md:justify-between md:gap-4"
-            >
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-ink">{r.label}</p>
-                <p className="text-xs text-muted">{r.hint}</p>
-              </div>
-              <LevelPicker
-                name={r.label}
-                value={levelOf(current, r.id)}
-                onChange={(lv) => edit(withLevel(current, r.id, lv))}
-              />
-            </li>
-          ))}
-        </ul>
+      <SettingsRow title="Momchi được làm gì" desc="Chọn một mức, đổi lại lúc nào cũng được.">
+        <fieldset className="grid gap-2">
+          <legend className="sr-only">Mức tự động</legend>
+          {AUTONOMY_OPTIONS.map((o) => {
+            const checked = o.level === current.default_level;
+            return (
+              <label
+                key={o.level}
+                className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors ${
+                  checked ? "border-transparent bg-active" : "border-line bg-surface hover:border-control"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name={presetName}
+                  value={o.level}
+                  checked={checked}
+                  onChange={() => edit(applyPreset(current, o.level))}
+                  className="mt-0.5 size-4 shrink-0 accent-ink"
+                />
+                <span className="flex flex-col gap-0.5">
+                  <span className="text-sm font-semibold text-ink">{o.title}</span>
+                  <span className="text-sm text-muted">{presetDesc(o.level, current.max_auto_amount)}</span>
+                </span>
+              </label>
+            );
+          })}
+        </fieldset>
 
-        <div className="flex flex-col gap-2 pt-4">
-          <p className="text-sm font-medium text-ink">Hạn mức mỗi lần tự động</p>
-          <Chips
-            label="Hạn mức mỗi lần tự động"
-            options={uniqueSorted([...MAX_AUTO_CHOICES, current.max_auto_amount])}
-            value={current.max_auto_amount}
-            money
-            text={(n) => formatShortVND(n)}
-            onChange={(n) => edit({ ...current, max_auto_amount: n })}
-          />
-          <p className="text-xs text-muted">
-            {maxAutoLabel(current.max_auto_amount)}. Vượt mức này, Momchi hỏi bạn trước.
-          </p>
+        <div className="mt-4 flex items-center justify-between gap-4 border-t border-line pt-4">
+          <div className="min-w-0">
+            <p id={switchLabel} className="text-sm font-semibold text-ink">
+              Tự trừ đúng Quỹ khi thanh toán
+            </p>
+            {!routing && (
+              <p id={switchDesc} className="mt-1 text-xs text-muted" aria-live="polite">
+                {routingOffNote(current.default_level)}
+              </p>
+            )}
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={routing}
+            aria-labelledby={switchLabel}
+            aria-describedby={routing ? undefined : switchDesc}
+            onClick={() => edit(withRouting(current, !routing))}
+            className="relative flex min-h-11 min-w-12 shrink-0 items-center"
+          >
+            <span
+              aria-hidden
+              className={`h-6 w-11 rounded-full transition-colors ${routing ? "bg-mint-text" : "bg-control"}`}
+            />
+            <span
+              aria-hidden
+              className={`absolute size-5 rounded-full bg-white shadow-sm transition-[left] ${
+                routing ? "left-[22px]" : "left-0.5"
+              }`}
+            />
+            <span className="sr-only">{routing ? "Đang bật" : "Đang tắt"}</span>
+          </button>
         </div>
 
-        <div className="flex flex-col gap-2 pt-4">
-          <p className="text-sm font-medium text-ink">Bỏ qua thì không hỏi lại trong</p>
-          <Chips
-            label="Số ngày không hỏi lại"
-            options={uniqueSorted([...SNOOZE_CHOICES, current.snooze_days])}
-            value={current.snooze_days}
-            text={(n) => `${n} ngày`}
-            onChange={(n) => edit({ ...current, snooze_days: n })}
-          />
+        {custom > 0 && (
+          <p className="mt-3 flex flex-wrap items-center gap-x-2 text-sm text-muted">
+            Bạn đang đặt riêng {custom} việc.
+            <button
+              type="button"
+              onClick={() => edit(applyPreset(current, current.default_level))}
+              className="min-h-11 font-medium text-ink underline-offset-4 hover:underline"
+            >
+              Về mặc định
+            </button>
+          </p>
+        )}
+
+        <div className="mt-3">
+          <button
+            type="button"
+            aria-expanded={tuningOpen}
+            aria-controls={tuningOpen ? tuningId : undefined}
+            onClick={() => setTuningOpen((o) => !o)}
+            className="flex min-h-11 items-center gap-1.5 text-sm font-medium text-ink underline-offset-4 hover:underline"
+          >
+            Tùy chỉnh từng việc
+            <Icon name="chevron-right" size={16} className={`transition-transform ${tuningOpen ? "rotate-90" : ""}`} />
+          </button>
+          {tuningOpen && (
+            <div id={tuningId} className="pt-2">
+              <ul className="flex flex-col">
+                {ACTION_ROWS.map((r) => (
+                  <li
+                    key={r.id}
+                    className="flex flex-col gap-2 border-b border-line py-3 first:pt-0 md:flex-row md:items-center md:justify-between md:gap-4"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-ink">{r.label}</p>
+                      <p className="text-xs text-muted">{r.hint}</p>
+                    </div>
+                    <LevelPicker
+                      name={r.label}
+                      value={levelOf(current, r.id)}
+                      onChange={(lv) => edit(withLevel(current, r.id, lv))}
+                    />
+                  </li>
+                ))}
+              </ul>
+
+              <div className="flex flex-col gap-2 pt-4">
+                <p className="text-sm font-medium text-ink">Hạn mức mỗi lần tự động</p>
+                <Chips
+                  label="Hạn mức mỗi lần tự động"
+                  options={uniqueSorted([...MAX_AUTO_CHOICES, current.max_auto_amount])}
+                  value={current.max_auto_amount}
+                  money
+                  text={(n) => formatShortVND(n)}
+                  onChange={(n) => edit({ ...current, max_auto_amount: n })}
+                />
+                <p className="text-xs text-muted">
+                  {maxAutoLabel(current.max_auto_amount)}. Vượt mức này, Momchi hỏi bạn trước.
+                </p>
+              </div>
+
+              <div className="flex flex-col gap-2 pt-4">
+                <p className="text-sm font-medium text-ink">Bỏ qua thì không hỏi lại trong</p>
+                <Chips
+                  label="Số ngày không hỏi lại"
+                  options={uniqueSorted([...SNOOZE_CHOICES, current.snooze_days])}
+                  value={current.snooze_days}
+                  text={(n) => `${n} ngày`}
+                  onChange={(n) => edit({ ...current, snooze_days: n })}
+                />
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="mt-4 flex flex-wrap items-center justify-end gap-3 border-t border-line pt-4">
@@ -232,25 +332,41 @@ export function PermissionsView({
         </div>
       </SettingsRow>
 
-      <SettingsRow title="Momchi không bao giờ tự làm" desc="Ở mọi mức, kể cả “Tự làm, báo sau”.">
-        <ul className="flex flex-col">
-          {NEVER_AUTO_TEXT.map((t) => (
-            <li
-              key={t}
-              className="flex min-h-11 items-center gap-3 border-b border-line text-sm text-ink last:border-b-0"
-            >
-              <Icon name="lock" size={16} className="text-muted" />
-              {t}
-            </li>
-          ))}
-        </ul>
+      <SettingsRow title="Momchi không bao giờ tự làm" desc="Ở mọi mức, kể cả “Tự làm việc nhỏ, báo sau”.">
+        <p className="flex items-start gap-2 text-sm text-ink">
+          <Icon name="lock" size={16} className="mt-0.5 shrink-0 text-muted" />
+          <span>Momchi không bao giờ tự chi tiền ra ngoài, tạo hay đóng Quỹ, nhắn tin cho người khác hay vay tiền.</span>
+        </p>
+        <button
+          type="button"
+          aria-expanded={neverOpen}
+          aria-controls={neverOpen ? neverId : undefined}
+          onClick={() => setNeverOpen((o) => !o)}
+          className="mt-1 flex min-h-11 items-center gap-1.5 text-sm font-medium text-ink underline-offset-4 hover:underline"
+        >
+          Xem chi tiết
+          <Icon name="chevron-right" size={16} className={`transition-transform ${neverOpen ? "rotate-90" : ""}`} />
+        </button>
+        {neverOpen && (
+          <ul id={neverId} className="flex flex-col">
+            {NEVER_AUTO_TEXT.map((t) => (
+              <li
+                key={t}
+                className="flex min-h-11 items-center gap-3 border-b border-line text-sm text-ink last:border-b-0"
+              >
+                <Icon name="lock" size={16} className="text-muted" />
+                {t}
+              </li>
+            ))}
+          </ul>
+        )}
       </SettingsRow>
 
       <LockedFunds user={user} state={state} />
       <WalletFloat user={user} state={state} />
 
       <SettingsRow
-        title="Nhật ký vun vén"
+        title="Momchi đã làm gì"
         desc="Việc Momchi đã làm cho bạn. Mỗi việc hoàn tác được trong 24 giờ."
       >
         <ActionLogList
@@ -466,7 +582,7 @@ function WalletFloat({ user, state }: { user: string; state: UserState }) {
       setAskedAmount(amount);
       setAsked(await api.chat(user, walletFloatAsk(amount)));
     } catch (e) {
-      setError(decisionFailure(e, "Momchi chưa soạn được Lời dặn, bạn thử lại giúp Momchi nha.").message);
+      setError(decisionFailure(e, "Momchi chưa soạn được việc cần duyệt, bạn thử lại giúp Momchi nha.").message);
     } finally {
       setBusy(false);
     }
@@ -486,7 +602,7 @@ function WalletFloat({ user, state }: { user: string; state: UserState }) {
 
   let body: ReactNode;
   if (!state.plan_approved || state.funds.length === 0) {
-    body = <p className="text-sm text-muted">Bạn duyệt kế hoạch Quỹ xong thì Momchi mới giữ tiền lẻ trong ví giúp bạn nha.</p>;
+    body = <p className="text-sm text-muted">Bạn duyệt kế hoạch Quỹ xong thì Momchi mới giữ tiền sẵn trong ví giúp bạn nha.</p>;
   } else {
     body = (
       <>
@@ -499,11 +615,11 @@ function WalletFloat({ user, state }: { user: string; state: UserState }) {
                 Shopee… Mỗi lần ví bị trừ, Momchi nạp lại từ đúng Quỹ.
               </>
             ) : (
-              "Chưa có quy tắc tiền lẻ trong ví nào."
+              "Chưa có quy tắc tiền sẵn trong ví nào."
             )}
           </p>
         </div>
-        <div role="group" aria-label="Chọn mức tiền lẻ trong ví mới" className="flex flex-wrap gap-2">
+        <div role="group" aria-label="Chọn mức tiền sẵn trong ví mới" className="flex flex-wrap gap-2">
           {FLOAT_CHOICES.filter((n) => n !== target).map((n) => (
             <button
               key={n}
@@ -522,14 +638,14 @@ function WalletFloat({ user, state }: { user: string; state: UserState }) {
 
   return (
     <SettingsRow
-      title="Mức tiền lẻ trong ví"
-      desc="Momchi không tự đổi quy tắc: bạn chọn mức, Momchi soạn Lời dặn, bạn duyệt mới đổi."
+      title="Mức tiền sẵn trong ví"
+      desc="Momchi không tự đổi quy tắc: bạn chọn mức, Momchi soạn sẵn, bạn duyệt mới đổi."
     >
       <div className="flex flex-col gap-3">
         {body}
         {busy && (
           <p role="status" className="text-sm text-muted">
-            Momchi đang soạn Lời dặn…
+            Momchi đang soạn việc cần duyệt…
           </p>
         )}
         {error && (
@@ -575,7 +691,7 @@ export function FloatNoProposal({ amount }: { amount: number }) {
         </Link>
       }
     >
-      Momchi chưa soạn sẵn được Lời dặn đổi mức tiền lẻ trong ví thành {formatShortVND(amount)}. Bạn qua phần Hỏi Momchi,
+      Momchi chưa soạn sẵn được việc đổi mức tiền sẵn trong ví thành {formatShortVND(amount)}. Bạn qua phần Hỏi Momchi,
       Momchi đã điền sẵn câu này, bạn gửi là Momchi soạn tiếp nha.
     </MomchiBubble>
   );

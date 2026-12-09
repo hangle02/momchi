@@ -89,15 +89,15 @@ export function timingInfo(d: RoutingDecision): TimingInfo {
       };
     case "refill_after":
       return {
-        title: "Tiền lẻ trong ví trả trước, Momchi nạp lại",
-        detail: "Ví liên kết tự trừ từ ví, Momchi chuyển lại đúng số đó từ Quỹ để ví về mức đệm.",
+        title: "Tiền sẵn trong ví trả trước, Momchi nạp lại",
+        detail: "Ví liên kết tự trừ từ ví, Momchi chuyển lại đúng số đó từ Quỹ để ví về lại mức tiền sẵn.",
         proposed: false,
       };
     case "topup_before":
       return {
         title: "Nạp tức thì trước khi trừ",
         detail:
-          "Đơn lớn hơn tiền lẻ trong ví: Momchi nạp phần thiếu từ Quỹ ngay trước khi ví bị trừ. Đây là tính năng đề xuất MoMo bổ sung, bản demo chỉ mô phỏng.",
+          "Đơn lớn hơn tiền sẵn trong ví: Momchi nạp phần thiếu từ Quỹ ngay trước khi ví bị trừ. Đây là tính năng đề xuất MoMo bổ sung, bản demo chỉ mô phỏng.",
         proposed: true,
       };
   }

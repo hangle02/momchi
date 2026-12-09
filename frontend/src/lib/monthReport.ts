@@ -68,7 +68,7 @@ export function effectLines(r: MonthReport): string[] {
   const out: string[] = [];
   if (e.set_aside > 0)
     out.push(
-      `Để riêng được ${formatShortVND(e.set_aside)} vào Dự phòng, Sinh lời. Chi chung một ví thì khoản này nằm lẫn và dễ tiêu mất.`,
+      `Để riêng được ${formatShortVND(e.set_aside)} vào các Quỹ để dành. Chi chung một ví thì khoản này nằm lẫn và dễ tiêu mất.`,
     );
   out.push(
     e.bills_ok
@@ -83,7 +83,7 @@ export function effectLines(r: MonthReport): string[] {
 export function momchiLine(r: MonthReport): string | null {
   const parts: string[] = [];
   if (r.routed) parts.push(`trừ đúng Quỹ ${r.routed} lần`);
-  if (r.topups) parts.push(`nạp lại tiền lẻ trong ví ${r.topups} lần`);
+  if (r.topups) parts.push(`nạp lại tiền sẵn trong ví ${r.topups} lần`);
   if (r.splits) parts.push(`chia tiền về ${r.splits} lần`);
   if (parts.length === 0) return null;
   const s = parts.join(" · ");

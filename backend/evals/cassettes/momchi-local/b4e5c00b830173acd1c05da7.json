@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Thôi khỏi, để mình hỏi mẹ",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 0
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 2029,
+  "out": 19,
+  "cache_read": 0,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Dạ, Momchi hiểu rồi nè. Bạn cứ hỏi mẹ cho chắc chắn nhé."
+  }
+ ]
+}

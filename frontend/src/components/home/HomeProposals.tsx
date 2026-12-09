@@ -96,7 +96,7 @@ export function RestockWhat({ p, funds, today }: { p: Proposal; funds: Fund[]; t
   );
 }
 
-/** Tối đa 3 Lời dặn trên Tổng quan, một tầng thẻ, + "Xem tất cả (n)" ở đầu mục (spec §6). */
+/** Các Lời dặn đang chờ (Tổng quan truyền 1 thẻ, plan.md P0), một tầng thẻ, + "Xem tất cả (n)" ở đầu mục. */
 export default function HomeProposals({
   user,
   proposals,
@@ -142,7 +142,7 @@ export default function HomeProposals({
     <section aria-labelledby="home-proposals" className="flex flex-col gap-3">
       <div className="flex min-h-10 items-center justify-between gap-3">
         <h2 id="home-proposals" className="card-title">
-          Lời dặn
+          Việc cần duyệt
         </h2>
         {total > 0 && (
           <Link to="/actions" className="btn-text inline-flex items-center text-sm">
@@ -159,7 +159,7 @@ export default function HomeProposals({
       {proposals.length === 0 ? (
         <p className="card flex items-start gap-2 text-sm text-ink">
           <Icon name="check" size={16} className="mt-0.5 shrink-0 text-mint-text" />
-          Không có Lời dặn nào đang chờ. Mọi thứ đang ổn nha.
+          Không có việc nào cần bạn duyệt. Mọi thứ đang ổn nha.
         </p>
       ) : (
         proposals.map((p) =>

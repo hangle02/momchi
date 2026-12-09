@@ -253,7 +253,7 @@ def test_income_ask_first_creates_proposal():
     assert r.status_code == 200, r.text
     res = r.json()
     assert res["status"] == "pending" and res["actions"] == [] and res["proposals"]
-    assert "chờ bạn duyệt trong Lời dặn" in res["message"]
+    assert "chờ bạn duyệt ở mục Cần duyệt" in res["message"]
     assert res["state"]["wallet_balance"] == st["wallet_balance"] + 15_000_000
     assert _total(res["state"]) == _total(st) + 15_000_000
     pending = client.get(f"/api/users/{PERSONA}/proposals?status=pending", headers=h).json()
@@ -275,7 +275,7 @@ def _with_advance(uid: str, st: dict, amount: int = 200_000) -> str:
 
 def test_income_repay_only_message_says_repaid_not_split():
     """Regression: khoản thu nhỏ hơn min_income của quy tắc chia chỉ hoàn khoản ứng; câu báo phải
-    nói "hoàn khoản ứng", không được nói "chia vào 1 Quỹ"."""
+    nói "trả lại tiền đã mượn", không được nói "chia vào 1 Quỹ"."""
     uid, h = _guest()
     st = _approved(h, {"default_level": "auto_notify", "max_auto_amount": 100_000_000})
     assert any(r["type"] == "repay_first" for r in st["rules"])
@@ -284,7 +284,7 @@ def test_income_repay_only_message_says_repaid_not_split():
     assert r.status_code == 200, r.text
     res = r.json()
     assert [a["rule_type"] for a in res["actions"]] == ["repay_first"]
-    assert res["message"] == f"Đã ghi +100.000 đ vào ví, Momchi hoàn khoản ứng cho {name}."
+    assert res["message"] == f"Đã ghi +100.000 đ vào ví, Momchi trả lại tiền đã mượn cho {name}."
     assert _total(res["state"]) == _total(st) + 100_000
 
 
@@ -299,6 +299,6 @@ def test_income_mixed_auto_and_ask_first_mentions_pending():
     res = r.json()
     assert [a["rule_type"] for a in res["actions"]] == ["repay_first"] and res["proposals"]
     assert res["message"] == (
-        f"Đã ghi +15.000.000 đ vào ví, Momchi hoàn khoản ứng cho {name}; Momchi còn đề xuất "
-        "chia vào các Quỹ, chờ bạn duyệt trong Lời dặn.")
+        f"Đã ghi +15.000.000 đ vào ví, Momchi trả lại tiền đã mượn cho {name}; Momchi còn đề xuất "
+        "chia vào các Quỹ, chờ bạn duyệt ở mục Cần duyệt.")
     assert _total(res["state"]) == _total(st) + 15_000_000

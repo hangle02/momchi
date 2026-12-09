@@ -7,6 +7,7 @@
 #   2. không có thì từ biến môi trường:
 #        BUDGET_EMAIL=...        (bắt buộc) email nhận cảnh báo chi phí
 #        LAMBDA_ROLE_ARN=...     (tùy chọn) role có sẵn khi account không cho iam:CreateRole
+#        GEMINI_API_KEY=...      (tùy chọn) có thì Lambda dùng Gemini thay Bedrock
 #        STACK=momchi REGION=ap-southeast-1 (mặc định)
 #   VD: BUDGET_EMAIL=ban@gmail.com LAMBDA_ROLE_ARN=arn:aws:iam::...:role/... ./scripts/deploy.sh
 set -euo pipefail
@@ -15,6 +16,15 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 STACK="${STACK:-momchi}"
 REGION="${REGION:-ap-southeast-1}"
 export AWS_DEFAULT_REGION="$REGION"
+
+# uv: CloudShell khởi động lại là mất (pip cài ngoài thư mục home) → tự cài lại.
+if ! command -v uv >/dev/null 2>&1 && [ -x "$HOME/py312/bin/uv" ]; then
+  export PATH="$HOME/py312/bin:$PATH"
+fi
+if ! command -v uv >/dev/null 2>&1; then
+  echo "==> Cài uv"
+  pip3 install -q uv
+fi
 
 # Lambda chạy python3.12; CloudShell chỉ có 3.13 → dùng venv 3.12 tạo bằng uv (tạo nếu chưa có).
 if ! command -v python3.12 >/dev/null 2>&1; then
@@ -33,6 +43,7 @@ if [ ! -f "$ROOT/infra/samconfig.toml" ]; then
   : "${BUDGET_EMAIL:?Chưa có infra/samconfig.toml: đặt BUDGET_EMAIL=... (và LAMBDA_ROLE_ARN=... nếu cần)}"
   PARAMS=("BudgetEmail=$BUDGET_EMAIL")
   [ -n "${LAMBDA_ROLE_ARN:-}" ] && PARAMS+=("LambdaRoleArn=$LAMBDA_ROLE_ARN")
+  [ -n "${GEMINI_API_KEY:-}" ] && PARAMS+=("LlmProvider=gemini" "GeminiApiKey=$GEMINI_API_KEY")
   DEPLOY_ARGS+=(--stack-name "$STACK" --region "$REGION" --resolve-s3
                 --capabilities CAPABILITY_IAM --parameter-overrides "${PARAMS[@]}")
 fi

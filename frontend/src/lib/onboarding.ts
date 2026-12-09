@@ -1,6 +1,7 @@
 // Bước duyệt kế hoạch (design.md §7A bước 5, §7G). Thuần, dễ test.
 import type { KeyValueStorage } from "./session";
-import type { AutonomyLevel, AutonomySettings, Plan } from "./types";
+import { summarize } from "./simulation";
+import type { AutonomyLevel, AutonomySettings, Fund, Plan, PlanApproveRequest, SimulationResult } from "./types";
 
 export const AUTONOMY_OPTIONS: { level: AutonomyLevel; title: string; desc: string }[] = [
   {
@@ -11,7 +12,7 @@ export const AUTONOMY_OPTIONS: { level: AutonomyLevel; title: string; desc: stri
   {
     level: "ask_first",
     title: "Hỏi trước khi làm",
-    desc: "Mỗi việc thành Lời dặn, bạn duyệt 1 chạm.",
+    desc: "Mỗi việc chờ bạn duyệt 1 chạm.",
   },
   {
     level: "auto_notify",
@@ -102,4 +103,32 @@ export function clearApproved(
   } catch {
     /* bỏ qua */
   }
+}
+
+/** Body của "Dùng kế hoạch này" ở /plan: duyệt một chạm với mức mặc định "Hỏi trước" và bật trừ
+ *  đúng Quỹ, giống ApproveStep ở /simulate khi bạn không đổi gì. */
+export function oneTapApproval(plan: Plan): PlanApproveRequest {
+  return { plan, autonomy: buildAutonomy(DEFAULT_LEVEL, true) };
+}
+
+/** Các vế của câu kết quả chạy thử ở /plan. */
+export interface SimLineParts {
+  /** Vế tiền nhà / hóa đơn; null khi kế hoạch không có Quỹ hóa đơn. */
+  bills: string | null;
+  /** Số tiền để riêng được; 0 = chưa để riêng được. */
+  setAside: number;
+  /** Chữ nối vế hóa đơn với vế để riêng ("và" / "nhưng"); null khi chỉ có một vế. */
+  joiner: "và" | "nhưng" | null;
+  tightDays: number;
+}
+
+/** Một câu kết quả chạy thử tháng trước ở /plan, cùng số liệu với ResultCard ở /simulate. Quy tắc
+ *  chỉ chuyển tiền giữa các Quỹ nên không bao giờ nói "dư thêm". null = không có gì để nói. */
+export function simLineParts(sim: SimulationResult | null, funds: Fund[]): SimLineParts | null {
+  if (!sim || sim.days.length === 0) return null;
+  const s = summarize(sim, funds);
+  const bills = s.hasBills ? (s.billsAlwaysOk ? "tiền nhà, hóa đơn luôn đủ" : "tiền nhà có lúc chưa đủ") : null;
+  const setAside = Math.max(0, s.setAside);
+  const joiner = bills == null ? null : s.billsAlwaysOk && setAside <= 0 ? "nhưng" : "và";
+  return { bills, setAside, joiner, tightDays: s.tightDays };
 }

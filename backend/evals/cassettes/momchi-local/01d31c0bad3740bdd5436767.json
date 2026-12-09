@@ -1,0 +1,173 @@
+{
+ "about": {
+  "last_user": "Mục tiêu của người dùng: Mình muốn để dành 3 triệu đi Đà Lạt vào cuối tháng 1\n\nDữ liệu (do code tính từ lịch sử thanh toán):\n{\"hom_nay\":\"2026-11-02\",\"thu_nhap\":{\"trung_binh_thang\":15000000,\"loai\":\"reg",
+  "rounds": 1,
+  "tool_choice": "submit_plan",
+  "n_tools": 1
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 4396,
+  "out": 1121,
+  "cache_read": 1944,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "toolUse": {
+    "toolUseId": "EcXfE19FtwX7qsxXzOKot7pWqQwwtbQJ",
+    "name": "submit_plan",
+    "input": {
+     "funds": [
+      {
+       "fund": {
+        "categories": [
+         "nha_o",
+         "hoa_don",
+         "dang_ky",
+         "suc_khoe",
+         "chuyen_tien"
+        ],
+        "emoji": "🏠",
+        "id": "nha",
+        "name": "Quỹ Nhà & Hóa đơn",
+        "needed_by": "2026-11-06",
+        "type": "bills"
+       },
+       "reason": "Tiền nhà 4,5tr ngày 6, gửi Mẹ 2tr ngày 6, tiền điện 527k ngày 12. Momchi sẽ bù Quỹ này cho đủ khoảng 8,2tr mỗi tháng để bạn yên tâm nhé."
+      },
+      {
+       "fund": {
+        "categories": [
+         "an_uong",
+         "di_chuyen"
+        ],
+        "emoji": "🍜",
+        "id": "chi-tieu",
+        "name": "Quỹ Chi tiêu",
+        "type": "spending"
+       },
+       "reason": "Ăn uống khoảng 4,2tr và di chuyển 589k mỗi tháng. Momchi tính theo nhịp đi chợ chủ nhật (~602k) để sát với thực tế của bạn nhất."
+      },
+      {
+       "fund": {
+        "categories": [
+         "giai_tri",
+         "mua_sam"
+        ],
+        "emoji": "🎈",
+        "id": "vui-choi",
+        "name": "Quỹ Vui chơi tự do",
+        "type": "spending"
+       },
+       "reason": "Khoản giải trí và mua sắm khoảng 1,2tr/tháng. Momchi để mức ~816k để ưu tiên cho các Quỹ quan trọng khác."
+      },
+      {
+       "fund": {
+        "categories": [
+         "cham_soc_ca_nhan"
+        ],
+        "emoji": "🧴",
+        "id": "do-dung",
+        "name": "Quỹ Đồ dùng cá nhân",
+        "type": "spending"
+       },
+       "reason": "Bạn thường mua đồ ở Watsons khoảng 31 ngày/lần, mỗi lần ~513k. Momchi sẽ giúp bạn tích lũy dần để không bị hụt khi đến kỳ mua."
+      },
+      {
+       "fund": {
+        "categories": [],
+        "emoji": "🛟",
+        "id": "du-phong",
+        "name": "Quỹ Dự phòng",
+        "target": 13500000,
+        "type": "buffer"
+       },
+       "reason": "Để chuẩn bị cho các khoản bất ngờ như Nha khoa Kim (1,2tr), Momchi đề xuất quỹ này 13,5tr. Bạn cứ yên tâm, khi cần gấp chỉ cần bấm nút thôi."
+      },
+      {
+       "fund": {
+        "categories": [],
+        "emoji": "🎯",
+        "id": "muc-tieu",
+        "name": "Quỹ Đà Lạt",
+        "target": 3000000,
+        "type": "goal"
+       },
+       "reason": "Để dành 3tr đi Đà Lạt vào cuối tháng 1. Momchi sẽ giúp bạn trích khoảng 340k mỗi tháng để hiện thực hóa chuyến đi này nhé!"
+      }
+     ],
+     "rules": [
+      {
+       "type": "repay_first"
+      },
+      {
+       "type": "on_income_split"
+      },
+      {
+       "allocations": {
+        "chi-tieu": 0.7,
+        "do-dung": 0.08,
+        "du-phong": 0.05,
+        "muc-tieu": 0.05,
+        "vui-choi": 0.12
+       },
+       "fill_to": {
+        "nha": 8200000
+       },
+       "min_income": 500000,
+       "type": "on_income_split"
+      },
+      {
+       "amount": 500000,
+       "day_of_month": 1,
+       "fund_id": "nha",
+       "name": "California Fitness",
+       "type": "bill_reserve"
+      },
+      {
+       "amount": 4500000,
+       "day_of_month": 6,
+       "fund_id": "nha",
+       "name": "Tiền nhà",
+       "type": "bill_reserve"
+      },
+      {
+       "amount": 2000000,
+       "day_of_month": 6,
+       "fund_id": "nha",
+       "name": "Gửi Mẹ",
+       "type": "bill_reserve"
+      },
+      {
+       "amount": 527000,
+       "day_of_month": 12,
+       "fund_id": "nha",
+       "name": "Tiền điện",
+       "type": "bill_reserve"
+      },
+      {
+       "expected_amount": 513000,
+       "fund_id": "do-dung",
+       "interval_days": 31,
+       "name": "Đồ dùng cá nhân (Watsons)",
+       "next_date": "2026-11-07",
+       "type": "restock_reserve"
+      },
+      {
+       "target": 100000,
+       "top_up_from": "chi-tieu",
+       "type": "wallet_float"
+      },
+      {
+       "keep_in_wallet": 100000,
+       "to_fund": "du-phong",
+       "type": "sweep_leftover"
+      }
+     ],
+     "summary": "Thu nhập của bạn khoảng 15tr/tháng về đều khoảng ngày 5. Momchi giữ trước tiền cho các khoản cố định, để dành sẵn cho đợt mua ở Watsons, góp dần cho mục tiêu đi Đà Lạt và dự phòng cho các việc bất ngờ. Bạn xem và sửa từng thẻ nhé."
+    }
+   }
+  }
+ ]
+}

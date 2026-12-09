@@ -118,8 +118,8 @@ function ProposalItem({
       const f = decisionFailure(
         e,
         approve
-          ? "Momchi chưa duyệt được Lời dặn này, bạn thử lại giúp Momchi nha. Tiền chưa chuyển."
-          : "Momchi chưa bỏ qua được Lời dặn này, bạn thử lại giúp Momchi nha.",
+          ? "Momchi chưa duyệt được việc này, bạn thử lại giúp Momchi nha. Tiền chưa chuyển."
+          : "Momchi chưa bỏ qua được việc này, bạn thử lại giúp Momchi nha.",
       );
       setError(f.message);
       // 4xx: Lời dặn / số dư đã khác lúc hiển thị, tải lại để danh sách khớp backend.

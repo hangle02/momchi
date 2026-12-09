@@ -97,7 +97,7 @@ export function proposalDecisionOutcome(
     return { local: true };
   }
   const retry = opts.approve
-    ? "Momchi chưa duyệt được Lời dặn này, bạn thử lại giúp Momchi nha. Tiền chưa chuyển."
-    : "Momchi chưa bỏ qua được Lời dặn này, bạn thử lại giúp Momchi nha.";
+    ? "Momchi chưa duyệt được việc này, bạn thử lại giúp Momchi nha. Tiền chưa chuyển."
+    : "Momchi chưa bỏ qua được việc này, bạn thử lại giúp Momchi nha.";
   return { local: false, message: decisionFailure(err, retry).message };
 }

@@ -1,0 +1,732 @@
+1
+00:00:00,000 --> 00:00:03,740
+Ok, mình chào Bi nhé
+
+2
+00:00:03,740 --> 00:00:04,460
+Ok, hẹn gặp
+
+3
+00:00:04,460 --> 00:00:06,000
+Chào...
+
+4
+00:00:06,000 --> 00:00:12,560
+Chào Bi tới với buổi phỏng vấn của tụi mình
+
+5
+00:00:12,560 --> 00:00:16,420
+Và bây giờ mình sẽ hỏi Bi một vài thứ liên quan tới
+
+6
+00:00:16,420 --> 00:00:20,020
+Momo using
+
+7
+00:00:20,020 --> 00:00:23,440
+Ok, thì bây giờ câu hỏi đầu tiên đó là
+
+8
+00:00:23,440 --> 00:00:27,820
+Ngoài đi học ra thì bây giờ mày có đang đi làm hay là mày có
+
+9
+00:00:27,820 --> 00:00:30,580
+có những nguồn thu nào khác ngoài việc từ gia đình không?
+
+10
+00:00:31,280 --> 00:00:31,980
+Hiện tại thì
+
+11
+00:00:31,980 --> 00:00:34,580
+ngoài gia đình thì tao cũng có
+
+12
+00:00:34,580 --> 00:00:35,740
+đi tài thêm.
+
+13
+00:00:36,900 --> 00:00:37,140
+Ok.
+
+14
+00:00:38,160 --> 00:00:40,380
+Vậy thì mày có thường quản lý
+
+15
+00:00:40,380 --> 00:00:42,600
+thu nhập và chi tiêu cá nhân của mày không?
+
+16
+00:00:43,620 --> 00:00:44,220
+Tao cũng
+
+17
+00:00:44,220 --> 00:00:46,540
+hồi trước thì có, bữa nay thì hơi
+
+18
+00:00:46,540 --> 00:00:48,740
+sơ sài xíu.
+
+19
+00:00:50,000 --> 00:00:50,560
+Vậy thì
+
+20
+00:00:50,560 --> 00:00:52,660
+trong lúc mà mày quản lý thì mày sẽ thường quản lý
+
+21
+00:00:52,660 --> 00:00:53,200
+nó như thế nào?
+
+22
+00:00:53,920 --> 00:00:55,460
+Thường tao quản lý thì tao sẽ chuyển
+
+23
+00:00:55,460 --> 00:00:57,640
+tiền từ ngân hàng Camomo
+
+24
+00:00:57,640 --> 00:00:59,460
+và bắt đầu quản lý ở trên đó
+
+25
+00:00:59,460 --> 00:01:01,700
+tại vì Momo nó có cái tinh năng là
+
+26
+00:01:01,700 --> 00:01:03,340
+là mình có thể
+
+27
+00:01:03,340 --> 00:01:04,680
+kiểu
+
+28
+00:01:04,680 --> 00:01:07,320
+xếp cái nguồn chi tiêu của mình
+
+29
+00:01:07,320 --> 00:01:08,540
+vào cái mục nào
+
+30
+00:01:08,540 --> 00:01:10,940
+ví dụ ảnh uống hay là đi lại
+
+31
+00:01:10,940 --> 00:01:13,080
+hay là hẹn hò
+
+32
+00:01:13,080 --> 00:01:13,600
+cái gì đó
+
+33
+00:01:13,600 --> 00:01:17,360
+Vậy thì ngoài Momo ra thì mày có sử dụng
+
+34
+00:01:17,360 --> 00:01:18,340
+cái công cụ nào khác không?
+
+35
+00:01:18,800 --> 00:01:19,960
+Không, chỉ có Momo thôi
+
+36
+00:01:19,960 --> 00:01:22,700
+Tại vì mình sẽ không giới hạn
+
+37
+00:01:22,700 --> 00:01:24,840
+chỉ đơn giản là trong một cái app
+
+38
+00:01:24,840 --> 00:01:27,000
+mà nó còn ví dụ như là mày có thể dùng sổ
+
+39
+00:01:27,000 --> 00:01:30,660
+hay cái gì đó thì mày cũng có thể list ra. Nhưng mà cái này mày chỉ dùng Momo thôi mà đúng không?
+
+40
+00:01:30,660 --> 00:01:31,660
+Ừ, đúng rồi.
+
+41
+00:01:31,660 --> 00:01:39,000
+Vậy thì mày thường lập một cái ngân sách, tức là mày có hay lập ngân sách cho từng cái khoản chi tiêu không?
+
+42
+00:01:39,000 --> 00:01:43,000
+Ví dụ như là mày sẽ quy định một tháng mày sẽ tiêu bao nhiêu, bao nhiêu, bao nhiêu trong cái khoản đó?
+
+43
+00:01:43,000 --> 00:01:48,000
+Tao có, nhưng mà những cái ngân sách đó thường thường nó không có thực tế lắm,
+
+44
+00:01:48,000 --> 00:01:53,000
+tại vì tao có hay dùng quả kiểu mấy trăm đồng đó, mấy trăm nghìn đó.
+
+45
+00:01:53,000 --> 00:02:01,820
+Ok, ok. Nếu mà như vậy thì cái việc là mày dùng, tức là tháng nào cũng vậy đúng không?
+
+46
+00:02:01,920 --> 00:02:05,480
+Tức là tháng nào mày cũng sẽ dùng nó vượt cái mức mà mày xét ra.
+
+47
+00:02:05,560 --> 00:02:06,040
+Đúng rồi, đúng rồi.
+
+48
+00:02:06,480 --> 00:02:11,300
+Ok. Vậy thì maybe nó sẽ là cái khó khăn mà mày khi gặp chi tiêu cá nhân đúng không?
+
+49
+00:02:11,420 --> 00:02:15,080
+Hay là mày nghĩ nó sẽ là một cái vấn đề nào đó khác? Nó có phải là khó khăn của mày không?
+
+50
+00:02:19,360 --> 00:02:21,500
+Cái khó khăn ở đây là được hiểu là như nào đó nhỉ?
+
+51
+00:02:21,500 --> 00:02:25,600
+Ví dụ như là cái việc mà nó vượt cái mức đó nó có gây cho mày cái sự cảm giác mày bị phiền
+
+52
+00:02:25,600 --> 00:02:29,880
+Và mày cảm giác như là cuối tháng mày sẽ regret là tại sao tao lại làm như vậy kiểu như vậy
+
+53
+00:02:29,880 --> 00:02:37,160
+Nếu mà như vậy thì tao thấy mặc dù quá nhưng mà nhiều cái là regret
+
+54
+00:02:37,160 --> 00:02:39,100
+Còn nhiều cái thì thấy nó cũng xứng đáng
+
+55
+00:02:39,100 --> 00:02:40,560
+Ok ok
+
+56
+00:02:40,560 --> 00:02:45,120
+Cho tao hỏi nha, khi mà mày lập từng cái ngân sách như vậy
+
+57
+00:02:45,120 --> 00:02:49,060
+Thì mày theo dõi và mày gọi là control cái ngân sách của mày như thế nào?
+
+58
+00:02:49,060 --> 00:02:59,060
+Thực sự đây là câu hỏi hay nha, vì cái lý do mà ta bị lỗ là ban đầu mình xét ra như vậy, xong mình thấy ok tháng này mình chỉ tiêu như này thôi
+
+59
+00:02:59,060 --> 00:03:04,060
+Nhưng mà trong quá trình mình chỉ tiêu thì nó lại phát sinh những cái này, những cái kia
+
+60
+00:03:04,060 --> 00:03:09,060
+Rồi thậm chí có những ngày mình lên hướng xong mình lại chỉ tiêu nhiều hơn những ngày khác vậy
+
+61
+00:03:09,060 --> 00:03:13,060
+Cho nên là nó cũng hay bị vượt quá
+
+62
+00:03:13,060 --> 00:03:20,060
+Ok, vậy thì ở đây ta có thể assume một cái đó là cái việc mà mày...
+
+63
+00:03:20,060 --> 00:03:27,060
+Đối với cá nhân của mày nha, ta sẽ không assume hết tất cả mọi người, nhưng mà đối với cá nhân của mày thì cái vấn đề mà mình xét ra một cái mức...
+
+64
+00:03:27,060 --> 00:03:29,060
+Gọi là mức cố định đi hả?
+
+65
+00:03:29,060 --> 00:03:34,060
+Gọi là cái mức cố định thì thường nó sẽ hơi bị phi thực tế đúng không?
+
+66
+00:03:34,060 --> 00:03:35,060
+Nó sẽ bị phi thực tế.
+
+67
+00:03:35,060 --> 00:03:36,060
+Có thể nói như vậy, ok.
+
+68
+00:03:36,060 --> 00:03:40,740
+Mày nghĩ cái động cơ mà khiến cho nó bị vượt như vậy thì là cảm xúc
+
+69
+00:03:40,740 --> 00:03:43,460
+Nhưng mà cái cảm xúc ở đây thì mày định nghĩa nó là như thế nào?
+
+70
+00:03:43,460 --> 00:03:49,500
+Cái cảm xúc ở đây tức là nó kiểu là trong một cái tức tắc nào đó mày cảm thấy mày bị high mood quá mày chi luôn
+
+71
+00:03:49,500 --> 00:03:54,020
+Hay là nó chỉ là một cái cảm giác như là mày cũng có sự đắn đo nhất định rồi mày mới chi?
+
+72
+00:03:54,020 --> 00:03:58,540
+Có những lúc là high mood là chi luôn
+
+73
+00:03:58,540 --> 00:04:03,060
+Và cũng có những lúc đắn đo nhất định nhưng mà thật sự là nó không nhiều
+
+74
+00:04:03,060 --> 00:04:04,260
+Cái lúc đắn đo nó không nhiều
+
+75
+00:04:04,260 --> 00:04:09,260
+Ok, ok. Rồi. Rồi, ok ha. Một cái nữa là...
+
+76
+00:04:10,760 --> 00:04:17,260
+Mày đã từng tham gia một cái quỷ chung nào đó với bạn bè hoặc là gia đình của mày chưa?
+
+77
+00:04:18,060 --> 00:04:19,260
+À... Chưa.
+
+78
+00:04:19,260 --> 00:04:20,260
+Chưa đúng hông?
+
+79
+00:04:20,260 --> 00:04:21,260
+Chưa bao giờ.
+
+80
+00:04:21,260 --> 00:04:25,260
+Ok. Với lại là một câu hỏi nữa là...
+
+81
+00:04:26,260 --> 00:04:27,260
+Kiểu...
+
+82
+00:04:27,260 --> 00:04:28,260
+Sao ta?
+
+83
+00:04:28,260 --> 00:04:37,260
+Khi mà mày đi chơi đi, hoặc là mày làm cái công việc nào đó mà nó kiểu nó cần một cái quỹ chung á
+
+84
+00:04:37,260 --> 00:04:40,260
+Thì thường là mày sẽ chọn cái phương án nào?
+
+85
+00:04:40,260 --> 00:04:46,260
+Tức là chuyển cho một người rồi, rồi người đó chi hay là như thế nào đó?
+
+86
+00:04:46,260 --> 00:04:52,260
+À là bước đầu tiên là phải set cái budget với mọi người là xem một người tầm bao nhiêu
+
+87
+00:04:52,260 --> 00:04:58,260
+Sau đó mà đã chốt cái số tiền rồi ấy thì đi chơi về thì ta sẽ chuyển cho mọi người
+
+88
+00:04:58,260 --> 00:05:01,860
+Tức là ở đây nó sẽ không sử dụng một cái cụt ngay từ đầu
+
+89
+00:05:01,860 --> 00:05:05,940
+Mà cứ quy hết về cho một đứa
+
+90
+00:05:05,940 --> 00:05:07,560
+Rồi nó chuyển hết
+
+91
+00:05:07,560 --> 00:05:11,880
+Xong rồi về rồi mấy đứa mới tự phân tách ra một cách rất là traditional đúng không?
+
+92
+00:05:11,880 --> 00:05:15,800
+Thì trong quá trình quản lý ví dụ như mày
+
+93
+00:05:15,800 --> 00:05:20,340
+Tao sẽ hỏi nha, mày có bao giờ từng là đứa đứng ra chi rồi mấy đứa khác nó chuyển lại cho mày chưa?
+
+94
+00:05:20,340 --> 00:05:22,180
+Có, cũng có 2-3 lần
+
+95
+00:05:22,180 --> 00:05:24,880
+Vậy thì tao tạm gọi cái đó nó cũng là một cái quản lý đi
+
+96
+00:05:24,880 --> 00:05:30,640
+Nó không gọi là quỷ nhưng mà cái hình thức của nó nó cũng như là gộp từ nhiều phía, gộp từ nhiều nguồn vô một nguồn đúng không?
+
+97
+00:05:30,640 --> 00:05:33,320
+Vậy thì cái bất tiện của mày đó là gì?
+
+98
+00:05:33,320 --> 00:05:38,320
+Ví dụ như tao nghĩ cái bất tiện đầu tiên đó là ví dụ như là tao là tao chưa chuyển tiền cho mày, ví dụ như vậy.
+
+99
+00:05:38,320 --> 00:05:38,920
+Đúng không?
+
+100
+00:05:38,920 --> 00:05:41,480
+Ờ thì cái...
+
+101
+00:05:41,480 --> 00:05:44,240
+Mày đang hỏi cái bất tiện mà khi mà tao là người chị đầu tiên đúng không?
+
+102
+00:05:44,240 --> 00:05:45,120
+Đúng, đúng, đúng.
+
+103
+00:05:45,120 --> 00:05:49,320
+Ok thì có một vài trường hợp là mấy bạn...
+
+104
+00:05:49,320 --> 00:05:52,080
+Mấy bạn quên rồi mình phải nhắc ngay.
+
+105
+00:05:52,080 --> 00:05:54,520
+Mà đôi khi nhắc xong thì chắc đã chuyển lại.
+
+106
+00:05:54,520 --> 00:06:01,320
+Rồi là một vài trường hợp khác như là mấy bạn chuyển kiểu bị thiếu
+
+107
+00:06:01,320 --> 00:06:02,020
+Ok
+
+108
+00:06:02,020 --> 00:06:06,020
+Ví dụ cái số tiền là 117.000 thì mấy bạn chuyển có 110 thôi, ví dụ như vậy
+
+109
+00:06:07,020 --> 00:06:08,020
+Ok
+
+110
+00:06:08,020 --> 00:06:11,020
+Hơi... hơi kỳ ha
+
+111
+00:06:11,020 --> 00:06:13,020
+Ok thì...
+
+112
+00:06:14,020 --> 00:06:16,020
+Từ từ để tôi coi tiếp nha
+
+113
+00:06:18,020 --> 00:06:24,020
+Ok, bởi vì là mày không có quản lý quỹ của app
+
+114
+00:06:24,020 --> 00:06:33,440
+Thành ra là những cái như là theo dõi số dư, lịch sử thu chi hay là những cái tính minh bạch thì nó sẽ không có được clarify rõ ràng đúng không?
+
+115
+00:06:34,340 --> 00:06:36,160
+Như mày nói thì nó sẽ gặp bất tiện.
+
+116
+00:06:37,740 --> 00:06:48,220
+Thành ra là nếu như mà bây giờ kiểu có một cái ứng dụng hoặc là một cái function mới mà nó giúp cho mày quản lý và mày đảm bảo được cái quyền lợi của mày.
+
+117
+00:06:48,220 --> 00:06:51,680
+Nhưng mà mày nói là chuyển là phải chuyển đủ hết cho mày
+
+118
+00:06:51,680 --> 00:06:53,400
+Và đúng trong cái thời hạn đó
+
+119
+00:06:53,400 --> 00:06:56,980
+Và mọi thứ nó thật sự là clear á
+
+120
+00:06:56,980 --> 00:06:59,520
+Thì mày nghĩ là mày có sử dụng không?
+
+121
+00:06:59,620 --> 00:07:03,360
+Hay là mày vẫn sẽ chọn cái cách truyền thống cho nó nhanh
+
+122
+00:07:03,360 --> 00:07:04,220
+Hay là như thế nào đó?
+
+123
+00:07:05,060 --> 00:07:07,840
+Tao nghĩ mà nếu mà cái việc đi chơi nó dễ dàng thường xuyên hơn á
+
+124
+00:07:07,840 --> 00:07:10,440
+Là hiện tại là tao đang không có dễ dàng thường xuyên nha
+
+125
+00:07:10,440 --> 00:07:13,360
+Thì tao vẫn sẽ thích cái cách truyền thống hơn
+
+126
+00:07:13,360 --> 00:07:14,780
+Tại vì nó nhanh, không phải rầm rà
+
+127
+00:07:14,780 --> 00:07:17,820
+Nhưng mà nếu kiểu thường xuyên đi chơi nè
+
+128
+00:07:17,820 --> 00:07:20,560
+Thì có một cái quyền
+
+129
+00:07:20,560 --> 00:07:22,120
+Tao nghĩ nó sẽ là tốt hơn
+
+130
+00:07:22,120 --> 00:07:22,920
+Ok
+
+131
+00:07:22,920 --> 00:07:25,180
+Như vậy thì mày có nghĩ là
+
+132
+00:07:25,180 --> 00:07:27,060
+Cho tao hỏi nha
+
+133
+00:07:27,060 --> 00:07:29,140
+Một cái câu hỏi extra nó không nằm trong cái bản
+
+134
+00:07:29,140 --> 00:07:29,940
+Mình tụi tao định hỏi
+
+135
+00:07:29,940 --> 00:07:31,200
+Nhưng mà dựa trên cái
+
+136
+00:07:31,200 --> 00:07:35,120
+Cái personal story của mày
+
+137
+00:07:35,120 --> 00:07:36,000
+Thì tao nghĩ là
+
+138
+00:07:36,000 --> 00:07:38,320
+Tao muốn hỏi là cái số lượng thành viên
+
+139
+00:07:38,320 --> 00:07:39,900
+Của một cuộc đi chơi của mày nó có nhiều không
+
+140
+00:07:39,900 --> 00:07:42,520
+Tao cũng khá là hướng nội
+
+141
+00:07:42,520 --> 00:07:44,560
+Cho nên tầm khoảng 4 người thôi
+
+142
+00:07:44,560 --> 00:07:45,460
+4 người đúng không
+
+143
+00:07:45,460 --> 00:07:46,860
+Ok thật ra thì 4 người
+
+144
+00:07:46,860 --> 00:07:48,520
+Thì maybe nó cũng sẽ dễ quản lý hơn
+
+145
+00:07:48,520 --> 00:07:50,460
+Thì tao nghĩ cái quỹ ở đây
+
+146
+00:07:50,460 --> 00:07:51,580
+Nó không phải là cái quỹ tiền
+
+147
+00:07:51,580 --> 00:07:52,920
+Mà maybe nó là cái group messenger
+
+148
+00:07:52,920 --> 00:07:54,140
+Hoặc là group gia lô gì đó
+
+149
+00:07:54,140 --> 00:07:54,580
+Thì tao nghĩ
+
+150
+00:07:54,580 --> 00:07:58,300
+Maybe nó cũng được gọi là một cái quỹ
+
+151
+00:07:58,300 --> 00:07:59,440
+Thật ra quỹ ở đây nó
+
+152
+00:07:59,440 --> 00:08:03,660
+Tuy sâu hơn là cái quỹ về tiền
+
+153
+00:08:03,660 --> 00:08:05,160
+Nhưng mà trong trường hợp của mày
+
+154
+00:08:05,160 --> 00:08:06,600
+Thì có thể xem cái group đó
+
+155
+00:08:06,600 --> 00:08:07,440
+Cũng giống như là một cái quỹ
+
+156
+00:08:07,440 --> 00:08:09,420
+Thì vì thường ra mọi cái báo cáo
+
+157
+00:08:09,420 --> 00:08:10,640
+Và thu chi gì đó
+
+158
+00:08:10,640 --> 00:08:12,100
+Mọi người cũng sẽ nhắn nó trên nhóm hết đúng không
+
+159
+00:08:12,100 --> 00:08:14,740
+Vậy thì trong trường hợp mà
+
+160
+00:08:14,740 --> 00:08:15,780
+Sau này mày đi làm đi
+
+161
+00:08:15,780 --> 00:08:20,640
+Và mày có nhiều đối tác hơn, mày có nhiều bạn bè hơn
+
+162
+00:08:20,640 --> 00:08:23,920
+Thì ví dụ như là một cuộc đi chơi của mày nó trên 5 người
+
+163
+00:08:23,920 --> 00:08:27,120
+Nó khoảng 7-8 người, 9-10 người gì đó
+
+164
+00:08:27,120 --> 00:08:29,820
+Thì mày nghĩ là cái cách truyền thống này nó có hữu dụng không?
+
+165
+00:08:29,920 --> 00:08:33,720
+Hay là mày nghĩ là cần tới một cái app và mọi thứ nó phải minh bạch hơn?
+
+166
+00:08:34,460 --> 00:08:36,720
+Đúng rồi, lúc mà khi số lượng người nhiều hơn
+
+167
+00:08:36,720 --> 00:08:38,220
+Thì tao nghĩ là cần một cái app
+
+168
+00:08:38,220 --> 00:08:43,600
+Nó sẽ giúp mình tiết kiệm thời gian mà nó rõ ràng hơn
+
+169
+00:08:43,600 --> 00:08:55,600
+Ok, vậy thì final question đó là nếu như Momo có thể hỗ trợ cho mày để giải quyết một vấn đề liên quan tới quản lý chi tiêu hoặc quỹ nhóm
+
+170
+00:08:55,600 --> 00:09:01,600
+Thì mày nghĩ là mày sẽ muốn ứng dụng giải quyết vấn đề gì nhất của mày
+
+171
+00:09:01,600 --> 00:09:07,600
+Tức là mày không cần phải suy nghĩ một vấn đề mà nó mang tính chất global hay là social hay gì đó
+
+172
+00:09:07,600 --> 00:09:11,600
+Kiểu là cá nhân của mày trước đi, solve cái problem của bản thân mày trước
+
+173
+00:09:11,600 --> 00:09:15,600
+Nếu như Momo có cái quỹ đó thì mày muốn cái function của nó là cái gì?
+
+174
+00:09:15,600 --> 00:09:19,600
+Cái function của nó à? Thì tao cũng thuộc dạng người tiêu dùng đơn giản thôi
+
+175
+00:09:19,600 --> 00:09:26,600
+Thì chắc là thứ nhất là nó phải có cái tính năng check xem là mọi người đã chuyển đủ vào nó chưa
+
+176
+00:09:26,600 --> 00:09:32,600
+Rồi cái thứ hai là có một cái kiểu budget limit
+
+177
+00:09:32,600 --> 00:09:34,600
+Budget limit, ok
+
+178
+00:09:34,600 --> 00:09:41,600
+Và cái thứ ba nữa là có một cái công cụ để nhắc nhở mọi người là phải chuyển vào ngày nào ngày kia
+
+179
+00:09:41,600 --> 00:09:44,060
+Có công cụ nhắc nhở đúng không?
+
+180
+00:09:45,060 --> 00:09:49,640
+Ok, thì thank you rất là nhiều ha
+
+181
+00:09:49,640 --> 00:09:52,360
+Cảm ơn ông nhiều nha ông
+
+182
+00:09:52,360 --> 00:09:53,820
+Thank you ông
+
+183
+00:09:53,820 --> 00:09:54,220
+Ok
+

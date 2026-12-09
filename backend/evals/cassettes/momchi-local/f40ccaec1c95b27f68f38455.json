@@ -1,0 +1,30 @@
+{
+ "about": {
+  "last_user": "chuyển 50k từ quỹ chi tiêu về ví giúp mình",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 4156,
+  "out": 83,
+  "cache_read": 3727,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "toolUse": {
+    "toolUseId": "2R44oSLulMqUawllizAqKJSuUKxxwRTP",
+    "name": "propose_transfer",
+    "input": {
+     "amount": 50000,
+     "from_fund": "Quỹ Chi tiêu",
+     "if_not": "Nếu không chuyển, tiền trong ví sẽ không tăng thêm để bạn chi tiêu linh hoạt hơn.",
+     "reason": "Bạn muốn chuyển 50k từ Quỹ Chi tiêu về ví.",
+     "to_fund": "ví"
+    }
+   }
+  }
+ ]
+}

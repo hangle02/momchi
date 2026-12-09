@@ -1,0 +1,151 @@
+{
+ "about": {
+  "last_user": "Mục tiêu của người dùng: Mình muốn để dành 3 triệu đi Đà Lạt vào cuối tháng 1\n\nDữ liệu (do code tính từ lịch sử thanh toán):\n{\"hom_nay\":\"2026-11-02\",\"thu_nhap\":{\"trung_binh_thang\":7550000,\"loai\":\"vari",
+  "rounds": 1,
+  "tool_choice": "submit_plan",
+  "n_tools": 1
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 4221,
+  "out": 979,
+  "cache_read": 0,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "toolUse": {
+    "toolUseId": "ehClFTQkXN7GCbjHqaqojMFaILC9fse0",
+    "name": "submit_plan",
+    "input": {
+     "funds": [
+      {
+       "fund": {
+        "categories": [
+         "nha_o",
+         "dang_ky"
+        ],
+        "emoji": "🏠",
+        "id": "nha",
+        "name": "Quỹ Nhà & Hóa đơn",
+        "type": "bills"
+       },
+       "reason": "Tiền trọ 2,8tr ngày 5, tiền điện 349k ngày 10, Netflix 108k ngày 15. Momchi sẽ bù Quỹ này cho đủ 3,5tr mỗi tháng để bạn yên tâm nhé."
+      },
+      {
+       "fund": {
+        "categories": [
+         "an_uong",
+         "di_chuyen"
+        ],
+        "emoji": "🍜",
+        "id": "chi-tieu",
+        "name": "Quỹ Chi tiêu",
+        "type": "spending"
+       },
+       "reason": "Ăn uống khoảng 2,7tr và di chuyển 308k/tháng. Momchi tính theo nhịp bạn đi chợ vào thứ 7 (~166k) thay vì chia đều mỗi ngày."
+      },
+      {
+       "fund": {
+        "categories": [
+         "giai_tri",
+         "mua_sam"
+        ],
+        "emoji": "🎈",
+        "id": "vui-choi",
+        "name": "Quỹ Vui chơi tự do",
+        "type": "spending"
+       },
+       "reason": "Giải trí và mua sắm khoảng 585k/tháng. Momchi đề xuất dành một phần nhỏ để bạn vẫn có thể thư giãn nhé."
+      },
+      {
+       "fund": {
+        "categories": [
+         "cham_soc_ca_nhan"
+        ],
+        "emoji": "🧴",
+        "id": "do-dung",
+        "name": "Quỹ Đồ dùng cá nhân",
+        "type": "spending"
+       },
+       "reason": "Bạn mua đồ ở Hasaki khoảng 42 ngày/lần, mỗi lần ~306k (lần tới ~4/12). Momchi giúp bạn tích lũy dần để không bị hụt."
+      },
+      {
+       "fund": {
+        "categories": [],
+        "emoji": "🛟",
+        "id": "du-phong",
+        "name": "Quỹ Dự phòng",
+        "type": "buffer"
+       },
+       "reason": "Dự phòng cho các khoản phát sinh như sửa xe 650k hồi tháng 9. Momchi đề xuất để dành khoảng 1tr để bạn luôn chủ động."
+      },
+      {
+       "fund": {
+        "categories": [],
+        "emoji": "🎯",
+        "id": "muc-tieu",
+        "name": "Quỹ Đà Lạt",
+        "target": 3000000,
+        "type": "goal"
+       },
+       "reason": "Để dành 3tr đi Đà Lạt vào cuối tháng 1. Momchi sẽ cùng bạn góp dần mỗi tháng để chuyến đi thật trọn vẹn."
+      }
+     ],
+     "rules": [
+      {
+       "type": "repay_first"
+      },
+      {
+       "allocations": {
+        "chi-tieu": 0.7,
+        "du-phong": 0.05,
+        "muc-tieu": 0.05,
+        "vui-choi": 0.2
+       },
+       "fill_to": {
+        "chi-tieu": 1417000,
+        "do-dung": 306000,
+        "nha": 3500000
+       },
+       "type": "on_income_split"
+      },
+      {
+       "amount": 2800000,
+       "day_of_month": 5,
+       "fund_id": "nha",
+       "name": "Tiền trọ",
+       "type": "bill_reserve"
+      },
+      {
+       "amount": 349000,
+       "day_of_month": 10,
+       "fund_id": "nha",
+       "name": "Tiền điện",
+       "type": "bill_reserve"
+      },
+      {
+       "expected_amount": 306000,
+       "fund_id": "do-dung",
+       "interval_days": 42,
+       "name": "Đồ dùng cá nhân (Hasaki)",
+       "next_date": "2026-12-04",
+       "type": "restock_reserve"
+      },
+      {
+       "target": 100000,
+       "top_up_from": "chi-tieu",
+       "type": "wallet_float"
+      },
+      {
+       "keep_in_wallet": 100000,
+       "to_fund": "du-phong",
+       "type": "sweep_leftover"
+      }
+     ],
+     "summary": "Thu nhập của bạn thay đổi theo tháng (từ 6tr đến 8,6tr), nên Momchi sẽ ưu tiên bù đủ tiền nhà và hóa đơn trước, sau đó mới chia phần còn lại vào các Quỹ khác. Momchi cũng giúp bạn tích lũy cho đợt mua đồ ở Hasaki và mục tiêu đi Đà Lạt vào cuối tháng 1 nữa nhé!"
+    }
+   }
+  }
+ ]
+}

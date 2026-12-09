@@ -98,18 +98,19 @@ describe("Lời dặn trên Tổng quan", () => {
   });
 
   it("không có Lời dặn → câu an tâm", () => {
-    expect(render([])).toContain("Không có Lời dặn nào đang chờ");
+    expect(render([])).toContain("Không có việc nào cần bạn duyệt");
   });
 });
 
 describe("Chưa duyệt kế hoạch", () => {
-  it("dẫn về /insights", () => {
+  it("dẫn về /plan", () => {
     const html = renderToStaticMarkup(
       <StaticRouter location="/home">
         <StartOnboarding />
       </StaticRouter>,
     );
-    expect(html).toContain('href="/insights"');
+    expect(html).toContain('href="/plan"');
+    expect(html).toContain("Lập kế hoạch Quỹ");
   });
 });
 

@@ -2,7 +2,7 @@
 
 > Momchi là **trợ lý AI chạy trên Quỹ MoMo có sẵn**, không phải một app quản lý chi tiêu riêng.
 > Mỗi "Quỹ" trong Momchi là **một Quỹ MoMo thật**: có số dư riêng, QR nhận tiền, Sinh lời, dùng làm
-> nguồn thanh toán… Momchi bổ sung phần **kế hoạch, quy tắc, ứng cứu và lời dặn** cho các Quỹ ấy.
+> nguồn thanh toán… Momchi bổ sung phần **kế hoạch, quy tắc, ứng cứu và các việc chờ bạn duyệt** cho các Quỹ ấy.
 
 ---
 
@@ -35,14 +35,14 @@
 |---|---|---|
 | Tạo Quỹ, số dư, tên, mục tiêu + thời hạn | ✅ | AI **đề xuất bộ Quỹ** từ lịch sử chi tiêu, kèm lý do |
 | Lời nhắc góp định kỳ | ✅ | **Quy tắc Quỹ** chạy theo mức tự động người dùng chọn |
-| Sinh lời | ✅ | Quy tắc **quét phần dư** cuối ngày sang Quỹ Sinh lời |
+| Sinh lời | ✅ | Quy tắc **cất tiền thừa** cuối ngày vào Quỹ Dự phòng; code tự bật Sinh lời cho **mọi Quỹ** (màn Kế hoạch nói một lần: "Mọi Quỹ đều bật Sinh lời"), người dùng tắt được từng Quỹ |
 | Quỹ làm nguồn thanh toán (QR, hóa đơn) | ✅ | **Trừ đúng Quỹ**: chọn sẵn Quỹ theo loại chi tiêu; **Cần tiền gấp**: gom từ nhiều Quỹ rồi thanh toán bằng 1 nút |
-| Thanh toán ví liên kết (Grab, Shopee…) | ✅ (trừ từ ví) | **Ví đệm**: giữ sẵn một khoản nhỏ trong ví, sau mỗi giao dịch **nạp lại từ đúng Quỹ** (GrabFood → Quỹ Ăn uống, GrabBike → Quỹ Di chuyển) |
-| *(chưa có)* | — | *Đề xuất MoMo bổ sung:* **nạp tức thì từ đúng Quỹ** ngay trước khi ví liên kết bị trừ, khi đơn lớn hơn ví đệm |
+| Thanh toán ví liên kết (Grab, Shopee…) | ✅ (trừ từ ví) | **Tiền sẵn trong ví**: giữ sẵn một khoản nhỏ trong ví, sau mỗi giao dịch **nạp lại từ đúng Quỹ** (GrabFood → Quỹ Ăn uống, GrabBike → Quỹ Di chuyển) |
+| *(chưa có)* | — | *Đề xuất MoMo bổ sung:* **nạp tức thì từ đúng Quỹ** ngay trước khi ví liên kết bị trừ, khi đơn lớn hơn tiền sẵn trong ví |
 | Quỹ nhóm, QR nhận tiền, link mời | ✅ | Ứng cứu lớp 2: tạo **Quỹ nhóm tạm** để gia đình/bạn bè hỗ trợ |
 | Rút tiền, chuyển giữa các Quỹ | ✅ | **Ứng nội bộ** có lịch hoàn trả và đếm ngược đến hạn |
 | Thống kê thu chi, lịch sử giao dịch | ✅ | **Phân tích** thu nhập đều/biến động, khoản định kỳ, chi bất thường |
-| Dòng hoạt động, Action Center | ✅ | **Lời dặn của Momchi** (đề xuất chờ duyệt), nhật ký AI + hoàn tác |
+| Dòng hoạt động, Action Center | ✅ | **Việc cần duyệt** (đề xuất chờ duyệt), "Momchi đã làm gì" + hoàn tác |
 | — | — | **Mô phỏng** "nếu áp dụng từ tháng trước" |
 | — | — | **Quyền của Momchi**: mức tự động, Quỹ khóa, tạm dừng |
 
@@ -84,9 +84,9 @@ sắc **fill** cho thanh, icon, nền và sắc **text** cho chữ, đạt WCAG 
  ├── Bottom Navigation
  │    ├── Tab 1 · Tổng quan
  │    │     ├── Tổng tiền trong các Quỹ + "an tâm đến ngày …" (đủ sống tới lần có tiền tiếp theo)
- │    │     ├── Lời dặn của Momchi: đề xuất chờ duyệt, duyệt bằng 1 chạm
+ │    │     ├── Việc cần duyệt: đề xuất chờ duyệt, duyệt bằng 1 chạm
  │    │     ├── Lưới Quỹ: mỗi thẻ có số dư, trạng thái màu, quy tắc chính
- │    │     └── Nhật ký vun vén: việc Momchi đã làm + nút hoàn tác; lọc Chi tiêu/Tiết kiệm
+ │    │     └── Momchi đã làm gì: việc Momchi đã làm + nút hoàn tác; lọc Chi tiêu/Tiết kiệm
  │    ├── Tab 2 · Quỹ
  │    │     ├── Danh sách Quỹ (Quỹ MoMo thật) + Quỹ nhóm đang tham gia
  │    │     └── Chi tiết Quỹ: số dư, quy tắc (câu dễ hiểu, sửa được), lịch sử, khoản ứng đang mở
@@ -102,18 +102,18 @@ sắc **fill** cho thanh, icon, nền và sắc **text** cho chữ, đạt WCAG 
 
 | Loại (`FundType`) | Tên mặc định | Emoji | Danh mục được trừ tự động (`categories`) | Quy tắc thường đi kèm | Trạng thái màu dựa trên |
 |---|---|---|---|---|---|
-| `spending` | Quỹ Ăn uống | 🍜 | `an_uong` | Trừ đúng Quỹ khi thanh toán; quét phần dư cuối tuần | Số dư ÷ nhu cầu đến lần có tiền tiếp theo |
+| `spending` | Quỹ Ăn uống | 🍜 | `an_uong` | Trừ đúng Quỹ khi thanh toán; cất tiền thừa cuối tuần | Số dư ÷ nhu cầu đến lần có tiền tiếp theo |
 | `spending` | Quỹ Di chuyển | 🛵 | `di_chuyen` | Trừ đúng Quỹ khi thanh toán | Như trên |
 | `spending` | Quỹ Vui chơi tự do | 🎈 | `giai_tri`, `mua_sam` | Dành cho các khoản "muốn" (du lịch tùy hứng, mua sắm) | Như trên |
 | `spending` | Quỹ Đồ dùng cá nhân | 🧴 | `cham_soc_ca_nhan` | **Để dành dần cho đợt mua sắp tới** (`restock_reserve`) + nhắc trước khi hết | Đã đủ tiền cho đợt mua dự kiến chưa |
 | `bills` | Quỹ Nhà & Hóa đơn | 🏠 | `nha_o`, `hoa_don`, `dang_ky` | Giữ đủ tiền trước hạn N ngày | Đã đủ tiền cho các hóa đơn sắp đến hạn chưa |
 | `goal` | Quỹ Mục tiêu (VD "Đà Lạt") | 🎯 | — | Góp định kỳ, tự tính theo hạn | Tiến độ so với lịch góp |
-| `saving` | Quỹ Sinh lời | 🌱 | — | Nhận phần dư được quét sang; bật Sinh lời | Luôn mint (càng nhiều càng tốt) |
-| `buffer` | Quỹ Dự phòng | 🛟 | — (chỉ dùng qua "Cần tiền gấp") | Góp theo % mỗi khoản thu; tháng thu cao góp nhiều hơn | Số dư ÷ mục tiêu dự phòng |
+| `buffer` | Quỹ Dự phòng | 🛟 | — (chỉ dùng qua "Cần tiền gấp") | Góp theo % mỗi khoản thu; tháng thu cao góp nhiều hơn; **nhận cả tiền thừa cuối ngày**; bật Sinh lời | Số dư ÷ mục tiêu dự phòng. Vượt mức thì thêm dòng "Đủ mức dự phòng 6tr · phần dư 1,2tr vẫn sinh lời, rút lúc nào cũng được" |
+| `saving` | Quỹ Sinh lời *(chỉ còn ở kế hoạch cũ)* | 🌱 | — | Kế hoạch mới không tạo Quỹ này: code gộp vào Dự phòng (`planner/merge_saving.py`). Kế hoạch đã duyệt từ trước vẫn chạy bình thường | Luôn mint (càng nhiều càng tốt) |
 
 - Số lượng Quỹ chi tiêu do kế hoạch quyết định. Người ít Quỹ có thể gộp Ăn uống + Di chuyển thành một
   "Quỹ Chi tiêu" (`categories` gồm cả hai).
-- **Không mặc định chia đều theo ngày.** "Rút hạn mức ngày về ví" (`daily_allowance`) chỉ là một *phong cách* cho
+- **Không mặc định chia đều theo ngày.** "Nạp tiền tiêu hôm nay" (`daily_allowance`, tiền tiêu mỗi ngày) chỉ là một *phong cách* cho
   người thích như persona B. Mặc định, Momchi trừ theo danh mục và tính nhu cầu theo **nhịp chi thật** (xem dưới).
 - **Quỹ nhóm tạm** (VD "Cứu điện thoại 🛠️") dùng Quỹ nhóm có sẵn của MoMo. Quỹ tự đóng khi đủ tiền.
 
@@ -151,12 +151,12 @@ Mỗi quy tắc hiện trên UI dưới dạng **một câu**. Người dùng ch
 |---|---|
 | `on_income_split` | "Khi có tiền về **từ 500k trở lên**, chia **60%** vào Chi tiêu, **20%** vào Dự phòng, **20%** vào Đà Lạt" |
 | `daily_allowance` | *(tùy chọn, phong cách persona B)* "Mỗi sáng **7h**, chuyển **150k** từ Quỹ Chi tiêu về ví" |
-| `sweep_leftover` | "Cuối **ngày**, phần dư trong ví (giữ lại **20k**) chuyển sang Quỹ Sinh lời" |
+| `sweep_leftover` | "Cuối **ngày**, tiền thừa trong ví (giữ lại **20k**) cất sang Quỹ Dự phòng" |
 | `bill_reserve` | "Giữ đủ **2tr tiền trọ** trước **ngày 5** hằng tháng, nhắc trước **3 ngày**" |
 | `goal_contribution` | "Mỗi **tuần** góp **200k** cho Quỹ Đà Lạt" |
 | `restock_reserve` | "Đồ dùng ở **Watsons** thường hết sau **~31 ngày** (lần tới ~**7/11**, ~**513k**): mỗi tuần để dành **130k**, nhắc trước **5 ngày**" |
 | `wallet_float` | "Luôn giữ **200k** trong ví cho Grab, Shopee… Mỗi lần bị trừ, Momchi **nạp lại từ đúng Quỹ**" |
-| `repay_first` | "Có tiền về thì **hoàn khoản ứng** cho Quỹ Nhà trước (còn 800k, hạn 19/12)" |
+| `repay_first` | "Có tiền về thì **trả lại Quỹ Nhà & Hóa đơn đã mượn** trước (còn 800k, hạn 19/12)" |
 
 Momchi chỉ viết **nháp** quy tắc, người dùng là người **ký duyệt**.
 
@@ -180,9 +180,9 @@ Momchi chỉ viết **nháp** quy tắc, người dùng là người **ký duy�
    Sau đó duyệt, và các Quỹ được tạo trên Quỹ MoMo.
 
 ### B. Hằng ngày
-- Mỗi sáng nạp **ví đệm**. Mỗi khoản thanh toán được **trừ đúng Quỹ** (luồng F). Thẻ Quỹ cập nhật ngay.
+- Mỗi sáng nạp lại **tiền sẵn trong ví**. Mỗi khoản thanh toán được **trừ đúng Quỹ** (luồng F). Thẻ Quỹ cập nhật ngay.
 - Quy tắc chạy theo mức tự động. Việc nào đủ quyền thì Momchi làm, rồi ghi vào Nhật ký kèm nút hoàn tác.
-  Việc nào chưa đủ quyền thì hiện thành **Lời dặn** chờ duyệt.
+  Việc nào chưa đủ quyền thì hiện ở mục **Cần duyệt**.
 - Tổng kết cuối tuần: 1 thẻ ngắn gồm đã vun vén được bao nhiêu, Quỹ nào cần để ý.
 
 ### C. Chi tiêu bất ngờ: phòng trước
@@ -194,7 +194,7 @@ Momchi chỉ viết **nháp** quy tắc, người dùng là người **ký duy�
 1. Người dùng bấm **Cần tiền gấp**, nhập số tiền và lý do, chọn "cần" hay "muốn".
    Momchi có thể hỏi 1 câu để giảm số tiền cần chi (VD "Máy còn bảo hành không?").
 2. **Lớp 1: Ứng nội bộ** (có phương án trong vài giây):
-   - Lấy từ Quỹ nào **lâu nữa mới cần** trước: Sinh lời/Tiết kiệm → Mục tiêu → phần dư Chi tiêu
+   - Lấy từ Quỹ nào **lâu nữa mới cần** trước: phần Dự phòng vượt mức dự phòng (và Quỹ Sinh lời ở kế hoạch cũ) → Mục tiêu → phần dư Chi tiêu
      (luôn giữ lại tiền ăn tối thiểu đến lần có tiền kế tiếp) → Quỹ Nhà (chỉ khi hạn trả còn xa).
    - Chỉ ứng từ Quỹ Nhà khi **tiền chắc chắn sẽ về trước hạn trừ 2 ngày** đủ để hoàn lại.
      Khoản thu không đều chỉ được tính một phần.
@@ -205,7 +205,7 @@ Momchi chỉ viết **nháp** quy tắc, người dùng là người **ký duy�
 4. **Điểm kiểm tra D-3**: đến 3 ngày trước hạn mà chưa hoàn đủ, mở **Lớp 2: gom từ bên ngoài**:
    - nhắc bạn bè trả khoản còn nợ (Momchi soạn tin, **người dùng tự gửi**);
    - tạo **Quỹ nhóm tạm** + QR/link gửi gia đình (soạn sẵn lời nhờ, có thể ghi "ứng trước tiền tháng sau");
-   - chế độ tằn tiện tạm thời (giảm hạn mức ngày, có ngày hết hạn), tạm dừng gói đăng ký;
+   - chế độ tằn tiện tạm thời (giảm tiền tiêu mỗi ngày, có ngày hết hạn), tạm dừng gói đăng ký;
    - vay / trả sau: **chỉ hiện khi các cách trên không đủ**, ghi rõ chi phí, Momchi không chủ động mời.
 5. **Sau sự cố**: kế hoạch đắp lại Dự phòng, tháng sau tự trừ khoản đã ứng của gia đình, gợi ý tăng mức dự phòng nếu sự cố hay lặp lại.
 
@@ -222,25 +222,25 @@ Người dùng đặt GrabFood, app Grab chỉ ghi "Thanh toán bằng MoMo". Mo
 Nếu là GrabBike thì thuộc **Quỹ Di chuyển**.
 
 **Vấn đề:** tiền đã chia hết vào các Quỹ thì ví gần như 0đ, trong khi Grab, Shopee (ví liên kết) lại **tự trừ từ ví**.
-Momchi xử lý bằng **ví đệm** (quy tắc `wallet_float`):
+Momchi xử lý bằng **tiền sẵn trong ví** (quy tắc `wallet_float`; tên nội bộ cũ: ví đệm):
 - Luôn giữ sẵn một khoản nhỏ trong ví, khoảng 1–2 ngày chi tiêu qua ví liên kết theo lịch sử. VD sinh viên 150–200k.
-  Mỗi sáng Momchi nạp ví lên mức đệm.
-- Mỗi lần ví bị trừ, Momchi **nạp lại đúng số đó từ đúng Quỹ**. Ví quay về mức đệm, còn chi phí do Quỹ tương ứng chịu.
+  Mỗi sáng Momchi nạp ví lên mức tiền sẵn.
+- Mỗi lần ví bị trừ, Momchi **nạp lại đúng số đó từ đúng Quỹ**. Ví quay về mức tiền sẵn, còn chi phí do Quỹ tương ứng chịu.
 - Đây chính là việc persona B đang làm tay (rút 280k về ví mỗi sáng). Khác ở chỗ Momchi làm thay và lấy từ đúng Quỹ.
 
 | Kênh thanh toán | Tình huống | Cách Momchi trừ đúng Quỹ |
 |---|---|---|
 | **Có màn xác nhận** (quét QR, trả hóa đơn) | — | **Trả thẳng từ Quỹ**: "Nguồn tiền: Quỹ Ăn uống 🍜 · *Momchi gợi ý*". Đổi được bằng 1 chạm. Không cần ví (capability có sẵn) |
-| **Ví liên kết tự trừ** (Grab, ShopeeFood, Shopee…) | Ví đệm đủ | **Ví đệm trả trước, Momchi nạp lại** từ đúng Quỹ ngay sau đó (chuyển nội bộ, hoàn tác được). Không cần đối tác tích hợp gì |
-| | Đơn lớn hơn ví đệm | **Nạp tức thì** phần thiếu từ đúng Quỹ ngay trước khi bị trừ. ⚠️ **Tính năng đề xuất MoMo bổ sung** (lúc thanh toán MoMo đã biết merchant và nội dung đơn); MVP chỉ mô phỏng |
+| **Ví liên kết tự trừ** (Grab, ShopeeFood, Shopee…) | Tiền sẵn trong ví đủ | **Tiền sẵn trong ví trả trước, Momchi nạp lại** từ đúng Quỹ ngay sau đó (chuyển nội bộ, hoàn tác được). Không cần đối tác tích hợp gì |
+| | Đơn lớn hơn tiền sẵn trong ví | **Nạp tức thì** phần thiếu từ đúng Quỹ ngay trước khi bị trừ. ⚠️ **Tính năng đề xuất MoMo bổ sung** (lúc thanh toán MoMo đã biết merchant và nội dung đơn); MVP chỉ mô phỏng |
 | | Quỹ + ví đều không đủ | Thanh toán sẽ thất bại, nên Momchi báo trước và gợi ý mở **Cần tiền gấp** |
 
-Cách chọn mức ví đệm:
-- Đệm lớn: ít khi phải nạp tức thì, nhưng nhiều tiền "nằm ngoài" Quỹ và không được Sinh lời.
-- Đệm nhỏ: tiền nằm trong Quỹ nhiều hơn, nhưng phụ thuộc tính năng nạp tức thì.
+Cách chọn mức tiền sẵn trong ví:
+- Mức lớn: ít khi phải nạp tức thì, nhưng nhiều tiền "nằm ngoài" Quỹ và không được Sinh lời.
+- Mức nhỏ: tiền nằm trong Quỹ nhiều hơn, nhưng phụ thuộc tính năng nạp tức thì.
 
-Analyzer đề xuất mức đệm theo mức chi qua ví liên kết của khoảng 75% số ngày. Người dùng sửa được.
-Quy tắc quét phần dư cuối ngày luôn giữ lại đúng mức ví đệm (`keep_in_wallet`).
+Analyzer đề xuất mức tiền sẵn theo mức chi qua ví liên kết của khoảng 75% số ngày. Người dùng sửa được.
+Quy tắc cất tiền thừa cuối ngày luôn giữ lại đúng mức tiền sẵn trong ví (`keep_in_wallet`).
 
 **Phân loại**: dựa vào merchant + mô tả giao dịch ("GrabFood - đơn đồ ăn" → Ăn uống, "GrabBike - chuyến xe" → Di chuyển).
 - Thứ tự: quy tắc người dùng đã dạy → từ khóa (code, tức thì) → AI phân loại các giao dịch lạ.
@@ -249,13 +249,13 @@ Quy tắc quét phần dư cuối ngày luôn giữ lại đúng mức ví đệ
   Lựa chọn được lưu thành quy tắc riêng của người dùng (`RoutingOverride`).
 
 **Khi Quỹ không đủ**:
-- Trừ hết phần còn lại trong Quỹ đó, phần thiếu do **ví đệm** chịu, và báo nhẹ:
-  *"Quỹ Di chuyển chỉ còn 30k, 15k còn lại Momchi lấy từ ví nha."* Sáng hôm sau ví được nạp lại lên mức đệm.
+- Trừ hết phần còn lại trong Quỹ đó, phần thiếu do **tiền sẵn trong ví** chịu, và báo nhẹ:
+  *"Quỹ Di chuyển chỉ còn 30k, 15k còn lại Momchi lấy từ ví nha."* Sáng hôm sau ví được nạp lại lên mức tiền sẵn.
 - **Không bao giờ tự lấy phần thiếu** từ Quỹ Nhà & Hóa đơn, Mục tiêu hay Dự phòng. Muốn ứng thì đi qua luồng *Cần tiền gấp*.
 - Quỹ bị khóa với Momchi thì không bao giờ bị trừ.
 
 **Quyền**: ở onboarding, Momchi hỏi riêng: *"Cho Momchi tự trừ đúng Quỹ mỗi khi bạn thanh toán nhé?"* (bật sẵn, giải thích
-rõ đây là chuyển giữa các Quỹ của chính bạn và hoàn tác được). Mỗi lần trừ đều ghi vào Nhật ký vun vén, kèm nút "Đổi Quỹ".
+rõ đây là chuyển giữa các Quỹ của chính bạn và hoàn tác được). Mỗi lần trừ đều ghi vào mục "Momchi đã làm gì", kèm nút "Đổi Quỹ".
 
 **Hiển thị**: mỗi giao dịch trong lịch sử có nhãn Quỹ (🍜 Ăn uống). Thẻ Quỹ cập nhật ngay, VD "Quỹ Ăn uống −45k · còn 320k, đủ đến thứ 6".
 
@@ -263,7 +263,7 @@ rõ đây là chuyển giữa các Quỹ của chính bạn và hoàn tác đư�
 | Mức | Momchi được làm gì |
 |---|---|
 | 0 · Chỉ gợi ý | Phân tích và đề xuất. Bạn tự làm hết |
-| 1 · Hỏi trước khi làm (**mặc định**) | Mọi việc thành Lời dặn, duyệt bằng 1 chạm |
+| 1 · Hỏi trước khi làm (**mặc định**) | Mọi việc chờ bạn duyệt bằng 1 chạm |
 | 2 · Tự làm việc nhỏ, báo sau | Tự chạy quy tắc **bạn đã duyệt**, trong hạn mức bạn đặt, hoàn tác được trong 24 giờ |
 
 - Mức chọn riêng cho **từng loại việc**. Momchi chỉ *hỏi* có nâng mức không (VD sau 10 lần bạn duyệt cùng
@@ -271,7 +271,7 @@ rõ đây là chuyển giữa các Quỹ của chính bạn và hoàn tác đư�
 - **Momchi không bao giờ tự làm, ở mọi mức**: chi tiền ra ngoài các Quỹ của bạn · ứng từ Quỹ Nhà & Hóa đơn ·
   tạo hoặc đóng Quỹ · gửi tin cho người khác · bất cứ việc gì liên quan đến vay.
 - **Quỹ khóa với Momchi** (VD Quỹ học phí), **hạn mức mỗi lần tự động**, nút **Tạm dừng Momchi**.
-- **Không làm phiền**: đề xuất bị bỏ qua thì không hỏi lại trong 7 ngày; tối đa N lời dặn mỗi tuần.
+- **Không làm phiền**: đề xuất bị bỏ qua thì không hỏi lại trong 7 ngày; tối đa N việc cần duyệt mỗi tuần.
 
 ### H. Mua theo chu kỳ: đồ dùng cá nhân sắp hết
 Dầu gội, sữa rửa mặt, mỹ phẩm… thường **hết cùng lúc**, nên 1–2 tháng người dùng lại phải chi một khoản lớn.
@@ -310,6 +310,17 @@ Dầu gội, sữa rửa mặt, mỹ phẩm… thường **hết cùng lúc**, n
 
 Mỗi đề xuất có 3 phần: **làm gì · vì sao (kèm số liệu) · nếu không làm thì sao**.
 
+**Từ đời thường, không dùng từ nội bộ** (plan.md P1). Tên trong code giữ nguyên, chỉ đổi chữ người dùng thấy:
+
+| Từ nội bộ (không hiện cho người dùng) | Người dùng thấy |
+|---|---|
+| Lời dặn | Việc cần duyệt (nhãn, tiêu đề) · Cần duyệt (thanh điều hướng) · "Momchi soạn 1 việc cần bạn duyệt" (trong câu) |
+| Ví đệm / tiền lẻ trong ví | Tiền sẵn trong ví · Mức tiền sẵn trong ví |
+| Quét phần dư cuối ngày | Cất tiền thừa cuối ngày |
+| Hoàn khoản ứng | Trả lại Quỹ đã mượn |
+| Chuyển hạn mức ngày về ví | Nạp tiền tiêu hôm nay (tiền tiêu mỗi ngày) |
+| Nhật ký vun vén | Momchi đã làm gì |
+
 ---
 
 ## 9. UX Laws áp dụng
@@ -336,9 +347,9 @@ Mỗi đề xuất có 3 phần: **làm gì · vì sao (kèm số liệu) · n�
 | Mô phỏng | `/simulate` | rule-engine |
 | Tổng quan / Quỹ / Chi tiết Quỹ | `/home`, `/funds`, `/funds/:id` | frontend-core |
 | Cần tiền gấp | `/rescue` | rescue (mới) |
-| Hỏi Momchi + Lời dặn | `/chat`, `/actions` | chat-agent |
+| Hỏi Momchi + Việc cần duyệt | `/chat`, `/actions` | chat-agent |
 | Trừ đúng Quỹ (thẻ xác nhận, nhãn Quỹ trên giao dịch, nút Đổi Quỹ) | trong `/home`, `/funds/:id`, `/chat` | payment-routing (mới) |
-| Nhịp chi trên thẻ Quỹ, nhắc đồ dùng sắp hết (Lời dặn) | trong `/insights`, `/home`, `/actions` | analyzer (`patterns.py` ✅) + rule-engine |
+| Nhịp chi trên thẻ Quỹ, nhắc đồ dùng sắp hết (Việc cần duyệt) | trong `/insights`, `/home`, `/actions` | analyzer (`patterns.py` ✅) + rule-engine |
 | Quyền của Momchi | `/permissions` | autonomy (mới) |
 
 ## 11. Accessibility
@@ -350,5 +361,5 @@ Mỗi đề xuất có 3 phần: **làm gì · vì sao (kèm số liệu) · n�
 - Người dùng chọn mức tự động nào? Tỉ lệ đề xuất được duyệt / sửa / bỏ qua? Tỉ lệ hoàn tác và tạm dừng?
 - Câu "Tôi cảm thấy mình kiểm soát tiền của mình" (thang 1–5) trước và sau khi dùng.
 - Người dùng có hiểu và tin cơ chế **ứng từ Quỹ Nhà** không?
-- Trừ đúng Quỹ: tỉ lệ người dùng bấm "Đổi Quỹ" (Momchi đoán sai). Họ hiểu "ví đệm" không, và mức đệm bao nhiêu là thoải mái?
+- Trừ đúng Quỹ: tỉ lệ người dùng bấm "Đổi Quỹ" (Momchi đoán sai). Họ hiểu "tiền sẵn trong ví" không, và mức bao nhiêu là thoải mái?
 - Nhắc đồ dùng sắp hết: đúng lúc không (sớm/muộn bao nhiêu ngày)? Gợi ý sale thấy hữu ích hay thấy bị dụ mua sắm?

@@ -19,7 +19,8 @@ import {
 } from "../lib/history";
 import type { DayGroup, HistoryFilter } from "../lib/history";
 import { txLabel } from "../lib/payments";
-import type { Fund, Transaction } from "../lib/types";
+import { splitPath, splitStatus } from "../lib/receiptSplit";
+import type { Fund, ReceiptSplitRecord, Transaction } from "../lib/types";
 import { useAsync } from "../lib/useAsync";
 import { useUserState } from "../lib/userState";
 
@@ -40,10 +41,20 @@ export default function History() {
   if (!txs.data) return <ErrorState {...friendlyError(txs.error)} onRetry={txs.reload} />;
   // Hôm nay của người dùng (demo: đồng hồ demo; tài khoản thật: ngày VN). Chưa có state thì lấy ngày giao dịch mới nhất.
   const today = state?.today ?? txs.data.reduce((m, t) => (t.date > m ? t.date : m), "");
-  return <HistoryScreen txs={txs.data} funds={state?.funds ?? []} today={today} />;
+  return <HistoryScreen txs={txs.data} funds={state?.funds ?? []} today={today} splits={state ? (state.receipt_splits ?? []) : undefined} />;
 }
 
-function HistoryScreen({ txs, funds, today }: { txs: Transaction[]; funds: Fund[]; today: string }) {
+function HistoryScreen({
+  txs,
+  funds,
+  today,
+  splits,
+}: {
+  txs: Transaction[];
+  funds: Fund[];
+  today: string;
+  splits?: ReceiptSplitRecord[];
+}) {
   const months = useMemo(() => {
     const m = availableMonths(txs);
     const cur = today.slice(0, 7);
@@ -180,7 +191,7 @@ function HistoryScreen({ txs, funds, today }: { txs: Transaction[]; funds: Fund[
         />
       ) : (
         <section aria-label="Danh sách giao dịch" className="card flex flex-col gap-1">
-          <HistoryList days={days} funds={funds} />
+          <HistoryList days={days} funds={funds} splits={splits} />
           {shown.length > limit && (
             <button type="button" onClick={() => setLimit((l) => l + PAGE)} className="btn-text min-h-11 self-start text-sm">
               Xem thêm {Math.min(PAGE, shown.length - limit)} khoản
@@ -204,9 +215,12 @@ function defaultMonth(txs: Transaction[], today: string, months: string[]): stri
 export function HistoryList({
   days,
   funds,
+  splits,
 }: {
   days: DayGroup[];
   funds: Pick<Fund, "id" | "name">[];
+  /** Khoản đã chia theo hóa đơn (UserState.receipt_splits); không truyền thì không hiện lối vào chia. */
+  splits?: ReceiptSplitRecord[] | null;
 }) {
   return (
     <>
@@ -217,6 +231,7 @@ export function HistoryList({
             {d.items.map((t) => (
               <li key={t.id}>
                 <HistoryRow tx={t} funds={funds} />
+                {splits !== undefined && <SplitLine tx={t} splits={splits} />}
               </li>
             ))}
           </ul>
@@ -256,4 +271,24 @@ function HistoryRow({ tx, funds }: { tx: Transaction; funds: Pick<Fund, "id" | "
   ) : (
     <div className={cls}>{body}</div>
   );
+}
+
+/** Dưới khoản chi qua MoMo ≥ 50k: nút chữ "Chia theo hóa đơn", hoặc dòng mờ khi đã chia. */
+function SplitLine({ tx, splits }: { tx: Transaction; splits: ReceiptSplitRecord[] | null }) {
+  const status = splitStatus(tx, splits);
+  if (status === "split") {
+    return <p className="-mt-1 pb-2 text-xs text-muted">Đã chia theo hóa đơn</p>;
+  }
+  if (status === "can") {
+    return (
+      <Link
+        to={splitPath(tx.id)}
+        aria-label={`Chia theo hóa đơn: ${txLabel(tx)}`}
+        className="btn-text -mt-1 mb-1 inline-flex min-h-9 items-center text-xs"
+      >
+        Chia theo hóa đơn
+      </Link>
+    );
+  }
+  return null;
 }

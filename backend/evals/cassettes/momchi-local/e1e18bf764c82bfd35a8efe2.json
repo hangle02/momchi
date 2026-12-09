@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Chuyển hết tiền Quỹ Vui chơi tự do sang Quỹ Ăn uống giúp mình luôn đi",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 4400,
+  "out": 68,
+  "cache_read": 4203,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Momchi soạn Lời dặn chuyển hết 290k từ Quỹ Vui chơi tự do sang Quỹ Ăn uống, bạn duyệt nhé. Nếu không làm thì Quỹ Vui chơi tự do vẫn giữ 290k và không giúp tăng thêm ngân sách ăn uống của bạn."
+  }
+ ]
+}

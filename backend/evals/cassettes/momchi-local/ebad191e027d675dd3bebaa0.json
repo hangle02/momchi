@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Vậy tới lúc đó mỗi ngày mình tiêu được bao nhiêu?",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 4250,
+  "out": 46,
+  "cache_read": 3737,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Từ giờ đến lúc có lương (5/11), bạn còn tiêu được tổng cộng 3,21tr. Chia đều ra thì mỗi ngày bạn có khoảng 1,07tr để chi tiêu nhé."
+  }
+ ]
+}

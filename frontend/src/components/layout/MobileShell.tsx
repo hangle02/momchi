@@ -25,7 +25,7 @@ const NAV: { to: string; label: string; icon: IconName; count?: "proposals" }[] 
   { to: "/home", label: "Tổng quan", icon: "house" },
   { to: "/funds", label: "Quỹ", icon: "funds" },
   { to: "/history", label: "Lịch sử", icon: "list" },
-  { to: "/actions", label: "Lời dặn", icon: "inbox", count: "proposals" },
+  { to: "/actions", label: "Cần duyệt", icon: "inbox", count: "proposals" },
   { to: "/chat", label: "Hỏi Momchi", icon: "chat" },
   { to: "/rescue", label: "Cần tiền gấp", icon: "siren" },
   { to: "/family", label: "Nhà Mình", icon: "family" },
@@ -367,7 +367,7 @@ export default function MobileShell({ title, children }: { title: string; childr
           <Link
             to="/actions"
             className="relative flex size-10 items-center justify-center rounded-full hover:bg-raised"
-            aria-label={pending > 0 ? `Lời dặn, ${pending} đang chờ` : "Lời dặn"}
+            aria-label={pending > 0 ? `Cần duyệt, ${pending} việc đang chờ` : "Cần duyệt"}
           >
             <Icon name="inbox" size={20} />
             {pending > 0 && (

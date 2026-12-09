@@ -1,18 +1,33 @@
-import { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import CreateProfile from "../components/onboarding/CreateProfile";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate, type NavigateFunction } from "react-router-dom";
+import CreateProfile, { EMPTY_FORM } from "../components/onboarding/CreateProfile";
+import FollowUp from "../components/onboarding/FollowUp";
 import MomchiMark from "../components/ui/MomchiMark";
 import { clearActivity } from "../lib/activity";
 import { api } from "../lib/api";
 import { REAL_DISCLAIMER, realAccount, signOut, startRedirect, updateAccount } from "../lib/auth";
 import { setCurrentUser } from "../lib/format";
 import { clearApproved } from "../lib/onboarding";
+import type { Answers } from "../lib/followUp";
 import { clearDraft } from "../lib/planDraft";
 import type { ProfileSpec } from "../lib/types";
 import { resetUserStateCache } from "../lib/userState";
 
 export const START_NOTE =
-  "Momchi lập kế hoạch từ câu trả lời này, rồi học dần từ khoản bạn tự ghi.";
+  "Bước 1/2 · Momchi chỉ dùng câu trả lời để lập kế hoạch, không phải dữ liệu thật của bạn.";
+
+/** Gửi hồ sơ (form + câu hỏi thêm), bỏ mọi thứ trình duyệt còn nhớ về lần trước, vào kế hoạch. */
+export async function submitProfile(spec: ProfileSpec, navigate: NavigateFunction): Promise<void> {
+  const next = await api.setProfile(spec);
+  updateAccount(next);
+  setCurrentUser(next.user_id);
+  // Backend vừa đặt lại dữ liệu: bỏ mọi thứ trình duyệt còn nhớ về lần trước.
+  clearActivity(next.user_id);
+  clearDraft(next.user_id);
+  clearApproved(next.user_id);
+  resetUserStateCache();
+  navigate("/plan"); // tài khoản mới chưa có gì để nhìn lại: vào thẳng kế hoạch
+}
 
 /** /start: tài khoản thật kể Momchi nghe về mình (docs/accounts-spec.md §3.2). Guard ở App.tsx
  *  bảo đảm đã đăng nhập tài khoản thật. */
@@ -43,17 +58,22 @@ export default function Start() {
     };
   }, [navigate]);
 
-  const submit = async (spec: ProfileSpec) => {
-    const next = await api.setProfile(spec);
-    updateAccount(next);
-    setCurrentUser(next.user_id);
-    // Backend vừa đặt lại dữ liệu: bỏ mọi thứ trình duyệt còn nhớ về lần trước.
-    clearActivity(next.user_id);
-    clearDraft(next.user_id);
-    clearApproved(next.user_id);
-    resetUserStateCache();
-    navigate("/plan"); // tài khoản mới chưa có gì để nhìn lại: vào thẳng kế hoạch
+  // Bước 1: form (không gọi API). Bước 2: câu hỏi thêm, rồi mới gửi hồ sơ.
+  const [step, setStep] = useState<1 | 2>(1);
+  const [spec, setSpec] = useState<ProfileSpec | null>(null);
+  const [answers, setAnswers] = useState<Answers>({});
+  // Đổi bước thì về đầu trang (form dài, câu hỏi thêm nằm trên cùng) và đưa focus tới tiêu đề của
+  // bước mới, để bàn phím / trình đọc màn hình không rơi về đầu tài liệu. Lần mở trang đầu thì không.
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const switched = useRef(false);
+  const goTo = (s: 1 | 2) => {
+    switched.current = true;
+    setStep(s);
   };
+  useEffect(() => {
+    if (typeof window !== "undefined") window.scrollTo?.(0, 0);
+    if (switched.current) titleRef.current?.focus();
+  }, [step]);
 
   return (
     <div className="min-h-dvh bg-ground">
@@ -65,8 +85,31 @@ export default function Start() {
             Đăng xuất
           </button>
         </div>
-        <h1 className="text-2xl font-semibold text-ink">Chào {name}, kể Momchi nghe về bạn</h1>
-        <CreateProfile submit={submit} title="Thu chi của bạn" submitLabel="Bắt đầu" note={START_NOTE} />
+        <h1 ref={titleRef} tabIndex={-1} className="text-2xl font-semibold text-ink outline-none">
+          {step === 1 ? `Chào ${name}, kể Momchi nghe về bạn` : "Momchi hỏi thêm chút nha"}
+        </h1>
+        {/* Form vẫn giữ (ẩn) ở bước 2 để Quay lại còn nguyên những gì bạn đã nhập. */}
+        <div hidden={step !== 1}>
+          <CreateProfile
+            initial={EMPTY_FORM}
+            title="Thu chi của bạn"
+            submitLabel="Tiếp tục"
+            note={START_NOTE}
+            submit={async (s) => {
+              setSpec(s);
+              goTo(2);
+            }}
+          />
+        </div>
+        {step === 2 && spec && (
+          <FollowUp
+            spec={spec}
+            initialAnswers={answers}
+            onAnswers={setAnswers}
+            onBack={() => goTo(1)}
+            submit={(final) => submitProfile(final, navigate)}
+          />
+        )}
         <p className="text-xs text-muted">{REAL_DISCLAIMER}</p>
       </main>
     </div>

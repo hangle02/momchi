@@ -185,28 +185,6 @@ export function monthlyAmount(plan: Plan, fundId: string): number | null {
   return Math.round((fill + share * base) / 1000) * 1000;
 }
 
-export interface SplitSegment {
-  fund: Fund;
-  amount: number;
-}
-
-/** Thu nhập dự kiến mỗi tháng chia vào từng Quỹ (theo monthlyAmount, lớn trước) + phần ở lại ví.
- *  Dùng cho thanh chia tiền ở đầu Kế hoạch; tổng các đoạn + ví = thu nhập (không vẽ tiền không có). */
-export function splitSegments(plan: Plan): { segments: SplitSegment[]; wallet: number; income: number } {
-  const income = plan.expected_monthly_income;
-  if (income <= 0) return { segments: [], wallet: 0, income: 0 };
-  let left = income;
-  const segments: SplitSegment[] = [];
-  for (const { fund } of plan.funds) {
-    const amt = Math.min(monthlyAmount(plan, fund.id) ?? 0, left);
-    if (amt <= 0) continue;
-    segments.push({ fund, amount: amt });
-    left -= amt;
-  }
-  segments.sort((a, b) => b.amount - a.amount);
-  return { segments, wallet: left, income };
-}
-
 export function rulesForFund(plan: Plan, fundId: string): { rule: Rule; index: number }[] {
   return plan.rules
     .map((rule, index) => ({ rule, index }))
@@ -243,7 +221,7 @@ const MONEY_FIELDS = new Set([
 const ZERO_OK_MONEY = new Set(["min_income", "keep_in_wallet"]);
 /** Chỉ đọc: luôn theo trường khác (keep_in_wallet theo mức ví đệm). */
 const READ_ONLY_NOTE: Record<string, string> = {
-  keep_in_wallet: "Mức giữ lại theo mức tiền lẻ trong ví. Bạn sửa ở quy tắc tiền lẻ trong ví, Momchi tự cập nhật theo.",
+  keep_in_wallet: "Mức giữ lại theo mức tiền sẵn trong ví. Bạn sửa ở quy tắc tiền sẵn trong ví, Momchi tự cập nhật theo.",
 };
 const DAY_LIMITS: Record<string, [number, number]> = {
   day_of_month: [1, 31],
@@ -268,7 +246,7 @@ const FIELD_LABEL: Record<string, string> = {
   amount: "Số tiền",
   min_income: "Khoản tiền về tối thiểu",
   keep_in_wallet: "Giữ lại trong ví",
-  target: "Mức tiền lẻ trong ví",
+  target: "Mức tiền sẵn trong ví",
   expected_amount: "Số tiền dự kiến",
   day_of_month: "Ngày trong tháng",
   remind_days_before: "Nhắc trước (ngày)",

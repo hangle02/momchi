@@ -1,7 +1,7 @@
 /** Bước xác nhận thứ hai của "Bắt đầu lại" cho tài khoản thật (docs/accounts-spec.md §3.2):
  *  nói rõ những gì sẽ bị xóa trước khi gọi api.reset. Dùng chung cho AccountBar và Simulate. */
 export const RESTART_WARNING =
-  "Các Quỹ, quy tắc, Lời dặn, Nhật ký và các khoản bạn đã tự ghi sẽ được xóa. Tài khoản vẫn giữ, bạn trả lời lại vài câu để Momchi lập kế hoạch mới.";
+  "Các Quỹ, quy tắc, việc cần duyệt, Nhật ký và các khoản bạn đã tự ghi sẽ được xóa. Tài khoản vẫn giữ, bạn trả lời lại vài câu để Momchi lập kế hoạch mới.";
 
 export default function RestartConfirm({
   busy,

@@ -16,7 +16,7 @@ const f = (id: string, name: string, emoji: string, type: Fund["type"], balance:
   emoji,
   type,
   balance,
-  interest_on: type === "saving",
+  interest_on: type === "buffer",
   categories: [],
   ai_locked: false,
 });
@@ -24,7 +24,8 @@ const f = (id: string, name: string, emoji: string, type: Fund["type"], balance:
 const FUNDS: Fund[] = [
   f("an-uong", "Quỹ Ăn uống", "", "spending", 400_000),
   f("nha", "Quỹ Nhà & Hóa đơn", "", "bills", 1_200_000),
-  f("sinh-loi", "Quỹ Sinh lời", "", "saving", 2_350_000),
+  // Dự phòng gộp Sinh lời: nhận tiền thừa cuối ngày, vượt mức thì hiện dòng "phần dư".
+  { ...f("du-phong", "Quỹ Dự phòng", "", "buffer", 2_350_000), target: 2_000_000 },
   f("do-dung", "Quỹ Đồ dùng cá nhân", "", "spending", 130_000),
   f("da_lat", "Quỹ Đà Lạt", "", "goal", 900_000),
 ];
@@ -46,7 +47,7 @@ const RULES: Rule[] = [
     allocations: { "an-uong": 0.6, nha: 0.2, da_lat: 0.2 },
   },
   { type: "daily_allowance", from_fund: "an-uong", amount: 150_000 },
-  { type: "sweep_leftover", to_fund: "sinh-loi", period: "daily", keep_in_wallet: 200_000 },
+  { type: "sweep_leftover", to_fund: "du-phong", period: "daily", keep_in_wallet: 200_000 },
   {
     type: "bill_reserve",
     fund_id: "nha",
@@ -71,7 +72,7 @@ const RULES: Rule[] = [
 const PROPOSAL: Proposal = {
   id: "p1",
   kind: "transfer",
-  payload: { title: "Chuyển 300k từ Quỹ Sinh lời sang Quỹ Nhà & Hóa đơn" },
+  payload: { title: "Chuyển 300k phần dư Quỹ Dự phòng sang Quỹ Nhà & Hóa đơn" },
   reason: "Tiền trọ 2tr đến hạn ngày 5, Quỹ Nhà mới có 1,7tr.",
   if_not: "Nếu không chuyển, Quỹ Nhà sẽ thiếu 300k vào ngày 5.",
   status: "pending",
@@ -117,7 +118,7 @@ export default function UiGallery() {
           <MomchiBubble>3 tháng qua bạn có 2 khoản ngoài dự kiến, tổng 4,2tr.</MomchiBubble>
           <EmptyState
             icon="inbox"
-            title="Chưa có lời dặn nào"
+            title="Chưa có việc nào cần duyệt"
             message="Momchi sẽ báo khi có việc cần bạn duyệt nha."
           />
           <ErrorState onRetry={() => undefined} />

@@ -49,6 +49,7 @@ MAIN_CATEGORY_MIN_TXS = 10
 MAX_INSIGHTS = 5
 CHANGE_MIN_PCT = 0.2
 CHANGE_MIN_AMOUNT = 200_000
+BASELINE_ID_PREFIX = "h-"  # = synth.ACCOUNT_TX_PREFIX + "-" (không import: tránh vòng)
 
 
 def _tracking_only(t: Transaction) -> bool:
@@ -78,7 +79,12 @@ def label_transactions(
 
     rhythms = main_rhythms(labeled)
     unexpected_ids = find_unexpected(labeled, rhythms, cycles, uncertain)
-    labeled = [t.model_copy(update={"is_unexpected": t.id in unexpected_ids}) for t in labeled]
+    # Nền ước tính của tài khoản thật ("h-…", store/synth.py) mang sẵn nhãn khoản bất ngờ người
+    # dùng kể trong câu hỏi thêm: giữ nhãn đó dù số tiền không qua ngưỡng (VD 500k khi tiêu
+    # 300k/ngày). Giao dịch khác vẫn chỉ theo find_unexpected.
+    labeled = [t.model_copy(update={"is_unexpected": t.id in unexpected_ids
+                                    or (t.is_unexpected and t.id.startswith(BASELINE_ID_PREFIX))})
+               for t in labeled]
     return labeled, {"groups": groups, "cycles": cycles, "recurring": rec_groups,
                      "rhythms": rhythms}
 

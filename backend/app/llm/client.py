@@ -1,6 +1,10 @@
 """Lớp trừu tượng gọi LLM.
 
-- Dùng Bedrock **Converse API** để cùng một code chạy được với Claude và Amazon Nova.
+- Dùng định dạng **Converse API** của Bedrock để cùng một code chạy được với Claude và Amazon Nova.
+- `GeminiLLM` (app/llm/gemini.py, `LLM_PROVIDER=gemini`) nhận cùng định dạng và đổi sang Gemini.
+- `LocalLLM` (app/llm/local.py, `LLM_PROVIDER=local`) gọi llama-server tự host (API kiểu OpenAI),
+  miễn phí nên không qua `GuardedLLM`. `FallbackLLM` bọc nó: local hỏng mạng thì gọi Gemini /
+  Bedrock (`LOCAL_LLM_FALLBACK`, vẫn qua `GuardedLLM` để lượt trả tiền có trần).
 - `MockLLM` dùng khi dev/test: không gọi mạng, không tốn tiền.
 - Không bao giờ dùng token/tài khoản Kiro cho backend — Kiro chỉ dùng để viết code.
 """
@@ -10,6 +14,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 from collections.abc import Callable
 from contextvars import ContextVar
 from dataclasses import dataclass, field
@@ -279,7 +284,70 @@ class GuardedLLM:
         return self.inner.converse(*args, **kwargs)
 
 
+class FallbackLLM:
+    """Gọi `primary`; hỏng thì gọi `secondary`. Primary mất mạng (LLMUnavailable "network") thì
+    trong `cooldown_s` giây kế tiếp đi thẳng sang secondary, khỏi chờ thêm một lần timeout.
+    `LLMLimitReached` không bị nuốt: hết lượt là hết. `secondary=None`: ném lại lỗi của primary."""
+
+    def __init__(self, primary: LLMClient, secondary: LLMClient | None,
+                 cooldown_s: float = 60, clock: Callable[[], float] = time.monotonic) -> None:
+        self.primary = primary
+        self.secondary = secondary
+        self.cooldown_s = cooldown_s
+        self._clock = clock
+        self._down_at: float | None = None
+
+    def converse(self, *args: Any, **kwargs: Any) -> LLMResponse:
+        if (self.secondary is not None and self._down_at is not None
+                and self._clock() - self._down_at < self.cooldown_s):
+            return self.secondary.converse(*args, **kwargs)
+        try:
+            resp = self.primary.converse(*args, **kwargs)
+        except LLMLimitReached:
+            raise
+        except Exception as exc:
+            if isinstance(exc, LLMUnavailable) and exc.reason == "network":
+                self._down_at = self._clock()
+            if self.secondary is None:
+                raise
+            log.warning("LLM chính lỗi (%s: %s), chuyển sang LLM dự phòng",
+                        type(exc).__name__, exc)
+            return self.secondary.converse(*args, **kwargs)
+        self._down_at = None
+        return resp
+
+
 _client: LLMClient | None = None
+
+
+def _bedrock_llm(s: Any) -> LLMClient:
+    return GuardedLLM(
+        BedrockLLM(s.bedrock_model_id, s.bedrock_region, s.llm_max_tokens,
+                   prompt_cache=s.llm_prompt_cache),
+        s.llm_global_daily_limit, guest_limit=s.llm_guest_daily_limit)
+
+
+def _gemini_llm(s: Any) -> LLMClient:
+    from app.llm.gemini import GeminiLLM  # import muộn: gemini → client
+
+    return GuardedLLM(
+        GeminiLLM(s.gemini_api_key, s.gemini_model, s.llm_max_tokens,
+                  thinking_level=s.gemini_thinking_level,
+                  min_output_tokens=s.gemini_min_output_tokens),
+        s.llm_global_daily_limit, guest_limit=s.llm_guest_daily_limit)
+
+
+def _local_llm(s: Any) -> LLMClient:
+    from app.llm.local import LocalLLM  # import muộn: local → client
+
+    local = LocalLLM(s.local_llm_base_url, s.local_llm_model, s.llm_max_tokens,
+                     api_key=s.local_llm_api_key, timeout_s=s.local_llm_timeout_s)
+    # Local miễn phí: không GuardedLLM. Dự phòng trả tiền thì đã có GuardedLLM bên trong.
+    if s.local_llm_fallback == "gemini":
+        return FallbackLLM(local, _gemini_llm(s))
+    if s.local_llm_fallback == "bedrock":
+        return FallbackLLM(local, _bedrock_llm(s))
+    return local
 
 
 def get_llm() -> LLMClient:
@@ -287,10 +355,11 @@ def get_llm() -> LLMClient:
     if _client is None:
         s = get_settings()
         if s.llm_provider == "bedrock":
-            _client = GuardedLLM(
-                BedrockLLM(s.bedrock_model_id, s.bedrock_region, s.llm_max_tokens,
-                           prompt_cache=s.llm_prompt_cache),
-                s.llm_global_daily_limit, guest_limit=s.llm_guest_daily_limit)
+            _client = _bedrock_llm(s)
+        elif s.llm_provider == "gemini":
+            _client = _gemini_llm(s)
+        elif s.llm_provider == "local":
+            _client = _local_llm(s)
         else:
             _client = MockLLM()
     from app.llm import trace  # import muộn: trace → client

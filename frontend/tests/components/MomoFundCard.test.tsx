@@ -94,6 +94,43 @@ describe("MomoFundCard", () => {
   });
 });
 
+describe("MomoFundCard Quỹ Dự phòng (gộp Sinh lời)", () => {
+  const buffer: Fund = {
+    id: "du-phong",
+    name: "Quỹ Dự phòng",
+    emoji: "",
+    type: "buffer",
+    balance: 7_200_000,
+    target: 6_000_000,
+    interest_on: true,
+    categories: [],
+    ai_locked: false,
+  };
+  const render = (fund: Fund) =>
+    renderToStaticMarkup(
+      <StaticRouter location="/funds">
+        <MomoFundCard
+          fund={fund}
+          status="ok"
+          funds={[fund]}
+          advances={[]}
+          today="2026-11-02"
+          pickerOpen={false}
+          onTogglePicker={() => {}}
+          onSelectCover={() => {}}
+        />
+      </StaticRouter>,
+    );
+
+  it("vượt mức thì nói phần dư vẫn sinh lời, rút lúc nào cũng được", () => {
+    expect(render(buffer)).toContain("Đủ mức dự phòng 6tr · phần dư 1,2tr vẫn sinh lời, rút lúc nào cũng được");
+  });
+
+  it("chưa vượt mức thì không có dòng phần dư", () => {
+    expect(render({ ...buffer, balance: 5_000_000 })).not.toContain("phần dư");
+  });
+});
+
 describe("fundCovers helpers", () => {
   it("chọn đúng cover mặc định hoặc cover tùy chỉnh", () => {
     expect(coverThemeFor(foodFund).id).toBe("food");

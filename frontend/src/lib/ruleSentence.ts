@@ -114,10 +114,10 @@ export function ruleSegments(rule: Rule, ctx: RuleContext = {}): RuleSegment[] {
       return [
         { text: "Cuối " },
         { text: rule.period === "weekly" ? "tuần" : "ngày", field: "period" },
-        { text: ", phần dư trong ví (giữ lại " },
+        { text: ", tiền thừa trong ví (giữ lại " },
         // Chỉ đọc: luôn bằng mức ví đệm (wallet_float.target), sửa ở quy tắc ví đệm.
         { text: money(rule.keep_in_wallet), strong: true },
-        { text: `, theo mức tiền lẻ trong ví) chuyển sang ${fundName(rule.to_fund, ctx)}` },
+        { text: `, theo mức tiền sẵn trong ví) cất sang ${fundName(rule.to_fund, ctx)}` },
       ];
     case "bill_reserve":
       return [
@@ -199,13 +199,13 @@ export function ruleSegments(rule: Rule, ctx: RuleContext = {}): RuleSegment[] {
       if (!next)
         return [
           { text: "Có tiền về thì " },
-          { text: "hoàn các khoản ứng", strong: true },
+          { text: "trả lại các Quỹ đã mượn", strong: true },
           { text: " trước, hạn gần nhất trả trước" },
         ];
       return [
         { text: "Có tiền về thì " },
-        { text: "hoàn khoản ứng", strong: true },
-        { text: ` cho ${fundName(next.from_fund, ctx)} trước (còn ` },
+        { text: `trả lại ${fundName(next.from_fund, ctx)} đã mượn`, strong: true },
+        { text: " trước (còn " },
         { text: money(next.amount - next.repaid), strong: true },
         { text: ", hạn " },
         { text: formatShortDate(next.repay_by), strong: true },

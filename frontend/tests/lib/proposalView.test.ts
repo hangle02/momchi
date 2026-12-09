@@ -157,7 +157,7 @@ describe("proposalTitle", () => {
   });
   it("raise_autonomy gọi tên việc", () => {
     expect(proposalTitle(p("raise_autonomy", { action: "wallet_float" }), funds)).toBe(
-      "Cho Momchi tự nạp lại tiền lẻ trong ví, báo sau",
+      "Cho Momchi tự nạp lại tiền sẵn trong ví, báo sau",
     );
   });
   it("quy tắc để ProposalCard tự hiện", () => {
@@ -168,9 +168,9 @@ describe("proposalTitle", () => {
 describe("tiện ích", () => {
   it("chatDraftFor có tên Lời dặn", () => {
     expect(chatDraftFor(p("create_fund", { fund: { name: "Quỹ Đà Lạt" } }), funds)).toBe(
-      'Mình muốn sửa Lời dặn "Tạo Quỹ Đà Lạt": ',
+      'Mình muốn sửa việc "Tạo Quỹ Đà Lạt": ',
     );
-    expect(chatDraftFor(p("add_rule", {}), funds)).toBe("Mình muốn sửa Lời dặn vừa rồi: ");
+    expect(chatDraftFor(p("add_rule", {}), funds)).toBe("Mình muốn sửa việc vừa rồi: ");
   });
   it("splitProposals", () => {
     const all = [p("transfer", {}), p("create_fund", {}, "approved"), p("rescue", {}, "rejected")];

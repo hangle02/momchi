@@ -14,7 +14,7 @@
   "03-ke-hoach-5": {"num": "02", "name": "Kế hoạch Quỹ", "l1": "Duyệt xong, nhìn trước 30 ngày:", "l2": "an tâm tới ngày nào.", "en": "See every bill and income until next payday.", "chips": ["Lịch tiền tới ngày lương"]},
 
   "03b-quy-luat-0": {"chapter": true, "num": "03", "name": "Quỹ có luật", "en": "Rules you can read and edit"},
-  "03b-quy-luat-1": {"num": "03", "name": "Quỹ có luật", "l1": "6 Quỹ, mỗi Quỹ một câu luật", "l2": "đọc là hiểu.", "en": "No formulas. Just sentences.", "chips": ["Quỹ Sinh lời", "Ví đệm 100k"]},
+  "03b-quy-luat-1": {"num": "03", "name": "Quỹ có luật", "l1": "5 Quỹ, mỗi Quỹ một câu luật", "l2": "đọc là hiểu.", "en": "No formulas. Just sentences.", "chips": ["Tiền thừa vào Dự phòng", "Ví đệm 100k"]},
   "03b-quy-luat-2": {"num": "03", "name": "Quỹ có luật", "l1": "Chạm phần gạch chân để sửa.", "l2": "Tiền chờ vẫn sinh lời.", "en": "Tap any number to change it. Idle money keeps earning.", "chips": ["Đang bật Sinh lời", "Đủ 111% nhu cầu"]},
 
   "04-tru-dung-quy-0": {"chapter": true, "num": "04", "name": "Trừ đúng Quỹ", "en": "Every payment lands in the right Quỹ"},

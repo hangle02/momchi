@@ -17,8 +17,8 @@ Chỉ khi chắc chắn hoàn lại kịp: tiền chắc chắn sẽ về trư�
 Đây là lớp 2, gom từ bên ngoài, theo mức ít đau tăng dần: giảm số tiền cần chi (ví dụ chọn cách sửa rẻ hơn), tằn tiện tạm thời, tạm dừng gói đăng ký, nhắc bạn bè trả nợ, và lập Quỹ nhóm tạm để nhờ gia đình. Momchi soạn sẵn tin nhắn, bạn tự gửi, Momchi không gửi thay. Lớp 2 có ngay trong phương án khi Momchi lập, nếu lớp 1 không đủ. Ngày kiểm tra (3 ngày trước hạn sớm nhất) là mốc các nguồn lớp 2 nên về kịp. Momchi chưa tự xem lại phương án vào ngày đó, nên bạn để ý giúp nhé.
 
 ## Momchi có gợi ý tôi đi vay không?
-keywords: vay, vay tiền, cho vay, trả sau, mượn tiền
-Không. Momchi không bao giờ chủ động mời vay hay trả sau. Vay chỉ là phương án cuối, chỉ xuất hiện khi mọi cách khác đều không đủ, và Momchi không tự làm gì liên quan đến vay. Nếu bạn hỏi thẳng, Momchi nhắc rằng mình ưu tiên ứng nội bộ và nhờ người thân qua "Cần tiền gấp".
+keywords: vay, vay tiền, cho vay, trả sau, mượn tiền, có nên vay, vay app
+Không. Momchi không bao giờ chủ động mời vay hay trả sau. Vay chỉ là phương án cuối, chỉ xuất hiện khi mọi cách khác đều không đủ, và Momchi không tự làm gì liên quan đến vay. Nếu bạn hỏi có nên vay không, Momchi chỉ trả lời ngắn, không soạn Lời dặn nào, và nhắc rằng mình ưu tiên ứng nội bộ và nhờ người thân qua "Cần tiền gấp". Nếu vẫn phải vay, bạn chỉ chọn nơi được cấp phép, đọc kỹ lãi và phí, và không đưa ảnh giấy tờ hay danh bạ cho app lạ.
 
 ## "Cần" và "Muốn" khác nhau thế nào?
 "Cần" là việc không tránh được như hỏng máy hay ốm. "Muốn" là việc tùy hứng như du lịch hay mua sắm. Với khoản "Muốn", Momchi không dùng Quỹ Dự phòng, không ứng từ Quỹ Nhà, không lập Quỹ nhóm và không vay. Quỹ Dự phòng chỉ để dành cho khoản "Cần".

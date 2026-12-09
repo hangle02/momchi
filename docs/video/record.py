@@ -284,7 +284,7 @@ async def binh_onboarding(r: Recorder, base: str, sess: str) -> None:
 
     await r.shot("03-ke-hoach-2")
     await r.tap(fr.get_by_role("button", name="Vì sao?").first, 0.35)
-    await r.zoom(text(fr, "Sinh lời trong lúc chờ đến ngày dùng"), 1.7, 1.5)
+    await r.zoom(text(fr, "Mọi Quỹ đều bật Sinh lời"), 1.7, 1.5)
 
     await r.shot("03-ke-hoach-3")
     await r.tap(btn(fr, "Mô phỏng", exact=True))
@@ -321,7 +321,7 @@ async def binh_funds(r: Recorder, base: str, sess: str) -> None:
     await asyncio.sleep(0.2)
     await r.hover(text(fr, "Giữ đủ 2,8tr tiền trọ trước ngày 5"), 0.2, 0.9)
     await r.hover(text(fr, "Luôn giữ 100k trong ví"), 0.2, 0.9)
-    await soft(r.hover(text(fr, "Cuối ngày, phần dư trong ví"), 0.2, 1.1), "Quỹ Sinh lời")
+    await soft(r.hover(text(fr, "tiền thừa trong ví"), 0.2, 1.1), "cất tiền thừa vào Quỹ Dự phòng")
 
     await r.shot("03b-quy-luat-2")
     await r.tap(fr.get_by_role("link", name="Quỹ Nhà & Hóa đơn").first, 0.2)

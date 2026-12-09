@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Cộng hai quỹ lại là bao nhiêu?",
+  "rounds": 5,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 4260,
+  "out": 21,
+  "cache_read": 3771,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Tổng hai quỹ Ăn uống và Di chuyển là 4,242tr bạn nhé."
+  }
+ ]
+}

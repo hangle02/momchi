@@ -4,6 +4,7 @@ import { api } from "../../src/lib/api";
 import CreateProfile, {
   DEFAULT_FORM,
   EMPTY_CUSTOM,
+  EMPTY_FORM,
   customCount,
   otherItems,
   presetItem,
@@ -16,6 +17,15 @@ import CreateProfile, {
   toSpec,
   validateForm,
   visibleDays,
+  EMPTY_EXTRA,
+  MAX_EXTRAS,
+  addExtraRow,
+  removeExtraRow,
+  extraName,
+  toExtraIncome,
+  totalIncome,
+  shownTotal,
+  type ExtraRow,
 } from "../../src/components/onboarding/CreateProfile";
 import type { AccountView } from "../../src/lib/types";
 
@@ -187,5 +197,187 @@ describe("Sửa khoản trả hằng tháng", () => {
     const html = renderToStaticMarkup(<CreateProfile submit={async () => {}} />);
     expect(html).toContain('aria-label="Sửa khoản Netflix"');
     expect(html).toContain("108.000 đ");
+  });
+});
+
+describe("Form trống cho tài khoản thật (EMPTY_FORM)", () => {
+  it("không điền sẵn số của hồ sơ demo", () => {
+    expect(EMPTY_FORM).toMatchObject({
+      monthly_income: "",
+      rent: "",
+      daily_spend: "",
+      balance: "",
+      subscriptions: [],
+      custom: [],
+      cooks: false,
+      income_day: 5,
+      rent_day: 5,
+    });
+  });
+
+  it("bỏ trống thì báo lỗi thân thiện ở cả 4 ô tiền, không gọi API", async () => {
+    const spy = vi.spyOn(api, "setProfile").mockResolvedValue(account);
+    const { errors } = await submit(EMPTY_FORM);
+    expect(errors?.monthly_income).toContain("đang để trống");
+    expect(errors?.rent).toContain("đang để trống");
+    expect(errors?.daily_spend).toContain("đang để trống");
+    expect(errors?.balance).toContain("đang để trống");
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("render với initial=EMPTY_FORM: ô trống có ví dụ, không tick sẵn Netflix", () => {
+    const html = renderToStaticMarkup(<CreateProfile submit={async () => {}} initial={EMPTY_FORM} />);
+    expect(html).toContain('placeholder="VD 10.000.000"');
+    expect(html).not.toContain('value="10.000.000"');
+    expect(html).not.toContain('aria-label="Sửa khoản Netflix"');
+    expect(html.match(/btn-primary/g)?.length).toBe(1);
+  });
+
+  it("gợi ý loại thu nhập không nhắc tới hồ sơ demo", () => {
+    const html = renderToStaticMarkup(<CreateProfile submit={async () => {}} />);
+    expect(html).toContain("Có khoản chính, thêm vài khoản nhỏ không đều.");
+    expect(html).toContain("Nhận theo dự án, vài khoản lớn không cố định.");
+    expect(html).not.toContain("Gia đình gửi");
+    expect(html).not.toContain("Freelancer");
+  });
+
+  it("thu nhập thất thường: hỏi ngày nhận khoản chính", () => {
+    const html = renderToStaticMarkup(
+      <CreateProfile submit={async () => {}} initial={{ ...EMPTY_FORM, income_kind: "variable" }} />,
+    );
+    expect(html).toContain("Ngày nhận khoản chính");
+    expect(html).not.toContain("Ngày gia đình gửi");
+  });
+
+  it("mặc định (khách) vẫn điền sẵn như cũ", () => {
+    const html = renderToStaticMarkup(<CreateProfile submit={async () => {}} />);
+    expect(html).toContain('value="10.000.000"');
+    expect(html).toContain('aria-label="Sửa khoản Netflix"');
+  });
+});
+
+describe("Nhiều nguồn thu (nguồn chính + nguồn thu thêm)", () => {
+  const withExtras = (extras: ExtraRow[]) => ({ ...DEFAULT_FORM, extras });
+
+  it("không có nguồn thu thêm thì payload không có khóa extra_incomes", () => {
+    expect(DEFAULT_FORM.extras).toEqual([]);
+    expect(EMPTY_FORM.extras).toEqual([]);
+    expect("extra_incomes" in toSpec(DEFAULT_FORM)).toBe(false);
+    expect("extra_incomes" in toSpec(EMPTY_FORM)).toBe(false);
+  });
+
+  it("payload: tiền làm tròn xuống nghìn, tên chỉ gửi cho Khác và khi có chữ", () => {
+    const spec = toSpec(
+      withExtras([
+        { kind: "gia_dinh", label: "bỏ qua", amount: "2.000.999", day: 1 },
+        { kind: "khac", label: "  Học   bổng ", amount: "500.000", day: 10 },
+        { kind: "khac", label: "   ", amount: "300.000", day: 28 },
+      ]),
+    );
+    expect(spec.extra_incomes).toEqual([
+      { kind: "gia_dinh", amount: 2_000_000, day: 1 },
+      { kind: "khac", label: "Học bổng", amount: 500_000, day: 10 },
+      { kind: "khac", amount: 300_000, day: 28 },
+    ]);
+    expect(toExtraIncome({ ...EMPTY_EXTRA, kind: "khac", label: "x".repeat(40), amount: "100.000" }).label).toHaveLength(30);
+  });
+
+  it("tên hiển thị trùng backend", () => {
+    expect(extraName({ kind: "gia_dinh" })).toBe("Bố mẹ gửi");
+    expect(extraName({ kind: "lam_them" })).toBe("Làm thêm");
+    expect(extraName({ kind: "cho_thue" })).toBe("Cho thuê");
+    expect(extraName({ kind: "khac", label: "Học bổng" })).toBe("Học bổng");
+    expect(extraName({ kind: "khac", label: null })).toBe("Khoản khác");
+  });
+
+  it("kiểm tra: thiếu tiền / dưới 100.000 / quá 100.000.000 thì báo lỗi đúng dòng, không gọi API", async () => {
+    const spy = vi.spyOn(api, "setProfile").mockResolvedValue(account);
+    const f = withExtras([
+      { ...EMPTY_EXTRA, amount: "2.000.000" },
+      { ...EMPTY_EXTRA, amount: "" },
+      { ...EMPTY_EXTRA, amount: "100.000.001" },
+    ]);
+    const errors = validateForm(f);
+    expect(errors.extra_0).toBeUndefined();
+    expect(errors.extra_1).toBe("Nguồn thu thêm 2: điền số tiền mỗi tháng (từ 100.000 đ).");
+    expect(errors.extra_2).toContain("Nguồn thu thêm 3");
+    expect(validateForm(withExtras([{ ...EMPTY_EXTRA, amount: "99.000" }])).extra_0).toContain("100.000");
+    // "Khác" để trống tên vẫn hợp lệ.
+    expect(validateForm(withExtras([{ ...EMPTY_EXTRA, kind: "khac", amount: "100.000" }]))).toEqual({});
+    await submit(f);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("tổng thu = nguồn chính + nguồn thu thêm", () => {
+    expect(totalIncome(withExtras([{ ...EMPTY_EXTRA, amount: "2.000.000" }]))).toBe(12_000_000);
+    expect(totalIncome(DEFAULT_FORM)).toBe(10_000_000);
+  });
+
+  it("dòng tổng chỉ hiện khi nguồn chính và mọi dòng đều hợp lệ", () => {
+    expect(shownTotal(withExtras([{ ...EMPTY_EXTRA, amount: "2.000.000" }]))).toBe(12_000_000);
+    // Thiếu nguồn chính: không hiện tổng như đã chốt.
+    expect(shownTotal({ ...EMPTY_FORM, extras: [{ ...EMPTY_EXTRA, amount: "2.000.000" }] })).toBeNull();
+    // Một dòng vượt trần hoặc trống: không hiện.
+    expect(shownTotal(withExtras([{ ...EMPTY_EXTRA, amount: "200.000.000" }]))).toBeNull();
+    expect(shownTotal(withExtras([{ ...EMPTY_EXTRA, amount: "" }]))).toBeNull();
+  });
+
+  it("mỗi dòng thu thêm là một nhóm có tên, dòng tổng không đọc lại theo từng phím", () => {
+    const html = renderToStaticMarkup(
+      <CreateProfile submit={async () => {}} initial={withExtras([{ ...EMPTY_EXTRA, amount: "2.000.000" }])} />,
+    );
+    expect(html).toMatch(/<li role="group" aria-labelledby="([^"]+)"[^>]*>.*?<span id="\1"[^>]*>Nguồn thu thêm 1<\/span>/s);
+    expect(html).toContain("Tổng thu mỗi tháng khoảng");
+    expect(html).not.toContain("aria-live");
+  });
+
+  it("render: đổi tên mục chính, có nút thêm dạng chữ, vẫn một nút chính", () => {
+    const html = renderToStaticMarkup(<CreateProfile submit={async () => {}} />);
+    expect(html).toContain("Nguồn thu chính");
+    expect(html).not.toContain("Thu nhập của bạn");
+    expect(html).toContain("+ Thêm nguồn thu khác");
+    expect(html).not.toContain("Tổng thu mỗi tháng");
+    expect(html.match(/btn-primary/g)?.length).toBe(1);
+  });
+
+  it("render có dòng: chip loại, ô tiền, ngày nhận, nút Xóa có tên dòng, dòng tổng", () => {
+    const html = renderToStaticMarkup(
+      <CreateProfile
+        submit={async () => {}}
+        initial={withExtras([
+          { ...EMPTY_EXTRA, amount: "2.000.000" },
+          { ...EMPTY_EXTRA, kind: "khac", label: "Học bổng", amount: "" },
+        ])}
+      />,
+    );
+    expect(html).toContain('aria-label="Xóa Nguồn thu thêm 1"');
+    expect(html).toContain('aria-label="Xóa Nguồn thu thêm 2"');
+    expect(html).toContain("Bố mẹ gửi");
+    expect(html).toContain('aria-pressed="true"');
+    expect(html).toContain('placeholder="VD 2.000.000"');
+    expect(html).toContain("Ngày nhận");
+    expect(html.match(/Tên khoản/g)?.length).toBe(1); // chỉ dòng "Khác"
+    expect(html).toContain('maxLength="30"');
+    // Dòng 2 chưa điền tiền: chưa hiện tổng (tránh trông như đã chốt).
+    expect(html).not.toContain("Tổng thu mỗi tháng khoảng");
+    expect(html).toContain("+ Thêm nguồn thu khác");
+    expect(html.match(/btn-primary/g)?.length).toBe(1);
+  });
+
+  it("thêm dòng (mặc định Bố mẹ gửi, ngày 1), tối đa 3, xóa đúng dòng", () => {
+    let f = addExtraRow(DEFAULT_FORM);
+    expect(f.extras).toEqual([{ kind: "gia_dinh", label: "", amount: "", day: 1 }]);
+    f = addExtraRow(addExtraRow(f));
+    expect(addExtraRow(f).extras).toHaveLength(3);
+    f = { ...f, extras: f.extras.map((r, i) => ({ ...r, amount: `${i + 1}.000.000` })) };
+    expect(removeExtraRow(f, 1).extras.map((r) => r.amount)).toEqual(["1.000.000", "3.000.000"]);
+  });
+
+  it("đủ 3 dòng thì ẩn nút thêm", () => {
+    const rows = [1, 2, 3].map(() => ({ ...EMPTY_EXTRA, amount: "1.000.000" }));
+    expect(MAX_EXTRAS).toBe(3);
+    const html = renderToStaticMarkup(<CreateProfile submit={async () => {}} initial={withExtras(rows)} />);
+    expect(html).not.toContain("Thêm nguồn thu khác");
+    expect(html).toContain('aria-label="Xóa Nguồn thu thêm 3"');
   });
 });

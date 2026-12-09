@@ -1,0 +1,174 @@
+{
+ "about": {
+  "last_user": "Mục tiêu của người dùng: Mình muốn để dành 3 triệu đi Đà Lạt vào cuối tháng 1\n\nDữ liệu (do code tính từ lịch sử thanh toán):\n{\"hom_nay\":\"2026-11-02\",\"thu_nhap\":{\"trung_binh_thang\":23416667,\"loai\":\"var",
+  "rounds": 3,
+  "tool_choice": "submit_plan",
+  "n_tools": 1
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 5589,
+  "out": 1125,
+  "cache_read": 4393,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "toolUse": {
+    "toolUseId": "Ue0p1MFxu2DDEU7ezGntanldfwPyHUNm",
+    "name": "submit_plan",
+    "input": {
+     "funds": [
+      {
+       "fund": {
+        "categories": [
+         "nha_o",
+         "dang_ky",
+         "suc_khoe"
+        ],
+        "emoji": "🏠",
+        "id": "nha",
+        "name": "Quỹ Nhà & Hóa đơn",
+        "type": "bills"
+       },
+       "reason": "Tiền nhà 5,5tr ngày 1, Bảo hiểm 1,2tr ngày 25 và tiền điện 726k ngày 11. Momchi sẽ bù đủ khoảng 8,4tr mỗi tháng để bạn yên tâm chi trả các khoản cố định này."
+      },
+      {
+       "fund": {
+        "categories": [
+         "an_uong",
+         "di_chuyen"
+        ],
+        "emoji": "🍜",
+        "id": "chi-tieu",
+        "name": "Quỹ Chi tiêu",
+        "type": "spending"
+       },
+       "reason": "Dựa trên 6 tháng qua, bạn chi khoảng 4,9tr cho ăn uống và 677k cho di chuyển mỗi tháng."
+      },
+      {
+       "fund": {
+        "categories": [
+         "giai_tri",
+         "mua_sam"
+        ],
+        "emoji": "🎈",
+        "id": "vui-choi",
+        "name": "Quỹ Vui chơi tự do",
+        "type": "spending"
+       },
+       "reason": "Khoản dành cho giải trí và mua sắm khoảng 1,8tr/tháng. Momchi chia tỉ lệ để bạn thoải mái tận hưởng mà không ảnh hưởng tiền ăn."
+      },
+      {
+       "fund": {
+        "categories": [
+         "cham_soc_ca_nhan"
+        ],
+        "emoji": "🧴",
+        "id": "do-dung",
+        "name": "Quỹ Đồ dùng cá nhân",
+        "type": "spending"
+       },
+       "reason": "Bạn thường mua đồ ở Hasaki khoảng 53 ngày/lần với số tiền ~534k. Momchi sẽ giúp bạn tích lũy dần để đến ngày 11/12 không bị hụt nhé."
+      },
+      {
+       "fund": {
+        "categories": [],
+        "emoji": "🛟",
+        "id": "du-phong",
+        "name": "Quỹ Dự phòng",
+        "type": "buffer"
+       },
+       "reason": "Bạn từng có các khoản phát sinh như Laptop Care 2,8tr. Momchi đề xuất tích lũy 14,5tr để bạn luôn vững tâm trước mọi tình huống."
+      },
+      {
+       "fund": {
+        "categories": [],
+        "emoji": "🎯",
+        "id": "muc-tieu",
+        "name": "Quỹ Đà Lạt",
+        "target": 3000000,
+        "type": "goal"
+       },
+       "reason": "Để dành 3tr đi Đà Lạt vào cuối tháng 1. Momchi sẽ cùng bạn góp dần mỗi tháng từ thu nhập nhé!"
+      }
+     ],
+     "rules": [
+      {
+       "type": "repay_first"
+      },
+      {
+       "allocations": {
+        "chi-tieu": 0.25,
+        "du-phong": 0.3,
+        "muc-tieu": 0.3,
+        "vui-choi": 0.15
+       },
+       "fill_to": {
+        "chi-tieu": 2602000,
+        "do-dung": 535000,
+        "nha": 8400000
+       },
+       "min_income": 200000,
+       "type": "on_income_split"
+      },
+      {
+       "amount": 5500000,
+       "day_of_month": 1,
+       "fund_id": "nha",
+       "name": "Tiền nhà",
+       "type": "bill_reserve"
+      },
+      {
+       "amount": 349000,
+       "day_of_month": 8,
+       "fund_id": "nha",
+       "name": "Adobe",
+       "type": "bill_reserve"
+      },
+      {
+       "amount": 480000,
+       "day_of_month": 8,
+       "fund_id": "nha",
+       "name": "Figma",
+       "type": "bill_reserve"
+      },
+      {
+       "amount": 726000,
+       "day_of_month": 11,
+       "fund_id": "nha",
+       "name": "Tiền điện",
+       "type": "bill_reserve"
+      },
+      {
+       "amount": 1200000,
+       "day_of_month": 25,
+       "fund_id": "nha",
+       "name": "Bảo hiểm Sống Khỏe",
+       "type": "bill_reserve"
+      },
+      {
+       "expected_amount": 534500,
+       "fund_id": "do-dung",
+       "interval_days": 53,
+       "name": "Đồ dùng cá nhân (Hasaki)",
+       "next_date": "2026-12-11",
+       "type": "restock_reserve"
+      },
+      {
+       "target": 200000,
+       "top_up_from": "chi-tieu",
+       "type": "wallet_float"
+      },
+      {
+       "keep_in_wallet": 200000,
+       "to_fund": "du-phong",
+       "type": "sweep_leftover"
+      }
+     ],
+     "summary": "Thu nhập của bạn thay đổi từ 11tr đến 38tr mỗi tháng, nên Momchi sẽ ưu tiên bù đủ tiền nhà và ăn uống trước, sau đó mới chia phần còn lại vào các Quỹ khác. Momchi cũng đã lên kế hoạch để bạn có đủ 3tr đi Đà Lạt vào cuối tháng 1 và chuẩn bị sẵn cho đợt mua đồ tại Hasaki nhé."
+    }
+   }
+  }
+ ]
+}

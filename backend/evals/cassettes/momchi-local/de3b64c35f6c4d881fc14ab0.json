@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "giai giup minh pt x^2 - 5x + 6 = 0 voi",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 4161,
+  "out": 43,
+  "cache_read": 3731,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Momchi giúp được việc quản lý tiền bạc và vun vén các Quỹ thôi nè, còn giải toán thì mình chưa có chuyên môn rồi. Bạn thử hỏi các bạn khác hoặc dùng Google xem sao nhé!"
+  }
+ ]
+}

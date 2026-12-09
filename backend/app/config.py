@@ -10,8 +10,35 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
-    # "mock" khi dev/test (không tốn tiền), "bedrock" khi chạy thật.
-    llm_provider: Literal["mock", "bedrock"] = "mock"
+    # "mock" khi dev/test (không tốn tiền); "gemini" (Google AI Studio) hoặc "bedrock" khi chạy
+    # thật.
+    llm_provider: Literal["mock", "bedrock", "gemini", "local"] = "mock"
+
+    # Model tự host (llama.cpp llama-server, API kiểu OpenAI), vd Jetson qua NetBird:
+    # LOCAL_LLM_BASE_URL=http://100.84.111.56:8081/v1. Chỉ dùng cho dev / vài người thử: Lambda
+    # không gọi tới được. Khóa (--api-key của llama-server) chỉ để trong backend/.env.
+    local_llm_base_url: str = ""
+    local_llm_api_key: str = ""
+    # Tên --alias của llama-server, không có dấu chấm (dùng làm tên thư mục cassette / báo cáo).
+    local_llm_model: str = "momchi-local"
+    # Máy nhà chậm hơn API: chờ lâu hơn READ_TIMEOUT_S (15s) của Bedrock/Gemini.
+    local_llm_timeout_s: float = 60
+    # Local lỗi / quá giờ thì gọi provider này thay ("gemini" | "bedrock" | "" = không có).
+    local_llm_fallback: str = ""
+    # Trần thời gian (giây) cho một lượt chat / một lần lập kế hoạch. None = dùng hằng trong code
+    # (20s, hợp với Lambda 29s). Đặt cao hơn khi chạy model local chậm.
+    llm_time_budget_s: float | None = None
+
+    # Gemini (Google AI Studio). Khóa chỉ để trong backend/.env (GEMINI_API_KEY), không commit.
+    gemini_api_key: str = ""
+    # gemini-4-hydrogen: model mặc định cho việc thường của Google (11/2026). Rẻ hơn:
+    # "gemini-3.5-flash-lite". Đổi chỉ bằng env var GEMINI_MODEL.
+    gemini_model: str = "gemini-4-hydrogen"
+    # Mức suy nghĩ: low | medium | high (mặc định của model) | xhigh. "low" cho nhanh (Lambda 29s).
+    # Để trống thì không gửi thinkingConfig.
+    gemini_thinking_level: str = "low"
+    # Gemini 4 tính token suy nghĩ vào giới hạn đầu ra: sàn này tránh bị cắt mất câu trả lời.
+    gemini_min_output_tokens: int = 8192
     # Đổi model chỉ bằng env var. Mặc định Nova Pro: eval chat 34 câu 29/11 đạt 34/34 như Lite nhưng
     # xử lý câu khó tốt hơn (docs/eval/2026-11-29-nova-pro-v1-chat.md), ~0,02$/phiên demo.
     # Rẻ hơn ~16 lần: Nova Lite ("apac.amazon.nova-lite-v1:0").

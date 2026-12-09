@@ -1,0 +1,30 @@
+{
+ "about": {
+  "last_user": "Bạn vừa nói Momchi đã soạn Lời dặn và mời duyệt, nhưng lượt này chưa có Lời dặn nào được tạo (chưa gọi tool, hoặc tool báo lỗi). Nếu cần thì gọi đúng tool bây giờ; nếu tool báo lỗi thì nói thật với ng",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 4351,
+  "out": 97,
+  "cache_read": 4205,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "toolUse": {
+    "toolUseId": "oZnDOQsfolrTdn142V7XKXDsAB5rUUaP",
+    "name": "propose_income_share",
+    "input": {
+     "fund": "Quỹ Dự phòng",
+     "if_not": "Mục tiêu 14,5tr của Quỹ Dự phòng sẽ lâu đạt được hơn vì hiện tại bạn mới chỉ có 2,34tr.",
+     "mode": "add",
+     "percent": 10,
+     "reason": "Bạn muốn để riêng thêm 10% mỗi khi có tiền về cho Quỹ Dự phòng."
+    }
+   }
+  }
+ ]
+}

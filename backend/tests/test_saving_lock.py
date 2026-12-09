@@ -132,7 +132,7 @@ def test_rescue_does_not_take_from_locked_fund():
 
     uid, _ = _guest()
     st = _locked(uid)
-    assert FID not in {f.id for *_, f in _candidates(st, st.today, True)}
+    assert FID not in {c[3].id for c in _candidates(st, st.today, True)}
 
 
 # ---------- Mở sớm: 3 bước ----------

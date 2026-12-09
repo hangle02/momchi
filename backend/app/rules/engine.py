@@ -417,7 +417,7 @@ class _Run:
                     self.gate(day, f"{stamp}-{idx}-{r.type}", r.type,
                               [(r.top_up_from, WALLET_ID, got)],
                               f"Nạp {vnd(got)} từ {src} về ví",
-                              f"Giữ {vnd(r.target)} tiền lẻ trong ví cho Grab, Shopee… tự trừ.",
+                              f"Giữ {vnd(r.target)} tiền sẵn trong ví cho Grab, Shopee… tự trừ.",
                               "Nếu không nạp, đơn tự trừ ví có thể không thành công.")
         for idx, r in enumerate(self.rules):
             if (isinstance(r, DailyAllowance) and is_active(r, day)
@@ -426,8 +426,8 @@ class _Run:
                 self.gate(day, f"{stamp}-{idx}-{r.type}", r.type,
                           [(r.from_fund, WALLET_ID, got)],
                           f"Chuyển {vnd(got)} từ {self.name(r.from_fund)} về ví",
-                          f"Hạn mức tiêu hôm nay là {vnd(r.amount)}.",
-                          "Nếu không chuyển, ví chỉ còn mức đệm cho hôm nay.")
+                          f"Tiền tiêu hôm nay là {vnd(r.amount)}.",
+                          "Nếu không chuyển, ví chỉ còn mức tiền sẵn cho hôm nay.")
         if self.sales is not None:
             self.restock_reminders(day)
 
@@ -480,9 +480,9 @@ class _Run:
                 done = self.gate(
                     day, f"{tx.id}-{idx}-repay-{adv.id}", "repay_first",
                     [(WALLET_ID, adv.from_fund, pay)],
-                    f"Hoàn {vnd(pay)} khoản ứng cho {self.name(adv.from_fund)}",
-                    f"Khoản ứng còn {vnd(owed)}, hạn {adv.repay_by.day}/{adv.repay_by.month}.",
-                    f"Nếu không hoàn, {self.name(adv.from_fund)} có thể thiếu tới hạn.")
+                    f"Trả lại {vnd(pay)} cho {self.name(adv.from_fund)} đã mượn",
+                    f"Khoản mượn còn {vnd(owed)}, hạn {adv.repay_by.day}/{adv.repay_by.month}.",
+                    f"Nếu không trả lại, {self.name(adv.from_fund)} có thể thiếu tới hạn.")
                 if done:
                     adv.repaid += pay
                     left -= pay
@@ -503,7 +503,7 @@ class _Run:
         self.gate(day, f"{tx.id}-{idx}-{split.type}", split.type, moves,
                   f"Chia {vnd(base)} từ {tx.merchant} vào các Quỹ",
                   f"Theo kế hoạch: {lead}{parts}.",
-                  "Nếu không chia, tiền nằm ở ví và cuối ngày có thể bị quét sang Quỹ khác.")
+                  "Nếu không chia, tiền nằm ở ví và cuối ngày có thể bị cất sang Quỹ khác.")
 
     def payment(self, tx: Transaction) -> None:
         """Phát lại một khoản chi đã xảy ra: luôn trừ (ví được âm), trừ đúng Quỹ qua
@@ -580,10 +580,10 @@ class _Run:
                 continue
             got = self.free_wallet()
             self.gate(day, f"{stamp}-{idx}-{r.type}", r.type, [(WALLET_ID, r.to_fund, got)],
-                      f"Chuyển {vnd(got)} phần dư trong ví sang {self.name(r.to_fund)}",
-                      f"Ví vẫn giữ lại {vnd(self.keep_in_wallet())} tiền lẻ cho Grab, Shopee… "
+                      f"Cất {vnd(got)} tiền thừa trong ví sang {self.name(r.to_fund)}",
+                      f"Ví vẫn giữ lại {vnd(self.keep_in_wallet())} tiền sẵn cho Grab, Shopee… "
                       "tự trừ.",
-                      "Nếu không chuyển, phần dư nằm yên trong ví.")
+                      "Nếu không cất, tiền thừa nằm yên trong ví.")
 
     def bill_reserves(self, day: date, stamp: str) -> None:
         """Giữ đủ tiền cho hóa đơn sắp đến hạn. Bỏ kỳ đã trả (`bill_paid`); trừ phần các khoản

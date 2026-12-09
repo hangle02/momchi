@@ -2,6 +2,8 @@
 # Bật Momchi ở máy local: backend FastAPI (:8000) + frontend Vite (:5173).
 #
 #   ./scripts/bringup.sh            # LLM giả lập (mock), không tốn tiền
+#   ./scripts/bringup.sh --gemini   # gọi Gemini thật (GEMINI_API_KEY trong backend/.env)
+#   ./scripts/bringup.sh --local    # gọi model tự host (LOCAL_LLM_BASE_URL trong backend/.env)
 #   ./scripts/bringup.sh --bedrock  # gọi Bedrock thật (tốn tiền, cần AWS credentials)
 #   ./scripts/bringup.sh --reload   # backend tự nạp lại khi sửa code (dữ liệu vẫn giữ)
 #
@@ -19,8 +21,10 @@ RELOAD=()
 for arg in "$@"; do
   case "$arg" in
     --bedrock) PROVIDER=bedrock ;;
+    --gemini) PROVIDER=gemini ;;
+    --local) PROVIDER=local ;;
     --reload) RELOAD=(--reload) ;;
-    -h|--help) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Không hiểu tham số: $arg (xem --help)" >&2; exit 1 ;;
   esac
 done
@@ -77,6 +81,12 @@ prefix() { while IFS= read -r line; do printf '\033[%sm[%s]\033[0m %s\n' "$1" "$
 
 if [ "$PROVIDER" = bedrock ]; then
   say "LLM_PROVIDER=bedrock: mỗi lượt gọi AI tốn tiền thật."
+fi
+if [ "$PROVIDER" = gemini ]; then
+  say "LLM_PROVIDER=gemini: dùng GEMINI_API_KEY trong backend/.env (gói trả phí tốn tiền thật)."
+fi
+if [ "$PROVIDER" = local ]; then
+  say "LLM_PROVIDER=local: dùng LOCAL_LLM_BASE_URL trong backend/.env (miễn phí, cần máy chủ model đang bật)."
 fi
 say "Bật backend :$BE_PORT (LLM_PROVIDER=$PROVIDER)"
 (cd "$ROOT/backend" && LLM_PROVIDER="$PROVIDER" STORE_BACKEND=file uv run uvicorn app.main:app --port "$BE_PORT" ${RELOAD[@]+"${RELOAD[@]}"} 2>&1 | prefix 36 be) &

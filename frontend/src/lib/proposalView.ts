@@ -114,7 +114,7 @@ function nameOf(id: unknown, funds: Pick<Fund, "id" | "name">[]): string {
 /** Câu nháp mở /chat khi bấm "Sửa" một Lời dặn không sửa tại chỗ được. */
 export function chatDraftFor(p: Proposal, funds: Pick<Fund, "id" | "name">[]): string {
   const title = proposalTitle(p, funds);
-  return title ? `Mình muốn sửa Lời dặn "${title}": ` : "Mình muốn sửa Lời dặn vừa rồi: ";
+  return title ? `Mình muốn sửa việc "${title}": ` : "Mình muốn sửa việc vừa rồi: ";
 }
 
 /** Lời dặn chỉ để Momchi nhắc (không chuyển tiền): Duyệt = "Đã biết". */

@@ -6,14 +6,16 @@ Code tính mọi con số (deterministic, có test); LLM chỉ viết câu hỏi
 1. Khoảng thiếu = cần chi + chi thiết yếu (Ăn uống, Di chuyển, theo nhịp chi thật) đến lần có tiền
    CHẮC CHẮN kế tiếp − tiền đang có (ví + Quỹ chi tiêu thiết yếu). Khoản thu không đều (certainty
    < 0.9) chỉ tính 50% khi xét khả năng hoàn trả.
-2. Lớp 1 (ứng nội bộ): Quỹ có `needed_by` xa nhất trước → phần dư ví / Quỹ thiết yếu (giữ
+2. Lớp 1 (ứng nội bộ): phần Quỹ Dự phòng vượt mức dự phòng trước nhất (tiền thừa cuối ngày dồn
+   vào, rút lúc nào cũng được) → Quỹ có `needed_by` xa nhất → phần dư ví / Quỹ thiết yếu (giữ
    tiền ăn tối thiểu) → Quỹ Nhà sau cùng, chỉ khi tiền về trước `needed_by − 2 ngày` ≥ số ứng.
    Quỹ Nhà / Mục tiêu có hạn → `InternalAdvance` + rule `repay_first`; `checkpoint` = D-3 trước
    hạn sớm nhất.
    Mô phỏng tiếp bằng rule engine (như simulator) để xác nhận không ngày nào âm → `risks`.
 3. Lớp 2 (còn thiếu): reduce_need → frugal_mode → pause_subscription → collect_receivable →
    group_fund → extra_income; `credit` chỉ khi mọi nguồn trên (kể cả khi đều thành) vẫn không đủ.
-4. "Muốn" (`is_need=False`): không dùng Quỹ Dự phòng, không ứng Quỹ Nhà, không Quỹ nhóm, không vay.
+4. "Muốn" (`is_need=False`): chỉ dùng phần Quỹ Dự phòng vượt mức dự phòng (phần trong mức giữ
+   nguyên), không ứng Quỹ Nhà, không Quỹ nhóm, không vay.
 
 `confirm_rescue`: user bấm "Gom & thanh toán" = đồng ý rõ ràng (kể cả ứng Quỹ Nhà, việc Momchi
 không bao giờ TỰ làm). Bảo toàn tiền: tiền rút từ Quỹ vào ví, đủ thì ví trả khoản cần chi, phần cho
@@ -270,26 +272,38 @@ def _bills_allowance(fund: Fund, state: UserState, analysis: Analysis, day: date
     return max(0, min(capacity, fund.balance - keep)), cutoff, incomes[0]
 
 
-def _candidates(state: UserState, day: date, is_need: bool) -> list[tuple[int, int, int, Fund]]:
-    """(tầng, −hạn, hạng loại, Quỹ) — sort tăng dần = thứ tự lấy tiền."""
+def buffer_surplus(f: Fund) -> int:
+    """Phần Quỹ Dự phòng vượt mức dự phòng (`target`): tiền thừa cuối ngày dồn vào (Quỹ Sinh lời
+    đã gộp vào Dự phòng), rút lúc nào cũng được. Không có mục tiêu thì 0."""
+    if f.type != FundType.BUFFER or not f.target:
+        return 0
+    return max(0, f.balance - f.target)
+
+
+def _candidates(state: UserState, day: date, is_need: bool
+                ) -> list[tuple[int, int, int, Fund, int]]:
+    """(tầng, −hạn, hạng loại, Quỹ, trần lấy tới) — sort tăng dần = thứ tự lấy tiền. Phần Dự phòng
+    vượt mức dự phòng là nguồn lấy trước nhất (dễ rút nhất); phần trong mức thì như cũ."""
     out = []
     for i, f in enumerate(state.funds):
         if f.ai_locked or f.locked_on(day) or f.balance <= 0:
             continue
+        if surplus := buffer_surplus(f):
+            out.append((0, -_FAR - 1, i, f, surplus))
         if f.type == FundType.BUFFER and not is_need:
-            continue  # "muốn": không dùng Dự phòng
+            continue  # "muốn": chỉ phần vượt mức, không đụng phần dự phòng
         if f.type == FundType.BILLS:
             if is_need:
-                out.append((2, 0, i, f))
+                out.append((2, 0, i, f, f.balance))
             continue
         if is_essential_fund(f):
-            out.append((1, 0, i, f))
+            out.append((1, 0, i, f, f.balance))
             continue
         due = fund_due(f, state, day)
         if f.type == FundType.SPENDING and due is None:
             due = day  # Quỹ "muốn" không hạn: cần sớm hơn Quỹ để dành
         far = due.toordinal() if due else _FAR
-        out.append((0, -far, _TYPE_RANK[f.type] * 1000 + i, f))
+        out.append((0, -far, _TYPE_RANK[f.type] * 1000 + i, f, f.balance))
     return sorted(out, key=lambda c: c[:3])
 
 
@@ -322,9 +336,14 @@ def layer1(state: UserState, analysis: Analysis, gap: Gap, is_need: bool, reason
 
     def take(fund_id: str, label: str, amount: int, max_amount: int) -> None:
         nonlocal left
-        out.sources.append(RescueSource(kind="fund", label=label, amount=amount,
-                                        available_on=day, certainty=1.0, fund_id=fund_id,
-                                        max_amount=max(amount, max_amount)))
+        same = next((s for s in out.sources if s.fund_id == fund_id), None)
+        if same is not None:  # Dự phòng: phần vượt mức đã lấy trước, giờ lấy thêm phần trong mức
+            same.amount += amount
+            same.max_amount = max(same.amount, max_amount, same.max_amount or 0)
+        else:
+            out.sources.append(RescueSource(kind="fund", label=label, amount=amount,
+                                            available_on=day, certainty=1.0, fund_id=fund_id,
+                                            max_amount=max(amount, max_amount)))
         left -= amount
 
     def take_wallet() -> None:
@@ -336,7 +355,8 @@ def layer1(state: UserState, analysis: Analysis, gap: Gap, is_need: bool, reason
             surplus -= got
 
     wallet_done = False
-    for tier, _, _, f in _candidates(state, day, is_need):
+    taken: dict[str, int] = {}
+    for tier, _, _, f, cap in _candidates(state, day, is_need):
         if left <= 0:
             break
         if tier >= 1 and not wallet_done:  # phần dư trong ví dùng trước Quỹ thiết yếu
@@ -345,8 +365,13 @@ def layer1(state: UserState, analysis: Analysis, gap: Gap, is_need: bool, reason
         if left <= 0:
             break
         if tier == 0:
-            got = min(f.balance, left)
-            take(f.id, f.name, got, f.balance)
+            got = min(cap - taken.get(f.id, 0), left)
+            if got <= 0:
+                continue
+            taken[f.id] = taken.get(f.id, 0) + got
+            # "muốn" chỉ được kéo thanh tới phần Dự phòng vượt mức
+            limit = f.balance if is_need or f.type != FundType.BUFFER else cap
+            take(f.id, f.name, got, limit)
             due = fund_due(f, state, day)
             if f.type == FundType.GOAL and due and due - timedelta(days=BILLS_MARGIN_DAYS) > day:
                 repay_by = due - timedelta(days=BILLS_MARGIN_DAYS)
@@ -811,10 +836,8 @@ Dùng chữ "Quỹ", không dùng "Hũ".
 
 Người dùng vừa bấm "Cần tiền gấp". Code đã tính xong phương án (số liệu trong tin nhắn). Việc của \
 bạn là gọi tool {TOOL_NAME} đúng một lần với:
-- question: MỘT câu hỏi lại giúp giảm số tiền cần chi, hợp với loai_ly_do, kết thúc "?". \
-repair: bảo hành, tiệm sửa uy tín; health: BHYT, bảo hiểm sức khỏe; study: đóng nhiều đợt, miễn \
-giảm, học bổng; other: cách rẻ hơn, trả nhiều lần; want: phương án rẻ hơn, dời lịch. Chỉ nói \
-chuyện sửa chữa / bảo hành khi loai_ly_do là repair.
+- question: MỘT câu hỏi lại giúp giảm số tiền cần chi, hợp với loai_ly_do (gợi ý ở cuối tin \
+nhắn), kết thúc "?". Chỉ nói chuyện sửa chữa / bảo hành khi loai_ly_do là repair.
 - summary: 2–4 câu. Nói rõ đây là "chỉ kẹt tiền vài ngày" (situation=timing) hay "thật sự thiếu" \
 (situation=shortage); nếu là khoản "muốn" thì nói Momchi không đụng Quỹ Dự phòng và Quỹ Nhà. \
 Kết bằng việc để người dùng quyết.
@@ -830,9 +853,19 @@ Nguyên tắc bắt buộc:
 vì tổng lớn hơn số người dùng nhập. Có khoan_thu_chua_tinh thì nhắc khoản đó chưa được tính.
 - Không tư vấn đầu tư. Không gợi ý vay hay trả sau, trừ khi có nguồn credit (khi đó chỉ nói đó là \
 phương án cuối).
-- Bản nháp đi kèm là câu mẫu cứng của code. Hãy VIẾT LẠI question và summary bằng lời của bạn, \
-gắn với lý do cụ thể (ly_do) và số liệu của người dùng; không chép nguyên câu nháp. Giữ đúng ý và \
-đúng số liệu."""
+- Bản nháp đi kèm là câu mẫu cứng của code (nháp question không gửi, đã có gợi ý). Hãy VIẾT LẠI \
+question và summary bằng lời của bạn, gắn với lý do cụ thể (ly_do) và số liệu của người dùng; \
+không chép nguyên câu nháp. Giữ đúng ý và đúng số liệu."""
+
+# Gợi ý hướng câu hỏi lại theo loai_ly_do: chỉ gửi gợi ý của loại hiện tại, trong tin nhắn user
+# (giữ SYSTEM_PROMPT bất biến để prefix cache).
+QUESTION_HINTS: dict[str, str] = {
+    "repair": "bảo hành, tiệm sửa uy tín",
+    "health": "BHYT, bảo hiểm sức khỏe",
+    "study": "đóng nhiều đợt, miễn giảm, học bổng",
+    "other": "cách rẻ hơn, trả nhiều lần",
+    "want": "phương án rẻ hơn, dời lịch",
+}
 
 
 def _tool() -> dict:
@@ -945,7 +978,8 @@ def fallback_texts(plan: RescuePlan, state: UserState, gap: Gap,
                  if any(f.id == a.from_fund and f.type == FundType.BILLS for f in state.funds)}
     gathered = [s for s in funds if s.fund_id not in bills_ids]
     from_txt = ", ".join(names.get(s.fund_id or "", s.label) for s in gathered)
-    want_note = ("Đây là khoản \"muốn\" nên Momchi không đụng Quỹ Dự phòng hay Quỹ Nhà. "
+    want_note = ("Đây là khoản \"muốn\" nên Momchi giữ nguyên mức dự phòng của Quỹ Dự phòng, "
+                 "không ứng Quỹ Nhà. "
                  if not plan.is_need else "")
     nxt = _d(plan.next_income) if plan.next_income else ""
     if plan.layer == 1 and plan.advances and repay_income is not None:
@@ -1091,8 +1125,16 @@ def write_texts(plan: RescuePlan, state: UserState, llm: LLMClient | None = None
         return _with_texts(plan, _CACHE[key]), 0
     if max_calls <= 0:
         return plan, 0
-    user = ("Số liệu (code đã tính):\n" + json.dumps(facts, ensure_ascii=False, indent=1)
-            + "\n\nBản nháp câu chữ:\n" + draft.model_dump_json(indent=1))
+    # Nháp question không gửi (câu mẫu không có số, đã có gợi ý theo loai_ly_do); nháp summary giữ
+    # vì mang số dẫn xuất (tổng gom, số ngày kẹt, hạn hoàn) mà facts không có sẵn.
+    draft_sent = {k: v for k, v in draft.model_dump(exclude={"question", "summary"}).items() if v}
+    draft_sent = {"summary": draft.summary} | draft_sent
+    kind = facts["loai_ly_do"]
+    hint = QUESTION_HINTS.get(kind, "")
+    compact = {"ensure_ascii": False, "separators": (",", ":")}
+    user = ("Số liệu (code đã tính):\n" + json.dumps(facts, **compact)
+            + "\nBản nháp câu chữ:\n" + json.dumps(draft_sent, **compact)
+            + f"\nGợi ý cho question (loai_ly_do={kind}): {hint}.")
     messages: list[dict] = [{"role": "user", "content": [{"text": user}]}]
     try:
         client = llm or get_llm()
@@ -1241,8 +1283,10 @@ def _adjusted(state: UserState, plan: RescuePlan, adjustments: dict[str, int],
             raise RescueError(422, f"{f.name} đang khóa để dành. Muốn dùng thì mở khóa ở trang "
                                    "Quỹ nha.")
         if (f is not None and not plan.is_need and amount > 0
-                and f.type in (FundType.BUFFER, FundType.BILLS)):
-            raise RescueError(422, "Khoản \"muốn\" không dùng Quỹ Dự phòng hay ứng Quỹ Nhà nha.")
+                and (f.type == FundType.BILLS
+                     or (f.type == FundType.BUFFER and amount > buffer_surplus(f)))):
+            raise RescueError(422, "Khoản \"muốn\" chỉ dùng phần Quỹ Dự phòng vượt mức dự "
+                                   "phòng, không ứng Quỹ Nhà nha.")
         if fid not in caps:
             if amount > 0:
                 raise RescueError(422, f"{name} không có trong phương án này nha.")
@@ -1417,9 +1461,9 @@ def confirm_rescue(state: UserState, plan_id: str, adjustments: dict[str, int], 
         message = f"Xong rồi! Momchi đã thanh toán {vnd(plan.need)}, các Quỹ vẫn giữ đủ tiền ăn."
     else:
         message = (f"Momchi chưa rút tiền khỏi Quỹ vì còn thiếu {vnd(plan.shortfall)}. Bạn xem các "
-                   "Lời dặn để gom thêm nhé, đủ rồi mình làm tiếp.")
+                   "việc cần duyệt để gom thêm nhé, đủ rồi mình làm tiếp.")
     if ex.transaction and plan.shortfall > 0:
-        message += f" Còn thiếu {vnd(plan.shortfall)}, Momchi để sẵn vài cách trong Lời dặn nha."
+        message += f" Còn thiếu {vnd(plan.shortfall)}, Momchi để sẵn vài cách ở mục Cần duyệt nha."
     return Confirmed(state=new_state, plan=plan, action=action, proposals=proposals,
                      transaction=ex.transaction, message=message)
 

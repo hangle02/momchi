@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import RecordTransaction from "../components/home/RecordTransaction";
 import TransferTry from "../components/home/TransferTry";
 import { PaymentResult } from "../components/home/TryPayment";
+import { SplitEntryLink } from "./ReceiptSplit";
 import Icon from "../components/ui/icons";
 import type { IconName } from "../components/ui/icons";
 import Money from "../components/ui/Money";
@@ -239,8 +240,8 @@ function QrFlow({
       <section className="card flex flex-col gap-2">
         <p className="text-sm text-ink">Duyệt kế hoạch Quỹ xong là bạn quét QR được.</p>
         <p className="text-xs text-muted">Momchi cần biết mỗi khoản chi thuộc Quỹ nào.</p>
-        <Link to="/insights" className="btn btn-secondary self-start">
-          Bắt đầu: Momchi hiểu bạn
+        <Link to="/plan" className="btn btn-secondary self-start">
+          Lập kế hoạch Quỹ
         </Link>
       </section>
     );
@@ -360,6 +361,7 @@ function QrFlow({
       {result && !picked && (
         <>
           <PaymentResult user={user} state={state} result={result} />
+          <SplitEntryLink result={result} state={state} />
           <button
             type="button"
             onClick={() => setResult(null)}
@@ -447,6 +449,7 @@ function LinkedOrders({
         </p>
       )}
       {result && <PaymentResult user={user} state={state} result={result} onApproved={() => void refreshState(user)} />}
+      {result && <SplitEntryLink result={result} state={state} />}
     </section>
   );
 }

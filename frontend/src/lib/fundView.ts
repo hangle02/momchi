@@ -12,7 +12,7 @@ export function statusSentence(fund: Fund, coverage: number, info: NeedInfo): st
   if (fund.type === "saving") {
     return fund.interest_on
       ? "Tiền ở đây đang được Sinh lời, càng nhiều càng tốt nha."
-      : "Quỹ nhận phần dư mỗi ngày, càng nhiều càng tốt nha.";
+      : "Quỹ nhận tiền thừa mỗi ngày, càng nhiều càng tốt nha.";
   }
   if (info.need <= 0) return "Quỹ chưa có khoản nào cần lo trước.";
   const status = fundStatus(coverage);
@@ -32,12 +32,30 @@ export function statusSentence(fund: Fund, coverage: number, info: NeedInfo): st
       return `Còn thiếu ${missing} cho các hóa đơn, Momchi giữ dần trước hạn nha.`;
     case "target": {
       const pct = Math.min(100, Math.round((fund.balance / info.need) * 100));
-      if (status === "ok") return "Đã đủ mục tiêu rồi, giỏi quá!";
+      if (status === "ok")
+        return fund.type === "buffer" ? "Đã đủ mức dự phòng rồi, yên tâm nha." : "Đã đủ mục tiêu rồi, giỏi quá!";
       return `Đã được ${pct}% mục tiêu ${formatShortVND(info.need)}${until ? `, hạn ${until}` : ""}.`;
     }
     default:
       return "";
   }
+}
+
+/** Phần Quỹ Dự phòng vượt mức dự phòng (0 nếu không phải Dự phòng, chưa đặt mức, hoặc chưa đủ).
+ *  Tiền thừa cuối ngày cũng vào Dự phòng (backend `planner/merge_saving.py`), nên số dư có thể vượt mức. */
+export function bufferSurplus(fund: Pick<Fund, "type" | "balance" | "target">): number {
+  if (fund.type !== "buffer" || !fund.target || fund.target <= 0) return 0;
+  return Math.max(0, fund.balance - fund.target);
+}
+
+/** "Đủ mức dự phòng 6tr · phần dư 1,2tr vẫn sinh lời, rút lúc nào cũng được"; null nếu không dư. */
+export function bufferSurplusLine(
+  fund: Pick<Fund, "type" | "balance" | "target" | "interest_on">,
+): string | null {
+  const extra = bufferSurplus(fund);
+  if (extra <= 0) return null;
+  const tail = fund.interest_on ? "vẫn sinh lời, rút lúc nào cũng được" : "rút lúc nào cũng được";
+  return `Đủ mức dự phòng ${formatShortVND(fund.target!)} · phần dư ${formatShortVND(extra)} ${tail}`;
 }
 
 export interface AdvanceView {

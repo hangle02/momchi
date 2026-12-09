@@ -76,7 +76,7 @@ const CASES: { rule: Rule; text: string; fields: string[] }[] = [
       period: "daily",
       keep_in_wallet: 20_000,
     },
-    text: "Cuối ngày, phần dư trong ví (giữ lại 20k, theo mức tiền lẻ trong ví) chuyển sang Quỹ Sinh lời",
+    text: "Cuối ngày, tiền thừa trong ví (giữ lại 20k, theo mức tiền sẵn trong ví) cất sang Quỹ Sinh lời",
     fields: ["period"],
   },
   {
@@ -128,7 +128,7 @@ const CASES: { rule: Rule; text: string; fields: string[] }[] = [
   },
   {
     rule: { type: "repay_first" },
-    text: "Có tiền về thì hoàn khoản ứng cho Quỹ Nhà & Hóa đơn trước (còn 800k, hạn 19/12)",
+    text: "Có tiền về thì trả lại Quỹ Nhà & Hóa đơn đã mượn trước (còn 800k, hạn 19/12)",
     fields: [],
   },
 ];
@@ -217,7 +217,7 @@ describe("RuleSentence (design.md §6)", () => {
         },
         CTX,
       ),
-    ).toBe("Cuối tuần, phần dư trong ví (giữ lại 0đ, theo mức tiền lẻ trong ví) chuyển sang Quỹ Sinh lời");
+    ).toBe("Cuối tuần, tiền thừa trong ví (giữ lại 0đ, theo mức tiền sẵn trong ví) cất sang Quỹ Sinh lời");
     expect(
       ruleText(
         {
@@ -232,7 +232,7 @@ describe("RuleSentence (design.md §6)", () => {
     const none = { ...CASES[5].rule, expected_amount: 0 } as Rule;
     expect(ruleText(none, CTX)).toContain("~0đ): đã để dành đủ, nhắc trước 5 ngày");
     expect(ruleText({ type: "repay_first" })).toBe(
-      "Có tiền về thì hoàn các khoản ứng trước, hạn gần nhất trả trước",
+      "Có tiền về thì trả lại các Quỹ đã mượn trước, hạn gần nhất trả trước",
     );
   });
 

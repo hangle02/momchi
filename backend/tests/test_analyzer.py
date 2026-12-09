@@ -214,7 +214,7 @@ def test_low_confidence_batch_sent_once_as_summary():
     assert len(llm.calls) == 1
     prompt = llm.calls[0]["messages"][0]["content"][0]["text"]
     assert "Tiệm Cô Ba" in prompt and "GrabFood" not in prompt
-    assert '"count": 2' in prompt  # gửi tóm tắt nhóm, không gửi từng giao dịch
+    assert '"count":2' in prompt  # gửi tóm tắt nhóm, không gửi từng giao dịch
     assert llm.calls[0]["tools"][0]["toolSpec"]["inputSchema"]["json"]["properties"]["items"]
     cats = {t.id: t.category for t in labeled}
     assert cats == {"t1": Category.SHOPPING, "t2": Category.SHOPPING, "t3": Category.FOOD,

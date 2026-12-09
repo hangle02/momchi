@@ -1,4 +1,4 @@
-// Màn "Mô phỏng 30 ngày" (design.md §7A bước 4) + bước duyệt kế hoạch.
+// Màn "Mô phỏng 30 ngày" (chi tiết, mở từ /plan) + bước duyệt kế hoạch có chọn mức tự động.
 import { useMemo, useState } from "react";
 import type { DayTone } from "../lib/simulation";
 import type { ReactNode } from "react";
@@ -17,7 +17,7 @@ import RestartConfirm from "../components/layout/RestartConfirm";
 import FundMark from "../components/funds/FundMark";
 import Icon from "../components/ui/icons";
 import Money from "../components/ui/Money";
-import { StepHeader } from "../components/onboarding/Onboarding";
+import { BackToPlan, StepHeader } from "../components/onboarding/Onboarding";
 import StatusBadge from "../components/ui/StatusBadge";
 import { EmptyState, ErrorState, SkeletonCards } from "../components/ui/States";
 import { api } from "../lib/api";
@@ -29,6 +29,7 @@ import { buildAutonomy, clearApproved } from "../lib/onboarding";
 import { RESTART_FAILED, restartAccount } from "../lib/restart";
 import { toneForId, toneLine, toneStyle } from "../lib/fundStyle";
 import { clearDraft, incomeSplit, loadDraft, newDraft, saveDraft } from "../lib/planDraft";
+import { confirmLine, saveConfirm } from "../lib/splitPreview";
 import {
   chartRows,
   dayTones,
@@ -97,6 +98,7 @@ export default function Simulate() {
         autonomy: buildAutonomy(level, autoRouting),
       });
       setUserState(user, state); // header + /home thấy ngay các Quỹ vừa tạo
+      saveConfirm(user, confirmLine(null, state)); // Tổng quan nói một lần tiền đã đi đâu
       clearDraft(user);
       navigate("/home");
     } catch (e) {
@@ -149,7 +151,7 @@ export default function Simulate() {
 
   return (
     <div className="flex flex-col gap-4">
-      <StepHeader step={3} />
+      <StepHeader start={<BackToPlan />} />
       {data.sim.days.length === 0 ? (
         <EmptyState
           icon="trend"
@@ -538,7 +540,7 @@ function EventList({
       return `${nameOf(r.fundId)} không đủ${r.count && r.count > 1 ? ` ${r.count} lần` : ""}`;
     if (r.kind === "shortfall" && r.count && r.count > 1) return `Ví bị âm ${r.count} ngày`;
     if (r.kind === "sweep_leftover")
-      return `Quét phần dư vào ${nameOf(r.fundId)}${r.count && r.count > 1 ? ` · ${r.count} lần` : ""}`;
+      return `Cất tiền thừa vào ${nameOf(r.fundId)}${r.count && r.count > 1 ? ` · ${r.count} lần` : ""}`;
     return EVENT_META[r.kind]?.label ?? r.kind;
   };
 

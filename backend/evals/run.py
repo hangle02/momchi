@@ -5,6 +5,8 @@ Chạy từ backend/:
     uv run python -m evals.run --provider replay --parts chat      # miễn phí: phát lại cassette
     LLM_PROVIDER=bedrock uv run python -m evals.run --yes           # TỐN TIỀN: hỏi chủ dự án trước
     LLM_PROVIDER=bedrock uv run python -m evals.run --yes --parts chat --max-calls 80
+    uv run python -m evals.run --provider gemini --yes --parts chat  # TỐN TIỀN (gói trả phí)
+    uv run python -m evals.run --provider local --parts chat   # miễn phí: llama-server tự host
 
 Chạy Bedrock thì mọi lượt Converse được ghi vào evals/cassettes/<model>/ (khóa = hash request);
 `--provider replay` trả lời từ đó, request không có cassette → case "no_cassette" (bỏ qua).
@@ -402,7 +404,7 @@ def main(argv: list[str] | None = None) -> int:
                     help="số lần chạy planner (không mục tiêu) / rescue")
     ap.add_argument("--goal-runs", type=int, default=1, help="số lần chạy planner có mục tiêu")
     ap.add_argument("--max-calls", type=int, default=120, help="chặn cứng tổng lượt gọi LLM")
-    ap.add_argument("--provider", choices=["mock", "bedrock", "replay"],
+    ap.add_argument("--provider", choices=["mock", "bedrock", "gemini", "local", "replay"],
                     default=get_settings().llm_provider)
     ap.add_argument("--model", default=None, help="model id (replay: thư mục cassette)")
     ap.add_argument("--cassettes", type=Path, default=C.ROOT,
@@ -421,7 +423,14 @@ def main(argv: list[str] | None = None) -> int:
     s = get_settings()
     mock = args.provider == "mock"
     replay = args.provider == "replay"
-    model = "mock" if mock else (args.model or s.bedrock_model_id)
+    gemini = args.provider == "gemini"
+    local = args.provider == "local"
+    if local and args.write_plan_cache:
+        print("Không dùng --write-plan-cache với --provider local: kế hoạch đã lưu là của "
+              "model Nova, không ghi đè bằng model local.", file=sys.stderr)
+        return 2
+    model = "mock" if mock else (args.model or (
+        s.gemini_model if gemini else s.local_llm_model if local else s.bedrock_model_id))
     cases = select_cases(personas, [c for c in args.cases.split(",") if c],
                          [g for g in args.groups.split(",") if g])
     planned = {"categorize": 15, "plan": len(personas) * (args.runs + args.goal_runs) * 3,
@@ -431,8 +440,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Model: {model} · phần: {parts} · persona: {personas}")
     print(f"Tối đa {worst} lượt gọi (--max-calls {args.max_calls}) · trần chi phí ≈ "
           f"${worst * WORST_CALL_USD:.2f} (thực tế thường thấp hơn nhiều)")
-    if not mock and not replay and not args.yes:
-        print("Chưa chạy: thêm --yes để xác nhận gọi Bedrock (tốn tiền thật).")
+    if not mock and not replay and not local and not args.yes:
+        print("Chưa chạy: thêm --yes để xác nhận gọi AI thật (tốn tiền thật).")
         return 2
 
     tape: C.CassetteLLM | None = None
@@ -442,8 +451,25 @@ def main(argv: list[str] | None = None) -> int:
     elif replay:
         inner = tape = C.CassetteLLM(C.model_dir(model, args.cassettes))
     else:
-        inner = BedrockLLM(model, s.bedrock_region, s.llm_max_tokens,
-                           prompt_cache=s.llm_prompt_cache)
+        if local:
+            from app.llm.local import LocalLLM
+
+            # Không bọc FallbackLLM: eval phải đo đúng model local.
+            try:
+                inner = LocalLLM(s.local_llm_base_url, model, s.llm_max_tokens,
+                                 api_key=s.local_llm_api_key, timeout_s=s.local_llm_timeout_s)
+            except LLMUnavailable as exc:
+                print(f"Chưa chạy: {exc}", file=sys.stderr)
+                return 2
+        elif gemini:
+            from app.llm.gemini import GeminiLLM
+
+            inner = GeminiLLM(s.gemini_api_key, model, s.llm_max_tokens,
+                              thinking_level=s.gemini_thinking_level,
+                              min_output_tokens=s.gemini_min_output_tokens)
+        else:
+            inner = BedrockLLM(model, s.bedrock_region, s.llm_max_tokens,
+                               prompt_cache=s.llm_prompt_cache)
         if not args.no_record:
             inner = tape = C.CassetteLLM(C.model_dir(model, args.cassettes), inner)
     rec = Recorder(inner, args.max_calls, mock)

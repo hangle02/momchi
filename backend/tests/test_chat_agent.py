@@ -121,6 +121,36 @@ def test_prompt_rules_and_tools():
         assert phrase in SYSTEM_PROMPT
 
 
+def test_system_prompt_and_tool_specs_have_no_per_turn_data(mock_llm):
+    """System prompt + tool specs gửi y hệt cho mọi người dùng / mọi lượt (prompt cache của
+    llama.cpp, Bedrock, Gemini dựa vào phần đầu giống nhau): số liệu riêng nằm ở tin nhắn cuối."""
+    blob = SYSTEM_PROMPT + json.dumps(TOOL_SPECS, ensure_ascii=False)
+    for day in (TODAY.isoformat(), f"{TODAY.day}/{TODAY.month}", "Hôm nay:", "Ví MoMo:"):
+        assert day not in blob, day  # ngày / khối số liệu chỉ nằm trong tin nhắn
+    for name in ("Bình", "An ", "Chi ", "vanphong", "sinhvien", "freelancer", "acct:"):
+        assert name not in SYSTEM_PROMPT, name
+    seen = []
+    for persona in ("vanphong", "sinhvien"):
+        _, h = seeded(persona)
+        llm = mock_llm(LLMResponse(text="ok nha"))
+        chat(persona, h, "còn tiêu được bao nhiêu?")
+        seen.append((llm.calls[0]["system"], json.dumps(llm.calls[0]["tools"])))
+        assert "[Số liệu hiện tại" in llm.calls[0]["messages"][-1]["content"][0]["text"]
+    assert seen[0] == seen[1] == (SYSTEM_PROMPT, json.dumps(TOOL_SPECS))
+
+
+def test_situational_rules_live_in_tool_descriptions():
+    """Luật chỉ dùng khi gọi một tool nằm trong mô tả tool đó, không trong system prompt."""
+    desc = {t["toolSpec"]["name"]: t["toolSpec"]["description"] for t in TOOL_SPECS}
+    assert "NGAY" in desc["log_income"] and "SẮP về" in desc["log_income"]
+    assert "deadline" in desc["propose_fund"] and "goal" in desc["propose_fund"]
+    assert "warning" in desc["propose_transfer"]
+    assert "viet-quy-tac" in desc["propose_rule_change"]
+    for rtype in ("goal_contribution", "daily_allowance", "sweep_leftover", "bill_reserve"):
+        assert rtype in desc["propose_rule_change"]
+    assert "search_help" in SYSTEM_PROMPT and "log_income NGAY" not in SYSTEM_PROMPT
+
+
 def test_history_messages_alternate_and_start_with_user():
     hist = [ChatMessage(role="assistant", text="chào"), ChatMessage(role="user", text="a"),
             ChatMessage(role="user", text="b"), ChatMessage(role="assistant", text="c")]
@@ -271,7 +301,7 @@ def test_offline_fallback_understands_goal_sentence():
     msg = chat("sinhvien", h, "Tháng sau mình đi Đà Lạt 3 triệu")
     [p] = msg.proposals
     assert p.kind == "create_fund" and p.payload["fund"]["name"] == "Quỹ Đà Lạt"
-    assert "Lời dặn" in msg.text
+    assert "Cần duyệt" in msg.text
 
 
 def test_llm_error_falls_back(mock_llm, monkeypatch):
@@ -345,7 +375,7 @@ def test_approve_raise_autonomy_changes_level():
     for i in range(RAISE_AFTER):
         get_store().save_proposal(uid, Proposal(
             id=f"p-x{i}", kind="transfer", status=ProposalStatus.APPROVED,
-            payload={"from_fund": WALLET_ID, "to_fund": "sinh-loi", "amount": 1_000,
+            payload={"from_fund": WALLET_ID, "to_fund": "du-phong", "amount": 1_000,
                      "rule_type": "sweep_leftover"}, reason="r"))
     client.get("/api/users/sinhvien/autonomy", headers=h)
     r = client.post("/api/users/sinhvien/proposals/p-raise-sweep_leftover-1/approve", headers=h)
@@ -719,7 +749,7 @@ def test_llm_calls_recorded_after_each_call_even_on_error(mock_llm):
 @pytest.mark.parametrize("tool,args,start", [
     ("log_cash_expense", {"description": "Cơm trưa", "amount": 55_000}, "Momchi ghi nhận"),
     ("propose_fund", {"name": "Quỹ Đà Lạt", "type": "goal", "target": 55_000, "reason": "r",
-                      "if_not": "n"}, "Momchi soạn 1 Lời dặn"),
+                      "if_not": "n"}, "Momchi soạn 1 việc cần bạn duyệt"),
 ])
 def test_limit_mid_loop_keeps_summary(mock_llm, monkeypatch, tool, args, start):
     _, h = seeded()

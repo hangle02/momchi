@@ -1,0 +1,28 @@
+{
+ "about": {
+  "last_user": "Bạn vừa nói Momchi đã soạn Lời dặn và mời duyệt, nhưng lượt này chưa có Lời dặn nào được tạo (chưa gọi tool, hoặc tool báo lỗi). Nếu cần thì gọi đúng tool bây giờ; nếu tool báo lỗi thì nói thật với ng",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 4328,
+  "out": 35,
+  "cache_read": 4195,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "toolUse": {
+    "toolUseId": "iSykQ7nsXUHwgKHtQeMpZWCJPcBH1e98",
+    "name": "start_rescue",
+    "input": {
+     "amount": 2000000,
+     "is_need": true,
+     "reason": "xe hỏng giữa đường"
+    }
+   }
+  }
+ ]
+}

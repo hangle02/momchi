@@ -30,7 +30,7 @@ describe("Hôm nay Momchi đã …", () => {
       log({ action: "goal_contribution" }),
     ];
     expect(todaySummary(xs)).toBe(
-      "Hôm nay Momchi đã chia 10tr vào 5 Quỹ, trừ đúng Quỹ 2 khoản, nạp lại tiền lẻ trong ví 1 lần, 1 việc khác.",
+      "Hôm nay Momchi đã chia 10tr vào 5 Quỹ, trừ đúng Quỹ 2 khoản, nạp lại tiền sẵn trong ví 1 lần, 1 việc khác.",
     );
     expect(todaySummary([])).toBeNull();
   });

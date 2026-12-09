@@ -173,7 +173,7 @@ function eventColour(e: MoneyEvent, funds: Fund[]): string {
   return toneLine(fundTone(f ?? { id: e.fundId ?? "", type: "spending", categories: [] }));
 }
 
-function EventMark({ e, funds }: { e: MoneyEvent; funds: Fund[] }) {
+export function EventMark({ e, funds }: { e: MoneyEvent; funds: Fund[] }) {
   if (e.kind === "income") {
     return (
       <span
@@ -188,7 +188,7 @@ function EventMark({ e, funds }: { e: MoneyEvent; funds: Fund[] }) {
   return <FundMark fund={f ?? { id: e.fundId ?? "", type: "spending", categories: [] }} size={32} />;
 }
 
-function EventAmount({ e, className = "" }: { e: MoneyEvent; className?: string }) {
+export function EventAmount({ e, className = "" }: { e: MoneyEvent; className?: string }) {
   if (e.amount == null) {
     return (
       <span className={`rounded-full bg-amber-soft px-2 py-0.5 text-xs font-semibold text-amber-text ${className}`}>

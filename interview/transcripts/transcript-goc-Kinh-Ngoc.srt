@@ -1,0 +1,688 @@
+1
+00:00:00,000 --> 00:00:05,880
+Chị Ngọc có ý là, cho em hỏi một xíu là hiện tại là chị đang đi làm rồi đúng không chị Ngọc?
+
+2
+00:00:06,660 --> 00:00:08,980
+Ừ, hiện tại chị đang đi làm rồi.
+
+3
+00:00:09,700 --> 00:00:19,580
+Dạ, thì không biết là hiện tại chị có đang sử dụng một cái công cụ nào để quản lý thu nhập và chi tiêu cá nhân không?
+
+4
+00:00:19,580 --> 00:00:30,580
+Hiện tại thì chị có đang dùng cái chức năng quỹ của Momo để quản lý thu nhập cá nhân thôi.
+
+5
+00:00:30,580 --> 00:00:33,580
+Chị thường sử dụng như thế nào?
+
+6
+00:00:33,580 --> 00:00:42,580
+Thường thì chị sẽ split ra cục tiền mà chị nhận được thành 2 cái, 1 cái là cho sinh hoạt bình thường.
+
+7
+00:00:42,580 --> 00:00:47,820
+Còn cái thì chị sẽ dùng vô trong cái quỷ đó
+
+8
+00:00:47,820 --> 00:00:51,120
+Để chị làm quỷ thiết kiệm
+
+9
+00:00:54,260 --> 00:00:58,260
+Ý là theo em biết thì quỷ nó sẽ chia thành nhiều cái hũ khác nhau á
+
+10
+00:00:58,260 --> 00:01:01,260
+Thì chị có chia nhiều hũ không hay là chị đang dùng 1 hũ thôi?
+
+11
+00:01:01,260 --> 00:01:04,380
+Ừ hiện tại thì chị dùng 1 hũ thôi
+
+12
+00:01:04,380 --> 00:01:08,380
+Chị không biết là có cái chia đó luôn á
+
+13
+00:01:08,380 --> 00:01:10,380
+Ý là nó sẽ được tạo nhiều cái quỷ á
+
+14
+00:01:10,380 --> 00:01:22,000
+Ví dụ như chị vô chị sẽ được tạo 3 cái quỹ đây, 1 quỹ là cho tiền nhà, 1 quỹ là cho tiền ăn, 1 quỹ là cho tiết kiệm chẳng hạn
+
+15
+00:01:22,000 --> 00:01:25,000
+Ờ, hiểu hiểu, ok
+
+16
+00:01:25,000 --> 00:01:30,000
+Vậy thì khi mà chia như vậy thì có tháng nào chị bị tiêu lố không?
+
+17
+00:01:30,000 --> 00:01:39,800
+Chia như vậy hả? Ừ, cũng có, tại vì thường chị thấy nó giống như là một cái chỗ để chị store hơn
+
+18
+00:01:39,800 --> 00:01:44,760
+Nó chưa có limit được chi tiêu của chị
+
+19
+00:01:44,760 --> 00:01:47,040
+Nó là một khi chị đã tiêu rồi
+
+20
+00:01:47,040 --> 00:01:52,480
+Nên là hiện tại chị thấy cái function của nó như là để store lại
+
+21
+00:01:52,480 --> 00:01:54,480
+Không là để chia ra thôi
+
+22
+00:01:54,480 --> 00:01:57,240
+Nó không có một cái bước ngăn nữa hả
+
+23
+00:01:57,240 --> 00:02:01,360
+Để tao limit chi tiêu lại
+
+24
+00:02:01,360 --> 00:02:03,840
+Nó khi mà nó bị quái lố
+
+25
+00:02:03,840 --> 00:02:08,760
+Nó vẫn chưa tới cái bước manage
+
+26
+00:02:08,760 --> 00:02:13,760
+Mà nó chỉ hơi ở đây là kiểu chia ra thôi, kiểu vậy á
+
+27
+00:02:13,760 --> 00:02:20,760
+Chị có quan tâm tới sự cụ thể trong việc chị lập ngân sách di tiêu không?
+
+28
+00:02:20,760 --> 00:02:26,760
+Ừm... thì tại thói quen của chị hả?
+
+29
+00:02:26,760 --> 00:02:33,760
+Hay là quan tâm thì nếu như In The Future mà có một cái mô hình thì chỉ có
+
+30
+00:02:33,760 --> 00:02:41,760
+Có, còn hiện tại thì giờ chị không có focus lắm vào cái cụ thể cho chi tiêu.
+
+31
+00:02:45,760 --> 00:02:51,760
+Ok, vậy chị có theo dõi kiểm tra ngân sách hàng ngày, hàng tuần hay là hàng tháng gì không?
+
+32
+00:02:51,760 --> 00:02:55,760
+Hay là chứ để đó xong rồi cuối tháng coi report của bên ngoại lý chi tiêu không?
+
+33
+00:02:55,760 --> 00:03:01,760
+Thường là chị sẽ để tầm tới cuối tháng thì chị coi thôi.
+
+34
+00:03:03,760 --> 00:03:12,440
+thì chị có thấy quản lý chi tiêu cụ thể và đúng không hay chị cảm thấy như thế nào về nó
+
+35
+00:03:12,440 --> 00:03:24,160
+quản lý chi tiêu hả chị thấy thật ra thì nó cũng nó sẽ đúng theo cái sense là nếu như mà cái chi tiêu của em
+
+36
+00:03:24,160 --> 00:03:32,080
+nó xài daily ví dụ như là ăn uống xong rồi đi xe này kia thì nó có thể quản lý nó track được những
+
+37
+00:03:32,080 --> 00:03:38,520
+nhưng mà còn những cái mà đột xuất, những cái mới hơn của chị thì nó cũng không có track được hết
+
+38
+00:03:38,520 --> 00:03:46,800
+cái là những cái nguồn mà, những cái khoảng chim mà lạ hơn thì nó sẽ không track được
+
+39
+00:03:46,800 --> 00:03:50,640
+Ví dụ được không? Ví dụ như lạ hơn là như thế nào?
+
+40
+00:03:50,640 --> 00:03:54,560
+Ví dụ như là bữa đó chị muốn mua đôi giày hình như một kia,
+
+41
+00:03:54,560 --> 00:03:59,680
+hoặc là muốn mua mấy cái đồ lặt và khác thì nó sẽ không có track được nữa
+
+42
+00:03:59,680 --> 00:04:12,680
+Còn ví dụ, còn nếu mà tiền ăn, tiền uống, tiền đi xe, thì chị hay riêng xài crack thì dễ rồi, dễ để crack hơn rồi.
+
+43
+00:04:12,680 --> 00:04:20,680
+Vậy khó khăn của chị, khó khăn lớn nhất thường gặp khi chị muốn đi chi tiêu cá nhân đấy.
+
+44
+00:04:20,680 --> 00:04:27,680
+Ừ, để xin lấy nha.
+
+45
+00:04:27,680 --> 00:04:35,680
+Chị nghĩ là nhiều khi...
+
+46
+00:04:35,680 --> 00:04:41,680
+Tại vì tháng trước mình xài nó sẽ như thế nào
+
+47
+00:04:41,680 --> 00:04:45,680
+Xong mà nó sẽ có mức nào để mình xài chung mức
+
+48
+00:04:45,680 --> 00:04:46,680
+Kiểu không?
+
+49
+00:04:46,680 --> 00:04:49,680
+Đó là cái mức mà chung hết
+
+50
+00:04:49,680 --> 00:04:55,680
+Cho nên là thằng chị sẽ hay bị overland hoặc underland
+
+51
+00:04:55,680 --> 00:05:04,680
+Chị định là sẽ dành một cục tiền đó để chia cho cái khoản đi xe hoặc chia cho cái khoản ăn uống.
+
+52
+00:05:04,680 --> 00:05:09,680
+Nhưng mà sau đó tới cuối tháng thì chị lại bị hụt với cái khoản đó.
+
+53
+00:05:15,680 --> 00:05:20,680
+Vậy chị từng tham gia hay là đứng ra quản lý tiền chung của bạn bè, gia đình hay đồng việc gì chứ?
+
+54
+00:05:20,680 --> 00:05:30,680
+Ờ hồi đó thì tụi chị có một cái quỷ xài để đi chơi group với nhau nhưng mà tất cả mọi người đều manage
+
+55
+00:05:30,680 --> 00:05:33,680
+Chứ không phải là một mình chuyện không
+
+56
+00:05:33,680 --> 00:05:35,680
+Ừ
+
+57
+00:05:35,680 --> 00:05:40,680
+Ok
+
+58
+00:05:40,680 --> 00:05:49,680
+Hiện tại chị có kiểu để ý những người xung quanh chị kiểu quản lý mấy cái này như thế nào không?
+
+59
+00:05:49,680 --> 00:06:00,680
+Ừ, hiện tại thì chị thấy là mọi người cũng không có kiểu quá là focus vào cái chuyện mà quản lý chi tiêu ấm
+
+60
+00:06:00,680 --> 00:06:02,680
+Vậy là tiếng nói mà người giàu quá
+
+61
+00:06:02,680 --> 00:06:07,680
+Vậy là chắc sai target audience
+
+62
+00:06:07,680 --> 00:06:16,040
+Ok, vậy em hỏi chị một xíu nha
+
+63
+00:06:16,040 --> 00:06:19,400
+Trong lúc mà chị còn học đại học
+
+64
+00:06:19,400 --> 00:06:22,400
+Thì ba mẹ chị thường gửi tiền với chị qua kênh nào?
+
+65
+00:06:23,320 --> 00:06:24,860
+Thường là ba mẹ chị gửi qua
+
+66
+00:06:24,860 --> 00:06:33,520
+Ok, thì khi mà gửi như vậy
+
+67
+00:06:33,520 --> 00:06:34,880
+Thì có tháng nào chị dư tôi lố
+
+68
+00:06:34,880 --> 00:06:35,960
+Xong rồi chị hết tiền chưa?
+
+69
+00:06:36,080 --> 00:06:37,060
+Xong rồi chị phải đi xin chưa?
+
+70
+00:06:37,680 --> 00:06:41,680
+Rồi, nhiều quá
+
+71
+00:06:41,680 --> 00:06:45,680
+Bị nhiều quá
+
+72
+00:06:45,680 --> 00:06:52,680
+Vậy thì có mẹ sinh thì thấy ngại chưa
+
+73
+00:06:52,680 --> 00:06:59,680
+Hồi ở đại học, mình phải chia ra 2 thời kỳ
+
+74
+00:06:59,680 --> 00:07:03,680
+Tại hồi đi học thì chị không có vấn đề gì với chị tìm mẹ lắm
+
+75
+00:07:03,680 --> 00:07:07,480
+mẹ lắm nhưng mà sau ngày đi làm thì bắt đầu mới quản lý chi tiêu.
+
+76
+00:07:07,480 --> 00:07:10,380
+Thì sau ngày sinh thêm mới ngại.
+
+77
+00:07:10,380 --> 00:07:13,380
+Chứ bà bà bà xin thì bình thường.
+
+78
+00:07:13,380 --> 00:07:18,380
+Hiểu.
+
+79
+00:07:18,380 --> 00:07:23,880
+Hồi đó bà mẹ chỉ có hay hỏi là chi tiêu gì mà hết nhanh đúng không?
+
+80
+00:07:23,880 --> 00:07:26,380
+Có, lâu lâu cũng sẽ hỏi.
+
+81
+00:07:26,380 --> 00:07:33,180
+Nếu một cái tháng đó bị sinh nhiều, một cái tuần đó mà bị sinh liên tục liên tục thì sẽ hỏi là
+
+82
+00:07:33,180 --> 00:07:36,620
+Sao xài gì mà hơi lố vậy?
+
+83
+00:07:40,060 --> 00:07:43,500
+Mà thừa chị cũng không biết là chị xài cái gì mà để lố
+
+84
+00:07:43,500 --> 00:07:48,060
+Cho nên là lâu lâu nó cứ bị heo bị hụt một vài cái...
+
+85
+00:07:51,660 --> 00:07:58,780
+Cảm giác giống như là cũng là daily routine của mình thôi mà tại sao tuần đó lại xài nhiều hơn
+
+86
+00:07:58,780 --> 00:08:01,500
+Chỗ heo vòng sau thì lại tiết kiệm được nhiều hơn
+
+87
+00:08:01,500 --> 00:08:07,500
+Ừ ok
+
+88
+00:08:11,500 --> 00:08:13,500
+Ừ ok ok
+
+89
+00:08:14,500 --> 00:08:15,500
+Nhật
+
+90
+00:08:15,500 --> 00:08:16,500
+Ok
+
+91
+00:08:19,500 --> 00:08:20,500
+Cũng hay
+
+92
+00:08:24,500 --> 00:08:26,500
+Để em suy nghĩ coi mình hỏi chị thêm gì nữa không
+
+93
+00:08:26,500 --> 00:08:28,500
+Ừ
+
+94
+00:08:28,500 --> 00:08:30,500
+Còn không thì cứ từ từ
+
+95
+00:08:30,500 --> 00:08:32,500
+Từ từ suy nghĩ
+
+96
+00:08:32,500 --> 00:08:34,500
+Trong buổi tháng không được
+
+97
+00:08:34,500 --> 00:08:36,500
+Đâu, hôm nay phải hỏi luôn chứ
+
+98
+00:08:36,500 --> 00:08:38,500
+Vậy hả?
+
+99
+00:08:38,500 --> 00:08:40,500
+Ủa chứ hả?
+
+100
+00:08:40,500 --> 00:08:42,500
+Ủa chứ hả?
+
+101
+00:08:42,500 --> 00:08:44,500
+Trang về kia
+
+102
+00:08:44,500 --> 00:08:46,500
+Rồi suy nghĩ đến đây
+
+103
+00:08:46,500 --> 00:08:48,500
+Để em coi chị có nghĩ
+
+104
+00:08:48,500 --> 00:08:50,500
+Chị nghĩ ra cái gì chị muốn chia sẻ cho em hả?
+
+105
+00:08:56,500 --> 00:08:58,500
+Chị là chị không rồi đó.
+
+106
+00:08:58,500 --> 00:09:00,500
+Dạ, đó thôi.
+
+107
+00:09:00,500 --> 00:09:06,500
+Ồ thì chị nói rồi đó. Bình thường thì chị sẽ hay bị cái vấn đề.
+
+108
+00:09:06,500 --> 00:09:17,500
+Ủa nhưng mà Momo thì nó có track được là kiểu nó có một cái chức năng nào mà nó sẽ cho mình coi là mỗi tháng mình chi cho một cái khoản tiền đó bao nhiêu người ta.
+
+109
+00:09:17,500 --> 00:09:20,500
+Có mà đúng không? Mà tại chị thấy nó nhiều quá.
+
+110
+00:09:20,500 --> 00:09:23,500
+Đấy là nó bị over stimulate đó
+
+111
+00:09:23,500 --> 00:09:24,500
+Ừ
+
+112
+00:09:24,500 --> 00:09:27,500
+Nó kiểu nó nhiều quá cho nên là để mà
+
+113
+00:09:27,500 --> 00:09:31,500
+Khai thác hết nó thì người ta cũng
+
+114
+00:09:31,500 --> 00:09:34,500
+Nhiều cái là không biết là có hiểu hông
+
+115
+00:09:34,500 --> 00:09:36,500
+Không phải là không có mà là không biết có
+
+116
+00:09:36,500 --> 00:09:38,500
+Hoặc là không biết cách tài á
+
+117
+00:09:38,500 --> 00:09:39,500
+Ừ
+
+118
+00:09:39,500 --> 00:09:40,500
+Chỉ vậy
+
+119
+00:09:40,500 --> 00:09:43,500
+Ok
+
+120
+00:09:43,500 --> 00:09:53,320
+Chị có bao giờ hết tiền trước khi mà ba mẹ chị nhận trợ cấp hồi lúc chị học đại học không?
+
+121
+00:09:53,320 --> 00:09:58,540
+Xong rồi chị không sinh nữa mà chị đợi 1-2 bữa nữa để chị ráng tới cái ngày được khắc lương không?
+
+122
+00:09:59,140 --> 00:10:00,040
+Có, cưng.
+
+123
+00:10:01,780 --> 00:10:03,180
+Vấn đề chung rồi.
+
+124
+00:10:06,280 --> 00:10:08,240
+Ok, cái đó có xảy ra nhiều không chị?
+
+125
+00:10:08,240 --> 00:10:14,540
+Hồi trước thì không, nhưng mà sau này đi làm thì chắc có nhiều hơn,
+
+126
+00:10:14,540 --> 00:10:17,240
+tại chị thấy đi làm thì nhiều khoảng chi hơn chứ.
+
+127
+00:10:17,240 --> 00:10:18,240
+Ủa tại sao vậy?
+
+128
+00:10:18,240 --> 00:10:23,240
+Hồi đó đi học thì đi học rồi, đoạn chi cũng gần.
+
+129
+00:10:23,240 --> 00:10:24,240
+Ờ.
+
+130
+00:10:24,240 --> 00:10:31,240
+Còn sau này thì phải đi xa hơn, thì chi nhiều hơn.
+
+131
+00:10:31,240 --> 00:10:33,240
+Mà dù thu vô cũng nhiều.
+
+132
+00:10:33,240 --> 00:10:37,240
+Ghê, thu vô nhiều, nghe thấy đưa lưu cũng nhiều đó.
+
+133
+00:10:37,240 --> 00:10:39,240
+không có đâu mẹ ơi
+
+134
+00:10:39,240 --> 00:10:41,240
+sao mà kêu thu cũng nhiều chứ
+
+135
+00:10:41,240 --> 00:10:43,240
+cũng nhiều
+
+136
+00:10:43,240 --> 00:10:45,240
+đấy là nó cũng bù ai xót lại
+
+137
+00:10:45,240 --> 00:10:47,240
+đúng không
+
+138
+00:10:47,240 --> 00:10:49,240
+vậy chừng nào xây được mua nhà ở phố Mỹ Hân
+
+139
+00:10:49,240 --> 00:10:51,240
+8 chiếc
+
+140
+00:10:53,240 --> 00:10:55,240
+đó chị có nắp cái kiểu nó như vậy
+
+141
+00:10:57,240 --> 00:10:59,240
+chị có bao giờ phát sinh chi phí
+
+142
+00:10:59,240 --> 00:11:01,240
+khoảng chi bất ngờ mà lớn hơn 500 chưa
+
+143
+00:11:03,240 --> 00:11:05,240
+trời nhiều chứ
+
+144
+00:11:05,240 --> 00:11:07,240
+Ví dụ, ví dụ
+
+145
+00:11:07,240 --> 00:11:08,240
+Vì nha
+
+146
+00:11:08,240 --> 00:11:09,240
+Thì...
+
+147
+00:11:09,240 --> 00:11:11,240
+Ê là không tính để đi rượu tiên
+
+148
+00:11:11,240 --> 00:11:13,240
+Thì thường nó dễ lắm
+
+149
+00:11:13,240 --> 00:11:15,240
+Nhưng mà sẽ có những lúc
+
+150
+00:11:15,240 --> 00:11:17,240
+Ví dụ đồ đạc này kia hư, đột xúc
+
+151
+00:11:17,240 --> 00:11:19,240
+Mà cái đó phải thay liền luôn
+
+152
+00:11:19,240 --> 00:11:20,240
+Vậy là...
+
+153
+00:11:20,240 --> 00:11:22,240
+Mất sát luôn rồi
+
+154
+00:11:22,240 --> 00:11:24,240
+Thì chị phải thay thôi
+
+155
+00:11:24,240 --> 00:11:26,240
+Nó xảy ra có thường xuyên không chị?
+
+156
+00:11:26,240 --> 00:11:28,240
+Hử?
+
+157
+00:11:28,240 --> 00:11:30,240
+Nó xảy ra có thường xuyên không?
+
+158
+00:11:30,240 --> 00:11:32,240
+Không, nó không thường xuyên, đâu đâu thì đột xúc
+
+159
+00:11:32,240 --> 00:11:33,240
+Thôi à
+
+160
+00:11:33,240 --> 00:11:36,240
+Có bao giờ chị không có tiền để chị gom đi, chị trả cho nó không?
+
+161
+00:11:38,440 --> 00:11:42,440
+Có bao giờ không hả? Thật ra là không.
+
+162
+00:11:45,040 --> 00:11:49,240
+Cũng chưa đến mức mà phải khổ dữ vậy.
+
+163
+00:11:51,240 --> 00:11:59,240
+Thế là chị chỉ cần lấy tiền của cái tuần đó chị trả thôi đúng không? Chị đâu có cần rút quỷ gì đâu đúng không?
+
+164
+00:12:00,240 --> 00:12:01,240
+Ờ đúng.
+
+165
+00:12:01,240 --> 00:12:05,240
+Ok ok ok ok ok
+
+166
+00:12:05,240 --> 00:12:06,240
+Dạ
+
+167
+00:12:06,240 --> 00:12:08,240
+Thấy cũng hồng hồng rồi đó
+
+168
+00:12:08,240 --> 00:12:10,240
+12 phút
+
+169
+00:12:10,240 --> 00:12:12,240
+Người ta kêu là thời gian vàng đã đến
+
+170
+00:12:12,240 --> 00:12:13,240
+Rảy gì
+
+171
+00:12:13,240 --> 00:12:16,240
+Thôi em thấy là em có hết câu hỏi để hỏi cho chị rồi
+
+172
+00:12:16,240 --> 00:12:19,240
+Chị mình nhịp giá xíu đây để em tắt vì khói
+

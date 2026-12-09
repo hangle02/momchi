@@ -180,7 +180,7 @@ export default function MonthReportCard({ user, today, funds }: { user: string; 
                 <p className="text-sm text-mint-text">
                   Đã gửi vào{" "}
                   <Link to="/actions" className="font-semibold underline">
-                    Lời dặn
+                    Cần duyệt
                   </Link>
                   , bạn duyệt là áp dụng.
                 </p>
@@ -191,7 +191,7 @@ export default function MonthReportCard({ user, today, funds }: { user: string; 
                   onClick={() => send(s.fund_id, s.suggested_pct)}
                   className="btn btn-secondary min-h-11 self-start text-sm"
                 >
-                  Gửi thành Lời dặn
+                  Gửi để duyệt
                 </button>
               )}
             </div>

@@ -19,7 +19,7 @@ import { friendlyError } from "../lib/errors";
 import { formatShortDate, formatShortVND, getCurrentUser, spokenVND } from "../lib/format";
 import { coverStyleVars, coverThemeFor } from "../lib/fundCovers";
 import { CATEGORY_GLYPH, fundTone, toneLine } from "../lib/fundStyle";
-import { needBreakdown, openAdvances, rulesOfFund, statusSentence } from "../lib/fundView";
+import { bufferSurplusLine, needBreakdown, openAdvances, rulesOfFund, statusSentence } from "../lib/fundView";
 import type { NeedRow } from "../lib/fundView";
 import { fundTransactions, matchKeyFor, spendingCandidates, txLabel } from "../lib/payments";
 import type { Category, Fund, Rule, UserState } from "../lib/types";
@@ -83,6 +83,8 @@ function Detail({ user, state, fund }: { user: string; state: UserState; fund: F
   const info = cov?.info ?? null;
   const coverage = fund.type === "saving" ? NO_NEED_COVERAGE : (cov?.coverage ?? null);
   const status = coverage == null ? null : fundStatus(coverage);
+  const surplusLine = bufferSurplusLine(fund);
+  const sweepsHere = rules.some((r) => r.type === "sweep_leftover" && r.to_fund === fund.id);
   const fundRules = rulesOfFund(rules, fund.id);
   const isEdited = (index: number) => {
     const e = act.ruleEdits[String(index)];
@@ -174,8 +176,13 @@ function Detail({ user, state, fund }: { user: string; state: UserState; fund: F
               ))}
             </ul>
           )}
+          {surplusLine && <p className="text-sm font-medium text-mint-text">{surplusLine}</p>}
           {fund.type === "buffer" && (
-            <p className="text-xs leading-5 text-muted">Quỹ Dự phòng chỉ dùng qua "Cần tiền gấp", cho việc cần.</p>
+            <p className="text-xs leading-5 text-muted">
+              {surplusLine
+                ? 'Khi bạn bấm "Cần tiền gấp" cho việc cần, Momchi lấy phần dư trước.'
+                : `Quỹ Dự phòng chỉ dùng qua "Cần tiền gấp", cho việc cần.${sweepsHere ? " Tiền thừa cuối ngày cũng vào đây." : ""}`}
+            </p>
           )}
           {fund.interest_on && (
             <p className="flex items-center gap-1.5 text-xs font-medium text-mint-text">

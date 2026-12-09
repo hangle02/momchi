@@ -1,0 +1,884 @@
+1
+00:00:00,000 --> 00:00:06,000
+Ok, vậy thì bắt đầu từ quản lý chi tiêu đi.
+
+2
+00:00:06,000 --> 00:00:12,000
+Không biết là hiện tại mày đang xài những cái ngân hàng hay ví điện tử nào?
+
+3
+00:00:12,000 --> 00:00:16,000
+Ví điện tử thì ta dùng Momo.
+
+4
+00:00:16,000 --> 00:00:20,000
+Ngân hàng thì có 10B, biểu tả x.
+
+5
+00:00:20,000 --> 00:00:25,000
+Tại sao mày lại lựa chọn Momo mà không phải YaloBay?
+
+6
+00:00:25,000 --> 00:00:29,000
+Tao không thích Zalo.
+
+7
+00:00:29,000 --> 00:00:39,000
+Ta có tạm với cả Zalo với cả Momo thì hồi xưa tao đi mua cái gì đấy hồi cấp 3,
+
+8
+00:00:39,000 --> 00:00:43,000
+tình như là ở sông Cô Cây hay cái gì gì, tao không hiểu.
+
+9
+00:00:43,000 --> 00:00:49,000
+Thì nó không trao chuyện bằng hình thức khác, nó bắt thanh toán của Momo.
+
+10
+00:00:49,000 --> 00:01:10,000
+Với cả một số các cái kiểu canh toán, canh toán gì đấy, canh toán phim, chuyện gì đấy, các thứ nữa thì nó sẽ cho canh toán qua Momo thôi.
+
+11
+00:01:10,000 --> 00:01:16,000
+Ok, vậy thì mày có quan tâm tới việc ngũ lúc chi tiêm mỗi tháng không?
+
+12
+00:01:16,000 --> 00:01:24,000
+tháng không quan tâm mức độ bình thường
+
+13
+00:01:24,000 --> 00:01:29,000
+Vậy thì hiện tại đang vãn lý vô nhập chi tiêu cá nhân như thế nào
+
+14
+00:01:29,000 --> 00:01:35,000
+Tao có một cái
+
+15
+00:01:35,000 --> 00:01:42,000
+Ờ, tại sao?
+
+16
+00:01:42,000 --> 00:01:50,000
+Thì nó là kiểu tiền lẻ, kiểu làm tròn ấy. Tự nhiên là 5.000, kiểu...
+
+17
+00:01:50,000 --> 00:01:53,000
+thì nó sẽ chuyển lại 4.000 vào trong cái quỹ đấy.
+
+18
+00:01:53,000 --> 00:01:55,000
+Ơ? Tại sao?
+
+19
+00:01:57,000 --> 00:02:01,000
+Thì nó là kiểu tiền lẻ, kiểu làm tròn ấy.
+
+20
+00:02:01,000 --> 00:02:07,000
+Tự nhiên là 5.000, kiểu ta chuyển 5.000 để thanh toán cho một cái gì đấy.
+
+21
+00:02:07,000 --> 00:02:10,000
+Thì 5.000 nữa là 10.000 đúng không?
+
+22
+00:02:10,000 --> 00:02:14,000
+Thì cái 5.000 đấy nó sẽ chuyển quỹ tiền lẻ đấy.
+
+23
+00:02:15,000 --> 00:02:16,000
+Thôi khó hiểu.
+
+24
+00:02:16,000 --> 00:02:22,000
+Nó sẽ tăng lên.
+
+25
+00:02:22,000 --> 00:02:28,000
+Vì 8.000 sẽ được tiết kiệm bởi tiền lẻ.
+
+26
+00:02:28,000 --> 00:02:42,000
+Vậy ta chỉ chuyển khoản thôi chứ ta không dùng tiền mặt.
+
+27
+00:02:42,000 --> 00:02:46,000
+Mà kiểu...
+
+28
+00:02:46,000 --> 00:02:50,000
+Ví dụ như kiểu đặt hàng tháng cho vào một cái quỹ ấy
+
+29
+00:02:50,000 --> 00:02:51,000
+Thì ta thấy...
+
+30
+00:02:51,000 --> 00:02:53,000
+Thì ta cứ thấy kiểu đéo lý ý ấy
+
+31
+00:02:53,000 --> 00:02:56,000
+Kiểu gì ta cũng sẽ rút nó ra mày
+
+32
+00:02:56,000 --> 00:03:00,000
+Ta thiếu tiền ta cũng sẽ rút ra
+
+33
+00:03:00,000 --> 00:03:04,000
+Mà kiểu mỗi tháng mà làm như thế ta sẽ bị kiểu...
+
+34
+00:03:04,000 --> 00:03:06,000
+Cảm thấy...
+
+35
+00:03:06,000 --> 00:03:08,000
+Mình cứ nghèo nghèo, không nghèo
+
+36
+00:03:08,000 --> 00:03:10,000
+Mình cứ hèn hèn ấy
+
+37
+00:03:10,000 --> 00:03:14,000
+không nỡ mày không nỡ trò đấy
+
+38
+00:03:14,000 --> 00:03:18,000
+nhưng mà tao bật cái kia thì nó cứ tự động thôi tao
+
+39
+00:03:18,000 --> 00:03:20,000
+tao cứ quẹt thôi
+
+40
+00:03:20,000 --> 00:03:22,000
+còn nó cứ tự động tiết kiệm cho tao
+
+41
+00:03:22,000 --> 00:03:24,000
+khá hay
+
+42
+00:03:24,000 --> 00:03:26,000
+cái này khá hay á
+
+43
+00:03:26,000 --> 00:03:28,000
+vậy thì kiểu
+
+44
+00:03:28,000 --> 00:03:30,000
+à đâu, cái gì, ở trên mb3
+
+45
+00:03:30,000 --> 00:03:34,000
+thế còn kiểu mỗi tháng mày có coi là mày đã chi tiêu những gì
+
+46
+00:03:34,000 --> 00:03:36,000
+và cho những đầu mục nào không
+
+47
+00:03:36,000 --> 00:03:38,000
+ví dụ như là học tập, ăn uống, đi chơi
+
+48
+00:03:38,000 --> 00:03:46,000
+Mày chỉ biết là thằng này khách thương nhiều hay chữ ít thôi
+
+49
+00:03:46,000 --> 00:03:54,000
+Tại sao mày không coi lại là mày đã tiêu cái gì, có cái nào over budget mà chỉ coi lại thấy nó tiêu nhiều hay ít thôi
+
+50
+00:03:54,000 --> 00:04:07,000
+Mỗi tháng ta tiêu kiểu gì nó cũng sẽ vẫn thừa ra một khoảng kiểu một triệu
+
+51
+00:04:07,000 --> 00:04:11,000
+Vì ta thấy như thế là vừa khỏi với mục tiêu của ta
+
+52
+00:04:11,000 --> 00:04:14,000
+Kiểu chỉ cần nó thừa ra đúng một khoảng như thế là ta thấy ok rồi
+
+53
+00:04:14,000 --> 00:04:19,000
+Mà kiểu ta cũng không có plan để tiết kiệm
+
+54
+00:04:19,000 --> 00:04:25,000
+Thế là kiểu ta là kiểu sống là cứ làm những đầu tiên đấy, làm bao nhiêu tiêu chuẩn đấy.
+
+55
+00:04:25,000 --> 00:04:29,000
+Ta sẽ tự điều chỉnh được cho nó phù hợp với ta.
+
+56
+00:04:29,000 --> 00:04:35,000
+Với cả nếu như mà, ví dụ như nếu như mà kiểu tháng đấy ta có,
+
+57
+00:04:35,000 --> 00:04:43,000
+kiểu tháng sau ta đi phép chẳng hạn thì ta sẽ cần, ta sẽ biết chứ ta sẽ cần khoảng bao nhiêu tiền để chi cho cái đấy.
+
+58
+00:04:43,000 --> 00:04:50,680
+thì ta sẽ kiểu tự giảm nếu cái nút chi của ta lại để ta mới mua đồ đinh tinh hoặc là ta bớt đi ăn ngoài
+
+59
+00:04:50,680 --> 00:04:59,480
+Nói chung kiểu mấy cái khoản tiền của ta cũng kiểu cố đủ ý, nó cũng không kiểu lên xuống thức thuyền ý mày
+
+60
+00:04:59,480 --> 00:05:06,360
+Vậy mày đang làm Momo cho thanh táo kiểu những cái chỗ mà cần thanh táo Momo thôi hả?
+
+61
+00:05:06,360 --> 00:05:08,360
+hay ta hiểu là gì vậy?
+
+62
+00:05:08,360 --> 00:05:15,360
+Ờ, với cả trị phòng lỗi ngân hàng thì ta sẽ dùng nô mô để ta rút tiền từ ngân hàng mà nó đang lỗi
+
+63
+00:05:15,360 --> 00:05:18,360
+để ta trả khi ngân hàng đang lỗi
+
+64
+00:05:22,360 --> 00:05:26,360
+Như vậy có vẻ mày không gặp khó khăn trong việc nó chiêu tiêu lắm đúng không?
+
+65
+00:05:26,360 --> 00:05:28,360
+Hay ta hiểu là như vậy?
+
+66
+00:05:28,360 --> 00:05:37,360
+Tao nghĩ thế hoặc là tao không để ý, tao không phải là người có ý định quản lý.
+
+67
+00:05:37,360 --> 00:05:42,360
+Kiểu ví dụ như là plan cho việc một cái gì đấy rất là to.
+
+68
+00:05:42,360 --> 00:05:48,360
+Ví dụ như là mày muốn mua nhà, mua xe, hoặc là mày tính đi chơi ở đâu, xa.
+
+69
+00:05:48,360 --> 00:05:52,360
+Hoặc là đi du học, mày cần tiết kiệm rất là một khoản rất là nhiều.
+
+70
+00:05:52,360 --> 00:05:59,360
+thì mình mới nghĩ là mày tiết kiệm cho nó vừa đủ, cho nó đủ cái khoản đấy.
+
+71
+00:05:59,360 --> 00:06:06,360
+Còn hiện tại Căng Sua có ý định tiết kiệm cho mày phải gì mà có.
+
+72
+00:06:06,360 --> 00:06:14,360
+Vậy thì mày có bao giờ gặp tình trạng chi tiêu, ngân sách hoặc là không biết tiền của mình đi đâu trong tháng vừa rồi không?
+
+73
+00:06:16,360 --> 00:06:18,360
+Không.
+
+74
+00:06:18,360 --> 00:06:23,700
+Thế mày có hay thường vô cái chỗ gọi là gì?
+
+75
+00:06:24,400 --> 00:06:27,720
+Cái chỗ output của tiền á, cái gì gọi là gì mày?
+
+76
+00:06:28,940 --> 00:06:29,960
+Biến động xuống dương
+
+77
+00:06:29,960 --> 00:06:31,860
+Ừ đúng rồi đó, biến động xuống dương
+
+78
+00:06:31,860 --> 00:06:35,080
+Coi coi là mày đã tiến gì trong tuần vừa qua hay cái gì không?
+
+79
+00:06:35,160 --> 00:06:35,980
+Có coi là cái đó không?
+
+80
+00:06:36,840 --> 00:06:38,480
+Xin lỗi nha, output của tiền
+
+81
+00:06:38,480 --> 00:06:41,220
+Tâm tác rồi
+
+82
+00:06:41,220 --> 00:06:45,920
+Tiền là không
+
+83
+00:06:45,920 --> 00:06:53,360
+Tại vì cần hết tiền thì ta sẽ lại có tiền
+
+84
+00:06:53,360 --> 00:06:57,520
+Tỉnh ra đâu ra?
+
+85
+00:06:57,520 --> 00:06:59,680
+Thì ta biết chứ là cũng muốn có
+
+86
+00:06:59,680 --> 00:07:04,400
+Ví dụ như là ta còn hỏi 1 triệu đi
+
+87
+00:07:04,400 --> 00:07:06,100
+Thì hôm đấy sẽ là 1 4, 1 5
+
+88
+00:07:06,100 --> 00:07:12,800
+Nó không hụt đi
+
+89
+00:07:12,800 --> 00:07:17,240
+Yên để nó không thiếu thì ta sẽ không xem
+
+90
+00:07:21,080 --> 00:07:22,080
+Mà ta cũng lạ đó
+
+91
+00:07:22,080 --> 00:07:27,960
+Khi thường như là ngày xưa có nhiều lần ta bị tiêu lỗ
+
+92
+00:07:27,960 --> 00:07:30,880
+Thì xong thì ta vẫn sẽ tìm được ra tiền
+
+93
+00:07:30,880 --> 00:07:35,680
+Tự nhiên ai đấy cho ta tiền hoặc là ta mò trong túi còn tiền
+
+94
+00:07:38,960 --> 00:07:39,960
+Cung tay bạn hả?
+
+95
+00:07:39,960 --> 00:07:45,960
+Ừ, ta luôn biết nó kiểu lúc nào đã không có nhiều đâu nhưng mà kiểu
+
+96
+00:07:45,960 --> 00:07:50,960
+lúc cần thì nó sẽ có cái gì đấy, có một sự kiện gì đấy, kiểu làm sao có tiền
+
+97
+00:07:50,960 --> 00:07:58,960
+Thế hiện tại mày có đang kiểu được ba mẹ cho tiền hay là cái gì theo từng tháng không?
+
+98
+00:07:58,960 --> 00:08:00,960
+Có
+
+99
+00:08:00,960 --> 00:08:03,960
+Vậy thì cái tiền đó ba mẹ sẽ chuyển đẳng cho ngân hàng luôn hả?
+
+100
+00:08:03,960 --> 00:08:05,960
+Ờ
+
+101
+00:08:05,960 --> 00:08:10,600
+Thế thì ba mẹ có hay hỏi là như kiểu là tháng này tiếu dịp mà này kia không?
+
+102
+00:08:10,600 --> 00:08:14,560
+Hay là kiểu question là cái tiền cho mày thì ta đi về đâu?
+
+103
+00:08:16,160 --> 00:08:16,760
+Không
+
+104
+00:08:17,520 --> 00:08:18,800
+Vậy có em trai đúng không?
+
+105
+00:08:20,640 --> 00:08:21,140
+Hả?
+
+106
+00:08:21,140 --> 00:08:22,560
+Vậy có em trai đúng không?
+
+107
+00:08:23,760 --> 00:08:24,260
+Ừ
+
+108
+00:08:24,520 --> 00:08:27,240
+Em trai của mày hiện tại đang học lớp máy
+
+109
+00:08:28,800 --> 00:08:30,000
+Góp...
+
+110
+00:08:30,000 --> 00:08:30,500
+Tạm
+
+111
+00:08:30,920 --> 00:08:31,420
+Ừ
+
+112
+00:08:32,420 --> 00:08:34,920
+Vậy thì tiền lị thị của nó hiện tại là ai đang giữ?
+
+113
+00:08:35,960 --> 00:08:39,460
+Mua vạn hết rồi
+
+114
+00:08:39,460 --> 00:08:41,460
+Mua vạn hết rồi hả?
+
+115
+00:08:41,460 --> 00:08:42,460
+Ok
+
+116
+00:08:42,460 --> 00:08:47,460
+Vậy là mỗi năm rồi mới mua vạn hết?
+
+117
+00:08:47,460 --> 00:08:52,460
+Ờ, nhà ta vậy. Có tiền thị sĩ ở nhà ta mua vạn hết
+
+118
+00:08:52,460 --> 00:08:54,460
+Ok
+
+119
+00:08:54,460 --> 00:08:59,460
+Vậy thì bình thường em mày làm việc nhà các thứ mẹ có hay cho tiền tiêu vận thấy gì không?
+
+120
+00:08:59,460 --> 00:09:05,460
+Có, mẹ ta cho tiền ngon sáng
+
+121
+00:09:05,460 --> 00:09:08,460
+Ừ thì cho liệu tiền
+
+122
+00:09:08,460 --> 00:09:11,460
+Ừ ok
+
+123
+00:09:13,460 --> 00:09:17,460
+Vậy kiểu khi có số tiền đó, ba mẹ có 2 question là nó dùng cho những việc gì không?
+
+124
+00:09:17,460 --> 00:09:20,460
+Hay là cứ đưa cho nó tiêu không?
+
+125
+00:09:23,460 --> 00:09:27,460
+Thuần là sẽ cho, ý là cho là có mục đích
+
+126
+00:09:28,460 --> 00:09:29,460
+Ừ
+
+127
+00:09:29,460 --> 00:09:33,460
+Để cho cái gì hoặc là để cho tiền ăn sáng hay gì vậy
+
+128
+00:09:35,460 --> 00:09:37,460
+Ok
+
+129
+00:09:37,460 --> 00:09:41,460
+Mày có xài cái quỷ nhóm của Momo không?
+
+130
+00:09:41,460 --> 00:09:43,460
+Ủa không
+
+131
+00:09:43,460 --> 00:09:45,460
+Ok
+
+132
+00:09:45,460 --> 00:09:49,460
+Có nhóm nào đó mà xài
+
+133
+00:09:49,460 --> 00:09:55,460
+Cho mày vô cái quỷ sách ốc của tao bây giờ
+
+134
+00:09:55,460 --> 00:09:57,460
+Bắt mày phải xài
+
+135
+00:09:57,460 --> 00:09:59,460
+Được
+
+136
+00:09:59,460 --> 00:10:12,140
+Thế hiện tại về vấn đề finance của mày, mày có muốn được cải thiện cái điều gì trong cái việc chi tiêu của mày
+
+137
+00:10:12,140 --> 00:10:14,700
+Hay là muốn được có một cái gì đó hỗ trợ mày hay không?
+
+138
+00:10:14,700 --> 00:10:16,900
+Thì mày thấy mọi thứ đều được, satisfied mày rồi
+
+139
+00:10:16,900 --> 00:10:22,700
+Theo, theo một tiền thôi
+
+140
+00:10:22,700 --> 00:10:25,460
+Ừ biết rồi nhưng mà ta đang nói về quản lý thôi
+
+141
+00:10:25,460 --> 00:10:28,600
+Ta không, ta nghĩ là không.
+
+142
+00:10:28,600 --> 00:10:33,660
+Ý là kiểu ta vẫn riêng mai là sẽ chi tiêu ít hơn.
+
+143
+00:10:34,800 --> 00:10:36,300
+Chi tiêu linh tinh ít hơn.
+
+144
+00:10:36,700 --> 00:10:42,320
+Thì ta sẽ có những cái rule để ta biết là tao chi tiêu cái đấy nó có hợp lý không.
+
+145
+00:10:42,780 --> 00:10:45,700
+Và khi ta biết là cái chi tiêu đấy của tao nó hợp lý.
+
+146
+00:10:46,260 --> 00:10:47,180
+Rồi, rồi thì thôi.
+
+147
+00:10:47,660 --> 00:10:48,780
+Ví dụ cái rule của mày là cái gì?
+
+148
+00:10:50,440 --> 00:10:53,060
+Thì ví dụ là trước khi mua một cái gì đấy.
+
+149
+00:10:53,060 --> 00:10:56,440
+Thì tao sẽ không mua nó luôn
+
+150
+00:10:56,440 --> 00:10:59,480
+Mà tao sẽ để nó kiểu lâu lâu
+
+151
+00:10:59,480 --> 00:11:02,860
+Là xem tao có tự cầm nó không
+
+152
+00:11:02,860 --> 00:11:04,160
+Thế là nếu như mà kiểu
+
+153
+00:11:04,160 --> 00:11:07,800
+Một hai tháng sau tao vẫn cầm nó
+
+154
+00:11:07,800 --> 00:11:09,900
+Thế thì tao vẫn nghĩ về nó
+
+155
+00:11:09,900 --> 00:11:11,480
+Thì chắc là tao rất là ngược nó
+
+156
+00:11:11,480 --> 00:11:13,540
+Còn nếu như mà kiểu
+
+157
+00:11:13,540 --> 00:11:15,560
+Một hai tháng sau tao quên
+
+158
+00:11:15,560 --> 00:11:18,500
+Tao quên cái sự hiện diện của nó rồi
+
+159
+00:11:18,500 --> 00:11:19,740
+Thì chắc là tao đéo cần
+
+160
+00:11:19,740 --> 00:11:21,740
+Giỏi quá vậy hả?
+
+161
+00:11:21,740 --> 00:11:23,740
+Tao mà hết cái gì là tao vô tao coi
+
+162
+00:11:23,740 --> 00:11:25,740
+Có thể là 1 ngày tao coi 50 cử
+
+163
+00:11:25,740 --> 00:11:28,740
+Tao coi lúc mà tao manifest tới khi mà tao có được nó thì thôi
+
+164
+00:11:30,740 --> 00:11:31,740
+Tao coi
+
+165
+00:11:33,740 --> 00:11:35,740
+Nhưng mà chỉ đối với thực sự cần
+
+166
+00:11:35,740 --> 00:11:38,740
+Người ta mới mua thôi còn không thì tao sẽ không mua lắm
+
+167
+00:11:40,740 --> 00:11:42,740
+Còn tiền chủ yếu là tao sẽ
+
+168
+00:11:45,740 --> 00:11:46,740
+Lớt mạng rồi
+
+169
+00:11:46,740 --> 00:11:50,580
+Cục vàng rồi. Tỉnh tỉnh nha, cục vàng sẽ tắt mẹ rồi.
+
+170
+00:12:06,280 --> 00:12:09,500
+À anh cũng không biết vì sao nó tắt nữa. Anh tắt hay em tắt vậy?
+
+171
+00:12:10,760 --> 00:12:12,600
+Em tắt thế em, có làm gì đâu?
+
+172
+00:12:12,600 --> 00:12:14,900
+Ờ tao không có làm gì đâu, tự nhiên nó tắt rồi.
+
+173
+00:12:14,900 --> 00:12:16,980
+Cái nào nó bị ngắt cái gì đấy
+
+174
+00:12:16,980 --> 00:12:18,700
+Do máy tao đang chạy nhiều thás xuống
+
+175
+00:12:18,700 --> 00:12:22,200
+Ok trả lời tiếp đi
+
+176
+00:12:22,200 --> 00:12:23,860
+Cái đâu rồi do nguồn tiền là sao nữa
+
+177
+00:12:23,860 --> 00:12:27,480
+Ý tôi ta bảo là
+
+178
+00:12:27,480 --> 00:12:29,120
+Tôi bảo là tiền
+
+179
+00:12:29,120 --> 00:12:31,280
+Ta tiêu cũng sẽ là
+
+180
+00:12:31,280 --> 00:12:31,660
+Các
+
+181
+00:12:31,660 --> 00:12:33,420
+Cố trích và nó sẽ
+
+182
+00:12:33,420 --> 00:12:38,380
+Nó sẽ đổ nhiều vào tiền
+
+183
+00:12:38,380 --> 00:12:40,220
+Kiểu
+
+184
+00:12:40,220 --> 00:12:42,360
+Tiền đi gội đầu
+
+185
+00:12:42,360 --> 00:12:43,980
+Tiền đi
+
+186
+00:12:43,980 --> 00:12:45,980
+Hả?
+
+187
+00:13:13,980 --> 00:13:14,980
+Mày đang ở chỗ?
+
+188
+00:13:15,720 --> 00:13:16,720
+Không, tao ở chỗ mà
+
+189
+00:13:16,720 --> 00:13:18,720
+Ừ, ok
+
+190
+00:13:20,980 --> 00:13:22,980
+Nhưng mà ông bà tao hay gửi đồ ăn cho em
+
+191
+00:13:22,980 --> 00:13:24,980
+Bố mày đẫm hay gửi đồ ăn
+
+192
+00:13:24,980 --> 00:13:26,720
+Ôi, không ai gửi đồ ăn cho tao hết
+
+193
+00:13:26,720 --> 00:13:27,980
+Mày còn cô đơn
+
+194
+00:13:30,720 --> 00:13:32,720
+Để anh vào mua đồ ăn cho em nhá
+
+195
+00:13:32,720 --> 00:13:34,720
+Ok anh nhá
+
+196
+00:13:35,620 --> 00:13:37,220
+Ok, vậy là hết câu hỏi rồi
+
+197
+00:13:37,220 --> 00:13:39,420
+Tao cảm thấy mày không phải là thay đại như giờ của tao
+
+198
+00:13:40,480 --> 00:13:41,480
+Ờ, ok mà nha
+
+199
+00:13:42,620 --> 00:13:43,840
+Vậy là khỏi gì đó quá à
+
+200
+00:13:43,980 --> 00:13:45,980
+em mày thích tao
+
+201
+00:13:45,980 --> 00:13:50,580
+hỏi đây có một cái insight về những người tại sao người ta lại không dùng quản lý chi tiêu
+
+202
+00:13:50,580 --> 00:13:56,260
+ví dụ như mày đây thì tao rút ra được là mày không dùng quản lý chi tiêu bởi vì mày kiểu
+
+203
+00:13:56,260 --> 00:14:01,820
+cảm thấy là không có một cái gì đáng tin bằng motivation của bản thân mình
+
+204
+00:14:01,820 --> 00:14:07,580
+tao nghe tao hiểu như vậy thì giờ mấy cái app này nó có tổng
+
+205
+00:14:07,580 --> 00:14:11,460
+đấy là tùy vào mindset ấy mày kiểu mindset của tao sẽ là
+
+206
+00:14:11,460 --> 00:14:14,460
+Nếu như mà ta muốn chi nhiều hơn thì ta sẽ kiếm nhiều hơn
+
+207
+00:14:15,740 --> 00:14:17,740
+Chứ không phải thiết kiệm nhiều hơn
+
+208
+00:14:17,740 --> 00:14:18,740
+Ừ hiểu
+
+209
+00:14:18,740 --> 00:14:21,140
+Ta phải là người sống thiết kiệm
+
+210
+00:14:21,140 --> 00:14:22,540
+Ừ ok
+
+211
+00:14:22,540 --> 00:14:24,140
+Ta thích sống sướng
+
+212
+00:14:24,140 --> 00:14:25,140
+Ok
+
+213
+00:14:26,980 --> 00:14:29,820
+Ok thấy nghe gọi đầu nhiều là biết sống sướng rồi
+
+214
+00:14:29,820 --> 00:14:30,540
+Á
+
+215
+00:14:30,540 --> 00:14:31,140
+Đâu
+
+216
+00:14:31,140 --> 00:14:32,780
+Trời ơi con mèo này
+
+217
+00:14:34,940 --> 00:14:36,940
+Em nhà mày có mèo sướng
+
+218
+00:14:36,940 --> 00:14:39,460
+Ờ không cức chả đấu sướng đâu mày
+
+219
+00:14:39,460 --> 00:14:49,180
+Ừ tại nó sống một mình đó là tao phải nuôi nó để anh đỡ cô đơn em em sống mình có 40 mèo nhưng mà
+
+220
+00:14:49,180 --> 00:14:55,780
+tao thấy tội nghiệp đúng rồi tao cứ đi xuống tao cũng vậy mà sao mà tao phải đấu trên tâm lý vậy
+
+221
+00:14:55,780 --> 00:14:58,180
+lắm thôi tối là để giáp biên đi tao tắt rồi khó
+

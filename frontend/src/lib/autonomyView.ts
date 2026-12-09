@@ -1,5 +1,6 @@
 // Quyền của Momchi (spec rescue-chat-permissions R4, design.md §7G). Thuần, dễ test.
 import { formatShortVND } from "./format";
+import { AUTONOMY_OPTIONS, buildAutonomy } from "./onboarding";
 import type { AutonomyLevel, AutonomySettings } from "./types";
 
 export interface ActionRow {
@@ -20,18 +21,18 @@ export const ACTION_ROWS: ActionRow[] = [
   },
   {
     id: "wallet_float",
-    label: "Nạp lại tiền lẻ trong ví",
+    label: "Nạp lại tiền sẵn trong ví",
     hint: "Giữ sẵn một khoản nhỏ trong ví cho Grab, Shopee… rồi nạp lại từ đúng Quỹ.",
   },
   {
     id: "daily_allowance",
-    label: "Chuyển hạn mức ngày về ví",
+    label: "Nạp tiền tiêu hôm nay",
     hint: "Mỗi sáng chuyển một khoản từ Quỹ chi tiêu về ví (nếu bạn bật quy tắc này).",
   },
   {
     id: "sweep_leftover",
-    label: "Quét phần dư cuối ngày",
-    hint: "Phần dư trong ví chuyển sang Quỹ Sinh lời.",
+    label: "Cất tiền thừa cuối ngày",
+    hint: "Tiền thừa trong ví cất sang Quỹ Dự phòng, vẫn sinh lời.",
   },
   {
     id: "income_split",
@@ -55,8 +56,8 @@ export const ACTION_ROWS: ActionRow[] = [
   },
   {
     id: "repay_advance",
-    label: "Hoàn khoản ứng",
-    hint: "Có tiền về thì hoàn khoản đã ứng từ Quỹ khác.",
+    label: "Trả lại Quỹ đã mượn",
+    hint: "Có tiền về thì trả lại khoản đã mượn từ Quỹ khác.",
   },
 ];
 
@@ -69,7 +70,7 @@ export interface LevelOption {
 /** 3 mức tự động (design.md §7G). */
 export const LEVELS: LevelOption[] = [
   { id: "suggest_only", label: "Chỉ gợi ý", hint: "Hiện chạy như Hỏi trước: vẫn chờ bạn duyệt" },
-  { id: "ask_first", label: "Hỏi trước", hint: "Mọi việc thành Lời dặn, duyệt 1 chạm" },
+  { id: "ask_first", label: "Hỏi trước", hint: "Mọi việc chờ bạn duyệt 1 chạm" },
   { id: "auto_notify", label: "Tự làm, báo sau", hint: "Trong hạn mức, hoàn tác được 24 giờ" },
 ];
 
@@ -138,7 +139,7 @@ export const FLOAT_CHOICES = [100_000, 150_000, 200_000, 300_000];
 
 /** Câu gửi cho Momchi trong chat để soạn Lời dặn đổi ví đệm (Momchi không tự đổi quy tắc). */
 export function walletFloatAsk(amount: number): string {
-  return `Đổi mức tiền lẻ trong ví (ví đệm) thành ${formatShortVND(amount)}`;
+  return `Đổi mức tiền sẵn trong ví thành ${formatShortVND(amount)}`;
 }
 
 /** Cho phép PUT /autonomy: chuẩn hóa số (hạn mức, ngày) về số nguyên không âm. */
@@ -148,4 +149,43 @@ export function sanitized(s: AutonomySettings): AutonomySettings {
     max_auto_amount: Math.max(0, Math.round(s.max_auto_amount)),
     snooze_days: Math.max(0, Math.round(s.snooze_days)),
   };
+}
+
+/** Cặp việc do công tắc "Tự trừ đúng Quỹ khi thanh toán" điều khiển (như bước duyệt kế hoạch). */
+export const ROUTING_PAIR = ["payment_routing", "wallet_float"] as const;
+
+/** Công tắc "tự trừ đúng Quỹ" đang bật khi việc trừ đúng Quỹ đang ở mức Tự làm. */
+export function routingOn(s: AutonomySettings): boolean {
+  return levelOf(s, "payment_routing") === "auto_notify";
+}
+
+/** Chọn 1 trong 3 mức có sẵn: bỏ mọi chỗ đặt riêng, chỉ giữ cặp trừ đúng Quỹ theo công tắc hiện tại.
+ *  Giữ nguyên tạm dừng, hạn mức mỗi lần và số ngày không hỏi lại. */
+export function applyPreset(s: AutonomySettings, level: AutonomyLevel): AutonomySettings {
+  const preset = buildAutonomy(level, routingOn(s));
+  return {
+    ...preset,
+    paused: s.paused,
+    max_auto_amount: s.max_auto_amount,
+    snooze_days: s.snooze_days,
+  };
+}
+
+/** Bật / tắt công tắc "tự trừ đúng Quỹ": chỉ đổi cặp trừ đúng Quỹ, giữ các việc đặt riêng khác. */
+export function withRouting(s: AutonomySettings, on: boolean): AutonomySettings {
+  const preset = buildAutonomy(s.default_level, on);
+  return { ...s, per_action: { ...s.per_action, ...preset.per_action } };
+}
+
+/** Số việc bạn đặt riêng khác mức chung (không tính cặp trừ đúng Quỹ, đã có công tắc riêng). */
+export function customCount(s: AutonomySettings): number {
+  const pair: readonly string[] = ROUTING_PAIR;
+  return ACTION_ROWS.filter((r) => !pair.includes(r.id) && levelOf(s, r.id) !== s.default_level).length;
+}
+
+/** Mô tả thẻ mức trên màn Quyền: thẻ "Tự làm việc nhỏ" nêu đúng hạn mức đang đặt (không cố định 300k). */
+export function presetDesc(level: AutonomyLevel, maxAuto: number): string {
+  if (level !== "auto_notify") return AUTONOMY_OPTIONS.find((o) => o.level === level)?.desc ?? "";
+  const limit = maxAuto <= 0 ? "chưa tự làm khoản nào (hạn mức 0đ)" : `tối đa ${formatShortVND(maxAuto)}/lần`;
+  return `Tự chạy quy tắc đã duyệt, ${limit}, hoàn tác trong 24 giờ.`;
 }

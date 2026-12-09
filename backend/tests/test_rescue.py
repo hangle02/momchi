@@ -108,7 +108,7 @@ def test_sinhvien_advances_from_bills_repaid_by_mom_before_rent():
     plan, state, analysis = make_plan("sinhvien")
     assert plan.is_need and plan.layer == 1 and plan.shortfall == 0 and plan.pay_now
     srcs = fund_sources(plan)
-    assert srcs[0].fund_id == "sinh-loi"  # needed_by xa nhất trước
+    assert srcs[0].fund_id == "du-phong"  # không có hạn (needed_by xa nhất) trước
     assert srcs[-1].fund_id == "nha"  # Quỹ Nhà sau cùng
     assert "chi-tieu" not in {s.fund_id for s in srcs}  # giữ tiền ăn tối thiểu
     assert l1_total(plan) == plan.gap  # cần chi + tiền ăn còn thiếu đến 2/11
@@ -167,7 +167,7 @@ def test_adjustments_validated_and_recomputed():
     plan, state, _ = make_plan("sinhvien")
     st = R.remember_plan(state, plan)
     with pytest.raises(R.RescueError) as e:
-        R.confirm_rescue(st, plan.id, {"sinh-loi": 10_000_000}, now(st.today))
+        R.confirm_rescue(st, plan.id, {"du-phong": 10_000_000}, now(st.today))
     assert e.value.status == 422
     with pytest.raises(R.RescueError) as e:
         R.confirm_rescue(st, plan.id, {"khong-co": 1}, now(st.today))
@@ -177,11 +177,12 @@ def test_adjustments_validated_and_recomputed():
     with pytest.raises(R.RescueError) as e:
         R.confirm_rescue(locked, plan.id, {"vui-choi": 1_000}, now(st.today))
     assert e.value.status == 422
-    # user kéo Quỹ Nhà lên thêm 100k, bớt Sinh lời 100k: khoản ứng = số rút từ Quỹ Nhà, chia tạm
+    # user kéo Quỹ Nhà lên thêm 100k, bớt Dự phòng 100k: khoản ứng = số rút từ Quỹ Nhà, chia tạm
     # tính lại cho khoản ứng mới, mô phỏng lại không ngày nào âm
     _, analysis, daily, day, _ = inputs("sinhvien")
     nha = next(s.amount for s in fund_sources(plan) if s.fund_id == "nha")
-    res = R.confirm_rescue(st, plan.id, {"nha": nha + 100_000, "sinh-loi": 284_000},
+    du = next(s.amount for s in fund_sources(plan) if s.fund_id == "du-phong")
+    res = R.confirm_rescue(st, plan.id, {"nha": nha + 100_000, "du-phong": du - 100_000},
                            now(st.today), analysis, daily)
     assert res.state.advances[0].amount == nha + 100_000
     assert total(res.state) == total(state) - plan.need
@@ -329,6 +330,29 @@ def test_llm_texts_replace_fallback():
     assert len(llm.calls) == 1
 
 
+def test_llm_prompt_system_stable_hint_in_user_message():
+    """SYSTEM_PROMPT bất biến giữa các loại lý do (prefix cache); chỉ gợi ý của loại hiện tại nằm
+    trong tin nhắn user, facts gọn một dòng, không gửi nháp question."""
+    state, analysis, daily, day, sc = inputs("sinhvien")
+    sent = {}
+    for reason, is_need in (("Sửa xe", True), ("Đóng học phí", True), ("Đi chơi cuối tuần", False)):
+        R.clear_cache()
+        plan = R.plan_rescue(state, analysis, 1_000_000, reason, is_need, day,
+                             plan_id="p-" + reason, daily_by_category=daily)
+        llm = MockLLM([_tool(GOOD)])
+        R.write_texts(plan, state, llm)
+        sent[R.need_kind(reason, is_need)] = (llm.calls[0]["system"],
+                                              llm.calls[0]["messages"][0]["content"][0]["text"])
+    assert set(sent) == {"repair", "study", "want"}
+    assert {system for system, _ in sent.values()} == {R.SYSTEM_PROMPT}  # system giống hệt nhau
+    for kind, (_, user) in sent.items():
+        assert f"loai_ly_do={kind}): {R.QUESTION_HINTS[kind]}" in user
+        assert not any(h in user for k, h in R.QUESTION_HINTS.items() if k != kind)
+        facts, draft = user.split("\nBản nháp câu chữ:\n")
+        assert "\n " not in facts  # facts không thụt dòng
+        assert '"question"' not in draft
+
+
 def test_llm_retry_then_fallback():
     plan, state, _ = make_plan("sinhvien")
     bad = {**GOOD, "summary": "Bạn cứ vay trả sau cho nhanh nhé, Momchi thấy ổn đó."}
@@ -397,7 +421,7 @@ def test_api_plan_id_path_returns_state_and_422_over_balance():
     plan = client.post("/api/users/sinhvien/rescue", headers=h,
                        json={"amount": 1_500_000, "reason": "Vỡ màn hình"}).json()
     bad = client.post(f"/api/users/sinhvien/rescue/{plan['id']}/confirm", headers=h,
-                      json={"adjustments": {"sinh-loi": 99_000_000}})
+                      json={"adjustments": {"du-phong": 99_000_000}})
     assert bad.status_code == 422
     ok = client.post(f"/api/users/sinhvien/rescue/{plan['id']}/confirm", headers=h, json={})
     assert ok.status_code == 200
@@ -433,8 +457,7 @@ def _nha_after_mom(st: UserState, analysis: Analysis, daily: dict, day: date, un
 
 # Quy tắc chia kiểu cũ (Quỹ Nhà nhận 45%, chưa có mức bù): vẫn phải chạy đúng với kế hoạch cũ
 # người dùng đã duyệt trước khi Quỹ Nhà chuyển sang bù tới mức.
-OLD_SPLIT = {"nha": 0.45, "chi-tieu": 0.42, "vui-choi": 0.03, "do-dung": 0.03, "du-phong": 0.05,
-             "sinh-loi": 0.02}
+OLD_SPLIT = {"nha": 0.45, "chi-tieu": 0.42, "vui-choi": 0.03, "do-dung": 0.03, "du-phong": 0.07}
 
 
 def _old_style(state: UserState) -> UserState:
@@ -519,7 +542,7 @@ def test_bug3_max_amount_and_adjust_validation():
     caps = {s.fund_id: s.max_amount for s in fund_sources(plan)}
     bal = {f.id: f.balance for f in state.funds}
     assert caps["nha"] == bal["nha"]  # allowance: tiền mẹ đủ hoàn, không hóa đơn trước 2/11
-    assert caps["sinh-loi"] == bal["sinh-loi"]
+    assert caps["du-phong"] == bal["du-phong"]
     assert all(s.max_amount is not None and s.amount <= s.max_amount for s in fund_sources(plan))
     st = R.remember_plan(state, plan)
     with pytest.raises(R.RescueError) as e:  # vượt max_amount

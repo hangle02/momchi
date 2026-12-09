@@ -45,6 +45,8 @@ H7 không phải tỉ lệ kích hoạt thật, vì người nói "sẽ bật" l
 - "Chọn hồ sơ giống bạn nhất, xem Momchi hiểu bạn thế nào, rồi đi tới khi duyệt xong kế hoạch."
 - Không gợi ý. Ghi lại: thẻ nào sửa, thẻ nào xóa, có mở "Vì sao?" không, mức tự động chọn gì, có bật tự trừ đúng Quỹ không.
 - Hỏi sau: "Màn nào làm bạn tin (hoặc không tin) kế hoạch này?" · "Vì sao bạn chọn mức tự động đó?"
+- Hỏi thêm (kiểm tra việc gộp Sinh lời vào Dự phòng): "Tiền thừa cuối ngày của bạn đi đâu? Phần vượt mức dự phòng bạn
+  có rút ra được không?" Ghi lại người dùng có tìm Quỹ Sinh lời riêng không.
 
 **10–15 phút · Nhiệm vụ 2: thanh toán** (H2)
 - "Ở Tổng quan, thử thanh toán GrabFood, rồi GrabMart."

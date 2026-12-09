@@ -71,21 +71,8 @@
       "name": "Quỹ Dự phòng",
       "emoji": "🛟",
       "type": "buffer",
-      "balance": 55000,
+      "balance": 77000,
       "target": 1000000,
-      "deadline": null,
-      "interest_on": false,
-      "categories": [],
-      "needed_by": null,
-      "ai_locked": false
-    },
-    {
-      "id": "sinh-loi",
-      "name": "Quỹ Sinh lời",
-      "emoji": "🌱",
-      "type": "saving",
-      "balance": 22000,
-      "target": null,
       "deadline": null,
       "interest_on": true,
       "categories": [],
@@ -106,8 +93,7 @@
         "chi-tieu": 0.42,
         "vui-choi": 0.03,
         "do-dung": 0.03,
-        "du-phong": 0.05,
-        "sinh-loi": 0.02
+        "du-phong": 0.07
       },
       "expires_on": null
     },
@@ -144,7 +130,7 @@
     },
     {
       "type": "sweep_leftover",
-      "to_fund": "sinh-loi",
+      "to_fund": "du-phong",
       "period": "daily",
       "keep_in_wallet": 100000
     }

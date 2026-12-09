@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Viết giúp mình hàm Python sắp xếp một danh sách số",
+  "rounds": 1,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 4199,
+  "out": 44,
+  "cache_read": 3733,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Momchi không biết viết code đâu, nhưng Momchi có thể giúp bạn quản lý tiền bạc và vun vén các Quỹ thật tốt nè. Bạn cần hỗ trợ gì về tài chính cứ bảo Momchi nhé!"
+  }
+ ]
+}
