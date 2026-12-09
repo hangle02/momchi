@@ -1,5 +1,6 @@
 // "Hôm nay Momchi đã …": tóm tắt việc Momchi tự làm trong ngày (Nhật ký vun vén) cho đầu Tổng quan,
 // để người dùng THẤY Momchi đang làm việc và hoàn tác được ngay. Thuần, dễ test.
+import { isFamilyTransfer } from "./family";
 import { formatShortVND } from "./format";
 import type { ActionLog } from "./types";
 
@@ -63,6 +64,9 @@ export function todaySummary(actions: ActionLog[]): string | null {
 /** Việc hoàn tác được bằng 1 chạm ngay trên dòng tóm tắt: khi hôm nay có đúng một việc còn trong hạn
  *  hoàn tác (việc không hoàn tác được như lập Quỹ thì không tính). */
 export function singleUndo(actions: ActionLog[], now: Date = new Date()): ActionLog | null {
-  const open = actions.filter((a) => a.undo_until && new Date(a.undo_until).getTime() > now.getTime());
+  // Khoản gửi con qua Nhà Mình không hoàn tác 1 chạm được (tiền đã sang phía con).
+  const open = actions.filter(
+    (a) => a.undo_until && new Date(a.undo_until).getTime() > now.getTime() && !isFamilyTransfer(a.description),
+  );
   return open.length === 1 ? open[0] : null;
 }

@@ -201,9 +201,9 @@ thẻ "Lan nhắn ba mẹ · Gọi con").
 - **Kiểm chứng** *(CẦN ĐIỀN, không dùng số giả; cách lấy số: [kich-ban-test.md](kich-ban-test.md))*: số người thử,
   % chấp nhận kế hoạch không sửa, tỉ lệ "Đổi Quỹ", 1 câu nói thật của người dùng. Điểm yếu nói thẳng: lương về ngân hàng
   → nhắm vào tiền tiêu qua MoMo.
-- **MoMo được gì** (kịch bản cơ sở, chỉ tính ~103 nghìn chủ Quỹ đa ngăn, kích hoạt 10%): giữ thêm **~10,3 tỷ đồng** trong
-  Quỹ, **~52 nghìn** giao dịch tăng thêm mỗi tháng, chi phí AI **~60 USD/tháng**. North Star: % chi tiêu được trừ đúng
-  Quỹ mà người dùng không phải sửa.
+- **Business Model Canvas** (thay phép tính quy mô): 9 ô, giá trị ở giữa; doanh thu gián tiếp cho MoMo (tiền ở lại
+  trong Quỹ, thêm giao dịch, người mới qua Quỹ nhóm và Nhà Mình); chi phí AI ~0,002 USD/phiên đo thật. Không đưa dự báo
+  số tiền; đề xuất đo trong thử nghiệm 3 tháng.
 - **Ra mắt:** mời ở 4 điểm chạm (tạo Quỹ thứ 2, tiền về, Moni cuối tháng, góp Quỹ chung); khoảnh khắc à ha là mô phỏng
   "nếu áp dụng từ tháng trước". Đề xuất MoMo capability "nạp tức thì từ đúng Quỹ"; lộ trình sau đó là Quỹ chung có quy tắc
   (Nhà Mình, Quỹ cặp đôi).

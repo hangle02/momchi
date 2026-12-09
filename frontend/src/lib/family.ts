@@ -878,6 +878,13 @@ export function privacyNudge(c: Child): Privacy | null {
   return rank[c.privacy] < rank[s] ? s : null;
 }
 
+/** Khoản ba mẹ gửi con qua Nhà Mình (merchant "Nhà Mình · <tên>", mô tả "Chuyển cho <tên> qua Nhà Mình").
+ *  Không hoàn tác / đổi Quỹ được: tiền đã sang phía con. */
+export function isFamilyTransfer(text: string | null | undefined): boolean {
+  const t = (text ?? "").trim();
+  return t.includes("Nhà Mình · ") || /qua Nhà Mình$/.test(t);
+}
+
 /* ---------- định dạng ---------- */
 
 export function shortVnd(n: number): string {

@@ -57,6 +57,9 @@ Câu chuyện của **B** (sinh viên, 6 Quỹ) cho thấy cái giá của việ
 - Theo dõi khoản phải thu và tính ngân sách ngày bằng **Apple Notes**.
 - **Cố ý làm tay** (tự trả Netflix, giữ học phí ở ngân hàng) để **giữ quyền kiểm soát** và tránh quên hủy gói dùng thử.
 
+**Phỏng vấn 20 sinh viên (đội thực hiện):** **18/20** thấy phiền vì phải rút tay tiền thừa từ các Quỹ để gom
+thành một khoản lớn. Đây đúng là việc B làm mỗi tối, và là việc Momchi làm thay bằng quy tắc quét phần dư (`sweep_leftover`).
+
 **Insight:** với người dùng đa Quỹ, *mỗi ngăn tiền đi cùng một quy tắc*: lúc nào được chi, chi bao nhiêu, phần dư đi đâu.
 Quỹ hôm nay giữ được tiền, nhưng **không giữ được quy tắc**. Người dùng phải tự nhớ, tự chuyển, tự tính.
 
@@ -228,7 +231,8 @@ Quỹ làm nguồn thanh toán, Quỹ nhóm, QR nhận tiền) và đưa Quỹ n
 | **VPBank NEO Hũ Mục Tiêu** (ra mắt 12/9/2026) | Ngân hàng | Tiết kiệm mục tiêu theo nhóm, mỗi người vẫn sở hữu khoản gửi của mình; gợi ý lịch góp; lãi tới 7,2%/năm, kỳ hạn 31–1.095 ngày | Phía chi tiêu hằng ngày | Momchi lo cả **tiền tiêu** lẫn tiền để dành; Quỹ Mục tiêu tự tính mức góp và tách "cần" với "muốn" |
 | **MoneyOi** | App quản lý chi tiêu | Phương pháp 6 hũ, freemium | Tiền thật không nằm trong app | Momchi chạy trên **Quỹ MoMo thật**, nơi tiền đang nằm và được tiêu |
 | **Money Lover, MISA MoneyKeeper** | App ghi chép chi tiêu | Ghi chép, ngân sách, báo cáo; một số bài đánh giá cho biết Money Lover liên kết được ngân hàng | Di chuyển tiền thật giữa các ngăn | Momchi **hành động** trên Quỹ (có người dùng duyệt), không chỉ ghi và báo cáo |
-| **Moni** (trong MoMo) | Trợ thủ AI | Nhìn lại tiền đã đi đâu | Kế hoạch, quy tắc, hành động trên Quỹ | Lo trước tiền **sẽ** đi đâu; Momchi và Moni bổ sung cho nhau trong cùng MoMo |
+| **Quản lý chi tiêu MoMo** (có trợ thủ Moni) | Tính năng trong MoMo | Tự ghi và **phân loại giao dịch bằng AI**; nhập thêm khoản ngoài MoMo qua chat, ảnh hóa đơn; đặt ngân sách theo tháng/danh mục và **cảnh báo** khi sắp vượt; báo cáo tuần/tháng; trợ lý AI | Tiền vẫn nằm chung trong ví: không chia tiền vào ngăn, không trừ đúng ngăn lúc trả, không lo trước ngày tiền về/hóa đơn, không ứng cứu | Quản lý chi tiêu **ghi lại và báo**; Momchi **làm tiền di chuyển đúng quy tắc** trong các Quỹ (chia khi tiền về, trừ đúng Quỹ, cất phần dư, ứng cứu). Khi ra mắt, Momchi có thể dùng lại danh mục AI của Quản lý chi tiêu làm đầu vào |
+| **Quỹ MoMo** (Quỹ chung, gia đình) | Tính năng trong MoMo | Miễn phí mở, góp, rút, chi; tối đa 10 Quỹ/người, ~100tr; tối đa 3 Phó quỹ, mỗi người chi ≤ 5tr/tháng; thành viên rút phải xin Chủ quỹ duyệt | Quy tắc tự chạy cho từng Quỹ; cách đồng hành giữa ba mẹ và con ngoài hạn mức và duyệt | Momchi thêm quy tắc chạy trên Quỹ sẵn có (không đổi hạn mức); **Nhà Mình** thay "kiểm soát" bằng "đồng hành": con thấy trước, tự chọn mức riêng tư, "Con hơi kẹt" |
 
 **Momchi thắng ở đâu:**
 - **Dữ liệu thanh toán và hệ sinh thái merchant của MoMo:** biết khoản chi thuộc Quỹ nào ngay lúc trả, kể cả qua ví liên kết.
@@ -583,44 +587,26 @@ Momchi **miễn phí cho người dùng**, là một lớp trợ lý trên Quỹ
 cho đơn lớn hơn tiền lẻ trong ví. Lúc thanh toán MoMo đã biết merchant và nội dung đơn, nên đây là thay đổi nhỏ ở phía MoMo
 nhưng giúp mọi người dùng đa Quỹ (kể cả không dùng Momchi). MVP mô phỏng tính năng này.
 
-### Quy mô: phép tính sơ bộ
+### Business Model Canvas
 
-> Đây là phép tính **để phản biện**, không phải dự báo. Mỗi con số in nghiêng là một giả định cần kiểm chứng. Chỉ tính nhóm
-> ra mắt đầu tiên (chủ Quỹ đa ngăn); nhóm người dùng Quỹ chung là phần tăng thêm, chưa tính.
+| Khối | Momchi |
+|---|---|
+| **Phân khúc khách hàng** | A. Chủ Quỹ đa ngăn cá nhân, khoảng **103 nghìn** người (case Quỹ MoMo, 9/2026): ra mắt trước · B. Người dùng Quỹ chung, gia đình (cầu nối: **Nhà Mình**) · C. Chi tiêu qua MoMo nhưng chưa dùng Quỹ |
+| **Giá trị** | *Bạn đặt luật chơi, Momchi giữ luật giúp bạn*: quy tắc tự chạy trên Quỹ sẵn có (chia khi tiền về, trừ đúng Quỹ lúc trả, cất phần dư); trừ đúng Quỹ không cần đối tác tích hợp; khi gấp thì ứng từ chính các Quỹ, không vay; mọi việc lớn người dùng duyệt |
+| **Kênh** | Ngay trong app MoMo, ở lúc người dùng đang nghĩ về tiền: tạo Quỹ thứ 2, tiền về, Moni cuối tháng, thanh toán sắp hụt; Quỹ nhóm tạm và Nhà Mình mời thêm người |
+| **Quan hệ khách hàng** | Trợ lý "hỏi trước khi làm"; Lời dặn chờ duyệt; hoàn tác 24 giờ; Tạm dừng; tổng kết tháng |
+| **Hoạt động chính** | Lập kế hoạch Quỹ từ lịch sử; chạy quy tắc theo ngày và lúc thanh toán; ứng cứu khi thiếu; lớp an toàn (chốt chặn chuyển tiền) |
+| **Nguồn lực chính** | Lịch sử thanh toán và merchant chỉ MoMo có; rule engine bảo toàn tiền (có test); AI luôn có đường lui bằng code |
+| **Đối tác chính** | Quỹ MoMo và Quản lý chi tiêu (khi ra mắt có thể dùng lại danh mục AI); merchant, ví liên kết (Grab, Shopee); Amazon Bedrock |
+| **Cơ cấu chi phí** | AI đo thật **khoảng 0,002 USD một phiên** trên Nova Lite (eval 30/11/2026), trần 30 lượt/người/ngày; phần lớn việc do code làm; hạ tầng serverless (Lambda, DynamoDB) |
+| **Dòng doanh thu** | Miễn phí cho người dùng. MoMo được **gián tiếp**: tiền ở lại trong Quỹ và Sinh lời lâu hơn, thêm giao dịch thanh toán qua MoMo, người mới qua Quỹ nhóm tạm và Nhà Mình, giữ chân. Không kiếm tiền bằng mời vay hay bán dữ liệu |
 
-**Neo từ dữ liệu:**
-- Nhóm ra mắt: khoảng **103 nghìn** chủ Quỹ có từ hai ngăn trở lên (case Quỹ MoMo, 9/2026).
-- Chi cố định của 3 persona: **3,3–8,3tr/tháng** (tiền nhà, hóa đơn, gói đăng ký).
-- Giao dịch chi qua MoMo của 3 persona: **61–89 giao dịch/tháng** (dữ liệu giả lập).
-- Khoản chi bất ngờ: mỗi persona **1 khoản trong 6 tháng**, tức khoảng 2 khoản/năm.
-- Chi phí AI: đo thật **khoảng 0,002 USD một phiên** trên Amazon Nova Lite (eval 30/11/2026; một phiên = 1 kế hoạch + 1 lần ứng cứu + 5 tin chat).
-
-**Một điểm dễ tính nhầm:** khi duyệt kế hoạch, Momchi đưa 1,1tr (Bình), 3,4tr (An), 8,8tr (Chi) từ ví vào Quỹ. Số tiền
-này **vốn đã ở trong MoMo**, nên không phải giá trị tăng thêm. Giá trị thật là phần tiền **lẽ ra nằm ở ngân hàng** mà nay
-nằm trong Quỹ, chủ yếu là tiền nhà, hóa đơn được giữ trong Quỹ Nhà đến ngày trả.
-
-| Đại lượng | Thận trọng | Cơ sở | Lạc quan | Giả định |
-|---|---|---|---|---|
-| Tỉ lệ kích hoạt Momchi trong nhóm ra mắt | *5%* | *10%* | *20%* | Người duyệt kế hoạch và giữ ít nhất một quy tắc chạy |
-| Người dùng Momchi hoạt động | 5.150 | 10.300 | 20.600 | 103.000 × tỉ lệ kích hoạt |
-| Số dư giữ thêm trong MoMo mỗi người | *0,5tr* | *1tr* | *2tr* | Khoảng 6–25% chi cố định của An, tiền lẽ ra nằm ở ngân hàng |
-| **Tổng số dư giữ thêm trong Quỹ** | **~2,6 tỷ đồng** | **~10,3 tỷ đồng** | **~41,2 tỷ đồng** | Người hoạt động × số dư giữ thêm |
-| Giao dịch qua MoMo tăng thêm mỗi người mỗi tháng | *2* | *5* | *10* | Khoảng 3–15% số giao dịch hiện có |
-| **Giao dịch tăng thêm mỗi tháng** | **~10 nghìn** | **~52 nghìn** | **~206 nghìn** | Người hoạt động × giao dịch tăng thêm |
-| Tỉ lệ khoản chi bất ngờ cần nhờ gia đình (lớp 2) | *20%* | *30%* | *40%* | Phần còn lại lớp 1 tự xử lý |
-| **Lượt người thân được mời vào Quỹ nhóm tạm mỗi năm** | **~4 nghìn** | **~12 nghìn** | **~33 nghìn** | Người hoạt động × 2 khoản/năm × tỉ lệ lớp 2 × *2 người được mời* |
-| Chi phí AI mỗi người hoạt động mỗi tháng | *0,006 USD* | *0,006 USD* | *0,006 USD* | *Khoảng 3 phiên/tháng* × 0,002 USD đo thật |
-| **Chi phí AI mỗi tháng** | **~30 USD** | **~60 USD** | **~125 USD** | Người hoạt động × chi phí mỗi người |
-
-**Đọc bảng thế nào:**
-- Ở kịch bản cơ sở, MoMo giữ thêm **khoảng 10 tỷ đồng** số dư trong Quỹ và **khoảng 50 nghìn giao dịch mỗi tháng**, với
-  chi phí AI **khoảng 60 USD mỗi tháng** (giá Nova Lite; dùng model lớn hơn thì chi phí nhân lên nhưng vẫn nhỏ). Chi phí AI nhỏ so với dòng tiền giữ lại; rủi ro nằm ở tỉ lệ kích hoạt, không nằm ở chi phí.
-- **Giả định nhạy nhất là tỉ lệ kích hoạt.** Từ 5% lên 20% thì mọi con số nhân 4 lần. Đây là chỉ số phải đo đầu tiên khi
-  thử nghiệm với chủ Quỹ đa ngăn.
-- Bảng **không quy ra doanh thu**: phí giao dịch, lãi trên số dư và giá trị một người dùng mới là số liệu nội bộ của MoMo
-  mà đội không có. MoMo tự nhân với số của mình được.
-- **Chưa tính:** nhóm người dùng Quỹ chung (hơn nửa triệu Quỹ nhiều người hoạt động mỗi tháng), và phần người thân mời vào
-  là người mới của MoMo.
+**Vì sao không đưa con số quy mô.** Số dư giữ thêm hay số giao dịch tăng thêm phụ thuộc vào tỉ lệ kích hoạt và hành vi
+mà đội chưa đo được; phí giao dịch, lãi trên số dư là số liệu nội bộ của MoMo. Thay vì đoán, đội đề xuất **đo trong thử
+nghiệm 3 tháng** với chủ Quỹ đa ngăn (giai đoạn 1 ở [mục 9](#9-định-hướng-phát-triển)): tỉ lệ duyệt kế hoạch, số dư bình quân
+giữ trong Quỹ, số giao dịch qua MoMo mỗi người mỗi tháng, và North Star ở [mục 10](#10-đo-lường). Lưu ý khi đo: tiền Momchi
+chuyển từ ví vào Quỹ lúc duyệt kế hoạch vốn đã ở MoMo, không phải giá trị tăng thêm; giá trị thật là phần tiền lẽ ra nằm
+ở ngân hàng mà nay nằm trong Quỹ.
 
 ## 8. Ra mắt (go-to-market)
 

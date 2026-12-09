@@ -56,3 +56,17 @@ describe("Hôm nay Momchi đã …", () => {
     );
   });
 });
+
+describe("Nhà Mình không hoàn tác 1 chạm", () => {
+  it("khoản gửi con không thành singleUndo, cả hai dạng mô tả", async () => {
+    const { isFamilyTransfer } = await import("../../src/lib/family");
+    expect(isFamilyTransfer("Trừ 100k Chuyển cho Lan qua Nhà Mình")).toBe(true);
+    expect(isFamilyTransfer("Nhà Mình · Lan")).toBe(true);
+    expect(isFamilyTransfer("Trừ 85k GrabFood vào Quỹ Ăn uống")).toBe(false);
+    const now = new Date("2026-11-02T10:00:00+07:00");
+    const family = log({ description: "Trừ 100k Chuyển cho Lan qua Nhà Mình" });
+    expect(singleUndo([family], now)).toBeNull();
+    const grab = log({ description: "Trừ 85k GrabFood" });
+    expect(singleUndo([family, grab], now)?.id).toBe(grab.id);
+  });
+});

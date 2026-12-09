@@ -1,3 +1,4 @@
+import { isFamilyTransfer } from "../../lib/family";
 import { useState } from "react";
 import { actionGroup, canUndo, demoNow, loadActivity, saveActivity } from "../../lib/activity";
 import type { ActionGroup } from "../../lib/activity";
@@ -114,6 +115,8 @@ export default function ActionLogList({
             const fundId = typeof a.payload?.fund_id === "string" ? a.payload.fund_id : null;
             const change = routingChangeOf(a, transactions);
             const undoable = !a.undone && canUndo(a, now);
+            // Nhà Mình: giao dịch ba mẹ gửi con không hoàn tác và đổi Quỹ được (con giữ tiền ở localStorage).
+            const isFamilyMoney = isFamilyTransfer(a.description);
             return (
               <li key={a.id} className="flex gap-3 border-b border-rule py-3 last:border-b-0">
                 <FundMark tone={toneForId(fundId, funds)} size={32} />
@@ -127,30 +130,34 @@ export default function ActionLogList({
                     </span>
                   </div>
                   {a.reason && <p className="text-xs leading-5 text-muted">{a.reason}</p>}
-                  {(undoable || change || a.undone) && (
-                    <div className="-ml-1 flex flex-wrap items-center gap-x-4">
-                      {a.undone ? (
-                        <span className="px-1 text-xs font-medium leading-10 text-muted">Đã hoàn tác</span>
-                      ) : (
-                        undoable && (
-                          <button
-                            type="button"
-                            disabled={busy === a.id}
-                            onClick={() => undo(a)}
-                            className="btn-text inline-flex items-center gap-1.5 text-sm disabled:opacity-60"
-                          >
-                            <Icon name="undo" size={14} />
-                            {busy === a.id ? "Đang hoàn tác…" : "Hoàn tác"}
-                          </button>
-                        )
-                      )}
-                      {change && (
-                        <ChangeFund
-                          open={changing === a.id}
-                          onToggle={() => setChanging(changing === a.id ? null : a.id)}
-                        />
-                      )}
-                    </div>
+                  {isFamilyMoney ? (
+                    <p className="px-1 text-xs leading-10 text-muted">Đã gửi cho con, nhờ con gửi lại nếu cần</p>
+                  ) : (
+                    (undoable || change || a.undone) && (
+                      <div className="-ml-1 flex flex-wrap items-center gap-x-4">
+                        {a.undone ? (
+                          <span className="px-1 text-xs font-medium leading-10 text-muted">Đã hoàn tác</span>
+                        ) : (
+                          undoable && (
+                            <button
+                              type="button"
+                              disabled={busy === a.id}
+                              onClick={() => undo(a)}
+                              className="btn-text inline-flex items-center gap-1.5 text-sm disabled:opacity-60"
+                            >
+                              <Icon name="undo" size={14} />
+                              {busy === a.id ? "Đang hoàn tác…" : "Hoàn tác"}
+                            </button>
+                          )
+                        )}
+                        {change && (
+                          <ChangeFund
+                            open={changing === a.id}
+                            onToggle={() => setChanging(changing === a.id ? null : a.id)}
+                          />
+                        )}
+                      </div>
+                    )
                   )}
                   {changing === a.id && change && (
                     <FundPicker
