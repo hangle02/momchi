@@ -5,16 +5,24 @@
   "tool_choice": null,
   "n_tools": 11
  },
- "stop_reason": "end_turn",
+ "stop_reason": "tool_use",
  "usage": {
   "in": 4199,
-  "out": 50,
+  "out": 35,
   "cache_read": 3727,
   "cache_write": 0
  },
  "content": [
   {
-   "text": "Momchi đã hiểu, xe hỏng giữa đường đúng là mệt thật, bạn bình tĩnh nhé. Momchi soạn Lời dặn mở \"Cần tiền gấp\" để hỗ trợ bạn 2tr sửa xe, bạn duyệt nhé."
+   "toolUse": {
+    "toolUseId": "c6t8rr6mGRHz3F2UFijrl9aXQJAfwHMW",
+    "name": "start_rescue",
+    "input": {
+     "amount": 2000000,
+     "is_need": true,
+     "reason": "xe hỏng giữa đường"
+    }
+   }
   }
  ]
 }

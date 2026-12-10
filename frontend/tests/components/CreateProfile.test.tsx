@@ -235,7 +235,7 @@ describe("Form trống cho tài khoản thật (EMPTY_FORM)", () => {
 
   it("gợi ý loại thu nhập không nhắc tới hồ sơ demo", () => {
     const html = renderToStaticMarkup(<CreateProfile submit={async () => {}} />);
-    expect(html).toContain("Có khoản chính, thêm vài khoản nhỏ không đều.");
+    expect(html).toContain("Có khoản chính, số tiền lên xuống mỗi tháng.");
     expect(html).toContain("Nhận theo dự án, vài khoản lớn không cố định.");
     expect(html).not.toContain("Gia đình gửi");
     expect(html).not.toContain("Freelancer");

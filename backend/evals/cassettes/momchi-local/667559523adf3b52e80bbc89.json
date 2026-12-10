@@ -8,13 +8,13 @@
  "stop_reason": "end_turn",
  "usage": {
   "in": 4199,
-  "out": 145,
+  "out": 92,
   "cache_read": 3728,
   "cache_write": 0
  },
  "content": [
   {
-   "text": "Momchi hiểu rồi, mua laptop mới để làm việc thì tuyệt quá. Từ giờ đến Tết (khoảng 25/1/2027) bạn còn tầm 12 tuần để tích lũy.\n\nVới mức dư trung bình 2,65tr/tháng như hiện tại, nếu không thay đổi cách chi tiêu thì đến Tết bạn sẽ để dành được khoảng 8tr, vẫn còn thiếu so với mục tiêu 20tr.\n\nMomchi soạn Lời dặn tạo \"Quỹ Laptop\" để mỗi tuần bạn trích ra khoảng 1,7tr nhé, nếu không làm thì mục tiêu mua máy trước Tết sẽ khó đạt được. Bạn duyệt nhé?"
+   "text": "Momchi soạn Lời dặn tạo Quỹ Mục tiêu mua laptop, bạn duyệt nhé.\n\nVì bạn muốn có 20tr trước Tết (khoảng 25/1/2027), Momchi đề xuất lập Quỹ Laptop với mục tiêu 20tr, mỗi tuần bạn cần để dành khoảng 1,1tr. Nếu không làm thì đến Tết mình sẽ khó có đủ tiền mua máy như ý muốn."
   }
  ]
 }

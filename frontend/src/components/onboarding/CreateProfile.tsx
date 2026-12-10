@@ -234,7 +234,7 @@ export function toCustom(d: CustomDraft): CustomSubscription {
 
 const KINDS: { id: IncomeKind; label: string; hint: string }[] = [
   { id: "fixed", label: "Lương cố định", hint: "Mỗi tháng nhận một khoản đều đặn." },
-  { id: "variable", label: "Thất thường", hint: "Có khoản chính, thêm vài khoản nhỏ không đều." },
+  { id: "variable", label: "Thất thường", hint: "Có khoản chính, số tiền lên xuống mỗi tháng." },
   { id: "lump", label: "Dồn cục", hint: "Nhận theo dự án, vài khoản lớn không cố định." },
 ];
 

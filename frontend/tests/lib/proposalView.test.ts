@@ -97,6 +97,14 @@ describe("rescue payload", () => {
   });
 });
 
+describe("proposalTitle release_hold", () => {
+  it("Trả phần thừa kèm số tiền", () => {
+    const rel = p("release_hold", { hold_id: "h1", spent: 300_000, amount: 1_200_000, kept: 300_000 });
+    expect(proposalTitle(rel, funds)).toBe("Trả phần thừa 1,2tr về Quỹ");
+    expect(proposalTitle(p("release_hold", {}), funds)).toBeNull();
+  });
+});
+
 describe("proposalTitle", () => {
   it("record_income: số tiền, nguồn, vào ví hay tiền mặt", () => {
     expect(proposalTitle(p("record_income", { amount: 5_000_000, source: "Lương", cash: false }), funds)).toBe(

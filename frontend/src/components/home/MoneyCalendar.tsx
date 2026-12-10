@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { addDays, CERTAIN_INCOME, daysBetween, nextIncomeDate, weekdayOf } from "../../lib/coverage";
-import { formatShortDate, formatShortVND } from "../../lib/format";
+import { formatShortDate, formatShortVND, signedApprox, spokenVND } from "../../lib/format";
 import { fundTone, toneLine, toneStyle } from "../../lib/fundStyle";
 import type { Analysis, Fund, Proposal, Rule, UserState } from "../../lib/types";
 import FundMark from "../funds/FundMark";
 import Icon from "../ui/icons";
+import type { IconName } from "../ui/icons";
 import Money from "../ui/Money";
 
 /* "Lịch tiền tới ngày lương" (design.md §4, spec §6):
@@ -173,19 +174,47 @@ function eventColour(e: MoneyEvent, funds: Fund[]): string {
   return toneLine(fundTone(f ?? { id: e.fundId ?? "", type: "spending", categories: [] }));
 }
 
+/** Biểu tượng theo loại khoản: hóa đơn -> bill, lương / tiền về chắc chắn -> money-bag,
+ *  thu nhập thêm / chưa chắc -> bolt, mua đồ dùng định kỳ -> bag. Ngày sale giữ dấu hiệu của Quỹ. */
+export function eventGlyph(e: MoneyEvent): IconName | null {
+  switch (e.kind) {
+    case "income":
+      return e.certain ? "money-bag" : "bolt";
+    case "bill":
+      return "bill";
+    case "restock":
+      return "bag";
+    default:
+      return null;
+  }
+}
+
 export function EventMark({ e, funds }: { e: MoneyEvent; funds: Fund[] }) {
+  const glyph = eventGlyph(e);
+  const fund = fundOf(funds, e.fundId) ?? { id: e.fundId ?? "", type: "spending" as const, categories: [] };
   if (e.kind === "income") {
+    const tone = e.certain ? "bg-mint-soft text-mint-text" : "bg-amber-soft text-amber-text";
     return (
       <span
         aria-hidden
-        className="inline-flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-mint-soft text-mint-text"
+        className={`inline-flex size-8 shrink-0 items-center justify-center rounded-[10px] ${tone}`}
       >
-        <Icon name="coins" size={17} />
+        <Icon name={glyph ?? "money-bag"} size={17} />
       </span>
     );
   }
-  const f = fundOf(funds, e.fundId);
-  return <FundMark fund={f ?? { id: e.fundId ?? "", type: "spending", categories: [] }} size={32} />;
+  if (glyph) {
+    return (
+      <span
+        aria-hidden
+        className="inline-flex size-8 shrink-0 items-center justify-center rounded-[10px]"
+        style={toneStyle(fundTone(fund))}
+      >
+        <Icon name={glyph} size={18} />
+      </span>
+    );
+  }
+  return <FundMark fund={fund} size={32} />;
 }
 
 export function EventAmount({ e, className = "" }: { e: MoneyEvent; className?: string }) {
@@ -196,18 +225,14 @@ export function EventAmount({ e, className = "" }: { e: MoneyEvent; className?: 
       </span>
     );
   }
-  if (e.kind === "income") {
-    return (
-      <span className={`tabular font-semibold text-mint-text ${className}`}>
-        {e.certain ? "+" : "~+"}
-        <Money amount={e.amount} format="short" />
-      </span>
-    );
-  }
+  const income = e.kind === "income";
+  const certain = income ? !!e.certain : e.kind !== "restock";
+  const text = signedApprox(e.amount, certain, income ? "in" : "out");
+  const spoken = `${certain ? "" : "khoảng "}${spokenVND(e.amount)}`;
   return (
-    <span className={`tabular font-semibold text-ink ${className}`}>
-      {e.kind === "restock" ? "~" : "-"}
-      <Money amount={e.amount} format="short" />
+    <span className={`tabular whitespace-nowrap font-semibold ${income ? "text-mint-text" : "text-ink"} ${className}`}>
+      <span aria-hidden>{text}</span>
+      <span className="sr-only">{`${income ? "cộng " : "trừ "}${spoken}`}</span>
     </span>
   );
 }
@@ -220,7 +245,7 @@ function eventMeta(e: MoneyEvent, funds: Fund[]): string {
 
 function cellPillText(e: MoneyEvent): string {
   if (e.kind === "income") {
-    return `${e.certain ? "+" : "~+"}${formatShortVND(e.amount ?? 0)}`;
+    return signedApprox(e.amount ?? 0, !!e.certain, "in");
   }
   if (e.kind === "sale") return e.name;
   return e.name;

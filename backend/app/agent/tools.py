@@ -716,7 +716,7 @@ def propose_transfer(ctx: AgentContext, args: dict) -> dict:
     if src != WALLET_ID and funds[src].type == FundType.BUFFER and surplus <= 0:
         raise ToolError("Quỹ Dự phòng chỉ dùng qua 'Cần tiền gấp' (gọi start_rescue nếu người "
                         "dùng đang cần tiền gấp), không chuyển tự do.")
-    have = (ctx.state.wallet_balance if src == WALLET_ID
+    have = (ctx.state.free_wallet if src == WALLET_ID
             else surplus if funds[src].type == FundType.BUFFER else funds[src].balance)
     move_all = bool(args.get("all")) or (args.get("amount") is None
                                         and bool(_ALL_RE.search(ctx.current_text or "")))

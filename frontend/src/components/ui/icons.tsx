@@ -28,6 +28,7 @@ export type IconName =
   | "heart"
   | "undo"
   | "swap"
+  | "swap-vertical"
   | "close"
   | "menu"
   | "more"
@@ -58,7 +59,13 @@ export type IconName =
   | "star"
   | "qr"
   | "cash"
-  | "family";
+  | "family"
+  | "bill"
+  | "piggy"
+  | "money-bag"
+  | "bolt"
+  | "sweep"
+  | "repay";
 
 const PATHS: Record<IconName, string> = {
   house: "M4 11.5 12 5l8 6.5M6.5 10v9h11v-9M10 19v-5h4v5",
@@ -88,6 +95,7 @@ const PATHS: Record<IconName, string> = {
   heart: "M12 19s-7-4.4-7-9.5A3.8 3.8 0 0 1 12 7a3.8 3.8 0 0 1 7 2.5C19 14.6 12 19 12 19Z",
   undo: "M9 7 5 11l4 4M5 11h9a5 5 0 0 1 0 10h-2",
   swap: "M7 7h12l-3-3M17 17H5l3 3",
+  "swap-vertical": "M8 20V4L4 8M16 4v16l4-4",
   close: "M6 6l12 12M18 6 6 18",
   menu: "M4 7h16M4 12h16M4 17h16",
   more: "M6 12h.01M12 12h.01M18 12h.01",
@@ -119,6 +127,20 @@ const PATHS: Record<IconName, string> = {
   qr: "M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h2.5v2.5H14ZM17.5 17.5H20V20h-2.5ZM14 20h1.5M20 14v1.5",
   cash: "M3 7h18v10H3ZM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM6.5 10v4M17.5 10v4",
   family: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3 20a6 6 0 0 1 12 0M16.5 12a2.5 2.5 0 1 0 0-5M16 14.6a5 5 0 0 1 5 5.4",
+  // Hóa đơn / thanh toán: tờ giấy gập góc có dòng chữ (khác "receipt" là biên lai cắt răng cưa).
+  bill: "M7 3h8l4 4v14H7ZM15 3v4h4M10 12h6M10 16h6",
+  // Quỹ Dự phòng nhận tiền thừa / Sinh lời: heo đất có khe bỏ tiền.
+  piggy:
+    "M4.5 11.5c0-3 3-5.5 7-5.5h3.5c1 0 1.8.4 2.5 1l2-.5v3.3l-1 .9c-.3 1.4-1 2.6-2 3.4V19h-2.5v-1.5h-4V19H7v-3.4c-1.6-1-2.5-2.5-2.5-4.1ZM15.5 10h.01M9.5 9h3",
+  // Thu nhập chính (lương, tiền về chắc chắn): túi tiền.
+  "money-bag":
+    "M9 4h6l-1.5 3h-3ZM10.5 7C7 9 5.5 12 5.5 15a5 5 0 0 0 5 5h3a5 5 0 0 0 5-5c0-3-1.5-6-5-8M12 11v7M10 13.2h3a1.1 1.1 0 0 1 0 2.2h-2a1.1 1.1 0 0 0 0 2.2h3",
+  // Thu nhập thêm / khoản không đều: tia chớp.
+  bolt: "M13 3 5 13.5h6L10 21l8-10.5h-6Z",
+  // Cất tiền thừa: cây chổi quét.
+  sweep: "M18.5 4 12.5 11.5M8 11.5h9l1 1-2 8H6l-1-8ZM9.5 15.5l-.5 4M13 15.5v4",
+  // Trả lại Quỹ đã mượn: mũi tên quay về mốc.
+  repay: "M19 12H7M11 8l-4 4 4 4M19 6v12",
 };
 
 export interface IconProps extends Omit<SVGProps<SVGSVGElement>, "name"> {

@@ -135,7 +135,9 @@ def test_sinhvien_confirm_conserves_money_and_projection_repays_on_mom_day():
     assert [a.from_fund for a in res.state.advances] == ["nha"]
     assert res.state.rules[0].type == "repay_first"
     assert res.action is not None and res.action.undo_until is None
-    assert "Quỹ Nhà" in res.action.reason and "đồng ý rõ ràng" in res.action.reason
+    assert "Quỹ Nhà" in res.action.reason
+    assert "Bạn đã xác nhận \"Gom & thanh toán\"" in res.action.reason
+    assert "đồng ý rõ ràng" not in res.action.reason
     assert res.proposals == []
     # phần tiền ăn gom thêm vào Quỹ thiết yếu (không nằm ở ví để bị quét cuối ngày)
     before = next(f for f in state.funds if f.id == "chi-tieu").balance

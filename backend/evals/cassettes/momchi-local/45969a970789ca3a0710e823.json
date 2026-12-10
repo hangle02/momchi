@@ -8,13 +8,13 @@
  "stop_reason": "end_turn",
  "usage": {
   "in": 4150,
-  "out": 57,
+  "out": 53,
   "cache_read": 3731,
   "cache_write": 0
  },
  "content": [
   {
-   "text": "Trước khi tiền từ Mẹ về, bạn còn tiêu được tổng cộng 1,06tr đến ngày 2/11. Nếu tính trung bình từ nay đến khi có tiền tiếp theo, mỗi ngày bạn có thể tiêu khoảng 1,06tr nhé."
+   "text": "Bạn còn tiêu được tổng cộng 1,06tr cho đến ngày 2/11 khi có tiền từ Mẹ về. Nếu tính từ hôm nay đến lúc đó, mỗi ngày bạn có thể tiêu khoảng 1,06tr nhé."
   }
  ]
 }

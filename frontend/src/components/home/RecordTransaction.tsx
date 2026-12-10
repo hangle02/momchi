@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { stripEmoji } from "../../lib/activity";
 import { api } from "../../lib/api";
 import { decisionFailure } from "../../lib/errors";
@@ -12,10 +12,12 @@ import {
   type RecordForm,
 } from "../../lib/record";
 import type { RouteResult, UserState } from "../../lib/types";
+import { presetFromReceipt, useReceiptReader } from "../../lib/receipt";
 import { refreshState } from "../../lib/userState";
 import { formatMoneyInput } from "../onboarding/CreateProfile";
 import { FIELD, FIELD_ERROR, FIELD_LABEL, FIELD_NOTE } from "../ui/fields";
 import Icon from "../ui/icons";
+import ReceiptNote from "./ReceiptNote";
 import { PaymentResult } from "./TryPayment";
 
 interface RecordTransactionProps {
@@ -31,6 +33,8 @@ interface RecordTransactionProps {
   /** Tiêu đề thẻ (mặc định "Tự ghi thu chi"). */
   title?: string;
   subtitle?: string;
+  /** Hiện nút "Đọc từ ảnh hóa đơn": Momchi đọc ảnh, điền sẵn số tiền / nơi chi / Quỹ. */
+  receipt?: boolean;
 }
 
 const SEGMENTS: { id: RecordForm["direction"]; label: string }[] = [
@@ -48,6 +52,7 @@ export default function RecordTransaction({
   preset,
   title = "Tự ghi thu chi",
   subtitle = "Chi / Thu hôm nay",
+  receipt = false,
 }: RecordTransactionProps) {
   const fresh = { ...EMPTY_RECORD, ...preset };
   const headId = useId();
@@ -62,6 +67,18 @@ export default function RecordTransaction({
   const errors = touched ? validateRecord(form) : {};
   const out = form.direction === "out";
   const funds = spendingCandidates(state.funds);
+  const reader = useReceiptReader(user);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const onPhoto = async (file: File | undefined) => {
+    await reader.readFile(file);
+    if (fileRef.current) fileRef.current.value = "";
+  };
+  // Đọc xong thì điền sẵn (một lần cho mỗi kết quả đọc); người dùng vẫn sửa được trước khi ghi.
+  const [filledFrom, setFilledFrom] = useState<typeof reader.read>(null);
+  if (reader.read && reader.read !== filledFrom) {
+    setFilledFrom(reader.read);
+    setForm((f) => ({ ...f, ...presetFromReceipt(reader.read!, funds) }));
+  }
 
   const start = () => {
     setForm(fresh);
@@ -110,6 +127,33 @@ export default function RecordTransaction({
 
       {open && (
         <form onSubmit={save} noValidate className="flex flex-col gap-4">
+          {receipt && out && (
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                disabled={reader.reading}
+                onClick={() => fileRef.current?.click()}
+                className="btn btn-secondary self-start"
+              >
+                <Icon name="image" size={16} />
+                {reader.reading ? "Momchi đang đọc…" : "Đọc từ ảnh hóa đơn"}
+              </button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                aria-label="Chọn ảnh hóa đơn"
+                onChange={(e) => void onPhoto(e.target.files?.[0])}
+              />
+              {reader.error && (
+                <p role="alert" className="text-sm font-medium text-coral-text">
+                  {reader.error}
+                </p>
+              )}
+              {reader.read && <ReceiptNote read={reader.read} />}
+            </div>
+          )}
           <div role="group" aria-label="Loại giao dịch" className="grid grid-cols-2 gap-1 rounded-full bg-raised p-1">
             {SEGMENTS.map((s) => (
               <button

@@ -8,13 +8,13 @@
  "stop_reason": "end_turn",
  "usage": {
   "in": 4189,
-  "out": 40,
+  "out": 41,
   "cache_read": 3727,
   "cache_write": 0
  },
  "content": [
   {
-   "text": "Bạn đang có tổng cộng 3,21tr để tiêu đến ngày 5/11 nhé. Chia đều ra thì mỗi ngày bạn có khoảng 1,07tr nè."
+   "text": "Bạn đang có tổng cộng 3,21tr để tiêu đến ngày 5/11 tới nhé. Chia đều ra thì mỗi ngày bạn có khoảng 1,07tr nè."
   }
  ]
 }

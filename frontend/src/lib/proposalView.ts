@@ -102,6 +102,10 @@ export function proposalTitle(p: Proposal, funds: Pick<Fund, "id" | "name">[]): 
       const source = typeof pl.source === "string" && pl.source.trim() ? ` (${pl.source.trim()})` : "";
       return `Ghi +${formatShortVND(amount)}${source} ${pl.cash ? "tiền mặt" : "vào ví"}`;
     }
+    case "release_hold": {
+      const amount = Number(pl.amount);
+      return amount > 0 ? `Trả phần thừa ${formatShortVND(amount)} về Quỹ` : null;
+    }
     default:
       return null;
   }

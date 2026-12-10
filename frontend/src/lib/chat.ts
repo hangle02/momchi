@@ -65,3 +65,17 @@ export function enterAction(e: {
   if (e.key !== "Enter" || e.shiftKey) return "none";
   return "send";
 }
+
+/** Gợi ý trong khung chat nổi (ngắn, chạm là gửi). */
+export const BUBBLE_SUGGESTIONS = [
+  "Tháng này mình tiêu nhiều nhất vào đâu?",
+  "Còn đủ tiền tới kỳ lương không?",
+  "Ghi giúp mình 50k tiền mặt ăn trưa",
+];
+
+/** Nhãn thời gian ngắn của một cuộc trò chuyện ("02/11 09:30"); thiếu / hỏng thì chuỗi rỗng. */
+export function sessionTime(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(iso);
+  return m ? `${m[3]}/${m[2]} ${m[4]}:${m[5]}` : "";
+}

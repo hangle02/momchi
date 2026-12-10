@@ -8,13 +8,13 @@
  "stop_reason": "end_turn",
  "usage": {
   "in": 4153,
-  "out": 64,
+  "out": 67,
   "cache_read": 3729,
   "cache_write": 0
  },
  "content": [
   {
-   "text": "Lời dặn là những kế hoạch chi tiêu hoặc chuyển tiền mà Momchi soạn sẵn dựa trên mong muốn của bạn. Khi bạn bấm \"Duyệt\", Momchi sẽ thực hiện ngay việc ghi chép hoặc chia tiền vào các Quỹ để giúp bạn quản lý tài chính tự động và chính xác hơn."
+   "text": "Lời dặn là những kế hoạch chi tiêu hoặc chuyển tiền mà Momchi soạn sẵn dựa trên mong muốn của bạn. Khi bạn bấm \"Duyệt\", Momchi sẽ chính thức thực hiện việc chia tiền vào các Quỹ hoặc ghi nhận các quy tắc mới để giúp bạn quản lý tiền tự động và chuẩn xác hơn."
   }
  ]
 }

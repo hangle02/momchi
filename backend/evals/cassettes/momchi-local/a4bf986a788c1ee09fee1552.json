@@ -5,16 +5,26 @@
   "tool_choice": null,
   "n_tools": 11
  },
- "stop_reason": "end_turn",
+ "stop_reason": "tool_use",
  "usage": {
   "in": 4209,
-  "out": 63,
+  "out": 92,
   "cache_read": 3727,
   "cache_write": 0
  },
  "content": [
   {
-   "text": "Momchi soạn Lời dặn để thêm 10% tiền về cho Quỹ Dự phòng, bạn duyệt nhé. Nếu không làm thì mục tiêu 14,5tr của Quỹ Dự phòng sẽ lâu đạt được hơn vì hiện tại bạn mới chỉ có 2,34tr thôi."
+   "toolUse": {
+    "toolUseId": "ePXVCalSwffhL98BZlqkgmoQuq1J9Nhf",
+    "name": "propose_income_share",
+    "input": {
+     "fund": "Quỹ Dự phòng",
+     "if_not": "Nếu không làm, Quỹ Dự phòng sẽ khó đạt được mục tiêu 14,5tr nhanh hơn.",
+     "mode": "add",
+     "percent": 10,
+     "reason": "Bạn muốn để riêng thêm 10% mỗi khi có tiền về để bồi đắp cho Quỹ Dự phòng."
+    }
+   }
   }
  ]
 }

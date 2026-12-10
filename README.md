@@ -904,6 +904,13 @@ cd frontend && npm test && npm run build
 
 Regenerate demo data: `cd backend && uv run python ../scripts/gen_synthetic.py`
 
+### QR scan demo
+
+Open `/qr-demo` on a laptop (no sign-in needed). On a phone, go to **Thanh toán** (Pay) → **Quét mã QR** (Scan QR) → **Mở camera quét mã** (Open camera) and scan the code on the laptop screen or a printout. These are Momchi's own codes (`momchi-pay:v1?...`), not VietQR: real banking apps will not pay them, and scanning a real payment code is rejected.
+
+- Browsers only open the camera over **https or localhost**. A phone reaching a local build over LAN (`http://192.168...`) has its camera blocked: use the https deployment, tap **Chọn ảnh có mã QR** (Pick a QR image) to use a photo or screenshot of the code, or tap **Chạm một mã mẫu** (Tap a sample code) below the scan frame.
+- The "Tiệm bánh mì" (bakery) code carries no amount (a static code), so the payer types it in. The "Bách hóa XANH" 486k code is for trying **Chia hóa đơn** (Split the bill).
+
 ## Deploy to AWS
 
 Full guide (CloudShell, first deploy, redeploys, common errors): [docs/deploy.md](docs/deploy.md).

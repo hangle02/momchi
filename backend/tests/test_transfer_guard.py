@@ -104,3 +104,46 @@ def test_short_text_when_fund_emptied_and_odd_amounts():
     assert "hết sạch tiền" in c.signals[-1].text and "0k" not in c.signals[-1].text
     odd = check_transfer(st, [], "H", 1_234_567)
     assert odd.signals[-1].text.startswith("1,23tr ")
+
+
+# --- Người nhận bị báo cáo / người quen: thiếu tiền thì có gom từ Quỹ khác không ---
+
+def test_reported_recipient_alone_is_caution_and_not_trusted():
+    st = fixture_state("vanphong")
+    history = [tx("Trần Minh Phát", 50_000, day=d) for d in (1, 2)]  # từng chuyển vẫn không tin
+    c = check_transfer(st, history, " trần  Minh Phát ", 20_000)
+    assert kinds(c) == ["reported"] and c.level == "caution" and c.checklist == CHECKLIST
+    assert c.trusted is False and "báo cáo" in c.signals[0].text
+
+
+def test_trusted_only_for_known_unreported_recipient():
+    st = fixture_state("vanphong")
+    history = [tx("Mẹ", 2_000_000, day=d) for d in (1, 2, 3)]
+    assert check_transfer(st, history, "mẹ", 5_000_000).trusted is True
+    assert check_transfer(st, history, "Nguyễn Văn Hùng", 100_000).trusted is False
+
+
+def _short_transfer(h: dict, recipient: str, amount: int) -> dict:
+    r = client.post("/api/users/vanphong/simulate-payment", headers=h, json={
+        "merchant": recipient, "raw_desc": "Chuyển tiền", "amount": amount,
+        "channel": "confirm", "fund_id": "an-uong"})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_short_transfer_to_person_gathers_and_sends_conserving_money():
+    uid, h = seeded("vanphong")
+    before = api_state("vanphong", h)
+    res = _short_transfer(h, "Mẹ", 1_200_000)  # Quỹ Ăn uống + ví không đủ
+    assert res["status"] == "failed" and res["rescue"]["reason"].startswith("Chuyển cho Mẹ")
+    assert total(api_state("vanphong", h)) == total(before)  # chưa đồng nào đi
+    plan = client.post("/api/users/vanphong/rescue", headers=h, json=res["rescue"]).json()
+    assert plan["payment"]["merchant"] == "Mẹ" and plan["shortfall"] == 0
+    mid = api_state("vanphong", h)
+    r = client.post("/api/users/vanphong/rescue/confirm", headers=h,
+                    json={"plan": plan, "adjustments": {}})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["transaction"]["merchant"] == "Mẹ" and body["transaction"]["amount"] == 1_200_000
+    assert "chuyển 1,2tr cho Mẹ" in body["message"]
+    assert total(api_state("vanphong", h)) == total(mid) - 1_200_000  # bảo toàn tiền

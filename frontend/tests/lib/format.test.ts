@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatShortDate, formatShortVND, formatVND, spokenVND } from "../../src/lib/format";
+import { formatShortDate, formatShortVND, formatVND, signedApprox, spokenVND } from "../../src/lib/format";
 
 describe("formatVND", () => {
   it("định dạng kiểu Việt Nam", () => {
@@ -30,5 +30,16 @@ describe("formatShortDate", () => {
   it("ngày/tháng", () => {
     expect(formatShortDate("2026-11-07")).toBe("7/11");
     expect(formatShortDate("2026-12-19")).toBe("19/12");
+  });
+});
+
+describe("signedApprox", () => {
+  it("ước lượng: dấu, khoảng trắng, ~, số tiền", () => {
+    expect(signedApprox(600_000, false, "in")).toBe("+ ~600k");
+    expect(signedApprox(600_000, false, "out")).toBe("- ~600k");
+  });
+  it("chắc chắn: dấu dính số, không có ~", () => {
+    expect(signedApprox(15_000_000, true, "in")).toBe("+15tr");
+    expect(signedApprox(4_500_000, true, "out")).toBe("-4,5tr");
   });
 });

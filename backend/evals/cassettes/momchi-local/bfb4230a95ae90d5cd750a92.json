@@ -1,0 +1,28 @@
+{
+ "about": {
+  "last_user": "Bạn vừa nói là đã làm xong nhưng chưa gọi tool nào nên chưa có gì được ghi. Nếu cần làm thì gọi đúng tool bây giờ; nếu không thì trả lời lại, đừng nói là đã làm.",
+  "rounds": 3,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "tool_use",
+ "usage": {
+  "in": 4269,
+  "out": 37,
+  "cache_read": 4195,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "toolUse": {
+    "toolUseId": "Zwl8MzdgYvBX8Socyn2BV4U4NwtMrY1y",
+    "name": "log_cash_expense",
+    "input": {
+     "amount": 1200000,
+     "category": "khac",
+     "description": "nhậu với team"
+    }
+   }
+  }
+ ]
+}

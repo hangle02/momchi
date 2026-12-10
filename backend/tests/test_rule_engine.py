@@ -281,6 +281,27 @@ def test_sweep_keeps_wallet_float():
     assert r.set_aside == 150_000
 
 
+def test_sweep_wording_executed_is_statement_proposal_is_question():
+    """Việc đã làm đọc như lời kể ("Đã cất …."); Lời dặn chờ duyệt mới có dấu hỏi. Duyệt xong,
+    Nhật ký cũng không còn câu hỏi."""
+    from app.agent.proposals import apply_proposal
+
+    funds = [FOOD, fund("sl", FundType.SAVING)]
+    rules = [SweepLeftover(to_fund="sl", keep_in_wallet=0)]
+    done = run_day(mkstate(funds, rules, wallet=150_000), MON, phase="evening")
+    [a] = done.actions
+    assert a.description == "Đã cất 150k tiền thừa trong ví sang Quỹ sl."
+    assert "?" not in a.description and "?" not in a.reason
+
+    asked = run_day(mkstate(funds, rules, wallet=150_000, autonomy=AutonomySettings()), MON,
+                    phase="evening")
+    [p] = asked.proposals
+    assert p.reason.startswith("Cất 150k tiền thừa trong ví sang Quỹ sl? ")
+    res = apply_proposal(mkstate(funds, rules, wallet=150_000, autonomy=AutonomySettings()), p, NOW)
+    [log] = res.actions
+    assert "?" not in log.reason and log.reason.startswith("Ví vẫn giữ lại")
+
+
 def test_restock_weekly_saving_and_reminder_once():
     """Watsons ~513k, lần tới 30/11 (28 ngày → 4 tuần) → góp ⌈513k/4⌉ = 128.250đ tối thứ 2."""
     rule = RestockReserve(fund_id="do-dung", name="Đồ dùng cá nhân (Watsons)",

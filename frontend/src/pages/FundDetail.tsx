@@ -202,6 +202,13 @@ function Detail({ user, state, fund }: { user: string; state: UserState; fund: F
               Khóa với Momchi: Momchi không chạm vào Quỹ này.
             </p>
           )}
+          <Link
+            to={`/transfer?from=${encodeURIComponent(fund.id)}`}
+            className="btn-text inline-flex items-center gap-1.5 self-start text-sm"
+          >
+            <Icon name="swap" size={16} />
+            Chuyển tiền
+          </Link>
         </div>
       </section>
 

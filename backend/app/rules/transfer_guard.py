@@ -2,15 +2,21 @@
 
 Người bị lừa thường không biết mình đang bị lừa, nên Momchi không chờ họ kể: ngay trước một khoản
 chuyển tiền, code chấm vài dấu hiệu từ lịch sử và kế hoạch của CHÍNH người dùng:
+- `reported`: người nhận đã bị nhiều người dùng báo cáo (bản demo: danh sách REPORTED, thay cho dữ
+  liệu báo cáo của MoMo). Riêng dấu hiệu này đủ để nhắc;
 - `new_recipient`: chưa từng chuyển / trả cho người này;
 - `unusual_amount`: lớn hơn mọi lần chuyển cho người không thường xuyên (≤ ONE_OFF_MAX_COUNT lần);
   chưa có lần nào như vậy thì so với DEFAULT_UNUSUAL;
 - `protected_fund`: tiền lấy từ Quỹ Nhà & Hóa đơn / Mục tiêu / Dự phòng;
 - `plan_short`: chuyển xong thì Quỹ không còn đủ cho các hóa đơn đã hẹn (quy tắc bill_reserve).
 
-Từ MIN_SIGNALS dấu hiệu trở lên → `caution`: thẻ nhắc + 3 câu tự hỏi. Momchi KHÔNG chặn: người
-dùng vẫn chuyển được ("Mình đã kiểm tra, chuyển") hoặc để mai. Thuần, deterministic, không gọi
-LLM, không đổi state: tiền chỉ đi khi người dùng xác nhận qua luồng thanh toán (`process_payment`).
+Từ MIN_SIGNALS dấu hiệu trở lên (hoặc `reported`) → `caution`: thẻ nhắc + 3 câu tự hỏi. Momchi
+KHÔNG chặn: người dùng vẫn chuyển được ("Mình đã kiểm tra, chuyển") hoặc để mai. Thuần,
+deterministic, không gọi LLM, không đổi state: tiền chỉ đi khi người dùng xác nhận qua luồng
+thanh toán (`process_payment`).
+
+`trusted` (đã từng chuyển cho người này, chưa bị báo cáo): chuyển thiếu tiền thì Momchi gom từ Quỹ
+khác rồi chuyển luôn; không `trusted` thì vẫn gom được nhưng giao diện cảnh báo trước.
 """
 
 from __future__ import annotations
@@ -33,6 +39,8 @@ from app.rules.rescue import money
 ONE_OFF_MAX_COUNT = 2  # người nhận xuất hiện ≤ 2 lần trong lịch sử chuyển tiền = không thường xuyên
 DEFAULT_UNUSUAL = 1_000_000  # chưa từng chuyển cho người lạ: từ trên 1tr là khoản lớn
 MIN_SIGNALS = 2
+# Bản demo: người nhận đã bị nhiều người báo cáo (tên đã chuẩn hóa: chữ thường, một dấu cách).
+REPORTED = frozenset({"trần minh phát"})
 PROTECTED = frozenset({FundType.BILLS, FundType.GOAL, FundType.BUFFER})
 
 CHECKLIST = [
@@ -72,7 +80,14 @@ def check_transfer(state: UserState, history: list[Transaction], recipient: str,
     outs = [t for t in history if t.direction == Direction.OUT and t.date <= state.today]
     signals: list[TransferSignal] = []
 
-    if not any(_norm(t.merchant) == name for t in outs):
+    reported = name in REPORTED
+    if reported:
+        signals.append(TransferSignal(
+            kind="reported",
+            text=f"{recipient.strip()} đã bị nhiều người dùng báo cáo có dấu hiệu lừa đảo."))
+
+    known = any(_norm(t.merchant) == name for t in outs)
+    if not known:
         signals.append(TransferSignal(
             kind="new_recipient", text=f"Bạn chưa từng chuyển tiền cho {recipient.strip()}."))
 
@@ -101,10 +116,12 @@ def check_transfer(state: UserState, history: list[Transaction], recipient: str,
                 text=(f"Chuyển xong, {fund.name} {_left(left)}, trong khi hóa đơn sắp tới cần "
                       f"{money(due)} (gần nhất: {first.name} {when.day}/{when.month}).")))
 
-    caution = len(signals) >= MIN_SIGNALS
+    caution = reported or len(signals) >= MIN_SIGNALS
     return TransferCheck(level="caution" if caution else "ok", signals=signals,
                          checklist=list(CHECKLIST) if caution else [],
-                         message=CAUTION_MESSAGE if caution else OK_MESSAGE)
+                         message=CAUTION_MESSAGE if caution else OK_MESSAGE,
+                         trusted=known and not reported)
 
 
-__all__ = ["CHECKLIST", "DEFAULT_UNUSUAL", "MIN_SIGNALS", "ONE_OFF_MAX_COUNT", "check_transfer"]
+__all__ = ["CHECKLIST", "DEFAULT_UNUSUAL", "MIN_SIGNALS", "ONE_OFF_MAX_COUNT", "REPORTED",
+           "check_transfer"]

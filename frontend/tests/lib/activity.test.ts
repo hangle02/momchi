@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  actionGlyph,
   actionGroup,
   addRecords,
   canUndo,
@@ -7,6 +8,7 @@ import {
   demoNow,
   effectiveRules,
   emptyActivity,
+  executedSentence,
   loadActivity,
   mergeActions,
   mergeProposals,
@@ -94,6 +96,7 @@ describe("gộp Nhật ký", () => {
       "saving",
     );
     expect(actionGroup(action("x", "", { action: "khac" }))).toBe("other");
+    expect(actionGroup(action("x", "", { action: "release_hold" }))).toBe("saving");
   });
 });
 
@@ -146,5 +149,44 @@ describe("quy tắc đã sửa", () => {
     const out = effectiveRules(rules, act);
     expect(out[0]).toMatchObject({ amount: 300_000 });
     expect(out[1]).toEqual({ type: "repay_first" });
+  });
+});
+
+describe("việc đã làm đọc như lời kể, Lời dặn chờ mới có dấu hỏi", () => {
+  it("executedSentence: câu mệnh lệnh -> \"Đã …\", idempotent, câu khác giữ nguyên", () => {
+    expect(executedSentence("Cất 1k tiền thừa trong ví sang Quỹ Dự phòng")).toBe(
+      "Đã cất 1k tiền thừa trong ví sang Quỹ Dự phòng.",
+    );
+    expect(executedSentence("Cất 1k tiền thừa sang Quỹ Dự phòng?")).toBe("Đã cất 1k tiền thừa sang Quỹ Dự phòng.");
+    expect(executedSentence("Đã cất 1k tiền thừa sang Quỹ Dự phòng.")).toBe("Đã cất 1k tiền thừa sang Quỹ Dự phòng.");
+    expect(executedSentence("Trừ 50k Grab vào Quỹ Ăn uống")).toBe("Trừ 50k Grab vào Quỹ Ăn uống");
+  });
+
+  it("Nhật ký đã làm: không còn dấu hỏi; Lời dặn chờ giữ nguyên câu hỏi", () => {
+    const old = action("a1", "2026-11-02T21:00:00+07:00", {
+      action: "sweep_leftover",
+      description: "Cất 1k tiền thừa trong ví sang Quỹ Dự phòng",
+      reason: "Cất 1k tiền thừa trong ví sang Quỹ Dự phòng? Ví vẫn giữ lại 0đ tiền sẵn.",
+    });
+    const [done] = mergeActions([old], emptyActivity());
+    expect(done.description).toBe("Đã cất 1k tiền thừa trong ví sang Quỹ Dự phòng.");
+    expect(done.reason).toBe("Ví vẫn giữ lại 0đ tiền sẵn.");
+    expect(`${done.description} ${done.reason}`).not.toContain("?");
+
+    const waiting = proposal("p1", { reason: "Cất 1k tiền thừa trong ví sang Quỹ Dự phòng? Ví vẫn giữ lại 0đ." });
+    const [p] = mergeProposals([waiting], emptyActivity());
+    expect(p.reason).toContain("Dự phòng? Ví");
+  });
+
+  it("actionGlyph: biểu tượng theo loại việc", () => {
+    const g = (act: string, rule: string | null = null) =>
+      actionGlyph(action("x", "2026-11-02T08:00:00+07:00", { action: act, rule_type: rule }));
+    expect(g("sweep_leftover", "sweep_leftover")).toBe("sweep");
+    expect(g("income_split", "on_income_split")).toBe("money-bag");
+    expect(g("payment_routing")).toBe("bill");
+    expect(g("rescue_advance")).toBe("siren");
+    expect(g("repay_advance", "repay_first")).toBe("repay");
+    expect(g("create_fund")).toBe("funds");
+    expect(g("something_else")).toBeNull();
   });
 });

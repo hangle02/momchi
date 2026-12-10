@@ -8,13 +8,13 @@
  "stop_reason": "end_turn",
  "usage": {
   "in": 4198,
-  "out": 156,
+  "out": 99,
   "cache_read": 3731,
   "cache_write": 0
  },
  "content": [
   {
-   "text": "Khi bạn có tiền về (như lương chẳng hạn), Momchi sẽ giúp bạn chia số tiền đó vào các Quỹ theo các quy tắc bạn đã thiết lập sẵn.\n\nThông thường, tiền sẽ được chia theo hai cách:\n1. **Chia theo tỉ lệ %:** Mỗi khi có tiền về, một phần trăm nhất định sẽ được tự động chuyển vào các Quỹ (ví dụ: 10% vào Quỹ Dự phòng).\n2. **Chia theo khoản cố định:** Ưu tiên lấp đầy các khoản cần thiết như tiền Nhà & Hóa đơn trước khi chia cho các Quỹ khác.\n\nNếu bạn muốn thay đổi cách chia hoặc tạo quy tắc mới, cứ bảo Momchi soạn Lời dặn để bạn duyệt nhé!"
+   "text": "Khi bạn có tiền về (như lương), Momchi sẽ giúp bạn chia số tiền đó vào các Quỹ theo các quy tắc bạn đã thiết lập sẵn. \n\nThông thường, tiền sẽ được chia theo tỉ lệ % cho các Quỹ tiết kiệm hoặc để dành cho các mục tiêu, còn các Quỹ chi tiêu sẽ nhận phần còn lại để bạn dùng dần. Nếu bạn muốn thay đổi cách chia, Momchi có thể soạn Lời dặn để bạn duyệt nhé!"
   }
  ]
 }

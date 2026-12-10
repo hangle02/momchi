@@ -8,13 +8,13 @@
  "stop_reason": "end_turn",
  "usage": {
   "in": 4227,
-  "out": 15,
+  "out": 16,
   "cache_read": 3739,
   "cache_write": 0
  },
  "content": [
   {
-   "text": "Quỹ Di chuyển của bạn còn 522k nhé."
+   "text": "Quỹ Di chuyển của bạn hiện còn 522k nhé."
   }
  ]
 }

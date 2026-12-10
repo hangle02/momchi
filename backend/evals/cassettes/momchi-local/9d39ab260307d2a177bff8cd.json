@@ -8,13 +8,13 @@
  "stop_reason": "end_turn",
  "usage": {
   "in": 4149,
-  "out": 114,
-  "cache_read": 3730,
+  "out": 97,
+  "cache_read": 3731,
   "cache_write": 0
  },
  "content": [
   {
-   "text": "Tháng này bạn chi hơi quá tay so với thu nhập, trung bình 3 tháng gần nhất bạn đang thiếu khoảng 103k mỗi tháng đó. Nhìn lại tháng 10, khoản ăn uống (3,61tr) và nhà ở (3,21tr) là hai mục chiếm nhiều tiền nhất. \n\nHiện tại bạn còn tiêu được tổng cộng 1,06tr cho đến khi có tiền mới, nhưng hãy cẩn thận vì sắp tới có các khoản cố định như tiền nhà và điện nữa nhé."
+   "text": "Tháng này bạn chi hơi quá tay so với thu nhập, trung bình 3 tháng gần nhất bạn đang thiếu khoảng 103k mỗi tháng đó. Nhìn lại tháng 10, khoản ăn uống (3,61tr) và nhà ở (3,21tr) là hai mục chiếm nhiều tiền nhất. \n\nHiện tại, trước khi tiền từ Mẹ về, bạn còn tiêu được tổng cộng 1,06tr thôi."
   }
  ]
 }

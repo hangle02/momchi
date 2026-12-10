@@ -4,6 +4,7 @@
 // nên FE gộp hai nguồn, bỏ trùng theo `id`.
 import type { ActionLog, Proposal, ProposalStatus, Rule } from "./types";
 import type { KeyValueStorage } from "./session";
+import type { IconName } from "../components/ui/icons";
 import { getDemoSession } from "./session";
 
 export interface Activity {
@@ -113,9 +114,27 @@ export function stripEmoji(text: string): string {
   return out === text ? text : out.trim();
 }
 
+// Động từ mở đầu câu của việc quy tắc tự làm. Nhật ký cũ (lưu trước khi backend kể lại) còn câu mệnh
+// lệnh "Cất 1k … sang Quỹ X" và lý do dạng câu hỏi "Cất 1k … sang Quỹ X? Ví vẫn giữ …".
+const RULE_VERB = /^(Cất|Góp|Để dành|Nạp|Chia|Trả lại|Chuyển)\s/;
+
+/** Việc ĐÃ làm đọc như lời kể: "Cất 1k tiền thừa …" -> "Đã cất 1k tiền thừa …." (idempotent). Chỉ
+ *  Lời dặn còn chờ mới được kết thúc bằng dấu hỏi. */
+export function executedSentence(text: string): string {
+  const t = text.trim().replace(/[?.!]+$/, "").trim();
+  if (!t || t.startsWith("Đã ") || !RULE_VERB.test(t)) return text;
+  return `Đã ${t.charAt(0).toLowerCase()}${t.slice(1)}.`;
+}
+
+/** Lý do của việc đã làm: bỏ phần "…?" đầu câu do Lời dặn để lại ("Cất 1k …? Ví vẫn giữ …" -> "Ví vẫn giữ …"). */
+function executedReason(reason: string): string {
+  const m = /^([^?]*)\?\s+(.*)$/s.exec(reason);
+  return m && RULE_VERB.test(m[1]) ? m[2] : reason;
+}
+
 function cleanAction(a: ActionLog): ActionLog {
-  const description = stripEmoji(a.description);
-  const reason = stripEmoji(a.reason ?? "");
+  const description = executedSentence(stripEmoji(a.description));
+  const reason = executedReason(stripEmoji(a.reason ?? ""));
   return description === a.description && reason === (a.reason ?? "")
     ? a
     : { ...a, description, reason };
@@ -203,6 +222,7 @@ const SAVING_ACTIONS = new Set([
   "bill_reserve",
   "repay_first",
   "repay_advance",
+  "release_hold",
 ]);
 const SPENDING_ACTIONS = new Set(["payment_routing", "wallet_float", "daily_allowance"]);
 
@@ -212,6 +232,23 @@ export function actionGroup(a: ActionLog): ActionGroup {
   if (SPENDING_ACTIONS.has(key) || SPENDING_ACTIONS.has(a.action)) return "spending";
   if (SAVING_ACTIONS.has(key) || SAVING_ACTIONS.has(a.action)) return "saving";
   return "other";
+}
+
+/** Biểu tượng của một dòng Nhật ký theo loại việc; null = dùng dấu hiệu của Quỹ liên quan. */
+export function actionGlyph(a: ActionLog): IconName | null {
+  const key = a.rule_type ?? a.action;
+  const kind = (k: string) => a.action === k || key === k;
+  if (kind("income_split") || kind("on_income_split")) return "money-bag";
+  if (kind("payment_routing")) return "bill";
+  if (kind("sweep_leftover")) return "sweep";
+  if (kind("rescue_advance") || kind("rescue")) return "siren";
+  if (kind("repay_advance") || kind("repay_first") || kind("release_hold")) return "repay";
+  if (kind("bill_reserve")) return "bill";
+  if (kind("restock_reserve")) return "bag";
+  if (kind("goal_contribution")) return "flag";
+  if (kind("wallet_float") || kind("daily_allowance")) return "wallet";
+  if (kind("create_fund")) return "funds";
+  return null;
 }
 
 /** Quy tắc hiển thị: áp bản sửa của người dùng (chỉ khi cùng loại, tránh lệch khi state đổi). */

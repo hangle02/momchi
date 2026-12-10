@@ -8,13 +8,13 @@
  "stop_reason": "end_turn",
  "usage": {
   "in": 4199,
-  "out": 25,
-  "cache_read": 3729,
+  "out": 19,
+  "cache_read": 3730,
   "cache_write": 0
  },
  "content": [
   {
-   "text": "Momchi đã ghi khoản chi 1,2tr tiền mặt cho việc \"nhau với team\" rồi nhé."
+   "text": "Momchi đã ghi khoản chi 1,2tr tiền mặt cho team rồi nhé."
   }
  ]
 }

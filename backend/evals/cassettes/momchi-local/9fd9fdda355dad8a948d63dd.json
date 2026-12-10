@@ -8,13 +8,13 @@
  "stop_reason": "end_turn",
  "usage": {
   "in": 4197,
-  "out": 74,
-  "cache_read": 3728,
+  "out": 73,
+  "cache_read": 3726,
   "cache_write": 0
  },
  "content": [
   {
-   "text": "Momchi soạn Lời dặn tạo Quỹ Phú Quốc, bạn duyệt nhé. Nếu mình lập Quỹ này để góp dần thì mỗi tuần bạn sẽ cần để dành khoảng 500k để kịp mục tiêu 2tr. Nếu không làm thì mình sẽ khó có khoản riêng để đi chơi thoải mái mà không ảnh hưởng đến các chi tiêu khác."
+   "text": "Momchi soạn Lời dặn tạo Quỹ Phú Quốc, bạn duyệt nhé. Nếu mình bắt đầu góp từ tuần này, mỗi tuần bạn cần để dành khoảng 500k để đủ 2tr cho chuyến đi. Nếu không làm thì mình sẽ khó có khoản riêng để đi chơi thoải mái mà không ảnh hưởng đến các chi tiêu khác."
   }
  ]
 }

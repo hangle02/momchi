@@ -47,6 +47,7 @@ from app.models import (
     Direction,
     Fund,
     FundType,
+    HoldSource,
     IncomeForecast,
     InternalAdvance,
     OnIncomeSplit,
@@ -60,6 +61,7 @@ from app.models import (
     SpendingRhythm,
     Transaction,
     UserState,
+    WalletHold,
 )
 from app.rules.engine import FULL_AUTO, next_due, round_down, run_day, split_income
 from app.rules.payment import vnd
@@ -222,8 +224,9 @@ class Gap:
 def compute_gap(state: UserState, analysis: Analysis, need: int, day: date,
                 daily_by_category: dict[Category, int] | None = None) -> Gap:
     nxt, income = next_money(analysis, day)
-    have = state.wallet_balance + sum(f.balance for f in state.funds
-                                      if is_essential_fund(f) and not f.ai_locked)
+    # Tiền đang giữ cho khoản khác (WalletHold) không tính là "đang có".
+    have = state.free_wallet + sum(f.balance for f in state.funds
+                                   if is_essential_fund(f) and not f.ai_locked)
     return Gap(day=day, next_income=nxt, income=income, need=need, have=max(0, have),
                essential=essential_need(analysis, day, nxt, daily_by_category))
 
@@ -348,7 +351,7 @@ def layer1(state: UserState, analysis: Analysis, gap: Gap, is_need: bool, reason
 
     def take_wallet() -> None:
         nonlocal surplus
-        cap = min(max(0, state.wallet_balance), surplus)
+        cap = min(max(0, state.free_wallet), surplus)
         got = min(cap, left)
         if got > 0:
             take(WALLET_ID, "Ví MoMo (phần dư)", got, cap)
@@ -993,11 +996,11 @@ def fallback_texts(plan: RescuePlan, state: UserState, gap: Gap,
                    f"tiền ăn tới {_d(repay_income.date)}. "
                    f"{repay_income.source or 'Tiền'} chuyển tiền ngày {_d(repay_income.date)} "
                    f"thì Momchi tự hoàn lại, kịp hạn {due} nhé. {_split_note(plan, state)}"
-                   "Bạn xem lại rồi bấm \"Gom & thanh toán\" nha.")
+                   f"Bạn xem lại rồi bấm \"{confirm_button(plan)}\" nha.")
     elif plan.layer == 1:
         summary = (f"{want_note}Momchi gom đủ {money(l1)} từ {from_txt or 'các Quỹ'} để lo "
                    f"{plan.reason.lower()}, vẫn giữ đủ tiền ăn tới {nxt}. "
-                   "Bạn chỉnh thanh kéo nếu muốn rồi bấm \"Gom & thanh toán\" nha.")
+                   f"Bạn chỉnh thanh kéo nếu muốn rồi bấm \"{confirm_button(plan)}\" nha.")
     elif plan.pay_now:
         summary = (f"Tháng này thật sự thiếu {money(plan.shortfall)}. {_need_breakdown(plan)}"
                    f"Momchi ứng trước {money(l1)} để bạn lo {plan.reason.lower()}, mình cần gom "
@@ -1068,8 +1071,35 @@ def _with_texts(plan: RescuePlan, texts: RescueTexts) -> RescuePlan:
                        None)
             msg = texts.receivable_messages.get(who, msg) if who else msg
         sources.append(s.model_copy(update={"message": msg}))
-    return plan.model_copy(update={"question": texts.question, "summary": texts.summary,
+    return plan.model_copy(update={"question": texts.question,
+                                   "summary": name_button(texts.summary, plan),
                                    "sources": sources})
+
+
+def is_person_transfer(payment: RescuePayment | None) -> bool:
+    """Khoản gốc là chuyển tiền cho một người (QR cá nhân), không phải trả cửa hàng."""
+    return payment is not None and payment.raw_desc.strip().lower().startswith("chuyển tiền")
+
+
+def confirm_button(plan: RescuePlan) -> str:
+    """Tên nút xác nhận trên giao diện (mirror `confirmLabel` ở frontend/src/lib/rescue.ts)."""
+    if plan.payment is None:
+        return "Gom về Ví MoMo"
+    verb = "chuyển cho" if is_person_transfer(plan.payment) else "trả"
+    return f"Gom & {verb} {plan.payment.merchant}"
+
+
+def paid_what(plan: RescuePlan) -> str:
+    """"chuyển 500.000đ cho Mẹ" (chuyển tiền cho người) hoặc "thanh toán 500.000đ"."""
+    if is_person_transfer(plan.payment):
+        return f"chuyển {vnd(plan.need)} cho {plan.payment.merchant}"
+    return f"thanh toán {vnd(plan.need)}"
+
+
+def name_button(text: str, plan: RescuePlan) -> str:
+    """Câu chữ (mẫu hay LLM viết theo prompt cũ) nói "Gom & thanh toán": đổi đúng tên nút đang
+    hiện, vì phương án không có thanh toán gốc giờ gom về ví chứ không trả cho ai."""
+    return text.replace("Gom & thanh toán", confirm_button(plan))
 
 
 def texts_errors(texts: RescueTexts, plan: RescuePlan) -> list[str]:
@@ -1202,8 +1232,12 @@ def _layer1_amounts(plan: RescuePlan) -> dict[str, int]:
     return out
 
 
-def _execute(state: UserState, plan: RescuePlan, amounts: dict[str, int]) -> Executed:
-    """Thực hiện lớp 1 lên bản sao state (không kiểm tra quyền; caller đã validate)."""
+def _execute(state: UserState, plan: RescuePlan, amounts: dict[str, int],
+             mode: str = "pay") -> Executed:
+    """Thực hiện lớp 1 lên bản sao state (không kiểm tra quyền; caller đã validate).
+
+    `mode="pay"`: gom rồi trả luôn `need` (ghi giao dịch). `mode="hold"`: gom về ví và GIỮ `need`
+    cho khoản sắp chi (WalletHold, không giao dịch); trả sau bằng "Trả bằng tiền đã gom"."""
     total = sum(amounts.values())
     pay_now = total >= plan.need
     if not pay_now:  # chưa đủ trả: không rút tiền khỏi Quỹ, chỉ tạo Lời dặn lớp 2
@@ -1217,21 +1251,33 @@ def _execute(state: UserState, plan: RescuePlan, amounts: dict[str, int]) -> Exe
         bal[fid] -= amount
         wallet += amount
         moves.append((fid, WALLET_ID, amount))
-    wallet -= plan.need
-    pay = plan.payment
-    if pay is not None:  # ghi đúng thanh toán gốc (thất bại lúc trước) với số tiền thật
-        tx = Transaction(
-            id=pay.tx_id, date=plan.on_date or state.today, amount=plan.need,
-            direction=Direction.OUT, merchant=pay.merchant, raw_desc=pay.raw_desc,
-            channel=pay.channel, category=pay.category or Category.OTHER)
+    # Phần ví dùng được sau khi trả / giữ `need` (tiền giữ cho khoản khác không tính).
+    free = wallet - state.held - plan.need
+    tx = None
+    holds = list(state.holds)
+    if mode == "hold":
+        order = [s.fund_id for s in plan.sources if s.kind == "fund" and s.fund_id]
+        srcs = [HoldSource(fund_id=fid, amount=amounts[fid]) for fid in order
+                if amounts.get(fid, 0) > 0]
+        holds.append(WalletHold(id=f"hold-{plan.id}", plan_id=plan.id, reason=plan.reason,
+                                amount=plan.need, created=plan.on_date or state.today,
+                                sources=srcs))
     else:
-        tx = Transaction(
-            id=f"rescue-pay-{plan.id}", date=plan.on_date or state.today, amount=plan.need,
-            direction=Direction.OUT, merchant=plan.reason[:80], raw_desc="Cần tiền gấp",
-            channel=PaymentChannel.CONFIRM, is_unexpected=True,
-            category=Category.REPAIR if plan.is_need else Category.ENTERTAINMENT)
+        wallet -= plan.need
+        pay = plan.payment
+        if pay is not None:  # ghi đúng thanh toán gốc (thất bại lúc trước) với số tiền thật
+            tx = Transaction(
+                id=pay.tx_id, date=plan.on_date or state.today, amount=plan.need,
+                direction=Direction.OUT, merchant=pay.merchant, raw_desc=pay.raw_desc,
+                channel=pay.channel, category=pay.category or Category.OTHER)
+        else:
+            tx = Transaction(
+                id=f"rescue-pay-{plan.id}", date=plan.on_date or state.today, amount=plan.need,
+                direction=Direction.OUT, merchant=plan.reason[:80], raw_desc="Cần tiền gấp",
+                channel=PaymentChannel.CONFIRM, is_unexpected=True,
+                category=Category.REPAIR if plan.is_need else Category.ENTERTAINMENT)
     # Phần gom thêm cho tiền ăn: vào Quỹ thiết yếu để không bị quét sang Quỹ khác cuối ngày.
-    extra = min(total - plan.need, max(0, plan.gap - plan.need), max(0, wallet))
+    extra = min(total - plan.need, max(0, plan.gap - plan.need), max(0, free))
     ess = essential_fund(state)
     if ess is not None and extra > 0:
         bal[ess.id] += extra
@@ -1247,10 +1293,12 @@ def _execute(state: UserState, plan: RescuePlan, amounts: dict[str, int]) -> Exe
     if plan.income_split is not None and _bills_advance(plan.advances, state) is not None:
         rules = [*rules, plan.income_split.model_copy()]
     new = state.model_copy(update={"funds": funds, "wallet_balance": wallet, "rules": rules,
-                                   "advances": advances})
+                                   "advances": advances, "holds": holds})
+    spent = 0 if mode == "hold" else plan.need
     before = state.wallet_balance + sum(f.balance for f in state.funds)
     after = new.wallet_balance + sum(f.balance for f in new.funds)
-    if after != before - plan.need or any(f.balance < 0 for f in funds) or wallet < 0:
+    if (after != before - spent or any(f.balance < 0 for f in funds) or wallet < 0
+            or new.free_wallet < 0):
         raise RuntimeError("Ứng cứu lệch tiền")  # lỗi lập trình
     return Executed(new, plan.model_copy(update={"pay_now": True}), moves, tx)
 
@@ -1410,10 +1458,13 @@ class Confirmed:
 
 def confirm_rescue(state: UserState, plan_id: str, adjustments: dict[str, int], now: datetime,
                    analysis: Analysis | None = None,
-                   daily_by_category: dict[Category, int] | None = None) -> Confirmed:
-    """User bấm "Gom & thanh toán": thực hiện lớp 1 (đồng ý rõ ràng, kể cả ứng Quỹ Nhà), tạo Lời
-    dặn cho lớp 2. Idempotent: phương án đã xác nhận → 409. Có `analysis` thì phương án đã chỉnh
-    thanh kéo được mô phỏng lại (422 nếu có ngày âm / Quỹ Nhà thiếu hóa đơn)."""
+                   daily_by_category: dict[Category, int] | None = None,
+                   mode: str | None = None) -> Confirmed:
+    """User bấm "Gom & trả …" (phương án có `payment`) hoặc "Gom về ví": thực hiện lớp 1 (đồng ý
+    rõ ràng, kể cả ứng Quỹ Nhà), tạo Lời dặn cho lớp 2. Idempotent: phương án đã xác nhận → 409.
+    Có `analysis` thì phương án đã chỉnh thanh kéo được mô phỏng lại (422 nếu có ngày âm / Quỹ
+    Nhà thiếu hóa đơn). `mode`: "pay" (mặc định) trả luôn; "hold" gom về ví và giữ (WalletHold).
+    Phương án đã có `payment` (thanh toán quét mã) thì luôn "pay": biết rõ trả cho ai."""
     plan = next((p for p in state.rescue_plans if p.id == plan_id), None)
     if plan is None:
         raise RescueError(404, f"Không tìm thấy phương án {plan_id}")
@@ -1422,23 +1473,28 @@ def confirm_rescue(state: UserState, plan_id: str, adjustments: dict[str, int], 
     if plan.on_date and plan.on_date != state.today:
         raise RescueError(409, f"Phương án lập ngày {_d(plan.on_date)}, giờ đã khác ngày. Bạn "
                                "bấm \"Cần tiền gấp\" lại để Momchi tính theo số dư mới nhé.")
+    mode = "pay" if plan.payment is not None or mode is None else mode
     plan, amounts = _adjusted(state, plan, adjustments, analysis, daily_by_category)
-    ex = _execute(state, plan, amounts)
+    ex = _execute(state, plan, amounts, mode)
     plan = ex.plan.model_copy(update={"status": "confirmed"})
+    hold = mode == "hold" and plan.pay_now
     names = {f.id: f.name for f in state.funds} | {WALLET_ID: "ví"}
     action = None
     if ex.moves or ex.transaction:
         bills = [a for a in plan.advances
                  if any(f.id == a.from_fund and f.type == FundType.BILLS for f in state.funds)]
-        consent = ("Bạn bấm \"Gom & thanh toán\" (đồng ý rõ ràng)"
+        consent = (("Bạn đã xác nhận \"Gom về ví\"" if hold else
+                    "Bạn đã xác nhận \"Gom & thanh toán\"")
                    + (f", kể cả ứng {vnd(sum(a.amount for a in bills))} từ Quỹ Nhà & Hóa đơn — "
                       "việc Momchi không bao giờ tự làm" if bills else "") + ".")
         repay = "; ".join(f"hoàn {vnd(a.amount)} cho {names.get(a.from_fund, a.from_fund)} "
                           f"trước {_d(a.repay_by)}" for a in plan.advances)
         action = ActionLog(
             id=f"a-rescue-{plan.id}", at=now, action=ACTION,
-            description=f"Gom {vnd(sum(amounts.values()))} và thanh toán {vnd(plan.need)}: "
-                        f"{plan.reason}",
+            description=(f"Gom {vnd(sum(amounts.values()))} về ví, giữ {vnd(plan.need)} cho "
+                         f"{plan.reason}" if hold else
+                         f"Gom {vnd(sum(amounts.values()))} và thanh toán {vnd(plan.need)}: "
+                         f"{plan.reason}"),
             reason=consent + (f" Momchi sẽ tự {repay}." if repay else "") + (
                 f" Khoản thu chắc chắn kế tiếp chia thêm cho "
                 f"{names.get(bills[0].from_fund, bills[0].from_fund)} (tạm thời tới "
@@ -1449,20 +1505,29 @@ def confirm_rescue(state: UserState, plan_id: str, adjustments: dict[str, int], 
                      "moves": [{"from_fund": s, "to_fund": d, "amount": a}
                                for s, d, a in ex.moves],
                      "advances": [a.id for a in plan.advances],
-                     "tx_id": ex.transaction.id if ex.transaction else None})
+                     "tx_id": ex.transaction.id if ex.transaction else None,
+                     "hold_id": f"hold-{plan.id}" if hold else None})
     proposals = _layer2_proposals(plan, state.today) if plan.shortfall > 0 else []
     new_state = remember_plan(ex.state, plan)
-    if ex.transaction and plan.advances:
+    if hold:
+        message = (f"{money(plan.need)} cho {plan.reason} đã về Ví MoMo và được giữ riêng. Lúc "
+                   "trả, bạn quét mã như thường, ở Nguồn tiền chọn \"Tiền đã gom\". Hết ít hơn "
+                   "thì nhắn Momchi, phần thừa sẽ về lại đúng Quỹ.")
+        if plan.advances:
+            a = min(plan.advances, key=lambda x: x.repay_by)
+            message += (f" {names.get(a.from_fund, a.from_fund)} sẽ được hoàn {vnd(a.amount)} "
+                        f"trước ngày {_d(a.repay_by)}.")
+    elif ex.transaction and plan.advances:
         a = min(plan.advances, key=lambda x: x.repay_by)
-        message = (f"Xong rồi! Momchi đã thanh toán {vnd(plan.need)}. "
+        message = (f"Xong rồi! Momchi đã {paid_what(plan)}. "
                    f"{names.get(a.from_fund, a.from_fund)} sẽ được hoàn {vnd(a.amount)} trước "
                    f"ngày {_d(a.repay_by)}.")
     elif ex.transaction:
-        message = f"Xong rồi! Momchi đã thanh toán {vnd(plan.need)}, các Quỹ vẫn giữ đủ tiền ăn."
+        message = f"Xong rồi! Momchi đã {paid_what(plan)}, các Quỹ vẫn giữ đủ tiền ăn."
     else:
         message = (f"Momchi chưa rút tiền khỏi Quỹ vì còn thiếu {vnd(plan.shortfall)}. Bạn xem các "
                    "việc cần duyệt để gom thêm nhé, đủ rồi mình làm tiếp.")
-    if ex.transaction and plan.shortfall > 0:
+    if (ex.transaction or hold) and plan.shortfall > 0:
         message += f" Còn thiếu {vnd(plan.shortfall)}, Momchi để sẵn vài cách ở mục Cần duyệt nha."
     return Confirmed(state=new_state, plan=plan, action=action, proposals=proposals,
                      transaction=ex.transaction, message=message)

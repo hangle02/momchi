@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, useSearchParams } from "react-router-dom";
+import QrScanner from "../components/pay/QrScanner";
 import RecordTransaction from "../components/home/RecordTransaction";
 import TransferTry from "../components/home/TransferTry";
 import { PaymentResult } from "../components/home/TryPayment";
@@ -11,30 +13,25 @@ import { ErrorState, SkeletonCards } from "../components/ui/States";
 import { addRecords, loadActivity, saveActivity } from "../lib/activity";
 import { api } from "../lib/api";
 import { cashSummary } from "../lib/cash";
+import { DEMO_QRS, parseScannedQr, qrRawDesc, scanFailureText } from "../lib/demoQr";
+import type { DemoQr } from "../lib/demoQr";
 import { friendlyError } from "../lib/errors";
-import { getCurrentUser } from "../lib/format";
+import { formatShortVND, getCurrentUser } from "../lib/format";
+import { defaultSource, holdIdOf, holdSourceOptions } from "../lib/holds";
 import { DEMO_PAYMENTS, spendingCandidates } from "../lib/payments";
 import { amountValue } from "../lib/record";
 import type { RouteResult, Transaction, UserState } from "../lib/types";
 import { useAsync } from "../lib/useAsync";
 import { refreshState, setUserState, useUserState } from "../lib/userState";
 import { formatMoneyInput } from "../components/onboarding/CreateProfile";
-import { FIELD, FIELD_LABEL } from "../components/ui/fields";
+import { FIELD, FIELD_LABEL, FIELD_NOTE } from "../components/ui/fields";
 
-/* Thanh toán (nút giữa của thanh điều hướng). Hai cách: quét mã QR (mô phỏng) hoặc nhập số tiền đã
- * trả. Mỗi khoản chi được Momchi trừ đúng Quỹ như thanh toán thật. Kèm: đơn ở app liên kết (ví đệm),
+/* Thanh toán (nút giữa của thanh điều hướng). Quét mã QR (mô phỏng), chuyển tiền cho một người, hoặc
+ * nhập số tiền đã trả. Mỗi khoản chi được Momchi trừ đúng Quỹ như thanh toán thật. Kèm: đơn ở app liên kết (ví đệm),
  * tiền mặt (chỉ theo dõi) và lối vào "Cần tiền gấp" khi không đủ tiền. */
 
-type Mode = "qr" | "manual" | "income";
-const MODES: Mode[] = ["qr", "manual", "income"];
-
-/** Mã QR mẫu: cửa hàng (trả thẳng từ Quỹ) và một QR cá nhân (đi qua chốt chặn chuyển tiền). */
-const QR_SAMPLES: { id: string; name: string; note: string; amount: number; person?: boolean }[] = [
-  { id: "pho", name: "Phở Thìn", note: "Quán ăn", amount: 60_000 },
-  { id: "highlands", name: "Highlands Coffee", note: "Cà phê", amount: 55_000 },
-  { id: "circlek", name: "Circle K", note: "Cửa hàng tiện lợi", amount: 42_000 },
-  { id: "person", name: "Nguyễn Văn Hùng", note: "QR cá nhân · chuyển tiền", amount: 1_500_000, person: true },
-];
+type Mode = "qr" | "transfer" | "manual" | "income";
+const MODES: Mode[] = ["qr", "transfer", "manual", "income"];
 
 const LINKED = DEMO_PAYMENTS.filter((p) => p.body.channel === "linked");
 
@@ -77,22 +74,35 @@ function PayScreen({ user, state }: { user: string; state: UserState }) {
             onClick={() => setMode(mode === "qr" ? null : "qr")}
           />
           <ModeTile
+            icon="send"
+            title="Chuyển tiền"
+            detail="Cho người thân, bạn bè"
+            active={mode === "transfer"}
+            onClick={() => setMode(mode === "transfer" ? null : "transfer")}
+          />
+        </div>
+        <div role="group" aria-label="Ghi lại khoản đã trả hoặc tiền vào" className="grid gap-3 sm:grid-cols-2">
+          <ModeTile
             icon="receipt"
             title="Nhập số tiền"
             detail="Đã trả, ghi lại"
             active={mode === "manual"}
             onClick={() => setMode(mode === "manual" ? null : "manual")}
+            compact
+          />
+          <ModeTile
+            icon="plus-circle"
+            title="Ghi tiền vào"
+            active={mode === "income"}
+            onClick={() => setMode(mode === "income" ? null : "income")}
+            compact
           />
         </div>
-        <ModeTile
-          icon="plus-circle"
-          title="Ghi tiền vào"
-          active={mode === "income"}
-          onClick={() => setMode(mode === "income" ? null : "income")}
-          compact
-        />
 
         {mode === "qr" && <QrFlow user={user} state={state} ready={ready} onResult={onResult} />}
+        {mode === "transfer" && (
+          <TransferFlow user={user} state={state} ready={ready} txs={txs.data ?? []} onResult={onResult} />
+        )}
         {mode === "manual" && (
           <RecordTransaction
             key="manual"
@@ -101,6 +111,7 @@ function PayScreen({ user, state }: { user: string; state: UserState }) {
             initialOpen
             title="Nhập số tiền đã trả"
             subtitle="Chi qua MoMo hay tiền mặt đều ghi được"
+            receipt
             onResult={onResult}
             onApproved={() => void refreshState(user)}
           />
@@ -130,7 +141,8 @@ function PayScreen({ user, state }: { user: string; state: UserState }) {
           <p className="text-sm text-muted">
             Momchi xoay từ các Quỹ của bạn, có lịch hoàn trả.
           </p>
-          <Link to="/rescue" className="btn btn-primary w-full">
+          {/* Mỗi màn một nút hồng: đang mở một cách thanh toán thì nút chính nằm trong đó. */}
+          <Link to="/rescue" className={`btn ${mode ? "btn-secondary" : "btn-primary"} w-full`}>
             <Icon name="siren" size={18} />
             Cần tiền gấp
           </Link>
@@ -139,6 +151,129 @@ function PayScreen({ user, state }: { user: string; state: UserState }) {
         <CashCard txs={txs.data ?? []} />
       </div>
     </div>
+  );
+}
+
+/** Người bạn đã chuyển tiền gần đây (mới nhất trước, không trùng tên), tối đa `max`. */
+export function recentRecipients(txs: Transaction[], max = 4): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  const sorted = [...txs].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  for (const t of sorted) {
+    if (t.direction !== "out" || t.channel !== "transfer") continue;
+    const key = t.merchant.trim().toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(t.merchant.trim());
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+/** Chuyển tiền cho một người: chọn người đã chuyển gần đây hoặc gõ tên, rồi qua chốt chặn chuyển
+ *  tiền (TransferTry): Momchi kiểm tra trước khi tiền đi; thiếu tiền thì gom (người quen) hoặc cảnh
+ *  báo (người mới / bị báo cáo). */
+export function TransferFlow({
+  user,
+  state,
+  ready,
+  txs,
+  onResult,
+}: {
+  user: string;
+  state: UserState;
+  ready: boolean;
+  txs: Transaction[];
+  onResult: (res: RouteResult) => void;
+}) {
+  const [name, setName] = useState("");
+  const [picked, setPicked] = useState<string | null>(null);
+  const [result, setResult] = useState<RouteResult | null>(null);
+  const recent = recentRecipients(txs);
+
+  if (!ready) {
+    return (
+      <section className="card flex flex-col gap-2">
+        <p className="text-sm text-muted">Lập kế hoạch Quỹ trước, Momchi mới biết lấy tiền chuyển từ Quỹ nào nha.</p>
+      </section>
+    );
+  }
+
+  return (
+    <section aria-labelledby="transfer-title" className="card flex flex-col gap-4">
+      <h2 id="transfer-title" className="card-title">
+        Chuyển tiền
+      </h2>
+      {result && <PaymentResult user={user} state={state} result={result} />}
+      {picked ? (
+        <div className="flex flex-col gap-3">
+          <BackLink onClick={() => setPicked(null)} label="Chọn người khác" />
+          <TransferTry
+            key={picked}
+            user={user}
+            state={state}
+            initialRecipient={picked}
+            amountEditable
+            onPaid={(res) => {
+              setResult(res);
+              setPicked(null);
+              setName("");
+              onResult(res);
+            }}
+          />
+        </div>
+      ) : (
+        <>
+          {recent.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <p className="text-xs font-semibold text-muted">Gần đây</p>
+              <ul className="flex flex-wrap gap-2">
+                {recent.map((r) => (
+                  <li key={r}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setResult(null);
+                        setPicked(r);
+                      }}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-3 text-sm text-ink hover:border-control"
+                    >
+                      <Icon name="user" size={16} className="text-muted" />
+                      {r}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <form
+            className="flex flex-col gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const n = name.trim();
+              if (!n) return;
+              setResult(null);
+              setPicked(n);
+            }}
+          >
+            <label className={FIELD_LABEL}>
+              Người nhận
+              <input
+                autoComplete="off"
+                maxLength={80}
+                placeholder="Tên hoặc số điện thoại"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className={FIELD}
+              />
+            </label>
+            <button type="submit" disabled={!name.trim()} className="btn btn-secondary self-start disabled:opacity-50">
+              Tiếp tục
+            </button>
+          </form>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -179,9 +314,9 @@ function ModeTile({
   );
 }
 
-/** Quét QR mô phỏng: khung camera + mã mẫu. Mã cửa hàng → màn xác nhận (số tiền, Quỹ trừ);
- *  mã cá nhân → chốt chặn chuyển tiền. */
-function QrFlow({
+/** Quét mã QR: mở camera thật (hoặc chọn ảnh), đọc mã demo của Momchi. Không có mã thì chạm một mã
+ *  mẫu. Mã cửa hàng → màn xác nhận (số tiền, Quỹ trừ); mã cá nhân → chốt chặn chuyển tiền. */
+export function QrFlow({
   user,
   state,
   ready,
@@ -192,21 +327,41 @@ function QrFlow({
   ready: boolean;
   onResult: (res: RouteResult) => void;
 }) {
-  const [picked, setPicked] = useState<(typeof QR_SAMPLES)[number] | null>(null);
+  const [picked, setPicked] = useState<DemoQr | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const [scanMsg, setScanMsg] = useState<string | null>(null);
+  const [samplesOpen, setSamplesOpen] = useState(false);
   const [amount, setAmount] = useState("");
   const [fundId, setFundId] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<RouteResult | null>(null);
+  const amountRef = useRef<HTMLInputElement>(null);
   const funds = spendingCandidates(state.funds);
+  const holdOptions = holdSourceOptions(state, formatShortVND);
+  const heldId = holdIdOf(fundId);
 
-  const scan = (q: (typeof QR_SAMPLES)[number]) => {
+  const scan = (q: DemoQr) => {
     setPicked(q);
-    setAmount(formatMoneyInput(String(q.amount)));
-    setFundId("");
+    setAmount(q.amount != null ? formatMoneyInput(String(q.amount)) : "");
+    // Có tiền đã gom thì chọn sẵn khoản mới nhất; không thì để Momchi gợi ý Quỹ.
+    setFundId(q.kind === "merchant" ? defaultSource(state) : "");
     setError(null);
+    setScanMsg(null);
     setResult(null);
   };
+
+  const onScanned = (text: string) => {
+    setScanning(false);
+    const r = parseScannedQr(text);
+    if (r.ok) scan(r.qr);
+    else setScanMsg(scanFailureText(r.reason));
+  };
+
+  const needsAmount = picked != null && picked.kind === "merchant" && picked.amount == null;
+  useEffect(() => {
+    if (needsAmount) amountRef.current?.focus();
+  }, [needsAmount, picked]);
 
   const pay = async () => {
     if (!picked) return;
@@ -220,10 +375,11 @@ function QrFlow({
     try {
       const res = await api.simulatePayment(user, {
         merchant: picked.name,
-        raw_desc: `Quét QR - ${picked.name}`,
+        raw_desc: qrRawDesc(picked),
         amount: v,
         channel: "confirm",
-        fund_id: fundId || null,
+        fund_id: heldId ? null : fundId || null,
+        ...(heldId ? { hold_id: heldId } : {}),
       });
       setResult(res);
       setPicked(null);
@@ -255,51 +411,71 @@ function QrFlow({
 
       {!picked && !result && (
         <>
-          {/* Khung camera mô phỏng */}
-          <div className="relative mx-auto flex aspect-square w-full max-w-[260px] items-center justify-center rounded-[20px] bg-ink text-surface">
+          {/* Chạm khung để mở camera quét */}
+          <button
+            type="button"
+            onClick={() => {
+              setScanMsg(null);
+              setScanning(true);
+            }}
+            className="relative mx-auto flex aspect-square w-full max-w-[260px] items-center justify-center rounded-[20px] bg-ink text-surface"
+          >
             {["top-3 left-3 border-t-2 border-l-2", "top-3 right-3 border-t-2 border-r-2", "bottom-3 left-3 border-b-2 border-l-2", "bottom-3 right-3 border-b-2 border-r-2"].map(
               (c) => (
                 <span key={c} aria-hidden className={`absolute size-8 rounded-md border-surface ${c}`} />
               ),
             )}
-            <span className="flex flex-col items-center gap-2 px-6 text-center text-sm">
+            <span className="flex flex-col items-center gap-2 px-6 text-center text-sm font-medium">
               <Icon name="qr" size={36} />
-              Đưa mã QR vào khung
+              Mở camera quét mã
             </span>
-          </div>
+          </button>
+
+          {scanMsg && (
+            <div role="alert" className="flex flex-col items-start gap-1">
+              <p className="flex items-start gap-1.5 text-sm font-medium text-coral-text">
+                <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
+                {scanMsg}
+              </p>
+              <button type="button" onClick={() => setScanning(true)} className="btn-text text-sm">
+                Quét lại
+              </button>
+            </div>
+          )}
+
           <div className="flex flex-col gap-2">
-            <p className="text-xs font-medium text-muted">Bản demo: chạm một mã mẫu để quét</p>
-            <ul className="flex flex-col divide-y divide-rule">
-              {QR_SAMPLES.map((q) => (
-                <li key={q.id}>
-                  <button
-                    type="button"
-                    onClick={() => scan(q)}
-                    className="flex min-h-14 w-full items-center gap-3 py-2 text-left"
-                  >
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-raised text-ink">
-                      <Icon name={q.person ? "user" : "qr"} size={17} />
-                    </span>
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate text-sm font-medium text-ink">{q.name}</span>
-                      <span className="truncate text-xs text-muted">{q.note}</span>
-                    </span>
-                    <Money amount={q.amount} format="short" className="text-sm font-semibold text-ink" />
-                    <Icon name="chevron-right" size={16} className="text-muted" />
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <button
+              type="button"
+              aria-expanded={samplesOpen}
+              aria-controls="qr-samples"
+              onClick={() => setSamplesOpen((v) => !v)}
+              className="btn-text inline-flex items-center gap-1 self-start text-sm"
+            >
+              Không có mã để quét? Chạm một mã mẫu
+              <Icon name="chevron-down" size={16} className={samplesOpen ? "rotate-180" : ""} />
+            </button>
+            {samplesOpen && <QrSampleList onPick={scan} />}
+            <a
+              href="/qr-demo"
+              target="_blank"
+              rel="noopener"
+              className="btn-text inline-flex min-h-11 items-center self-start text-sm"
+            >
+              Mở bộ mã QR demo
+            </a>
           </div>
         </>
       )}
 
-      {picked?.person && (
+      {picked?.kind === "person" && (
         <div className="flex flex-col gap-3">
           <BackLink onClick={() => setPicked(null)} />
           <TransferTry
             user={user}
             state={state}
+            initialRecipient={picked.name}
+            initialAmount={picked.amount}
+            amountEditable
             onPaid={(res) => {
               setResult(res);
               setPicked(null);
@@ -309,31 +485,41 @@ function QrFlow({
         </div>
       )}
 
-      {picked && !picked.person && (
+      {picked && picked.kind === "merchant" && (
         <div className="flex flex-col gap-4">
           <BackLink onClick={() => setPicked(null)} />
           <div className="flex items-center gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-raised text-ink">
-              <Icon name="qr" size={20} />
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-raised text-ink">
+              <Icon name="qr" size={24} />
             </span>
             <span className="flex min-w-0 flex-col">
-              <span className="truncate text-base font-semibold text-ink">{picked.name}</span>
-              <span className="text-xs text-muted">{picked.note}</span>
+              <span className="text-xl font-semibold leading-7 text-ink">{picked.name}</span>
+              {picked.note && <span className="text-sm text-muted">{picked.note}</span>}
             </span>
           </div>
           <label className={FIELD_LABEL}>
             Số tiền
             <input
+              ref={amountRef}
               inputMode="numeric"
               autoComplete="off"
+              placeholder="0"
               value={amount}
               onChange={(e) => setAmount(formatMoneyInput(e.target.value))}
-              className={`${FIELD} tabular`}
+              className={`${FIELD} tabular !h-14 !text-2xl font-semibold`}
             />
+            {needsAmount && (
+              <span className={FIELD_NOTE}>Mã này không kèm số tiền, bạn nhập số tiền nha.</span>
+            )}
           </label>
           <label className={FIELD_LABEL}>
             Nguồn tiền
             <select value={fundId} onChange={(e) => setFundId(e.target.value)} className={FIELD}>
+              {holdOptions.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
               <option value="">Momchi gợi ý Quỹ phù hợp</option>
               {funds.map((f) => (
                 <option key={f.id} value={f.id}>
@@ -341,6 +527,7 @@ function QrFlow({
                 </option>
               ))}
             </select>
+            {heldId && <span className={FIELD_NOTE}>Trả từ khoản đã gom, các Quỹ giữ nguyên.</span>}
           </label>
           {error && (
             <p role="alert" className="flex items-start gap-1.5 text-sm font-medium text-coral-text">
@@ -372,15 +559,52 @@ function QrFlow({
           </button>
         </>
       )}
+
+      {scanning &&
+        createPortal(
+          <QrScanner onResult={onScanned} onClose={() => setScanning(false)} />,
+          document.body,
+        )}
     </section>
   );
 }
 
-function BackLink({ onClick }: { onClick: () => void }) {
+/** Danh sách mã mẫu để chạm khi không có mã thật để quét. */
+export function QrSampleList({ onPick }: { onPick: (q: DemoQr) => void }) {
+  return (
+    <ul id="qr-samples" className="flex flex-col divide-y divide-rule">
+      {DEMO_QRS.map((q) => (
+        <li key={q.id}>
+          <button
+            type="button"
+            onClick={() => onPick(q)}
+            className="flex min-h-14 w-full items-center gap-3 py-2 text-left"
+          >
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-raised text-ink">
+              <Icon name={q.kind === "person" ? "user" : "qr"} size={17} />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-sm font-medium text-ink">{q.name}</span>
+              <span className="truncate text-xs text-muted">{q.note}</span>
+            </span>
+            {q.amount != null ? (
+              <Money amount={q.amount} format="short" className="text-sm font-semibold text-ink" />
+            ) : (
+              <span className="text-xs text-muted">Tự nhập</span>
+            )}
+            <Icon name="chevron-right" size={16} className="text-muted" />
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function BackLink({ onClick, label = "Quét mã khác" }: { onClick: () => void; label?: string }) {
   return (
     <button type="button" onClick={onClick} className="btn-text inline-flex min-h-11 items-center gap-1 self-start text-sm">
       <Icon name="chevron-right" size={16} className="rotate-180" />
-      Quét mã khác
+      {label}
     </button>
   );
 }

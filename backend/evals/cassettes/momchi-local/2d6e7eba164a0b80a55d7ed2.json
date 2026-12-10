@@ -8,19 +8,19 @@
  "stop_reason": "tool_use",
  "usage": {
   "in": 1829,
-  "out": 239,
+  "out": 241,
   "cache_read": 1828,
   "cache_write": 0
  },
  "content": [
   {
    "toolUse": {
-    "toolUseId": "54NZSdfVawteVEcEO5HotxEr6PqiqZU3",
+    "toolUseId": "3Mc8rxLIupYA9gkKQCuKSLVldOCWlAFn",
     "name": "submit_rescue_text",
     "input": {
      "family_message": "Cả nhà ơi, con đang cần 3,5tr cho laptop hỏng màn hình, cần để làm việc và 4,49tr tiền ăn tới 24/11. Con tự gom được 2,2tr rồi. Nhà mình góp giúp con 4tr vào Quỹ nhóm này nhé, coi như ứng trước tiền tháng sau, con sẽ trừ lại sau ạ. Con cảm ơn cả nhà!",
-     "question": "Nếu mang đi bảo hành hoặc sửa ở tiệm uy tín để tiết kiệm chi phí hơn thì sao nhỉ?",
-     "summary": "Momchi thấy bạn đang thực sự thiếu 5,79tr vì cần 3,5tr sửa laptop và 4,49tr tiền ăn tối thiểu đến 24/11 (tổng là 7,99tr). Hiện tại các Quỹ đã gom được 2,2tr, còn một khoản thu ngày 6/11 Momchi chưa tính vào vì chưa chắc chắn. Bạn xem qua các phương án Momchi gợi ý rồi quyết định nhé."
+     "question": "Nếu đem đi bảo hành hoặc sửa ở tiệm uy tín thì chi phí có thể thấp hơn không bạn?",
+     "summary": "Momchi thấy bạn đang thực sự thiếu 5,79tr vì cần 3,5tr sửa laptop và 4,49tr tiền ăn tối thiểu đến 24/11 (tổng là 7,99tr). Hiện tại các Quỹ đã gom được 2,2tr, Momchi cũng chưa tính khoản thu dự kiến ngày 6/11 vào để đảm bảo an toàn. Bạn xem qua các phương án Momchi gợi ý rồi quyết định nhé."
     }
    }
   }

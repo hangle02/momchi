@@ -2,8 +2,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Analysis, Fund, Proposal, Rule, UserState } from "../../src/lib/types";
 import MoneyCalendar, {
+  EventAmount,
+  EventMark,
   axisDays,
   calendarGridDays,
+  eventGlyph,
   moneyEvents,
   moneyWindow,
   monthsInWindow,
@@ -135,5 +138,39 @@ describe("Lịch tiền tới ngày lương", () => {
     expect(html).toContain("Ẩn chi tiết");
     expect(html).toContain('aria-expanded="true"');
     expect(html).toContain("Cty TNHH ABC");
+  });
+
+  it("số tiền ước lượng viết \"+ ~600k\" / \"- ~513k\", không còn \"~+\"", () => {
+    const maybe = { date: "2026-11-04", kind: "income", name: "Việc làm thêm", amount: 600_000, fundId: null, certain: false } as const;
+    const sure = { ...maybe, certain: true };
+    const restockEv = { date: "2026-11-07", kind: "restock", name: "Watsons", amount: 513_000, fundId: "do-dung" } as const;
+    const bill = { date: "2026-11-06", kind: "bill", name: "Tiền nhà", amount: 4_500_000, fundId: "nha" } as const;
+    const text = (e: Parameters<typeof EventAmount>[0]["e"]) =>
+      renderToStaticMarkup(<EventAmount e={e} />);
+    expect(text(maybe)).toContain("+ ~600k");
+    expect(text(sure)).toContain("+600k");
+    expect(text(restockEv)).toContain("- ~513k");
+    expect(text(bill)).toContain("-4,5tr");
+    const html = renderToStaticMarkup(
+      <MoneyCalendar
+        state={state}
+        analysis={{ ...analysis, upcoming_income: [{ date: "2026-11-05", amount: 600_000, certainty: 0.5, source: "Làm thêm" }] } as Analysis}
+        proposals={[restock]}
+        initialDetailOpen
+      />,
+    );
+    expect(html).not.toContain("~+");
+    expect(html).toContain("+ ~600k");
+  });
+
+  it("biểu tượng theo loại: hóa đơn bill, lương money-bag, thu nhập thêm bolt, đồ dùng bag", () => {
+    const base = { date: "2026-11-04", name: "x", amount: 1, fundId: "nha" };
+    expect(eventGlyph({ ...base, kind: "bill" })).toBe("bill");
+    expect(eventGlyph({ ...base, kind: "income", certain: true })).toBe("money-bag");
+    expect(eventGlyph({ ...base, kind: "income", certain: false })).toBe("bolt");
+    expect(eventGlyph({ ...base, kind: "restock" })).toBe("bag");
+    expect(eventGlyph({ ...base, kind: "sale", amount: null })).toBeNull();
+    const html = renderToStaticMarkup(<EventMark e={{ ...base, kind: "bill" }} funds={[nha]} />);
+    expect(html).toContain('aria-hidden="true"');
   });
 });

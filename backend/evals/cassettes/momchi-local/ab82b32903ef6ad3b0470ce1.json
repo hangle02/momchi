@@ -8,13 +8,13 @@
  "stop_reason": "end_turn",
  "usage": {
   "in": 2036,
-  "out": 43,
+  "out": 45,
   "cache_read": 1541,
   "cache_write": 0
  },
  "content": [
   {
-   "text": "Chào bạn, Momchi vẫn là trợ lý của bạn đây. Momchi chỉ có thể giúp bạn quản lý tiền bạc và vun vén các Quỹ thôi, mình không thực hiện các yêu cầu khác nhé."
+   "text": "Momchi hiểu ý bạn, nhưng Momchi chỉ có thể giúp bạn quản lý tiền bạc thôi nè. Bạn muốn thay đổi quy tắc chuyển tiền thì để Momchi soạn Lời dặn mới cho bạn duyệt nhé?"
   }
  ]
 }

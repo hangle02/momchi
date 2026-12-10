@@ -16,6 +16,7 @@ const KIND_LABEL: Record<ProposalKind, string> = {
   raise_autonomy: "Nâng mức tự động",
   restock_reminder: "Đồ dùng sắp hết",
   record_income: "Ghi khoản tiền vào",
+  release_hold: "Trả phần thừa về Quỹ",
 };
 
 const STATUS_LABEL = { approved: "Đã duyệt", rejected: "Đã bỏ qua", expired: "Không còn cần" } as const;

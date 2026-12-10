@@ -1,0 +1,20 @@
+{
+ "about": {
+  "last_user": "Đã chi rồi",
+  "rounds": 5,
+  "tool_choice": null,
+  "n_tools": 11
+ },
+ "stop_reason": "end_turn",
+ "usage": {
+  "in": 4358,
+  "out": 45,
+  "cache_read": 4209,
+  "cache_write": 0
+ },
+ "content": [
+  {
+   "text": "Momchi đã ghi khoản 500k đi đám cưới rồi nhé. Vì bạn chi bằng tiền mặt nên số dư trong ví và các Quỹ vẫn giữ nguyên để bạn tiện theo dõi."
+  }
+ ]
+}

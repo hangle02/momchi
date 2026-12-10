@@ -395,6 +395,37 @@ class RescuePlan(BaseModel):
     status: Literal["draft", "confirmed"] = "draft"
 
 
+class HoldSource(BaseModel):
+    """Một nguồn tiền của khoản giữ: lấy từ Quỹ nào (hoặc phần dư ví), bao nhiêu, đã trả về bao
+    nhiêu. Phần thừa trả về theo thứ tự ngược lúc lấy (Quỹ "đau" nhất, VD Quỹ Nhà, nhận lại
+    trước)."""
+
+    fund_id: str  # WALLET_ID = phần dư sẵn trong ví (không cần trả về đâu)
+    amount: VND
+    returned: VND = 0
+
+
+class WalletHold(BaseModel):
+    """Tiền đã gom về Ví MoMo cho một khoản sắp chi ("Gom về ví" ở Cần tiền gấp), CHƯA trả cho ai.
+    Phần đang giữ (`remaining`) không bị cất về Quỹ cuối ngày, không bị nạp/ứng/chuyển đi; chỉ dùng
+    khi user chọn "Trả bằng tiền đã gom" lúc thanh toán. Dùng ít hơn thì user báo (màn chính hoặc
+    chat "chỉ hết 300k") và phần thừa về lại đúng Quỹ đã lấy."""
+
+    id: str
+    plan_id: str
+    reason: str
+    amount: VND  # đã gom và giữ cho khoản này
+    used: VND = 0  # đã trả từ khoản giữ
+    released: VND = 0  # đã trả phần thừa về Quỹ / thả về ví
+    created: date
+    sources: list[HoldSource] = Field(default_factory=list)
+    status: Literal["active", "closed"] = "active"
+
+    @property
+    def remaining(self) -> int:
+        return max(0, self.amount - self.used - self.released)
+
+
 # ---------- Quyền của Momchi ----------
 
 
@@ -550,7 +581,7 @@ class Proposal(BaseModel):
     kind: Literal[
         "create_fund", "update_fund", "add_rule", "update_rule", "remove_rule",
         "transfer", "rescue", "routing_confirm", "raise_autonomy", "restock_reminder",
-        "record_income",
+        "record_income", "release_hold",
     ]
     payload: dict
     reason: str
@@ -711,6 +742,20 @@ class UserState(BaseModel):
     last_run: date | None = None
     # Khoản thanh toán đã chia theo hóa đơn (POST /receipt/split có tx_id).
     receipt_splits: list[ReceiptSplitRecord] = Field(default_factory=list)
+    # Phiên chat hiện tại ("Cuộc trò chuyện mới"); None = phiên đầu / cũ (tin chưa có `session`).
+    chat_session: str | None = None
+    # Tiền đã gom về ví cho khoản sắp chi (Cần tiền gấp → "Gom về ví"), chưa trả cho ai.
+    holds: list[WalletHold] = Field(default_factory=list)
+
+    @property
+    def held(self) -> int:
+        """Phần ví đang giữ cho các khoản sắp chi: không ai được tự động dùng."""
+        return sum(h.remaining for h in self.holds if h.status == "active")
+
+    @property
+    def free_wallet(self) -> int:
+        """Số dư ví trừ phần đang giữ: phần Momchi và các quy tắc được dùng."""
+        return self.wallet_balance - self.held
 
 
 class ChatMessage(BaseModel):
@@ -718,6 +763,28 @@ class ChatMessage(BaseModel):
     text: str
     proposals: list[Proposal] = Field(default_factory=list)  # Lời dặn mới tạo trong lượt này
     at: datetime | None = None
+    # Phiên chat chứa tin này; None = phiên đầu / tin ghi trước khi có phiên (id "legacy" ở API).
+    session: str | None = None
+
+
+class ChatSessionInfo(BaseModel):
+    """Một cuộc trò chuyện trong GET /users/{id}/chat/sessions."""
+
+    id: str  # "legacy" = phiên đầu (tin chưa gắn phiên)
+    title: str
+    started_at: datetime | None = None
+    last_at: datetime | None = None
+    count: int
+    current: bool = False
+
+
+class ChatSessionCreated(BaseModel):
+    session: str
+    sessions: list[ChatSessionInfo]
+
+
+class ChatSessionSwitch(BaseModel):
+    session: str = Field(min_length=1, max_length=64)
 
 
 # ---------- Hợp đồng API: request bodies ----------
@@ -767,6 +834,10 @@ class RescueConfirmRequest(BaseModel):
     adjustments: dict[str, VND] = Field(
         default_factory=dict, description="fund_id -> số tiền user chỉnh bằng thanh kéo"
     )
+    # "pay": gom rồi trả luôn (phương án có `payment` = thanh toán quét mã bị thiếu tiền).
+    # "hold": gom về Ví MoMo, giữ cho khoản sắp chi (chưa biết trả cho ai). None = "pay" nếu
+    # phương án có `payment`, ngược lại "pay" như cũ (tương thích API cũ; giao diện gửi "hold").
+    mode: Literal["pay", "hold"] | None = None
 
 
 class RescueConfirmPlanRequest(RescueConfirmRequest):
@@ -807,6 +878,23 @@ class SimulatePaymentRequest(BaseModel):
     channel: PaymentChannel = PaymentChannel.LINKED
     # Quỹ user tự chọn làm nguồn tiền (VD chuyển tiền sau chốt chặn); None = Momchi trừ đúng Quỹ.
     fund_id: str | None = None
+    # Trả bằng tiền đã gom (WalletHold.id). Thiếu thì phần còn lại đi như thanh toán thường.
+    hold_id: str | None = None
+
+
+class HoldSettleRequest(BaseModel):
+    """POST /users/{id}/holds/{hid}/settle: khoản này thực tế hết bao nhiêu (`spent`, tổng cả phần
+    đã trả qua app). None = không dùng nữa, trả hết phần đang giữ về Quỹ."""
+
+    spent: VND | None = Field(default=None, ge=0)
+
+
+class HoldSettleResult(BaseModel):
+    state: UserState
+    action: ActionLog | None = None
+    released: VND  # số vừa trả về Quỹ / thả về ví
+    kept: VND  # số còn giữ (chưa trả qua app)
+    message: str
 
 
 class TransferCheckRequest(BaseModel):
@@ -817,8 +905,25 @@ class TransferCheckRequest(BaseModel):
     fund_id: str | None = None  # Quỹ định lấy tiền; None = ví
 
 
+# --- Chuyển quỹ (người dùng tự chuyển giữa Quỹ / ví) ---
+
+
+class FundTransferRequest(BaseModel):
+    """POST /users/{id}/funds/transfer: `from_fund` / `to_fund` là id Quỹ hoặc WALLET_ID ("vi")."""
+
+    from_fund: str
+    to_fund: str
+    amount: VND = Field(gt=0)
+    note: str | None = Field(default=None, max_length=60)
+
+
+class FundTransferResult(BaseModel):
+    state: UserState
+    action: ActionLog
+
+
 class TransferSignal(BaseModel):
-    kind: Literal["new_recipient", "unusual_amount", "protected_fund", "plan_short"]
+    kind: Literal["reported", "new_recipient", "unusual_amount", "protected_fund", "plan_short"]
     text: str
 
 
@@ -829,6 +934,9 @@ class TransferCheck(BaseModel):
     signals: list[TransferSignal] = Field(default_factory=list)
     checklist: list[str] = Field(default_factory=list)
     message: str
+    # Đã từng chuyển cho người này và người này chưa bị báo cáo: thiếu tiền thì Momchi gom từ Quỹ
+    # khác rồi chuyển luôn. False thì vẫn gom được, nhưng hiện cảnh báo trước.
+    trusted: bool = False
 
 
 class ClockRequest(BaseModel):
