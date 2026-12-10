@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
-import { recentRecipients, TransferFlow } from "../../src/pages/Pay";
+import { recentRecipients } from "../../src/pages/Pay";
+import TransferSend from "../../src/components/pay/TransferSend";
 import type { Fund, Transaction, UserState } from "../../src/lib/types";
 
 const t = (merchant: string, date: string, over: Partial<Transaction> = {}): Transaction =>
@@ -39,6 +40,13 @@ const state: UserState = {
   plan_approved: true,
 };
 
+const render = (props: Partial<Parameters<typeof TransferSend>[0]> = {}) =>
+  renderToStaticMarkup(
+    <MemoryRouter>
+      <TransferSend user="u" state={state} txs={[]} onBack={() => {}} onPaid={() => {}} {...props} />
+    </MemoryRouter>,
+  );
+
 describe("Thanh toán: Chuyển tiền", () => {
   it("người nhận gần đây: mới nhất trước, không trùng, chỉ chuyển khoản đi", () => {
     const txs = [
@@ -52,24 +60,34 @@ describe("Thanh toán: Chuyển tiền", () => {
     expect(recentRecipients(txs, 1)).toEqual(["Mẹ"]);
   });
 
-  it("hiện người gần đây và ô nhập người nhận", () => {
-    const html = renderToStaticMarkup(
-      <MemoryRouter>
-        <TransferFlow user="u" state={state} ready txs={[t("Mẹ", "2026-10-06")]} onResult={() => {}} />
-      </MemoryRouter>,
-    );
+  it("bước chọn người: ô tìm người nhận, avatar người gần đây, nút Tiếp tục", () => {
+    const html = render({ txs: [t("Mẹ", "2026-10-06")] });
     expect(html).toContain("Gần đây");
     expect(html).toContain("Mẹ");
     expect(html).toContain("Người nhận");
+    expect(html).toContain("Tên hoặc số điện thoại");
     expect(html).toContain("Tiếp tục");
+    expect(html).toContain('aria-label="Quay lại"');
   });
 
-  it("chưa có kế hoạch Quỹ thì nhắc lập trước", () => {
-    const html = renderToStaticMarkup(
-      <MemoryRouter>
-        <TransferFlow user="u" state={state} ready={false} txs={[]} onResult={() => {}} />
-      </MemoryRouter>,
-    );
-    expect(html).toContain("Lập kế hoạch Quỹ trước");
+  it("có người nhận sẵn (quét QR cá nhân): vào thẳng bước số tiền, có chip số tiền nhanh và nguồn tiền", () => {
+    const html = render({ initialRecipient: "Nguyễn Văn Hùng", initialAmount: 200_000 });
+    expect(html).toContain("Nguyễn Văn Hùng");
+    expect(html).toContain("Momchi kiểm tra trước khi chuyển");
+    expect(html).toContain('value="200.000"');
+    expect(html).toContain("500.000");
+    expect(html).toContain("Lấy từ");
+    expect(html).toContain("Quỹ Ăn uống");
+    expect(html).toContain("Số tiền chuyển");
+  });
+
+  it("nguồn tiền thiếu thì nhắc trước khi bấm", () => {
+    const html = render({ initialRecipient: "Mẹ", initialAmount: 1_500_000 });
+    expect(html).toContain("thiếu");
+  });
+
+  it("không có Quỹ nào chuyển được thì nói rõ", () => {
+    const html = render({ state: { ...state, funds: [{ ...fund, type: "buffer" }] } });
+    expect(html).toContain("chưa có Quỹ nào chuyển tiền được");
   });
 });

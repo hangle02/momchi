@@ -4,10 +4,10 @@ import jsQR from "jsqr";
 import { describe, expect, it } from "vitest";
 import QrCodeSvg, { qrMatrix, qrPath } from "../../src/components/pay/QrCodeSvg";
 import QrScanner from "../../src/components/pay/QrScanner";
-import { QrFlow, QrSampleList } from "../../src/pages/Pay";
+import { ScanHero } from "../../src/pages/Pay";
+import { QrSampleList } from "../../src/components/pay/QrSamples";
 import QrDemo from "../../src/pages/QrDemo";
 import { DEMO_QRS, encodeDemoQr, parseScannedQr } from "../../src/lib/demoQr";
-import type { UserState } from "../../src/lib/types";
 
 /** Vẽ ma trận ra điểm ảnh RGBA (nền trắng, viền 4 ô) để jsQR đọc, không cần canvas. */
 function rasterize(text: string, scale = 4, margin = 4) {
@@ -27,17 +27,6 @@ function rasterize(text: string, scale = 4, margin = 4) {
   return { data, size };
 }
 
-const state = {
-  user_id: "u",
-  today: "2026-11-02",
-  funds: [],
-  wallet_balance: 0,
-  rules: [],
-  advances: [],
-  autonomy: { paused: false, per_action: {}, default_level: "ask_first", max_auto_amount: 300_000, snooze_days: 7 },
-  overrides: [],
-  plan_approved: true,
-} as unknown as UserState;
 
 describe("trang /qr-demo", () => {
   const html = renderToStaticMarkup(
@@ -79,19 +68,18 @@ describe("QrCodeSvg", () => {
 });
 
 describe("Pay: quét QR", () => {
-  it("khung camera là nút, danh sách mã mẫu thu gọn, có link bộ mã demo", () => {
-    const html = renderToStaticMarkup(
-      <MemoryRouter>
-        <QrFlow user="u" state={state} ready onResult={() => undefined} />
-      </MemoryRouter>,
-    );
-    expect(html).toContain("Mở camera quét mã");
-    expect(html).toContain("Không có mã để quét? Chạm một mã mẫu");
-    expect(html).toContain('aria-expanded="false"');
-    expect(html).toContain('href="/qr-demo"');
-    expect(html).toContain('target="_blank"');
-    expect(html).toContain('rel="noopener"');
-    expect(html).toContain("Mở bộ mã QR demo");
+  it("khối quét mã: nút hồng mở camera, có lối dùng mã mẫu", () => {
+    const html = renderToStaticMarkup(<ScanHero ready onScan={() => undefined} onSamples={() => undefined} />);
+    expect(html).toContain("Quét mã QR");
+    expect(html).toContain("Mở camera quét");
+    expect(html).toContain("btn-primary");
+    expect(html).toContain("Dùng mã mẫu");
+  });
+
+  it("chưa có kế hoạch thì nút quét tắt, không tô hồng", () => {
+    const html = renderToStaticMarkup(<ScanHero ready={false} onScan={() => undefined} onSamples={() => undefined} />);
+    expect(html).toContain("disabled");
+    expect(html).not.toContain("btn-primary");
   });
 
   it("danh sách mã mẫu đủ các mã, mã không kèm tiền ghi Tự nhập", () => {
@@ -112,5 +100,17 @@ describe("QrScanner", () => {
     expect(html).toContain("Chọn ảnh có mã QR");
     expect(html).toContain("Đưa mã QR vào khung");
     expect(html).toContain('aria-live="polite"');
+    expect(html).toContain("Quét mã QR demo của Momchi");
+    // Không truyền tab thì không có thanh tab đáy.
+    expect(html).not.toContain("QR nhận tiền");
+  });
+
+  it("có thanh tab đáy như ví thật khi truyền Mã mẫu / QR nhận tiền", () => {
+    const html = renderToStaticMarkup(
+      <QrScanner onResult={() => undefined} onClose={() => undefined} onSamples={() => undefined} onReceive={() => undefined} />,
+    );
+    expect(html).toContain("Mã mẫu");
+    expect(html).toContain('aria-current="page"');
+    expect(html).toContain("QR nhận tiền");
   });
 });

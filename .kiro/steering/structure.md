@@ -81,6 +81,7 @@ docs/                    implementation-plan.md, huong-dan-doi.md, kiro-prompts.
 | POST | /api/users/{id}/tick | rule-engine ✅ ({phase}: chạy quy tắc cho "hôm nay", trả TickResult) |
 | POST | /api/users/{id}/route | payment-routing ✅ (trả RouteResult cho một giao dịch mới) |
 | POST | /api/users/{id}/simulate-payment | payment-routing ✅ (demo: "Thử đặt GrabFood 85k") |
+| POST | /api/users/{id}/route-preview | payment-routing ✅ (Quỹ sẽ trừ, hiện sẵn ở "Nguồn tiền" màn Xác nhận thanh toán; không đổi state) |
 | POST | /api/users/{id}/routing-overrides | payment-routing ✅ (user dạy Momchi) |
 | POST | /api/users/{id}/rescue | rescue ✅ (RescuePlan cho "hôm nay", lưu nháp trong UserState.rescue_plans) |
 | POST | /api/users/{id}/rescue/confirm | rescue ✅ ({plan, adjustments} → RescueConfirmResult; 404/409/422) |

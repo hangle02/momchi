@@ -27,6 +27,7 @@ import type {
   FamilyStuckDraft,
   RescueRequest,
   RouteResult,
+  RoutingDecision,
   ReceiptRead,
   ReceiptItemsRead,
   ReceiptItemsRequest,
@@ -181,6 +182,9 @@ export const api = {
    *  amount: 85000, channel: "linked" }. */
   simulatePayment: (userId: string, body: SimulatePaymentRequest) =>
     post<RouteResult>(`${u(userId)}/simulate-payment`, body),
+  /** Màn xác nhận thanh toán: Quỹ Momchi sẽ trừ (fund_id, null = chưa rõ). Không đổi state. */
+  routePreview: (userId: string, body: SimulatePaymentRequest) =>
+    post<RoutingDecision>(`${u(userId)}/route-preview`, body),
   /** Chốt chặn chuyển tiền: chỉ chấm dấu hiệu, không chuyển tiền. */
   transferCheck: (userId: string, body: TransferCheckRequest) =>
     post<TransferCheck>(`${u(userId)}/transfer-check`, body),

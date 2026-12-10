@@ -1,11 +1,15 @@
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { usePersona, useWho } from "../components/layout/MobileShell";
+import MerchantConfirm from "../components/pay/MerchantConfirm";
+import { FlowHeader } from "../components/pay/PayKit";
+import PayReceipt from "../components/pay/PayReceipt";
+import type { ReceiptKind } from "../components/pay/PayReceipt";
+import QrSamplesSheet from "../components/pay/QrSamples";
 import QrScanner from "../components/pay/QrScanner";
+import ReceiveQr from "../components/pay/ReceiveQr";
+import TransferSend from "../components/pay/TransferSend";
 import RecordTransaction from "../components/home/RecordTransaction";
-import TransferTry from "../components/home/TransferTry";
-import { PaymentResult } from "../components/home/TryPayment";
-import { SplitEntryLink } from "./ReceiptSplit";
 import Icon from "../components/ui/icons";
 import type { IconName } from "../components/ui/icons";
 import Money from "../components/ui/Money";
@@ -13,25 +17,32 @@ import { ErrorState, SkeletonCards } from "../components/ui/States";
 import { addRecords, loadActivity, saveActivity } from "../lib/activity";
 import { api } from "../lib/api";
 import { cashSummary } from "../lib/cash";
-import { DEMO_QRS, parseScannedQr, qrRawDesc, scanFailureText } from "../lib/demoQr";
+import { parseScannedQr, scanFailureText } from "../lib/demoQr";
 import type { DemoQr } from "../lib/demoQr";
 import { friendlyError } from "../lib/errors";
-import { formatShortVND, getCurrentUser } from "../lib/format";
-import { defaultSource, holdIdOf, holdSourceOptions } from "../lib/holds";
-import { DEMO_PAYMENTS, spendingCandidates } from "../lib/payments";
-import { amountValue } from "../lib/record";
+import { getCurrentUser } from "../lib/format";
+import { DEMO_PAYMENTS } from "../lib/payments";
 import type { RouteResult, Transaction, UserState } from "../lib/types";
 import { useAsync } from "../lib/useAsync";
 import { refreshState, setUserState, useUserState } from "../lib/userState";
-import { formatMoneyInput } from "../components/onboarding/CreateProfile";
-import { FIELD, FIELD_LABEL, FIELD_NOTE } from "../components/ui/fields";
 
-/* Thanh toán (nút giữa của thanh điều hướng). Quét mã QR (mô phỏng), chuyển tiền cho một người, hoặc
- * nhập số tiền đã trả. Mỗi khoản chi được Momchi trừ đúng Quỹ như thanh toán thật. Kèm: đơn ở app liên kết (ví đệm),
- * tiền mặt (chỉ theo dõi) và lối vào "Cần tiền gấp" khi không đủ tiền. */
+/* Thanh toán (nút giữa thanh điều hướng), làm theo cách các ví điện tử làm:
+ * - màn chính: khối "Quét mã QR" lớn + lưới thao tác (Chuyển tiền, QR nhận tiền, ghi khoản đã trả,
+ *   ghi tiền vào) + đơn ví liên kết + lối vào Cần tiền gấp, tiền mặt;
+ * - mỗi việc là một màn riêng có nút lùi: Xác nhận thanh toán → Biên lai; Chuyển tiền: chọn người →
+ *   số tiền → Momchi kiểm tra → Biên lai. Nguồn tiền chọn trong bottom sheet.
+ * Mỗi khoản chi được Momchi trừ đúng Quỹ như thanh toán thật. */
 
-type Mode = "qr" | "transfer" | "manual" | "income";
-const MODES: Mode[] = ["qr", "transfer", "manual", "income"];
+export { recentRecipients } from "../components/pay/TransferSend";
+
+type View =
+  | { k: "home" }
+  | { k: "merchant"; qr: DemoQr }
+  | { k: "transfer"; recipient?: string; amount?: number }
+  | { k: "receive" }
+  | { k: "manual" }
+  | { k: "income" }
+  | { k: "receipt"; res: RouteResult; kind: ReceiptKind; again?: "scan" | "transfer" };
 
 const LINKED = DEMO_PAYMENTS.filter((p) => p.body.channel === "linked");
 
@@ -47,591 +58,366 @@ export default function Pay() {
   return <PayScreen user={user} state={state} />;
 }
 
+function initialView(mode: string | null): View {
+  if (mode === "transfer") return { k: "transfer" };
+  if (mode === "manual") return { k: "manual" };
+  if (mode === "income") return { k: "income" };
+  if (mode === "receive") return { k: "receive" };
+  return { k: "home" };
+}
+
 function PayScreen({ user, state }: { user: string; state: UserState }) {
   const [params] = useSearchParams();
-  const initial = params.get("mode");
-  const [mode, setMode] = useState<Mode | null>(
-    MODES.includes(initial as Mode) ? (initial as Mode) : null,
-  );
+  const mode = params.get("mode");
+  const [view, setView] = useState<View>(() => initialView(mode));
+  // Vào từ "Quét mã QR" ở màn khác thì mở camera luôn, như ví thật.
+  const [scanning, setScanning] = useState(mode === "qr");
+  const [samples, setSamples] = useState(false);
+  const [scanMsg, setScanMsg] = useState<string | null>(null);
   const txs = useAsync(() => api.transactions(user).catch(() => []), [user]);
   const ready = state.plan_approved && state.funds.length > 0;
-  const onResult = (res: RouteResult) => {
+  const name = useReceiveName(user);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && typeof window.scrollTo === "function") window.scrollTo(0, 0);
+  }, [view.k]);
+
+  const recorded = (res: RouteResult) => {
     setUserState(user, res.state);
     remember(user, res);
     txs.reload();
   };
+  const finished = (res: RouteResult, kind: ReceiptKind, again?: "scan" | "transfer") => {
+    recorded(res);
+    setView({ k: "receipt", res, kind, again });
+  };
+  const home = () => setView({ k: "home" });
+
+  const openQr = (q: DemoQr) => {
+    setSamples(false);
+    setScanning(false);
+    setScanMsg(null);
+    setView(q.kind === "person" ? { k: "transfer", recipient: q.name, amount: q.amount } : { k: "merchant", qr: q });
+  };
+  const onScanned = (text: string) => {
+    setScanning(false);
+    const r = parseScannedQr(text);
+    if (r.ok) openQr(r.qr);
+    else setScanMsg(scanFailureText(r.reason));
+  };
+
+  const overlays = (
+    <>
+      {scanning && (
+        <QrScanner
+          onResult={onScanned}
+          onClose={() => setScanning(false)}
+          onSamples={() => {
+            setScanning(false);
+            setSamples(true);
+          }}
+          onReceive={() => {
+            setScanning(false);
+            setView({ k: "receive" });
+          }}
+        />
+      )}
+      {samples && <QrSamplesSheet onPick={openQr} onClose={() => setSamples(false)} />}
+    </>
+  );
+
+  // Các luồng cần kế hoạch Quỹ (để biết trừ Quỹ nào). Ghi tay và QR nhận tiền thì không cần.
+  const needsPlan = view.k === "merchant" || view.k === "transfer";
+  if (needsPlan && !ready) {
+    return (
+      <Flow>
+        <FlowHeader title="Thanh toán" onBack={home} />
+        <NotReady />
+      </Flow>
+    );
+  }
+
+  if (view.k === "merchant") {
+    return (
+      <Flow>
+        <MerchantConfirm
+          user={user}
+          state={state}
+          qr={view.qr}
+          onBack={home}
+          onPaid={(res) => finished(res, "pay", "scan")}
+        />
+      </Flow>
+    );
+  }
+
+  if (view.k === "transfer") {
+    return (
+      <Flow>
+        <TransferSend
+          user={user}
+          state={state}
+          txs={txs.data ?? []}
+          initialRecipient={view.recipient}
+          initialAmount={view.amount}
+          onBack={home}
+          onPaid={(res) => finished(res, "transfer", "transfer")}
+        />
+      </Flow>
+    );
+  }
+
+  if (view.k === "receive") {
+    return (
+      <Flow>
+        <ReceiveQr name={name} onBack={home} />
+      </Flow>
+    );
+  }
+
+  if (view.k === "manual" || view.k === "income") {
+    const income = view.k === "income";
+    return (
+      <Flow>
+        <FlowHeader title={income ? "Ghi tiền vào" : "Ghi khoản đã trả"} onBack={home} />
+        <RecordTransaction
+          key={view.k}
+          user={user}
+          state={state}
+          initialOpen
+          preset={income ? { direction: "in" } : undefined}
+          receipt={!income}
+          title={income ? "Ghi tiền vào" : "Nhập số tiền đã trả"}
+          subtitle={income ? "Momchi chia vào các Quỹ theo quy tắc" : "Chi qua MoMo hay tiền mặt đều ghi được"}
+          onResult={recorded}
+          onApproved={() => void refreshState(user)}
+        />
+      </Flow>
+    );
+  }
+
+  if (view.k === "receipt") {
+    const again = view.again;
+    return (
+      <Flow>
+        <PayReceipt
+          user={user}
+          state={state}
+          result={view.res}
+          kind={view.kind}
+          onDone={home}
+          onAgain={
+            again === "scan"
+              ? () => {
+                  home();
+                  setScanning(true);
+                }
+              : again === "transfer"
+                ? () => setView({ k: "transfer" })
+                : undefined
+          }
+          againLabel={again === "transfer" ? "Chuyển tiếp" : "Quét mã khác"}
+          onApproved={() => void refreshState(user)}
+        />
+        {overlays}
+      </Flow>
+    );
+  }
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-12">
       <div className="flex min-w-0 flex-col gap-4 lg:col-span-7">
-        {/* Hai cách thanh toán */}
-        <div role="group" aria-label="Cách thanh toán" className="grid grid-cols-2 gap-3">
-          <ModeTile
-            icon="qr"
-            title="Quét mã QR"
-            detail="Trả ở quầy"
-            active={mode === "qr"}
-            onClick={() => setMode(mode === "qr" ? null : "qr")}
-          />
-          <ModeTile
-            icon="send"
-            title="Chuyển tiền"
-            detail="Cho người thân, bạn bè"
-            active={mode === "transfer"}
-            onClick={() => setMode(mode === "transfer" ? null : "transfer")}
-          />
-        </div>
-        <div role="group" aria-label="Ghi lại khoản đã trả hoặc tiền vào" className="grid gap-3 sm:grid-cols-2">
-          <ModeTile
-            icon="receipt"
-            title="Nhập số tiền"
-            detail="Đã trả, ghi lại"
-            active={mode === "manual"}
-            onClick={() => setMode(mode === "manual" ? null : "manual")}
-            compact
-          />
-          <ModeTile
-            icon="plus-circle"
-            title="Ghi tiền vào"
-            active={mode === "income"}
-            onClick={() => setMode(mode === "income" ? null : "income")}
-            compact
-          />
-        </div>
+        <ScanHero
+          ready={ready}
+          onScan={() => {
+            setScanMsg(null);
+            setScanning(true);
+          }}
+          onSamples={() => setSamples(true)}
+        />
+        {scanMsg && (
+          <div role="alert" className="flex flex-col items-start gap-1 rounded-[20px] bg-coral-soft p-4">
+            <p className="flex items-start gap-1.5 text-sm font-medium text-coral-text">
+              <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
+              {scanMsg}
+            </p>
+            <button type="button" onClick={() => setScanning(true)} className="btn-text text-sm">
+              Quét lại
+            </button>
+          </div>
+        )}
+        {!ready && <NotReady />}
 
-        {mode === "qr" && <QrFlow user={user} state={state} ready={ready} onResult={onResult} />}
-        {mode === "transfer" && (
-          <TransferFlow user={user} state={state} ready={ready} txs={txs.data ?? []} onResult={onResult} />
-        )}
-        {mode === "manual" && (
-          <RecordTransaction
-            key="manual"
-            user={user}
-            state={state}
-            initialOpen
-            title="Nhập số tiền đã trả"
-            subtitle="Chi qua MoMo hay tiền mặt đều ghi được"
-            receipt
-            onResult={onResult}
-            onApproved={() => void refreshState(user)}
-          />
-        )}
-        {mode === "income" && (
-          <RecordTransaction
-            key="income"
-            user={user}
-            state={state}
-            initialOpen
-            preset={{ direction: "in" }}
-            title="Ghi tiền vào"
-            subtitle="Momchi chia vào các Quỹ theo quy tắc"
-            onResult={onResult}
-            onApproved={() => void refreshState(user)}
-          />
-        )}
+        <nav aria-label="Việc khác" className="card grid grid-cols-4 gap-1 !px-2 !py-4">
+          <ActionTile icon="send" label="Chuyển tiền" onClick={() => setView({ k: "transfer" })} />
+          <ActionTile icon="money-bag" label="QR nhận tiền" onClick={() => setView({ k: "receive" })} />
+          <ActionTile icon="receipt" label="Ghi khoản đã trả" onClick={() => setView({ k: "manual" })} />
+          <ActionTile icon="plus-circle" label="Ghi tiền vào" onClick={() => setView({ k: "income" })} />
+        </nav>
 
-        <LinkedOrders user={user} state={state} ready={ready} onResult={onResult} />
+        <LinkedOrders user={user} ready={ready} onPaid={(res) => finished(res, "pay")} />
       </div>
 
       <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
-        <section aria-labelledby="pay-rescue" className="card flex flex-col gap-3">
-          <h2 id="pay-rescue" className="card-title">
-            Không đủ tiền cho khoản này?
-          </h2>
-          <p className="text-sm text-muted">
-            Momchi xoay từ các Quỹ của bạn, có lịch hoàn trả.
-          </p>
-          {/* Mỗi màn một nút hồng: đang mở một cách thanh toán thì nút chính nằm trong đó. */}
-          <Link to="/rescue" className={`btn ${mode ? "btn-secondary" : "btn-primary"} w-full`}>
-            <Icon name="siren" size={18} />
-            Cần tiền gấp
-          </Link>
+        <section aria-label="Khi cần thêm" className="card flex flex-col divide-y divide-rule !py-1">
+          <RowLink
+            to="/rescue"
+            icon="siren"
+            tint="bg-blush-100 text-brand-text"
+            title="Không đủ tiền cho khoản này?"
+            detail="Cần tiền gấp: Momchi xoay từ các Quỹ, có lịch hoàn trả"
+          />
+          <CashRow txs={txs.data ?? []} />
         </section>
-
-        <CashCard txs={txs.data ?? []} />
       </div>
+      {overlays}
     </div>
   );
 }
 
-/** Người bạn đã chuyển tiền gần đây (mới nhất trước, không trùng tên), tối đa `max`. */
-export function recentRecipients(txs: Transaction[], max = 4): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  const sorted = [...txs].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-  for (const t of sorted) {
-    if (t.direction !== "out" || t.channel !== "transfer") continue;
-    const key = t.merchant.trim().toLowerCase();
-    if (!key || seen.has(key)) continue;
-    seen.add(key);
-    out.push(t.merchant.trim());
-    if (out.length >= max) break;
-  }
-  return out;
+/** Khung cho các màn con: một cột hẹp ở giữa, như màn hình ví. */
+function Flow({ children }: { children: React.ReactNode }) {
+  return <div className="mx-auto flex w-full max-w-[560px] flex-col gap-4">{children}</div>;
 }
 
-/** Chuyển tiền cho một người: chọn người đã chuyển gần đây hoặc gõ tên, rồi qua chốt chặn chuyển
- *  tiền (TransferTry): Momchi kiểm tra trước khi tiền đi; thiếu tiền thì gom (người quen) hoặc cảnh
- *  báo (người mới / bị báo cáo). */
-export function TransferFlow({
-  user,
-  state,
-  ready,
-  txs,
-  onResult,
-}: {
-  user: string;
-  state: UserState;
-  ready: boolean;
-  txs: Transaction[];
-  onResult: (res: RouteResult) => void;
-}) {
-  const [name, setName] = useState("");
-  const [picked, setPicked] = useState<string | null>(null);
-  const [result, setResult] = useState<RouteResult | null>(null);
-  const recent = recentRecipients(txs);
+/** Tên in trên QR nhận tiền: tên tài khoản thật, không thì tên hồ sơ demo. */
+function useReceiveName(user: string): string {
+  const who = useWho();
+  const persona = usePersona(who.real ? null : user);
+  const raw = who.real?.display_name || who.demo?.display_name || persona?.name || "Bạn";
+  return raw.split(/\s+[—-]\s+/)[0].trim() || "Bạn";
+}
 
-  if (!ready) {
-    return (
-      <section className="card flex flex-col gap-2">
-        <p className="text-sm text-muted">Lập kế hoạch Quỹ trước, Momchi mới biết lấy tiền chuyển từ Quỹ nào nha.</p>
-      </section>
-    );
-  }
-
+function NotReady() {
   return (
-    <section aria-labelledby="transfer-title" className="card flex flex-col gap-4">
-      <h2 id="transfer-title" className="card-title">
-        Chuyển tiền
-      </h2>
-      {result && <PaymentResult user={user} state={state} result={result} />}
-      {picked ? (
-        <div className="flex flex-col gap-3">
-          <BackLink onClick={() => setPicked(null)} label="Chọn người khác" />
-          <TransferTry
-            key={picked}
-            user={user}
-            state={state}
-            initialRecipient={picked}
-            amountEditable
-            onPaid={(res) => {
-              setResult(res);
-              setPicked(null);
-              setName("");
-              onResult(res);
-            }}
-          />
-        </div>
-      ) : (
-        <>
-          {recent.length > 0 && (
-            <div className="flex flex-col gap-2">
-              <p className="text-xs font-semibold text-muted">Gần đây</p>
-              <ul className="flex flex-wrap gap-2">
-                {recent.map((r) => (
-                  <li key={r}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setResult(null);
-                        setPicked(r);
-                      }}
-                      className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-3 text-sm text-ink hover:border-control"
-                    >
-                      <Icon name="user" size={16} className="text-muted" />
-                      {r}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          <form
-            className="flex flex-col gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const n = name.trim();
-              if (!n) return;
-              setResult(null);
-              setPicked(n);
-            }}
-          >
-            <label className={FIELD_LABEL}>
-              Người nhận
-              <input
-                autoComplete="off"
-                maxLength={80}
-                placeholder="Tên hoặc số điện thoại"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className={FIELD}
-              />
-            </label>
-            <button type="submit" disabled={!name.trim()} className="btn btn-secondary self-start disabled:opacity-50">
-              Tiếp tục
-            </button>
-          </form>
-        </>
-      )}
+    <section className="card flex flex-col gap-2">
+      <p className="text-sm font-semibold text-ink">Lập kế hoạch Quỹ trước nha</p>
+      <p className="text-sm text-muted">Duyệt kế hoạch xong, Momchi mới biết mỗi khoản chi lấy từ Quỹ nào.</p>
+      <Link to="/plan" className="btn btn-secondary self-start">
+        Lập kế hoạch Quỹ
+      </Link>
     </section>
   );
 }
 
-function ModeTile({
-  icon,
-  title,
-  detail,
-  active,
-  onClick,
-  compact = false,
-}: {
-  icon: IconName;
-  title: string;
-  detail?: string;
-  active: boolean;
-  onClick: () => void;
-  /** Một hàng ngang (lối vào phụ dưới hai cách thanh toán). */
-  compact?: boolean;
-}) {
-  const layout = compact ? "flex-row items-center !py-3" : "min-h-[112px] flex-col items-start";
+/** Khối quét mã lớn đầu màn (nút hồng duy nhất của màn). */
+export function ScanHero({ ready, onScan, onSamples }: { ready: boolean; onScan: () => void; onSamples: () => void }) {
+  return (
+    <section
+      aria-labelledby="scan-title"
+      className="relative flex items-center gap-4 overflow-hidden rounded-[24px] bg-[#2b2126] p-5 text-white"
+    >
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <h2 id="scan-title" className="text-xl font-semibold">
+          Quét mã QR
+        </h2>
+        <p className="text-sm text-white/75">Trả ở quầy hoặc chuyển cho người quen. Momchi trừ đúng Quỹ.</p>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={onScan}
+            disabled={!ready}
+            className={`btn min-h-11 px-5 ${ready ? "btn-primary" : "bg-white/15 text-white"}`}
+          >
+            <Icon name="qr" size={18} />
+            Mở camera quét
+          </button>
+          <button
+            type="button"
+            onClick={onSamples}
+            disabled={!ready}
+            className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-white/90 hover:bg-white/10 disabled:opacity-50"
+          >
+            Dùng mã mẫu
+          </button>
+        </div>
+      </div>
+      <button
+        type="button"
+        onClick={onScan}
+        disabled={!ready}
+        aria-label="Mở camera quét mã"
+        className="relative hidden size-28 shrink-0 items-center justify-center rounded-[20px] bg-white/10 sm:flex"
+      >
+        {["top-2 left-2 border-t-[3px] border-l-[3px] rounded-tl-lg", "top-2 right-2 border-t-[3px] border-r-[3px] rounded-tr-lg", "bottom-2 left-2 border-b-[3px] border-l-[3px] rounded-bl-lg", "bottom-2 right-2 border-b-[3px] border-r-[3px] rounded-br-lg"].map((c) => (
+          <span key={c} aria-hidden className={`absolute size-6 border-white ${c}`} />
+        ))}
+        <Icon name="qr" size={40} />
+      </button>
+    </section>
+  );
+}
+
+function ActionTile({ icon, label, onClick }: { icon: IconName; label: string; onClick: () => void }) {
   return (
     <button
       type="button"
-      aria-pressed={active}
       onClick={onClick}
-      className={`card flex ${layout} gap-3 text-left transition-colors ${
-        active ? "!border-brand ring-1 ring-brand" : "hover:border-control"
-      }`}
+      className="flex min-h-20 flex-col items-center gap-2 rounded-2xl px-1 py-2 text-center hover:bg-raised"
     >
-      <span className="flex size-11 items-center justify-center rounded-xl bg-blush-100 text-brand-text">
+      <span className="flex size-12 items-center justify-center rounded-2xl bg-blush-100 text-brand-text">
         <Icon name={icon} size={22} />
       </span>
-      <span className="flex flex-col gap-0.5">
-        <span className="text-base font-semibold text-ink">{title}</span>
-        {detail && <span className="text-xs leading-4 text-muted">{detail}</span>}
-      </span>
+      <span className="text-xs font-medium leading-4 text-ink">{label}</span>
     </button>
   );
 }
 
-/** Quét mã QR: mở camera thật (hoặc chọn ảnh), đọc mã demo của Momchi. Không có mã thì chạm một mã
- *  mẫu. Mã cửa hàng → màn xác nhận (số tiền, Quỹ trừ); mã cá nhân → chốt chặn chuyển tiền. */
-export function QrFlow({
-  user,
-  state,
-  ready,
-  onResult,
+function RowLink({
+  to,
+  icon,
+  tint,
+  title,
+  detail,
+  trailing,
 }: {
-  user: string;
-  state: UserState;
-  ready: boolean;
-  onResult: (res: RouteResult) => void;
+  to: string;
+  icon: IconName;
+  tint: string;
+  title: string;
+  detail: string;
+  trailing?: React.ReactNode;
 }) {
-  const [picked, setPicked] = useState<DemoQr | null>(null);
-  const [scanning, setScanning] = useState(false);
-  const [scanMsg, setScanMsg] = useState<string | null>(null);
-  const [samplesOpen, setSamplesOpen] = useState(false);
-  const [amount, setAmount] = useState("");
-  const [fundId, setFundId] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<RouteResult | null>(null);
-  const amountRef = useRef<HTMLInputElement>(null);
-  const funds = spendingCandidates(state.funds);
-  const holdOptions = holdSourceOptions(state, formatShortVND);
-  const heldId = holdIdOf(fundId);
-
-  const scan = (q: DemoQr) => {
-    setPicked(q);
-    setAmount(q.amount != null ? formatMoneyInput(String(q.amount)) : "");
-    // Có tiền đã gom thì chọn sẵn khoản mới nhất; không thì để Momchi gợi ý Quỹ.
-    setFundId(q.kind === "merchant" ? defaultSource(state) : "");
-    setError(null);
-    setScanMsg(null);
-    setResult(null);
-  };
-
-  const onScanned = (text: string) => {
-    setScanning(false);
-    const r = parseScannedQr(text);
-    if (r.ok) scan(r.qr);
-    else setScanMsg(scanFailureText(r.reason));
-  };
-
-  const needsAmount = picked != null && picked.kind === "merchant" && picked.amount == null;
-  useEffect(() => {
-    if (needsAmount) amountRef.current?.focus();
-  }, [needsAmount, picked]);
-
-  const pay = async () => {
-    if (!picked) return;
-    const v = amountValue(amount);
-    if (!v || v <= 0) {
-      setError("Bạn nhập số tiền giúp Momchi nha.");
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await api.simulatePayment(user, {
-        merchant: picked.name,
-        raw_desc: qrRawDesc(picked),
-        amount: v,
-        channel: "confirm",
-        fund_id: heldId ? null : fundId || null,
-        ...(heldId ? { hold_id: heldId } : {}),
-      });
-      setResult(res);
-      setPicked(null);
-      onResult(res);
-    } catch (e) {
-      setError(friendlyError(e).message ?? "Momchi chưa thanh toán được, bạn bấm lại nha.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  if (!ready) {
-    return (
-      <section className="card flex flex-col gap-2">
-        <p className="text-sm text-ink">Duyệt kế hoạch Quỹ xong là bạn quét QR được.</p>
-        <p className="text-xs text-muted">Momchi cần biết mỗi khoản chi thuộc Quỹ nào.</p>
-        <Link to="/plan" className="btn btn-secondary self-start">
-          Lập kế hoạch Quỹ
-        </Link>
-      </section>
-    );
-  }
-
   return (
-    <section aria-labelledby="qr-title" className="card flex flex-col gap-4">
-      <h2 id="qr-title" className="card-title">
-        Quét mã QR
-      </h2>
-
-      {!picked && !result && (
-        <>
-          {/* Chạm khung để mở camera quét */}
-          <button
-            type="button"
-            onClick={() => {
-              setScanMsg(null);
-              setScanning(true);
-            }}
-            className="relative mx-auto flex aspect-square w-full max-w-[260px] items-center justify-center rounded-[20px] bg-ink text-surface"
-          >
-            {["top-3 left-3 border-t-2 border-l-2", "top-3 right-3 border-t-2 border-r-2", "bottom-3 left-3 border-b-2 border-l-2", "bottom-3 right-3 border-b-2 border-r-2"].map(
-              (c) => (
-                <span key={c} aria-hidden className={`absolute size-8 rounded-md border-surface ${c}`} />
-              ),
-            )}
-            <span className="flex flex-col items-center gap-2 px-6 text-center text-sm font-medium">
-              <Icon name="qr" size={36} />
-              Mở camera quét mã
-            </span>
-          </button>
-
-          {scanMsg && (
-            <div role="alert" className="flex flex-col items-start gap-1">
-              <p className="flex items-start gap-1.5 text-sm font-medium text-coral-text">
-                <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
-                {scanMsg}
-              </p>
-              <button type="button" onClick={() => setScanning(true)} className="btn-text text-sm">
-                Quét lại
-              </button>
-            </div>
-          )}
-
-          <div className="flex flex-col gap-2">
-            <button
-              type="button"
-              aria-expanded={samplesOpen}
-              aria-controls="qr-samples"
-              onClick={() => setSamplesOpen((v) => !v)}
-              className="btn-text inline-flex items-center gap-1 self-start text-sm"
-            >
-              Không có mã để quét? Chạm một mã mẫu
-              <Icon name="chevron-down" size={16} className={samplesOpen ? "rotate-180" : ""} />
-            </button>
-            {samplesOpen && <QrSampleList onPick={scan} />}
-            <a
-              href="/qr-demo"
-              target="_blank"
-              rel="noopener"
-              className="btn-text inline-flex min-h-11 items-center self-start text-sm"
-            >
-              Mở bộ mã QR demo
-            </a>
-          </div>
-        </>
-      )}
-
-      {picked?.kind === "person" && (
-        <div className="flex flex-col gap-3">
-          <BackLink onClick={() => setPicked(null)} />
-          <TransferTry
-            user={user}
-            state={state}
-            initialRecipient={picked.name}
-            initialAmount={picked.amount}
-            amountEditable
-            onPaid={(res) => {
-              setResult(res);
-              setPicked(null);
-              onResult(res);
-            }}
-          />
-        </div>
-      )}
-
-      {picked && picked.kind === "merchant" && (
-        <div className="flex flex-col gap-4">
-          <BackLink onClick={() => setPicked(null)} />
-          <div className="flex items-center gap-3">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-raised text-ink">
-              <Icon name="qr" size={24} />
-            </span>
-            <span className="flex min-w-0 flex-col">
-              <span className="text-xl font-semibold leading-7 text-ink">{picked.name}</span>
-              {picked.note && <span className="text-sm text-muted">{picked.note}</span>}
-            </span>
-          </div>
-          <label className={FIELD_LABEL}>
-            Số tiền
-            <input
-              ref={amountRef}
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder="0"
-              value={amount}
-              onChange={(e) => setAmount(formatMoneyInput(e.target.value))}
-              className={`${FIELD} tabular !h-14 !text-2xl font-semibold`}
-            />
-            {needsAmount && (
-              <span className={FIELD_NOTE}>Mã này không kèm số tiền, bạn nhập số tiền nha.</span>
-            )}
-          </label>
-          <label className={FIELD_LABEL}>
-            Nguồn tiền
-            <select value={fundId} onChange={(e) => setFundId(e.target.value)} className={FIELD}>
-              {holdOptions.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-              <option value="">Momchi gợi ý Quỹ phù hợp</option>
-              {funds.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.name}
-                </option>
-              ))}
-            </select>
-            {heldId && <span className={FIELD_NOTE}>Trả từ khoản đã gom, các Quỹ giữ nguyên.</span>}
-          </label>
-          {error && (
-            <p role="alert" className="flex items-start gap-1.5 text-sm font-medium text-coral-text">
-              <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
-              {error}
-            </p>
-          )}
-          <button type="button" disabled={busy} onClick={() => void pay()} className="btn btn-secondary min-h-11 w-full">
-            {busy ? "Đang thanh toán…" : (
-              <>
-                Thanh toán <Money amount={amountValue(amount) ?? 0} format="short" />
-              </>
-            )}
-          </button>
-        </div>
-      )}
-
-      {result && !picked && (
-        <>
-          <PaymentResult user={user} state={state} result={result} />
-          <SplitEntryLink result={result} state={state} />
-          <button
-            type="button"
-            onClick={() => setResult(null)}
-            className="btn btn-secondary min-h-11 w-full"
-          >
-            <Icon name="qr" size={16} />
-            Quét mã khác
-          </button>
-        </>
-      )}
-
-      {scanning &&
-        createPortal(
-          <QrScanner onResult={onScanned} onClose={() => setScanning(false)} />,
-          document.body,
-        )}
-    </section>
+    <Link to={to} className="flex min-h-16 items-center gap-3 py-3 hover:opacity-90">
+      <span aria-hidden className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${tint}`}>
+        <Icon name={icon} size={20} />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-sm font-semibold text-ink">{title}</span>
+        <span className="text-xs text-muted">{detail}</span>
+      </span>
+      {trailing}
+      <Icon name="chevron-right" size={16} className="text-muted" />
+    </Link>
   );
 }
 
-/** Danh sách mã mẫu để chạm khi không có mã thật để quét. */
-export function QrSampleList({ onPick }: { onPick: (q: DemoQr) => void }) {
+/** Tiền mặt: lối vào ví tiền mặt (chỉ theo dõi, không tính vào kế hoạch). */
+function CashRow({ txs }: { txs: Transaction[] }) {
+  const c = cashSummary(txs);
   return (
-    <ul id="qr-samples" className="flex flex-col divide-y divide-rule">
-      {DEMO_QRS.map((q) => (
-        <li key={q.id}>
-          <button
-            type="button"
-            onClick={() => onPick(q)}
-            className="flex min-h-14 w-full items-center gap-3 py-2 text-left"
-          >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-raised text-ink">
-              <Icon name={q.kind === "person" ? "user" : "qr"} size={17} />
-            </span>
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate text-sm font-medium text-ink">{q.name}</span>
-              <span className="truncate text-xs text-muted">{q.note}</span>
-            </span>
-            {q.amount != null ? (
-              <Money amount={q.amount} format="short" className="text-sm font-semibold text-ink" />
-            ) : (
-              <span className="text-xs text-muted">Tự nhập</span>
-            )}
-            <Icon name="chevron-right" size={16} className="text-muted" />
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function BackLink({ onClick, label = "Quét mã khác" }: { onClick: () => void; label?: string }) {
-  return (
-    <button type="button" onClick={onClick} className="btn-text inline-flex min-h-11 items-center gap-1 self-start text-sm">
-      <Icon name="chevron-right" size={16} className="rotate-180" />
-      {label}
-    </button>
+    <RowLink
+      to="/cash"
+      icon="cash"
+      tint="bg-mint-soft text-mint-text"
+      title="Trả bằng tiền mặt?"
+      detail={c.tracked ? "Ghi vào ví tiền mặt để theo dõi" : "Bắt đầu theo dõi tiền mặt"}
+      trailing={c.tracked ? <Money amount={c.balance} format="short" className="text-sm font-semibold text-ink" /> : undefined}
+    />
   );
 }
 
 /** Đơn ở app liên kết (Grab…): app trừ thẳng ví, Momchi nạp lại từ đúng Quỹ (ví đệm). */
-function LinkedOrders({
-  user,
-  state,
-  ready,
-  onResult,
-}: {
-  user: string;
-  state: UserState;
-  ready: boolean;
-  onResult: (res: RouteResult) => void;
-}) {
+function LinkedOrders({ user, ready, onPaid }: { user: string; ready: boolean; onPaid: (res: RouteResult) => void }) {
   const [busy, setBusy] = useState<string | null>(null);
-  const [result, setResult] = useState<RouteResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const run = async (id: string) => {
     const p = LINKED.find((x) => x.id === id)!;
     setBusy(id);
     setError(null);
     try {
-      const res = await api.simulatePayment(user, p.body);
-      setResult(res);
-      onResult(res);
+      onPaid(await api.simulatePayment(user, p.body));
     } catch (e) {
       setError(friendlyError(e).message ?? "Momchi chưa ghi được đơn này, bạn bấm lại nha.");
     } finally {
@@ -644,11 +430,9 @@ function LinkedOrders({
         <h2 id="linked" className="text-sm font-semibold text-ink">
           Đơn trả bằng ví liên kết
         </h2>
-        <p className="text-xs leading-5 text-muted">
-          Chạm để thử một đơn, Momchi nạp lại ví từ đúng Quỹ.
-        </p>
+        <p className="text-xs leading-5 text-muted">Chạm để thử một đơn, Momchi nạp lại ví từ đúng Quỹ.</p>
       </div>
-      <ul className="grid grid-cols-3 gap-2">
+      <ul className="flex flex-col divide-y divide-rule">
         {LINKED.map((p) => (
           <li key={p.id}>
             <button
@@ -656,12 +440,16 @@ function LinkedOrders({
               disabled={!ready || busy !== null}
               onClick={() => void run(p.id)}
               aria-label={`Giả lập đơn ${p.label}`}
-              className="flex min-h-11 w-full flex-col items-start rounded-xl border border-line bg-raised/70 px-3 py-2 text-left text-xs hover:border-control disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex min-h-12 w-full items-center gap-3 py-2 text-left disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <span className="truncate font-semibold text-ink">{p.name}</span>
-              <span className="font-semibold text-brand-text">
-                {busy === p.id ? "…" : <Money amount={p.body.amount} format="short" />}
+              <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-raised text-ink">
+                <Icon name="bag" size={17} />
               </span>
+              <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{p.name}</span>
+              <span className="text-sm font-semibold text-ink">
+                {busy === p.id ? "Đang trả…" : <Money amount={p.body.amount} format="short" />}
+              </span>
+              <Icon name="chevron-right" size={16} className="text-muted" />
             </button>
           </li>
         ))}
@@ -672,28 +460,6 @@ function LinkedOrders({
           {error}
         </p>
       )}
-      {result && <PaymentResult user={user} state={state} result={result} onApproved={() => void refreshState(user)} />}
-      {result && <SplitEntryLink result={result} state={state} />}
     </section>
-  );
-}
-
-/** Tiền mặt: lối vào ví tiền mặt (chỉ theo dõi, không tính vào kế hoạch). */
-function CashCard({ txs }: { txs: Transaction[] }) {
-  const c = cashSummary(txs);
-  return (
-    <Link to="/cash" aria-label="Mở ví tiền mặt" className="card flex items-center gap-3 hover:border-control">
-      <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-mint-soft text-mint-text">
-        <Icon name="cash" size={20} />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-sm font-semibold text-ink">Trả bằng tiền mặt?</span>
-        <span className="text-xs text-muted">
-          {c.tracked ? "Ghi vào ví tiền mặt để theo dõi" : "Bắt đầu theo dõi tiền mặt"}
-        </span>
-      </span>
-      {c.tracked && <Money amount={c.balance} format="short" className="text-sm font-semibold text-ink" />}
-      <Icon name="chevron-right" size={16} className="text-muted" />
-    </Link>
   );
 }

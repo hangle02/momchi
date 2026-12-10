@@ -138,7 +138,7 @@ describe("shouldShowBubble", () => {
     expect(shouldShowBubble("/home", { loggedIn: true, planApproved: false })).toBe(true);
   });
   it("điện thoại: ẩn ở màn có thanh hành động dính đáy", () => {
-    for (const p of ["/plan", "/insights", "/simulate", "/transfer"]) expect(bubbleHiddenOnMobile(p)).toBe(true);
+    for (const p of ["/plan", "/insights", "/simulate", "/transfer", "/pay"]) expect(bubbleHiddenOnMobile(p)).toBe(true);
     expect(bubbleHiddenOnMobile("/home")).toBe(false);
   });
   it("trạng thái mở / đóng giữ ở mức module", () => {

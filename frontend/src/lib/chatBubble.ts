@@ -6,7 +6,7 @@ const ONBOARDING_PATHS = new Set(["/insights", "/plan", "/simulate"]);
 /** Màn không có khung ứng dụng (công khai / dev) hoặc đã là chat toàn màn hình. */
 const NEVER_PATHS = new Set(["/", "/signup", "/con", "/qr-demo", "/start", "/chat", "/ui", "/ai-lab"]);
 /** Màn có thanh hành động dính đáy (điện thoại): bong bóng ẩn ở điện thoại để không che nút chính. */
-const MOBILE_STICKY_PATHS = new Set(["/insights", "/plan", "/simulate", "/transfer"]);
+const MOBILE_STICKY_PATHS = new Set(["/insights", "/plan", "/simulate", "/transfer", "/pay"]);
 
 export interface BubbleContext {
   /** Đã chọn hồ sơ / đăng nhập. */

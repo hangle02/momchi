@@ -147,3 +147,20 @@ def test_short_transfer_to_person_gathers_and_sends_conserving_money():
     assert body["transaction"]["merchant"] == "Mẹ" and body["transaction"]["amount"] == 1_200_000
     assert "chuyển 1,2tr cho Mẹ" in body["message"]
     assert total(api_state("vanphong", h)) == total(mid) - 1_200_000  # bảo toàn tiền
+
+
+def test_route_preview_names_the_fund_without_changing_state():
+    """Màn xác nhận thanh toán hiện sẵn Quỹ sẽ bị trừ: cùng route_payment, không đổi tiền."""
+    uid, h = seeded("vanphong")
+    before = api_state("vanphong", h)
+    food = next(f.id for f in before.funds if "an_uong" in f.categories)
+    r = client.post("/api/users/vanphong/route-preview", headers=h, json={
+        "merchant": "Phở Thìn", "raw_desc": "Quét QR - Phở Thìn (Quán ăn)", "amount": 60_000,
+        "channel": "confirm"})
+    assert r.status_code == 200 and r.json()["fund_id"] == food
+    unknown = client.post("/api/users/vanphong/route-preview", headers=h, json={
+        "merchant": "Petrolimex", "raw_desc": "Quét QR - Petrolimex (Xăng dầu)", "amount": 80_000,
+        "channel": "confirm"})
+    assert unknown.status_code == 200 and unknown.json()["fund_id"] is None
+    after = api_state("vanphong", h)
+    assert after.funds == before.funds and after.wallet_balance == before.wallet_balance

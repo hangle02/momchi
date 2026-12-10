@@ -580,6 +580,18 @@ def simulate_payment(uid: CurrentUser, body: SimulatePaymentRequest) -> RouteRes
     return _route_and_apply(uid, tx, chosen_fund=body.fund_id, hold_id=body.hold_id)
 
 
+@router.post("/users/{user_id}/route-preview")
+def route_preview(uid: CurrentUser, body: SimulatePaymentRequest) -> RoutingDecision:
+    """Màn xác nhận thanh toán: Quỹ Momchi sẽ trừ cho khoản này, để hiện sẵn ở "Nguồn tiền".
+    Cùng `route_payment` với lúc trả thật (override → từ khóa), không gọi LLM, không đổi state."""
+    state = load_state(get_store(), uid)
+    tx = Transaction(
+        id="preview", date=state.today, amount=body.amount, direction=Direction.OUT,
+        merchant=body.merchant.strip(), raw_desc=body.raw_desc.strip(), channel=body.channel,
+    )
+    return route_payment(tx, state.funds, state.overrides, state.wallet_balance)
+
+
 @router.post("/users/{user_id}/transfer-check")
 def transfer_check(uid: CurrentUser, body: TransferCheckRequest) -> TransferCheck:
     """Chốt chặn chuyển tiền: chấm dấu hiệu trước khi tiền đi (không đổi state, không gọi LLM)."""
