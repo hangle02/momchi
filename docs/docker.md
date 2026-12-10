@@ -1,0 +1,67 @@
+# Chạy Momchi bằng Docker (server tự host)
+
+Hai container:
+
+- `web` (nginx): phục vụ bản build React và chuyển `/api/*` sang `api`. Chỉ cổng này mở ra ngoài.
+- `api` (FastAPI + uvicorn): dữ liệu lưu ở `/data/store.json` trên volume `momchi-data`, nên khởi
+  động lại hay build lại container vẫn giữ tài khoản và kế hoạch.
+
+## Cài lần đầu
+
+```bash
+git clone <repo> momchi && cd momchi
+cp backend/.env.example backend/.env   # điền LLM_PROVIDER + khóa AI; bỏ qua thì chạy mock (miễn phí)
+docker compose up -d --build
+```
+
+Mở `http://<ip-server>:8080`. Đổi cổng: `WEB_PORT=80 docker compose up -d`.
+
+`STORE_BACKEND` trong `backend/.env` bị bỏ qua: compose luôn đặt `file`. Muốn dùng DynamoDB thì chạy
+`STORE_BACKEND=dynamodb docker compose up -d` và đưa khóa AWS vào `backend/.env`.
+
+## Dùng model local trên Jetson
+
+Trong `backend/.env` của server:
+
+```bash
+LLM_PROVIDER=local
+LOCAL_LLM_BASE_URL=http://100.84.111.56:8081/v1   # IP NetBird của Jetson
+LOCAL_LLM_API_KEY=...                             # LLAMA_API_KEY trong ~/momchi-llm/.env trên Jetson
+LOCAL_LLM_TIMEOUT_S=60
+LLM_TIME_BUDGET_S=120   # model nhà chậm hơn API; giữ dưới 300 (timeout của nginx)
+# LOCAL_LLM_FALLBACK=gemini   # Jetson mất mạng thì gọi tạm Gemini (tốn tiền, có trần lượt)
+```
+
+- **Server khác Jetson**: server phải vào cùng mạng NetBird. Container đi ra ngoài qua mạng của
+  máy chủ, nên gọi được `100.84.111.56` mà không cần cấu hình thêm. Kiểm tra trên server:
+  `curl http://100.84.111.56:8081/health` phải trả 200.
+- **Chạy luôn trên Jetson**: giữ nguyên URL `100.84.111.56`. Đừng dùng `localhost`, vì
+  `localhost` trong container là chính container. Jetson là máy dùng chung: chỉ chạy trong thư mục
+  của `pd26t2`. Hai container này nhẹ (khoảng 200 MB RAM).
+- Sau khi bật, `curl http://localhost:8080/api/health` báo `"llm_provider":"local"`. Mục `ai`
+  chuyển sang `ok` sau lượt chat đầu tiên.
+
+## Việc thường làm
+
+| Việc | Lệnh |
+|---|---|
+| Cập nhật code | `git pull && docker compose up -d --build` |
+| Xem log | `docker compose logs -f api` |
+| Kiểm tra | `curl http://localhost:8080/api/health` |
+| Sao lưu dữ liệu | `docker compose cp api:/data/store.json ./backup-$(date +%F).json` |
+| Xóa sạch dữ liệu | `docker compose down -v` (mất hết tài khoản) |
+
+## Lưu ý
+
+- **HTTPS**: container chỉ có HTTP. Nên đặt Caddy, Traefik hoặc nginx của server phía trước để
+  có HTTPS, rồi trỏ về cổng `WEB_PORT`.
+- **Một worker**: `api` chạy 1 tiến trình vì store file giữ dữ liệu trong RAM. Đủ cho demo và
+  nhóm nhỏ; tải lớn thì chuyển sang DynamoDB.
+- **Lịch 21:00** (`app.jobs`, trên AWS do EventBridge gọi): bản Docker không chạy lịch này.
+  Tài khoản thật vẫn được chạy bù (tối đa 7 ngày) khi người dùng mở app. Đừng chạy
+  `docker compose exec api python -m app.jobs` khi server đang chạy: tiến trình server giữ bản
+  dữ liệu cũ trong RAM và sẽ ghi đè kết quả của job.
+- **Trần lượt AI**: trần mỗi user (`LLM_DAILY_LIMIT_PER_USER`) luôn áp dụng. Trần tổng
+  (`LLM_GLOBAL_DAILY_LIMIT`, `LLM_GUEST_DAILY_LIMIT`) chỉ áp cho Gemini/Bedrock, kể cả khi chúng
+  là dự phòng của local. Model local miễn phí nên không có trần tổng.
+- AI Lab chỉ bật khi store là `memory`, nên bản Docker không có AI Lab.

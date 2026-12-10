@@ -1,0 +1,27 @@
+# Chạy Momchi trên server: `docker compose up -d --build`, rồi mở http://<server>:${WEB_PORT:-8080}
+# Hướng dẫn: docs/docker.md
+services:
+  api:
+    build: ./backend
+    restart: unless-stopped
+    env_file:
+      - path: ./backend/.env   # khóa AI, LLM_PROVIDER... (không bắt buộc; thiếu thì chạy mock)
+        required: false
+    environment:
+      STORE_BACKEND: ${STORE_BACKEND:-file}
+      STORE_FILE: /data/store.json
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - momchi-data:/data
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-8080}:80"
+
+volumes:
+  momchi-data:
