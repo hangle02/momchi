@@ -78,3 +78,12 @@ Tắt tracking: `TRACKING_DIR= docker compose up -d`.
   (`LLM_GLOBAL_DAILY_LIMIT`, `LLM_GUEST_DAILY_LIMIT`) chỉ áp cho Gemini/Bedrock, kể cả khi chúng
   là dự phòng của local. Model local miễn phí nên không có trần tổng.
 - AI Lab chỉ bật khi store là `memory`, nên bản Docker không có AI Lab.
+
+## Đưa ra Internet bằng Cloudflare Tunnel
+
+Không cần mở cổng router; Cloudflare lo HTTPS.
+
+1. Cloudflare Zero Trust → Networks → Tunnels → tạo tunnel loại Cloudflared, chép token.
+2. Trên server: `TUNNEL_TOKEN=<token>` vào `.env.tunnel` cạnh `docker-compose.yml` (quyền 600, không commit).
+3. Public Hostname của tunnel: Type **HTTP** (không phải HTTPS), URL `localhost:8080`.
+4. `docker compose --profile tunnel up -d --build` (lần deploy sau cũng dùng lệnh này).
