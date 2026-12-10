@@ -62,6 +62,11 @@ def active() -> bool:
     return _current.get() is not None
 
 
+def current() -> dict[str, Any] | None:
+    """Trace đang mở của request (AI Lab hoặc tracking), None nếu không có."""
+    return _current.get()
+
+
 def note(**kwargs: Any) -> None:
     """Ghi kết quả ở tầng route (VD nguồn kế hoạch: llm / cache / fallback). Không có trace → bỏ."""
     trace = _current.get()
@@ -99,5 +104,6 @@ class TracedLLM:
         return resp
 
 
-__all__ = ["PRICES", "TracedLLM", "active", "call_cost", "call_label", "note", "prices_for",
+__all__ = ["PRICES", "TracedLLM", "active", "call_cost", "call_label", "current", "note",
+           "prices_for",
            "start", "stop"]

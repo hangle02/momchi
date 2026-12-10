@@ -131,14 +131,24 @@ const CASES: { rule: Rule; text: string; fields: string[] }[] = [
     text: "Có tiền về thì trả lại Quỹ Nhà & Hóa đơn đã mượn trước (còn 800k, hạn 19/12)",
     fields: [],
   },
+  {
+    rule: { type: "sweep_surplus", to_fund: "du_phong", min_income: 5_000_000 },
+    text: "Mỗi khi có tiền về từ 5tr trở lên, trước khi chia: gom phần vượt mức cần của các Quỹ chi tiêu sang Quỹ Dự phòng",
+    fields: ["min_income"],
+  },
 ];
 
 // 7/11 cách 7/10 đúng 31 ngày → floor(31/7) = 4 tuần → 513k / 4 = 128.250đ (hiển thị ~130k).
 const CTX = { funds: FUNDS, advances: ADVANCES, today: "2026-10-07" };
 
 describe("RuleSentence (design.md §6)", () => {
-  it("có đủ 8 loại quy tắc", () => {
-    expect(new Set(CASES.map((c) => c.rule.type)).size).toBe(8);
+  it("có đủ 9 loại quy tắc", () => {
+    expect(new Set(CASES.map((c) => c.rule.type)).size).toBe(9);
+  });
+
+  it("cất tiền thừa theo tháng", () => {
+    const monthly: Rule = { type: "sweep_leftover", to_fund: "du_phong", period: "monthly", keep_in_wallet: 0 };
+    expect(ruleText(monthly, CTX)).toMatch(/^Cuối tháng, tiền thừa/);
   });
 
   for (const c of CASES) {

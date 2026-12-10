@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
+import FeedbackCard from "../components/feedback/FeedbackCard";
 import { ProfileRow, ShellFoot, usePendingCount, usePersona, useWho } from "../components/layout/MobileShell";
 import Icon from "../components/ui/icons";
 import type { IconName } from "../components/ui/icons";
@@ -87,6 +88,8 @@ export default function Me() {
           <Row to="/family" icon="family" title="Nhà Mình (bản thử)" />
         </ul>
       </section>
+
+      <FeedbackCard />
 
       <section aria-label={who.real ? "Tài khoản" : "Hồ sơ và bản demo"} className="card flex flex-col gap-4">
         <ProfileRow who={who} persona={persona} />

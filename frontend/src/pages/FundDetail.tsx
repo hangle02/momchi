@@ -84,7 +84,9 @@ function Detail({ user, state, fund }: { user: string; state: UserState; fund: F
   const coverage = fund.type === "saving" ? NO_NEED_COVERAGE : (cov?.coverage ?? null);
   const status = coverage == null ? null : fundStatus(coverage);
   const surplusLine = bufferSurplusLine(fund);
-  const sweepsHere = rules.some((r) => r.type === "sweep_leftover" && r.to_fund === fund.id);
+  const sweepsHere = rules.some(
+    (r) => (r.type === "sweep_leftover" || r.type === "sweep_surplus") && r.to_fund === fund.id,
+  );
   const fundRules = rulesOfFund(rules, fund.id);
   const isEdited = (index: number) => {
     const e = act.ruleEdits[String(index)];
@@ -181,7 +183,7 @@ function Detail({ user, state, fund }: { user: string; state: UserState; fund: F
             <p className="text-xs leading-5 text-muted">
               {surplusLine
                 ? 'Khi bạn bấm "Cần tiền gấp" cho việc cần, Momchi lấy phần dư trước.'
-                : `Quỹ Dự phòng chỉ dùng qua "Cần tiền gấp", cho việc cần.${sweepsHere ? " Tiền thừa cuối ngày cũng vào đây." : ""}`}
+                : `Quỹ Dự phòng chỉ dùng qua "Cần tiền gấp", cho việc cần.${sweepsHere ? " Tiền thừa cũng được cất vào đây." : ""}`}
             </p>
           )}
           {fund.interest_on && (

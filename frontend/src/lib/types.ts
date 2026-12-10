@@ -313,8 +313,15 @@ export interface DailyAllowance {
 export interface SweepLeftover {
   type: "sweep_leftover";
   to_fund: string;
-  period: "daily" | "weekly";
+  period: "daily" | "weekly" | "monthly";
   keep_in_wallet: number;
+}
+
+/** Khi có tiền về, trước khi chia: gom phần vượt mức cần của các Quỹ chi tiêu vào `to_fund`. */
+export interface SweepSurplus {
+  type: "sweep_surplus";
+  to_fund: string;
+  min_income: number;
 }
 
 export interface BillReserve {
@@ -358,6 +365,7 @@ export type Rule =
   | OnIncomeSplit
   | DailyAllowance
   | SweepLeftover
+  | SweepSurplus
   | BillReserve
   | GoalContribution
   | RestockReserve

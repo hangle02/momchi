@@ -1,10 +1,11 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import type { ReactNode } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import MobileShell from "./components/layout/MobileShell";
 import { SkeletonCards } from "./components/ui/States";
 import { getAuth, guardRedirect } from "./lib/auth";
 import { getCurrentUser } from "./lib/format";
+import { installTracking, trackScreen } from "./lib/track";
 import Actions from "./pages/Actions";
 import AiLab from "./pages/AiLab";
 import Cash from "./pages/Cash";
@@ -83,8 +84,18 @@ const ASSISTANT: { path: string; title: string; element: ReactNode }[] = [
   { path: "/family", title: "Nhà Mình", element: <Family /> },
 ];
 
+/** Tracking: mỗi lần đổi màn ghi một `screen_view` (docs/tracking-plan.md). */
+function ScreenTracker() {
+  const { pathname } = useLocation();
+  useEffect(() => installTracking(), []);
+  useEffect(() => trackScreen(pathname), [pathname]);
+  return null;
+}
+
 export default function App() {
   return (
+    <>
+    <ScreenTracker />
     <Routes>
       <Route path="/" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
@@ -122,5 +133,6 @@ export default function App() {
       ))}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   );
 }

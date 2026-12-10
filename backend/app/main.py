@@ -7,10 +7,11 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from mangum import Mangum
 
-from app.api import auth_routes, routes
+from app.api import auth_routes, routes, tracking_routes
 from app.api.devtrace import TraceMiddleware
 from app.config import get_settings
 from app.llm.client import GUEST_CALLER
+from app.tracking import TrackingMiddleware
 
 app = FastAPI(title="Momchi API", version="0.1.0")
 
@@ -40,10 +41,13 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Tracking nằm trong AI Lab: request có trace của AI Lab thì dùng chung trace đó.
+app.add_middleware(TrackingMiddleware)  # chỉ bật khi đặt TRACKING_DIR
 app.add_middleware(TraceMiddleware)  # AI Lab, chỉ bật local (store memory)
 app.add_middleware(CallerMiddleware)
 
 app.include_router(routes.router, prefix="/api")
 app.include_router(auth_routes.router, prefix="/api")
+app.include_router(tracking_routes.router, prefix="/api")
 
 handler = Mangum(app, lifespan="off")

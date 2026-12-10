@@ -21,6 +21,7 @@ export interface RuleContext {
 }
 
 const DAY_MS = 86_400_000;
+const PERIOD_WORD = { daily: "ngày", weekly: "tuần", monthly: "tháng" } as const;
 
 function money(n: number): string {
   return n === 0 ? "0đ" : formatShortVND(n);
@@ -113,11 +114,21 @@ export function ruleSegments(rule: Rule, ctx: RuleContext = {}): RuleSegment[] {
     case "sweep_leftover":
       return [
         { text: "Cuối " },
-        { text: rule.period === "weekly" ? "tuần" : "ngày", field: "period" },
+        { text: PERIOD_WORD[rule.period], field: "period" },
         { text: ", tiền thừa trong ví (giữ lại " },
         // Chỉ đọc: luôn bằng mức ví đệm (wallet_float.target), sửa ở quy tắc ví đệm.
         { text: money(rule.keep_in_wallet), strong: true },
         { text: `, theo mức tiền sẵn trong ví) cất sang ${fundName(rule.to_fund, ctx)}` },
+      ];
+    case "sweep_surplus":
+      return [
+        { text: "Mỗi khi có tiền về " },
+        {
+          text: rule.min_income > 0 ? `từ ${money(rule.min_income)} trở lên` : "bất kể bao nhiêu",
+          field: "min_income",
+          ...(rule.min_income > 0 ? moneyField(rule.min_income) : {}),
+        },
+        { text: `, trước khi chia: gom phần vượt mức cần của các Quỹ chi tiêu sang ${fundName(rule.to_fund, ctx)}` },
       ];
     case "bill_reserve":
       return [
@@ -230,6 +241,7 @@ export function ruleFundId(rule: Rule): string | null {
     case "restock_reserve":
       return rule.fund_id;
     case "sweep_leftover":
+    case "sweep_surplus":
       return rule.to_fund;
     case "daily_allowance":
       return rule.from_fund;

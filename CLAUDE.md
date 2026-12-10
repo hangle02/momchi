@@ -11,7 +11,7 @@ File này chỉ thêm phần thực hành cho Claude Code.
 
 | Việc | Lệnh (từ gốc repo) |
 |---|---|
-| Bật cả app (cài đặt lần đầu, chờ sẵn sàng, in link) | `./scripts/bringup.sh` (`--gemini` hoặc `--bedrock` để dùng AI thật) |
+| Bật cả app (cài đặt lần đầu, chờ sẵn sàng, in link) | `./scripts/bringup.sh` (không dùng `--gemini` / `--bedrock`, xem quy ước AI bên dưới) |
 | Backend (LLM giả lập, không tốn tiền) | `cd backend && STORE_BACKEND=file uv run uvicorn app.main:app --port 8000 --reload` (dữ liệu lưu ở `backend/.local/store.json`, không mất khi nạp lại) |
 | Frontend dev | `cd frontend && npx vite --port 5173` (proxy `/api` → :8000; cổng 8000 bận thì đặt `API_TARGET`) |
 | Test backend | `cd backend && uv run pytest -q` (~20s) |
@@ -22,18 +22,19 @@ File này chỉ thêm phần thực hành cho Claude Code.
 | Build production | `cd frontend && npx vite build` |
 | Chạy lịch hằng ngày (như EventBridge 21:00) | `cd backend && STORE_BACKEND=file uv run python -m app.jobs` |
 | Eval LLM (miễn phí) | `cd backend && uv run python -m evals.run --provider mock` |
-| Eval phát lại câu trả lời Bedrock đã ghi (miễn phí, không mạng) | `cd backend && uv run python -m evals.run --provider replay` (cassette ở `evals/cassettes/<model>/`; đổi prompt/tool spec làm khóa đổi → `no_cassette`, phải ghi lại bằng Bedrock) |
+| Eval phát lại câu trả lời Bedrock đã ghi (miễn phí, không mạng) | `cd backend && uv run python -m evals.run --provider replay` (cassette ở `evals/cassettes/<model>/`; đổi prompt/tool spec làm khóa đổi → `no_cassette`; không ghi lại bằng Bedrock/Gemini, dùng eval local thay thế) |
 | Eval với model local (miễn phí, cần Jetson bật) | `cd backend && LLM_PROVIDER=local uv run python -m evals.run --provider local` |
-| Eval LLM thật (**tốn tiền, hỏi trước**) | `cd backend && LLM_PROVIDER=bedrock uv run python -m evals.run --yes` |
+| ~~Eval LLM thật qua Bedrock/Gemini~~ | **Không chạy nữa** (quy ước AI bên dưới). Dùng eval local. |
 
-- `LLM_PROVIDER` mặc định là `mock` (`backend/app/config.py`). Chỉ đặt `gemini` hoặc `bedrock` khi người dùng bảo, vì gọi AI thật tốn tiền thật.
-- Local (`LLM_PROVIDER=local`, llama-server `--jinja` trên Jetson, API kiểu OpenAI): `LOCAL_LLM_BASE_URL`, `LOCAL_LLM_API_KEY` trong `backend/.env`; `app/llm/local.py` đổi định dạng Converse sang OpenAI. Miễn phí nên không qua `GuardedLLM`. `LOCAL_LLM_FALLBACK=gemini|bedrock` bọc `FallbackLLM`: local mất mạng thì gọi provider đó (qua `GuardedLLM`, tốn tiền, có trần) và 60 giây sau mới thử lại local. Eval local không dùng dự phòng.
-- Gemini (Google AI Studio, model mặc định `gemini-4-hydrogen`): khóa `GEMINI_API_KEY` nằm trong `backend/.env`. `app/llm/gemini.py` đổi định dạng Converse sang Gemini (schema, `toolUse`/`toolResult`, `thoughtSignature`), nên nơi gọi LLM vẫn viết theo Converse. Cassette eval ghi theo model: đổi model thì `--provider replay` báo `no_cassette`.
+- **Quy ước AI (từ 10/12/2026): chỉ dùng AI local trên Jetson (`LLM_PROVIDER=local`). Không gọi Bedrock hay Gemini bằng API key nữa**: không đặt `LLM_PROVIDER=gemini|bedrock`, không đặt `LOCAL_LLM_FALLBACK`, không chạy `bringup.sh --gemini|--bedrock`, không eval/ghi cassette/ghi plan cache bằng Bedrock/Gemini. Việc trước đây cần AI thật thì làm bằng local, không làm được bằng local thì báo người dùng.
+- `LLM_PROVIDER` mặc định là `mock` (`backend/app/config.py`); muốn AI thật thì dùng `local`.
+- Local (`LLM_PROVIDER=local`, llama-server `--jinja` trên Jetson, API kiểu OpenAI): `LOCAL_LLM_BASE_URL`, `LOCAL_LLM_API_KEY` trong `backend/.env`; `app/llm/local.py` đổi định dạng Converse sang OpenAI. Miễn phí nên không qua `GuardedLLM`. `LOCAL_LLM_FALLBACK=gemini|bedrock` (không dùng, xem quy ước AI) bọc `FallbackLLM`: local mất mạng thì gọi provider đó (qua `GuardedLLM`, tốn tiền, có trần) và 60 giây sau mới thử lại local. Eval local không dùng dự phòng.
+- Gemini (không dùng nữa, xem quy ước AI; Google AI Studio, model mặc định `gemini-4-hydrogen`): khóa `GEMINI_API_KEY` nằm trong `backend/.env`. `app/llm/gemini.py` đổi định dạng Converse sang Gemini (schema, `toolUse`/`toolResult`, `thoughtSignature`), nên nơi gọi LLM vẫn viết theo Converse. Cassette eval ghi theo model: đổi model thì `--provider replay` báo `no_cassette`.
 - Skill dự án: `/run-demo` bật cả hai server, `/check` chạy toàn bộ kiểm tra rồi tóm tắt.
 - Hooks (`.claude/settings.json`):
   - Sửa `.py` trong `backend/` thì ruff chạy ngay; sửa `.ts/.tsx` trong `frontend/` thì tsc chạy ngay. Lỗi được trả về để sửa luôn.
   - Trước khi dừng lượt, test của phần code đã đổi được chạy lại (có cache, code không đổi thì bỏ qua). Test đỏ thì sửa, không báo "xong". Hook chỉ theo dõi `backend/{app,tests,data}` và `frontend/src`: chỉ sửa `frontend/tests/` hay `backend/evals/` thì tự chạy test.
-- Đổi analyzer/planner có thể làm `backend/data/plan_cache/` hết hợp lệ (`test_committed_plan_cache_still_valid` đỏ). Ghi lại cache bằng `evals.run --parts plan --write-plan-cache --yes` với Bedrock thật: **tốn tiền, hỏi trước**.
+- Đổi analyzer/planner có thể làm `backend/data/plan_cache/` hết hợp lệ (`test_committed_plan_cache_still_valid` đỏ). Trước đây ghi lại bằng `evals.run --parts plan --write-plan-cache --yes` với Bedrock: **không làm nữa** (quy ước AI); thử ghi bằng local, không được thì báo người dùng.
 
 ## Kiến trúc tổng quan
 
@@ -69,6 +70,7 @@ Bản đồ module + bảng API: `.kiro/steering/structure.md` (chưa có các p
 
 - **Không commit, không push** khi người dùng chưa bảo. Không chạy `sam deploy` / `scripts/deploy.sh` khi chưa hỏi (tốn tiền AWS).
 - **Không** dùng token/tài khoản Kiro làm API cho backend (vi phạm điều khoản).
+- **Không** gọi Bedrock / Gemini bằng API key; AI thật chỉ chạy qua model local trên Jetson (`LLM_PROVIDER=local`).
 - **Không** đọc hay in `backend/.env` và `api_key.txt` ở gốc repo (chứa khóa); mẫu ở `backend/.env.example`.
 - Báo cáo eval ghi vào `docs/eval/<ngày>-<model>.{md,json}`; các lần chạy trước nằm cùng thư mục.
 - Sửa logic tiền (`backend/app/{rules,planner,agent,analyzer}`) phải giữ **bảo toàn tiền** (tổng trước = tổng sau) và thêm test. Khi sửa backend, sửa luôn bản phản chiếu ở frontend (`frontend/src/lib/coverage.ts` ↔ `rules/engine.py`).

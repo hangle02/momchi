@@ -761,7 +761,7 @@ def test_search_help_page_cap_cuts_long_pages(tmp_path, monkeypatch):
 
 
 def test_rule_json_examples_in_wiki_are_valid_rules():
-    """Ví dụ JSON trong viet-quy-tac.md phải đúng schema quy tắc (proposals.RULE), đủ 8 loại."""
+    """Ví dụ JSON trong viet-quy-tac.md phải đúng schema quy tắc (proposals.RULE), đủ 9 loại."""
     import json
     import re
 
@@ -771,8 +771,9 @@ def test_rule_json_examples_in_wiki_are_valid_rules():
     text = " ".join(s.body for s in load() if s.page == "viet-quy-tac")
     examples = [json.loads(m) for m in re.findall(r'\{"type": [^{}]*(?:\{[^{}]*\}[^{}]*)*\}', text)]
     types = {RULE.validate_python(e).type for e in examples}
-    assert types == {"on_income_split", "daily_allowance", "sweep_leftover", "bill_reserve",
-                     "goal_contribution", "restock_reserve", "wallet_float", "repay_first"}
+    assert types == {"on_income_split", "daily_allowance", "sweep_leftover", "sweep_surplus",
+                     "bill_reserve", "goal_contribution", "restock_reserve", "wallet_float",
+                     "repay_first"}
 
 
 def _ctx_for(persona: str):

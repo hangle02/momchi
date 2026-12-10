@@ -168,12 +168,23 @@ class DailyAllowance(BaseModel):
 
 
 class SweepLeftover(BaseModel):
-    """Cuối ngày/tuần chuyển phần dư trong ví sang một Quỹ (thường là Quỹ Sinh lời)."""
+    """Cuối ngày / tuần (tối chủ nhật) / tháng (tối ngày cuối tháng) chuyển phần dư trong ví sang
+    một Quỹ để dành (Dự phòng, Sinh lời, Mục tiêu). Người dùng chọn chu kỳ."""
 
     type: Literal["sweep_leftover"] = "sweep_leftover"
     to_fund: str
-    period: Literal["daily", "weekly"] = "daily"
+    period: Literal["daily", "weekly", "monthly"] = "daily"
     keep_in_wallet: VND = 0
+
+
+class SweepSurplus(BaseModel):
+    """Có tiền về (≥ `min_income`, VD lương): TRƯỚC khi chia, mỗi Quỹ chi tiêu giữ lại mức cần tới
+    lần có tiền kế tiếp (`engine.fund_need`, như độ phủ), phần vượt chuyển sang `to_fund` (Quỹ để
+    dành). Quỹ không ước được mức cần thì không gom. Người dùng tự lập qua chat."""
+
+    type: Literal["sweep_surplus"] = "sweep_surplus"
+    to_fund: str
+    min_income: VND = 0
 
 
 class BillReserve(BaseModel):
@@ -239,6 +250,7 @@ Rule = Annotated[
     OnIncomeSplit
     | DailyAllowance
     | SweepLeftover
+    | SweepSurplus
     | BillReserve
     | GoalContribution
     | RestockReserve

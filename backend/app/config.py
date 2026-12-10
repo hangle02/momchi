@@ -75,6 +75,11 @@ class Settings(BaseSettings):
 
     cors_origins: list[str] = ["http://localhost:5173"]
 
+    # Thu dữ liệu trải nghiệm (docs/tracking-plan.md): thư mục ghi sự kiện JSONL theo ngày. Trống =
+    # tắt (mặc định, test). Docker đặt /data/events. Salt để băm user_id trong sự kiện.
+    tracking_dir: str = ""
+    tracking_salt: str = "momchi-tracking"
+
 
 @lru_cache
 def get_settings() -> Settings:

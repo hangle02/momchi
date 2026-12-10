@@ -92,10 +92,28 @@ def _compact(node, defs: dict, owner: str = ""):
     return out
 
 
+# Quy tắc/tùy chọn chỉ người dùng tự lập qua chat, planner không đề xuất (giữ schema planner
+# như cũ, nên plan cache và cassette eval vẫn hợp lệ).
+CHAT_ONLY_RULES = ("sweep_surplus",)
+CHAT_ONLY_PERIODS = ("monthly",)
+
+
+def _planner_rules(schema: dict) -> dict:
+    items = schema["properties"]["rules"]["items"]
+    opts = [o for o in items["anyOf"]
+            if o["properties"]["type"]["const"] not in CHAT_ONLY_RULES]
+    for o in opts:
+        period = o["properties"].get("period")
+        if period and "enum" in period:
+            period["enum"] = [p for p in period["enum"] if p not in CHAT_ONLY_PERIODS]
+    items["anyOf"] = opts
+    return schema
+
+
 def plan_schema() -> dict:
     """Schema gọn của `Plan` chỉ cho planner (bản đầy đủ ~10k ký tự, phần lớn là $defs/mô tả)."""
     full = Plan.model_json_schema()
-    return _compact(full, full.get("$defs", {}), "Plan")
+    return _planner_rules(_compact(full, full.get("$defs", {}), "Plan"))
 
 
 _PLAN_TOOL = {"toolSpec": {

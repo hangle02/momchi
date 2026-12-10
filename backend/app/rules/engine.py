@@ -4,9 +4,11 @@ Một ngày có 3 pha:
 - **sáng**: `wallet_float` (nạp ví lên mức đệm từ `top_up_from`) → `daily_allowance` → nhắc
   `restock_reserve` (Lời dặn `restock_reminder`).
 - **trong ngày**: từng giao dịch. Khoản thu vào ví → `repay_first` (hoàn khoản ứng hạn gần nhất) →
+  `sweep_surplus` (gom phần vượt mức cần của các Quỹ chi tiêu về Quỹ để dành) →
   `on_income_split` trên phần còn lại. Khoản chi → `route_payment` trừ đúng Quỹ, Quỹ thiếu thì ví
   chịu (`low_balance`), ví âm thì `shortfall` (tối đa 1 lần/ngày). Không bỏ qua khoản chi nào.
-- **tối**: `bill_reserve` → `goal_contribution` → `restock_reserve` (góp tuần) → `sweep_leftover`.
+- **tối**: `bill_reserve` → `goal_contribution` → `restock_reserve` (góp tuần) → `sweep_leftover`
+  (mỗi ngày / tối chủ nhật / tối ngày cuối tháng).
 
 Cổng quyền `_Run.gate`: trước MỖI hành động gọi `AutonomySettings.level_for(action)`.
 Mức `auto_notify` và số tiền ≤ `max_auto_amount` (việc trong `UNCAPPED_AUTO` không tính hạn mức)
@@ -56,6 +58,7 @@ from app.models import (
     SimEvent,
     SpendingRhythm,
     SweepLeftover,
+    SweepSurplus,
     Transaction,
     UserState,
     WalletFloat,
@@ -75,7 +78,19 @@ WEEKLY_SWEEP_WEEKDAY = 6  # quét phần dư theo tuần: tối chủ nhật
 REMIND_MAX_LATE_DAYS = 5  # nhắc đồ dùng tới tối đa 5 ngày sau ngày dự kiến hết
 NO_NEED_COVERAGE = 10.0  # SimulationResult.coverage: không có nhu cầu (JSON không có inf)
 
-ACTION_OF = {"on_income_split": "income_split", "repay_first": "repay_advance"}
+# Gom tiền dư khi có lương dùng chung quyền với "cất tiền thừa".
+ACTION_OF = {"on_income_split": "income_split", "repay_first": "repay_advance",
+             "sweep_surplus": "sweep_leftover"}
+NEED_GAP_DAYS = 30  # không biết lần có tiền kế tiếp thì coi như 30 ngày nữa (như simulator)
+
+
+@dataclass(frozen=True)
+class NeedBasis:
+    """Dữ liệu để ước mức cần của Quỹ chi tiêu (như độ phủ): nhịp chi của analyzer + chi trung
+    bình/ngày theo danh mục. Không có thì `sweep_surplus` chỉ gom Quỹ có `restock_reserve`."""
+
+    rhythms: list[SpendingRhythm] = field(default_factory=list)
+    daily_by_category: dict[Category, int] = field(default_factory=dict)
 
 # Simulator: mọi việc coi như user đã cho Momchi tự làm, không giới hạn số tiền.
 FULL_AUTO = AutonomySettings(
@@ -276,8 +291,10 @@ class _Run:
 
     def __init__(self, state: UserState, now: datetime, seen: Iterable[str] = (),
                  sales: list[dict] | None = None, history: Iterable[Transaction] = (),
-                 pending: Iterable[Proposal] = (), incomes: Iterable[tuple[date, int]] = ()):
+                 pending: Iterable[Proposal] = (), incomes: Iterable[tuple[date, int]] = (),
+                 basis: NeedBasis | None = None):
         self.base = state
+        self.basis = basis
         self.history = list(history)
         self.incomes = list(incomes)
         self.pending = [p for p in pending if p.status == "pending"]
@@ -502,10 +519,12 @@ class _Run:
         splits = [(i, r) for i, r in enumerate(self.rules)
                   if isinstance(r, OnIncomeSplit) and is_active(r, day)
                   and tx.amount >= r.min_income]
-        if not splits:
-            return
         # Quy tắc tạm thời (có expires_on, VD tăng % dự phòng sau sự cố) được ưu tiên.
-        idx, split = min(splits, key=lambda p: (p[1].expires_on is None, p[0]))
+        chosen = min(splits, key=lambda p: (p[1].expires_on is None, p[0])) if splits else None
+        self.sweep_surplus(tx, chosen[1] if chosen else None)
+        if chosen is None:
+            return
+        idx, split = chosen
         base = min(left, max(0, self.wallet - self.reserved))
         # Làm tròn xuống bội 1.000đ; phần lẻ ở lại ví (cuối ngày sweep xử lý).
         shares = split_income(base, split, self.bal, self.usable)
@@ -517,6 +536,48 @@ class _Run:
                   f"Chia {vnd(base)} từ {tx.merchant} vào các Quỹ",
                   f"Theo kế hoạch: {lead}{parts}.",
                   "Nếu không chia, tiền nằm ở ví và cuối ngày có thể bị cất sang Quỹ khác.")
+
+    def need_until_next_income(self, fund: Fund, day: date) -> int | None:
+        """Mức cần của Quỹ chi tiêu tới lần có tiền kế tiếp, đúng như độ phủ (`fund_need`). None =
+        không ước được (chưa có dữ liệu chi, Quỹ không có danh mục): khi đó không gom Quỹ này."""
+        restock = any(isinstance(r, RestockReserve) and r.fund_id == fund.id for r in self.rules)
+        if not restock and (self.basis is None or not fund.categories):
+            return None
+        nxt = min((d for d, _ in self.incomes if d > day),
+                  default=day + timedelta(days=NEED_GAP_DAYS))
+        b = self.basis or NeedBasis()
+        return fund_need(fund, self.rules, b.rhythms, day, nxt, b.daily_by_category, self.history)
+
+    def sweep_surplus(self, tx: Transaction, split: OnIncomeSplit | None) -> None:
+        """Có tiền về: mỗi Quỹ chi tiêu giữ lại mức cần (và mức sàn `fill_to` của lần chia này, để
+        không gom ra rồi lại bù vào), phần vượt (làm tròn xuống 1.000đ) chuyển sang Quỹ để dành.
+        Chỉ chuyển giữa các Quỹ: tổng không đổi. Quỹ khóa / được bảo vệ không bị lấy."""
+        day = tx.date
+        for idx, r in enumerate(self.rules):
+            if (not isinstance(r, SweepSurplus) or tx.amount < r.min_income
+                    or not self.usable(r.to_fund)):
+                continue
+            moves: list[tuple[str, str, int]] = []
+            for fid in self.order:
+                f = self.funds[fid]
+                if (f.type != FundType.SPENDING or fid == r.to_fund
+                        or not self.usable(fid, as_source=True)):
+                    continue
+                need = self.need_until_next_income(f, day)
+                if need is None:
+                    continue
+                keep = max(need, split.fill_to.get(fid, 0) if split else 0)
+                extra = round_down(self.bal[fid] - keep)
+                if extra > 0:
+                    moves.append((fid, r.to_fund, extra))
+            total = sum(a for _, _, a in moves)
+            parts = ", ".join(f"{vnd(a)} từ {self.name(s)}" for s, _, a in moves)
+            self.gate(day, f"{tx.id}-{idx}-{r.type}", r.type, moves,
+                      f"Gom {vnd(total)} tiền dư từ các Quỹ chi tiêu sang {self.name(r.to_fund)}",
+                      f"Có {tx.merchant} về: mỗi Quỹ giữ đủ mức cần tới lần có tiền sau, phần "
+                      f"dư là {parts}.",
+                      "Nếu không gom, tiền dư nằm yên ở các Quỹ chi tiêu.")
+            break  # một khoản thu chỉ gom một lần
 
     def payment(self, tx: Transaction) -> None:
         """Phát lại một khoản chi đã xảy ra: luôn trừ (ví được âm), trừ đúng Quỹ qua
@@ -590,6 +651,8 @@ class _Run:
             if not isinstance(r, SweepLeftover) or not self.usable(r.to_fund):
                 continue
             if r.period == "weekly" and day.weekday() != WEEKLY_SWEEP_WEEKDAY:
+                continue
+            if r.period == "monthly" and day.day != calendar.monthrange(day.year, day.month)[1]:
                 continue
             got = self.free_wallet()
             self.gate(day, f"{stamp}-{idx}-{r.type}", r.type, [(WALLET_ID, r.to_fund, got)],
@@ -698,6 +761,7 @@ def run_day(
     history: Iterable[Transaction] = (),
     pending: Iterable[Proposal] = (),
     incomes: Iterable[tuple[date, int]] = (),
+    basis: NeedBasis | None = None,
 ) -> DayResult:
     """Chạy một ngày: sáng → các giao dịch của ngày (theo thứ tự) → tối.
 
@@ -707,10 +771,11 @@ def run_day(
     biết hóa đơn kỳ này đã trả chưa.
     `pending`: Lời dặn đang chờ duyệt (tiền ví đã hứa cho chúng không bị quét / dùng lại).
     `incomes`: khoản thu CHẮC CHẮN sắp về (ngày, số tiền), để không báo thiếu hóa đơn khi lương
-    về trước hạn sẽ bù đủ.
+    về trước hạn sẽ bù đủ; lần có tiền kế tiếp cũng là cuối cửa sổ mức cần của `sweep_surplus`.
+    `basis`: nhịp chi + chi trung bình/ngày để `sweep_surplus` ước mức cần của Quỹ chi tiêu.
     """
     run = _Run(state, now or datetime.combine(day, datetime.min.time()), seen, sales, history,
-               pending, incomes)
+               pending, incomes, basis)
     if phase in ("morning", "all"):
         run.morning(day)
     for tx in transactions:
@@ -818,7 +883,8 @@ def fund_status(coverage: float) -> FundStatus:
 
 
 __all__ = [
-    "FULL_AUTO", "NO_NEED_COVERAGE", "SET_ASIDE_TYPES", "DayResult", "category_daily_average",
+    "FULL_AUTO", "NO_NEED_COVERAGE", "SET_ASIDE_TYPES", "DayResult", "NeedBasis",
+    "category_daily_average",
     "coverage_end", "fund_coverage", "fund_need",
     "fund_status", "is_active", "round_down", "next_due", "restock_cycle", "run_day",
     "split_income", "tick",

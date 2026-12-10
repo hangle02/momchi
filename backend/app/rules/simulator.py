@@ -31,6 +31,7 @@ from app.models import (
 )
 from app.rules.engine import (
     FULL_AUTO,
+    NeedBasis,
     category_daily_average,
     fund_coverage,
     next_due,
@@ -135,10 +136,14 @@ def simulate(
     events = []
     set_aside = 0
     seen: set[str] = set()  # id việc đã làm / Lời dặn đã tạo, để không cảnh báo lặp qua các ngày
+    # Gom tiền dư khi có lương cần mức cần của Quỹ chi tiêu: nhịp chi + chi trung bình trước kỳ.
+    basis = (NeedBasis(rhythms or [], category_daily_average(
+        [t for t in transactions if t.date < start], start - timedelta(days=1)))
+        if any(r.type == "sweep_surplus" for r in plan.rules) else None)
     day = start
     while day <= end:
         res = run_day(state, day, [t for t in txs if t.date == day],
-                      now=datetime.combine(day, time(7)), seen=seen)
+                      now=datetime.combine(day, time(7)), seen=seen, basis=basis)
         seen |= {a.id for a in res.actions} | {p.id for p in res.proposals}
         state = res.state
         events += res.events

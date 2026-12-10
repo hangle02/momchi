@@ -633,7 +633,7 @@ describe("Permissions", () => {
       "Trừ đúng Quỹ khi thanh toán",
       "Nạp lại tiền sẵn trong ví",
       "Nạp tiền tiêu hôm nay",
-      "Cất tiền thừa cuối ngày",
+      "Cất tiền thừa",
       "Chia tiền khi có tiền về",
       "Góp Quỹ Mục tiêu",
       "Giữ đủ tiền hóa đơn",

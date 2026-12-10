@@ -9,11 +9,11 @@ inclusion: always
 - **Frontend**: React 18 + TypeScript + Vite 5, Tailwind CSS v4, React Router 6, Recharts. Font Be Vietnam Pro.
   Màu dùng token trong `src/index.css` (theo design.md §3): chữ dùng `*-text` (`mint-text`, `amber-text`,
   `coral-text`), không dùng `mint`/`amber`/`coral` cho chữ nhỏ; trạng thái luôn có nhãn + icon, không chỉ màu.
-- **AI**: Amazon Bedrock qua **Converse API** (`boto3` `bedrock-runtime`). Model mặc định
-  Amazon Nova Pro (`apac.amazon.nova-pro-v1:0`, eval chat 29/11; rẻ hơn: Nova Lite
-  `apac.amazon.nova-lite-v1:0`); Claude Haiku 4.5 khi account được
-  bật AWS Marketplace — đổi bằng env `BEDROCK_MODEL_ID`.
-- **Hạ tầng**: AWS SAM (`infra/template.yaml`): Lambda arm64 + HTTP API + DynamoDB on-demand +
+- **AI**: từ 10/12/2026 chỉ dùng **model local trên Jetson** (`LLM_PROVIDER=local`: llama-server
+  `--jinja`, API kiểu OpenAI, cấu hình `LOCAL_LLM_BASE_URL` / `LOCAL_LLM_API_KEY`; `app/llm/local.py`
+  đổi định dạng Converse sang OpenAI). **Không gọi Bedrock hay Gemini bằng API key nữa.** Code vẫn
+  viết theo định dạng Converse; `BedrockLLM` / `GeminiLLM` còn trong code nhưng không bật.
+- **Hạ tầng** (từ 10/12/2026): Docker Compose trên server tự host (nginx + FastAPI, dữ liệu file trên volume), AI local trên Jetson. Bản AWS cũ: AWS SAM (`infra/template.yaml`): Lambda arm64 + HTTP API + DynamoDB on-demand +
   S3/CloudFront + AWS Budgets. Tổng ngân sách AWS: **20$**.
 
 ## Quy ước code
@@ -29,12 +29,13 @@ inclusion: always
 - Python: ruff (line 100). TS: strict mode.
 
 ## Quy tắc chi phí LLM (giữ 20$)
-- Dev/test: `LLM_PROVIDER=mock`. Chỉ bật `bedrock` khi cần thử prompt thật.
+- Dev/test: `LLM_PROVIDER=mock`. Cần thử prompt thật thì dùng `local` (miễn phí). Không bật
+  `bedrock` / `gemini`, không đặt `LOCAL_LLM_FALLBACK` (sẽ gọi AI trả tiền khi Jetson mất mạng).
 - Giới hạn `LLM_DAILY_LIMIT_PER_USER` (mặc định 30, tính cả `/plan`) và `LLM_GLOBAL_DAILY_LIMIT`
   (mặc định 300, tổng mọi user/phiên, chỉ áp dụng khi `bedrock`; hết lượt → `LLMLimitReached`, bên gọi fallback).
 - Kế hoạch LLM đã lưu cho persona demo: `backend/data/plan_cache/<persona>.json`, ghi bằng
-  `evals.run --write-plan-cache`; chỉ dùng khi cùng ngày demo, cùng ví đệm, không mục tiêu và còn qua validator.
-- Prompt caching Bedrock: `LLM_PROMPT_CACHE` (mặc định bật; model không nhận cachePoint thì tự tắt).
+  `evals.run --write-plan-cache` (bằng model local, không dùng Bedrock); chỉ dùng khi cùng ngày demo, cùng ví đệm, không mục tiêu và còn qua validator.
+- Prompt caching Bedrock: `LLM_PROMPT_CACHE` (chỉ có tác dụng với Bedrock, hiện không dùng).
 - Gửi cho LLM **bản tóm tắt** do analyzer tính (tổng theo danh mục, khoản định kỳ…), không gửi
   nguyên danh sách hàng trăm giao dịch.
 - Không bao giờ dùng token/tài khoản Kiro làm API cho backend (vi phạm ToS, rủi ro khóa tài khoản).
@@ -46,5 +47,7 @@ inclusion: always
 - Test FE: `cd frontend && npm test && npm run build`
 - Sinh lại dữ liệu persona: `cd backend && uv run python ../scripts/gen_synthetic.py` (kèm bộ eval phân loại `backend/data/eval/messy.json`)
 - Eval LLM: `cd backend && uv run python -m evals.run --provider mock` (miễn phí);
-  Bedrock thật thêm `LLM_PROVIDER=bedrock … --yes` (tốn tiền, hỏi người phụ trách AI trước)
-- Deploy: `./scripts/deploy.sh` (hướng dẫn: `docs/deploy.md`)
+  model local: `LLM_PROVIDER=local uv run python -m evals.run --provider local` (miễn phí, cần Jetson bật).
+  Không eval bằng Bedrock / Gemini.
+- Deploy (từ 10/12/2026): Docker Compose trên momchi-server (`pd26t2@100.84.7.90`, cổng 8080, thư mục
+  `~/momchi`), hướng dẫn `docs/docker.md`. Bản AWS cũ (`./scripts/deploy.sh`, `docs/deploy.md`) không dùng nữa.

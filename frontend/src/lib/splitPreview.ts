@@ -10,7 +10,7 @@ export function shortMoney(amount: number): string {
   return Math.abs(n) < 1_000 ? `${n}đ` : formatShortVND(n);
 }
 
-function movedOf(preview: SplitPreview): { total: number; count: number } {
+export function movedOf(preview: SplitPreview): { total: number; count: number } {
   let total = 0;
   let count = 0;
   for (const m of Object.values(preview.moves)) {

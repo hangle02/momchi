@@ -19,7 +19,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 
-from app import auth, identity
+from app import auth, identity, tracking
 from app.agent.loop import HISTORY_SENT, run_chat
 from app.agent.proposals import (
     ROUTING_CHANGE,
@@ -112,7 +112,7 @@ from app.models import (
     UserState,
 )
 from app.planner import PlanAlreadyApproved, PlanInvalid, approve_plan, generate_plan
-from app.planner.approve import check_approvable, initial_split, split_notes
+from app.planner.approve import check_approvable, history_inputs, initial_split, split_notes
 from app.planner.merge_saving import merge_saving_into_buffer
 from app.planner.validator import structural_errors
 from app.profile_goal import apply_profile_goal, goal_from_profile
@@ -120,7 +120,7 @@ from app.receipt import MAX_IMAGE_BYTES as RECEIPT_MAX_BYTES
 from app.receipt import ReceiptRead, ReceiptRequest, read_receipt
 from app.receipt_items import ReceiptItemsRead, ReceiptItemsRequest, read_receipt_items
 from app.rules.autonomy import UndoError, raise_autonomy_proposals, undo, validate_settings
-from app.rules.engine import category_daily_average, run_day
+from app.rules.engine import NeedBasis, category_daily_average, run_day
 from app.rules.fund_transfer import TransferError, transfer_funds
 from app.rules.hold import HoldError, settle_hold
 from app.rules.payment import ACTION as PAYMENT_ACTION
@@ -376,9 +376,11 @@ def create_plan(uid: CurrentUser, body: PlanRequest | None = None) -> Plan:
                            declared=identity.is_account(uid))
     trace.note(plan_source=result.source, plan_attempts=result.attempts,
                plan_errors=result.errors[-5:])
+    plan = result.plan
     if profile is not None and goal == from_profile:
-        return apply_profile_goal(result.plan, profile, today)  # tên/số tiền/hạn đúng lựa chọn
-    return result.plan
+        plan = apply_profile_goal(plan, profile, today)  # tên/số tiền/hạn đúng lựa chọn
+    trace.note(plan_funds=tracking.fund_summary(plan.funds))
+    return plan
 
 
 @router.post("/users/{user_id}/plan/approve")
@@ -400,6 +402,8 @@ def approve(uid: CurrentUser, body: PlanApproveRequest) -> UserState:
         raise HTTPException(status_code=422, detail=exc.errors) from exc
     store.save_state(new_state)
     store.append_action(uid, action)
+    trace.note(approved_funds=tracking.fund_summary(plan.funds),
+               autonomy=body.autonomy.model_dump(mode="json") if body.autonomy else None)
     return new_state
 
 
@@ -577,7 +581,10 @@ def simulate_payment(uid: CurrentUser, body: SimulatePaymentRequest) -> RouteRes
         direction=Direction.OUT, merchant=body.merchant.strip(), raw_desc=body.raw_desc.strip(),
         channel=body.channel,
     )
-    return _route_and_apply(uid, tx, chosen_fund=body.fund_id, hold_id=body.hold_id)
+    res = _route_and_apply(uid, tx, chosen_fund=body.fund_id, hold_id=body.hold_id)
+    trace.note(pay_status=res.status, pay_category=str(res.decision.category),
+               pay_sources=res.decision.sources)
+    return res
 
 
 @router.post("/users/{user_id}/route-preview")
@@ -599,8 +606,11 @@ def transfer_check(uid: CurrentUser, body: TransferCheckRequest) -> TransferChec
     state = load_state(store, uid)
     if body.fund_id is not None and not any(f.id == body.fund_id for f in state.funds):
         raise HTTPException(status_code=422, detail=f"Không có Quỹ {body.fund_id}")
-    return check_transfer(state, store.get_transactions(uid), body.recipient, body.amount,
-                          body.fund_id)
+    res = check_transfer(state, store.get_transactions(uid), body.recipient, body.amount,
+                         body.fund_id)
+    trace.note(transfer_level=res.level, transfer_signals=[s.kind for s in res.signals],
+               transfer_trusted=res.trusted)
+    return res
 
 
 # ---------- Chuyển quỹ (người dùng tự chuyển giữa Quỹ / ví) ----------
@@ -721,8 +731,17 @@ def _record_income(uid: str, state: UserState, tx: Transaction) -> RouteResult:
     proposals = store.list_proposals(uid)
     seen = ({a.id for a in store.list_actions(uid)} | {p.id for p in proposals}
             | snoozed_keys(proposals, state.today, state.autonomy.snooze_days))
+    history: list[Transaction] = []
+    incomes: list[tuple[date, int]] = []
+    basis = None
+    if any(r.type == "sweep_surplus" for r in state.rules):
+        # Gom tiền dư khi có lương: cần mức cần của từng Quỹ tới lần có tiền sau (như độ phủ).
+        history = [t for t in store.get_transactions(uid) if t.date <= state.today]
+        rhythms, incomes = history_inputs(history, state.today)
+        basis = NeedBasis(rhythms, category_daily_average(history, state.today))
     res = run_day(state, state.today, [tx], now=_now(state.today), seen=seen, phase="none",
-                  pending=[p for p in proposals if p.status == ProposalStatus.PENDING])
+                  pending=[p for p in proposals if p.status == ProposalStatus.PENDING],
+                  history=history, incomes=incomes, basis=basis)
     try:
         store.append_transaction(uid, tx)
     except ValueError as exc:
@@ -1193,7 +1212,9 @@ def rescue(uid: CurrentUser, body: RescueRequest) -> RescuePlan:
     day_real = datetime.now(VN_TZ).date()  # như /chat: đổi đồng hồ demo không reset giới hạn
     left = get_settings().llm_daily_limit_per_user - store.llm_calls(uid, day_real)
     plan, calls = write_texts(plan, state, max_calls=left)
-    trace.note(rescue_text_llm_calls=calls, rescue_layer=plan.layer)
+    trace.note(rescue_text_llm_calls=calls, rescue_layer=plan.layer, rescue_need=plan.need,
+               rescue_is_need=plan.is_need, rescue_shortfall=plan.shortfall,
+               rescue_sources=len(plan.sources), rescue_advances=len(plan.advances))
     if calls:
         store.add_llm_calls(uid, day_real, calls)
     store.save_state(remember_plan(state, plan))
@@ -1392,7 +1413,8 @@ def chat(uid: CurrentUser, body: ChatRequest) -> ChatMessage:
     res = run_chat(ctx, text, history, llm, left,
                    on_llm_calls=lambda n: store.add_llm_calls(uid, day, n))
     trace.note(chat_llm_calls=res.llm_calls,
-               chat_proposals=[p.kind for p in res.message.proposals])
+               chat_proposals=[p.kind for p in res.message.proposals],
+               chat_reply=res.message.text)
     reply = res.message.model_copy(update={"session": session})
     store.append_chat(uid, ChatMessage(role="user", text=text, at=now, session=session))
     store.append_chat(uid, reply)

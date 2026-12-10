@@ -1,3 +1,4 @@
+import FinalSurvey from "../components/feedback/FinalSurvey";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import ActionLogList from "../components/home/ActionLogList";
@@ -304,6 +305,8 @@ export function HomeApproved({ user, state }: { user: string; state: UserState }
           <TodayBanner user={user} today={state.today} actions={actions} onUndone={refreshAll} />
 
           <HoldCards user={user} state={state} onChanged={refreshAll} />
+
+          <FinalSurvey />
 
           {proposalsOnTop && proposalsBlock}
 

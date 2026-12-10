@@ -293,6 +293,7 @@ export function fieldSpec(rule: Rule, field: string): FieldSpec | null {
         : [
             { value: "daily", label: "Cuối ngày" },
             { value: "weekly", label: "Cuối tuần" },
+            { value: "monthly", label: "Cuối tháng" },
           ];
     return { kind: "period", label: FIELD_LABEL.period, value: String(v), options };
   }

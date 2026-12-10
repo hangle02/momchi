@@ -134,7 +134,10 @@ TOOL_SPECS: list[dict] = [
     _tool("propose_rule_change", "Lời dặn thêm / sửa / bỏ một quy tắc Quỹ. rule = object có "
           "type; id Quỹ từ get_state. goal_contribution {fund_id, amount, period: weekly|monthly}"
           "; daily_allowance {from_fund, amount, expires_on?}; sweep_leftover {to_fund, period: "
-          "daily|weekly, keep_in_wallet}; bill_reserve {fund_id, name, amount, day_of_month}. "
+          "daily|weekly|monthly, keep_in_wallet} (cất tiền thừa cuối ngày/tuần/tháng); "
+          "sweep_surplus {to_fund, min_income?} (khi có tiền về, trước khi chia: gom phần vượt "
+          "mức cần của Quỹ chi tiêu vào to_fund); bill_reserve {fund_id, name, amount, "
+          "day_of_month}. "
           "Loại khác: search_help page 'viet-quy-tac'. Sửa: lấy đủ trường bằng get_state "
           "rule_index. Đổi % tiền về: propose_income_share. Tiền vừa nhận: log_income.", {
         "change": {"type": "string", "enum": ["add", "update", "remove"]},

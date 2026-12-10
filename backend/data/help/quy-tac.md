@@ -1,6 +1,6 @@
 ---
 title: Quy tắc của Quỹ
-keywords: quy tac, rule, on_income_split, daily_allowance, sweep_leftover, bill_reserve, goal_contribution, restock_reserve, wallet_float, repay_first, chia tien, han muc ngay, quet phan du, giu tien hoa don, gop quy muc tieu, mua theo chu ky, do dung ca nhan, hoan khoan ung, khi nao chay, sang, toi, thu 2, chu nhat
+keywords: quy tac, rule, on_income_split, daily_allowance, sweep_leftover, sweep_surplus, bill_reserve, goal_contribution, restock_reserve, wallet_float, repay_first, chia tien, han muc ngay, quet phan du, gom phan vuot muc, cuoi thang, giu tien hoa don, gop quy muc tieu, mua theo chu ky, do dung ca nhan, hoan khoan ung, khi nao chay, sang, toi, thu 2, chu nhat
 ---
 
 ## Quy tắc Quỹ là gì, có những loại nào?
@@ -13,7 +13,10 @@ Khi có tiền về ví (từ mức tối thiểu bạn đặt), Momchi chia và
 Mỗi sáng Momchi chuyển một khoản cố định từ Quỹ chi tiêu về ví, kiểu "mỗi ngày tiêu 150k". Đây chỉ là phong cách tùy chọn cho người thích tự giới hạn, không phải mặc định. Momchi mặc định tính theo nhịp chi thật của từng danh mục chứ không chia đều theo ngày. Có thể đặt ngày hết hạn để dùng làm chế độ tằn tiện tạm thời.
 
 ## Quét phần dư (sweep_leftover) là gì, chạy lúc nào?
-Cuối ngày, hoặc cuối tuần (tối chủ nhật) nếu bạn chọn theo tuần, Momchi chuyển phần dư trong ví sang một Quỹ, thường là Quỹ Sinh lời. Ví luôn giữ lại đúng mức tiền lẻ trong ví nên Grab, Shopee vẫn tự trừ được. Nếu chưa đủ quyền tự làm, việc này hiện thành Lời dặn chờ bạn duyệt.
+Momchi chuyển phần dư trong ví sang một Quỹ, thường là Quỹ Dự phòng. Bạn chọn nhịp: mỗi tối, tối chủ nhật hằng tuần, hoặc tối ngày cuối tháng. Muốn đổi nhịp thì nhắn Momchi, ví dụ "cuối tháng mới cất tiền thừa thôi". Ví luôn giữ lại đúng mức tiền lẻ trong ví nên Grab, Shopee vẫn tự trừ được. Nếu chưa đủ quyền tự làm, việc này hiện thành Lời dặn chờ bạn duyệt.
+
+## Gom phần vượt mức (sweep_surplus) là gì?
+Mỗi khi có tiền về, trước khi chia vào các Quỹ, Momchi xem từng Quỹ chi tiêu cần bao nhiêu tới lần tiền về sau (theo nhịp chi thật và quy tắc đồ dùng). Phần dư vượt mức cần được gom vào Quỹ bạn chọn, thường là Dự phòng hoặc Tiết kiệm. Momchi chỉ gom phần vượt, không đụng tiền cần dùng, không đụng Quỹ đang khóa; chưa đủ dữ liệu để biết mức cần thì không gom. Bạn có thể đặt mức tiền về tối thiểu, ví dụ chỉ gom vào ngày nhận lương. Việc này dùng chung quyền với cất tiền thừa: chưa đủ quyền thì hiện thành Lời dặn chờ bạn duyệt. Nhắn Momchi kiểu "ngày nhận lương thì gom tiền thừa trong các Quỹ vào Tiết kiệm rồi mới chia" để lập.
 
 ## Giữ tiền hóa đơn (bill_reserve) hoạt động thế nào?
 Momchi giữ đủ tiền cho một khoản cố định như tiền trọ trước hạn vài ngày (mặc định nhắc trước 3 ngày). Mỗi tối, khi sắp tới hạn mà Quỹ Nhà & Hóa đơn còn thiếu, Momchi chuyển từ ví vào Quỹ (hoặc soạn Lời dặn, tùy quyền bạn cho). Vẫn thiếu thì Momchi hỏi bạn muốn chuyển từ Quỹ nào qua một Lời dặn, chứ không tự lấy từ Quỹ khác.

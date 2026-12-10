@@ -182,6 +182,8 @@ describe("applyRuleEdit", () => {
     const goal: Rule = { type: "goal_contribution", fund_id: "g", amount: 200_000, period: "weekly" };
     expect(applyRuleEdit(goal, "period", "monthly")).toEqual({ rule: { ...goal, period: "monthly" } });
     expect(applyRuleEdit(goal, "period", "daily")).toHaveProperty("error");
+    const sweep: Rule = { type: "sweep_leftover", to_fund: "dp", period: "daily", keep_in_wallet: 0 };
+    expect(applyRuleEdit(sweep, "period", "monthly")).toEqual({ rule: { ...sweep, period: "monthly" } });
     const allowance: Rule = {
       type: "daily_allowance",
       from_fund: "chi-tieu",

@@ -54,6 +54,7 @@ import type {
 } from "./types";
 import { clearAuth, getToken } from "./auth";
 import { getDemoSession } from "./session";
+import { anonId } from "./track";
 
 const BASE = import.meta.env.VITE_API_BASE ?? "";
 
@@ -80,6 +81,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     "X-Demo-Session": getDemoSession(),
+    "X-Anon-Id": anonId(), // tracking: nối request với sự kiện của cùng trình duyệt
   };
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;

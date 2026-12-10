@@ -29,7 +29,7 @@ LOCAL_LLM_BASE_URL=http://100.84.111.56:8081/v1   # IP NetBird của Jetson
 LOCAL_LLM_API_KEY=...                             # LLAMA_API_KEY trong ~/momchi-llm/.env trên Jetson
 LOCAL_LLM_TIMEOUT_S=60
 LLM_TIME_BUDGET_S=120   # model nhà chậm hơn API; giữ dưới 300 (timeout của nginx)
-# LOCAL_LLM_FALLBACK=gemini   # Jetson mất mạng thì gọi tạm Gemini (tốn tiền, có trần lượt)
+# Không đặt LOCAL_LLM_FALLBACK: từ 10/12/2026 không gọi Gemini/Bedrock (xem CLAUDE.md)
 ```
 
 - **Server khác Jetson**: server phải vào cùng mạng NetBird. Container đi ra ngoài qua mạng của
@@ -50,6 +50,19 @@ LLM_TIME_BUDGET_S=120   # model nhà chậm hơn API; giữ dưới 300 (timeout
 | Kiểm tra | `curl http://localhost:8080/api/health` |
 | Sao lưu dữ liệu | `docker compose cp api:/data/store.json ./backup-$(date +%F).json` |
 | Xóa sạch dữ liệu | `docker compose down -v` (mất hết tài khoản) |
+
+## Dữ liệu người dùng thử (tracking)
+
+Bật sẵn: mỗi request và sự kiện giao diện (màn đã xem, khảo sát cuối, góp ý) ghi vào
+`/data/events/YYYY-MM-DD.jsonl` trên volume. Chi tiết: `docs/tracking-plan.md`.
+
+```bash
+docker compose cp api:/data/events ./events-$(date +%F)          # lấy về máy
+python3 scripts/tracking_report.py ./events-$(date +%F) --out ./bao-cao   # báo cáo + CSV
+```
+
+File sự kiện có **nội dung chat** của người dùng: chỉ đội đọc, không đưa lên chỗ công khai.
+Tắt tracking: `TRACKING_DIR= docker compose up -d`.
 
 ## Lưu ý
 

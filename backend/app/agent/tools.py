@@ -307,6 +307,9 @@ def rule_summary(i: int, r: Any) -> str:
         body = f"{short_vnd(r.amount)}/ngày từ {r.from_fund}{tail}"
     elif t == "sweep_leftover":
         body = f"phần dư → {r.to_fund} ({r.period}), giữ ví {short_vnd(r.keep_in_wallet)}"
+    elif t == "sweep_surplus":
+        body = (f"có tiền về từ {short_vnd(r.min_income)}: gom phần vượt mức cần của Quỹ chi "
+                f"tiêu → {r.to_fund}")
     elif t == "bill_reserve":
         body = f"{r.name} {short_vnd(r.amount)} ngày {r.day_of_month} ({r.fund_id})"
     elif t == "goal_contribution":

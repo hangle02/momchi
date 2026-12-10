@@ -2,9 +2,9 @@
 // trước, thẻ Quỹ gọn (mở "Sửa" để chỉnh quy tắc / đổi tên / xóa), và duyệt một chạm "Dùng kế hoạch này".
 // Chi tiết vẫn mở được: /insights (Momchi đọc được gì), /simulate (mô phỏng 30 ngày + chọn mức tự động).
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties, FormEvent, ReactNode } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import FundCard from "../components/funds/FundCard";
+import PlanFundCover from "../components/onboarding/PlanFundCover";
 import RestartConfirm from "../components/layout/RestartConfirm";
 import Icon from "../components/ui/icons";
 import MomchiMark from "../components/ui/MomchiMark";
@@ -35,8 +35,6 @@ import {
   incomeSplit,
   loadDraft,
   MAX_FUND_NAME,
-  fillAmount,
-  monthlyAmount,
   newDraft,
   removalImpact,
   removeFund,
@@ -49,9 +47,9 @@ import {
 import type { PlanDraft } from "../lib/planDraft";
 import { RESTART_FAILED, restartAccount } from "../lib/restart";
 import { categoryLabel } from "../lib/categories";
-import { cardLine, confirmLine, saveConfirm, splitPreviewLoader, summaryLine } from "../lib/splitPreview";
+import { cardLine, confirmLine, movedOf, saveConfirm, splitPreviewLoader } from "../lib/splitPreview";
 import type { SplitPreviewStatus } from "../lib/splitPreview";
-import type { Fund, FundPlanItem, Plan, Rule, SimulationResult } from "../lib/types";
+import type { Fund, FundPlanItem, Plan, Rule, SimulationResult, SplitPreview } from "../lib/types";
 import { useAsync } from "../lib/useAsync";
 import { setUserState } from "../lib/userState";
 
@@ -126,12 +124,10 @@ function PlanEditor({
   const [ruleEdit, setRuleEdit] = useState<RuleEdit>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
-  const [openWhy, setOpenWhy] = useState<string[]>([]);
   const [openCards, setOpenCards] = useState<string[]>([]);
   const [goal, setGoal] = useState(initial.goal ?? "");
   const [goalOpen, setGoalOpen] = useState(false);
   const [generalOpen, setGeneralOpen] = useState(false);
-  const [summaryOpen, setSummaryOpen] = useState(false);
   const [regen, setRegen] = useState<RegenState>(REGEN_IDLE);
   const [approving, setApproving] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -215,7 +211,6 @@ function PlanEditor({
   };
 
   const general = generalRules(plan);
-  const pairOrder = desktopOrder(plan);
   const leftover = unallocatedShare(plan);
 
   const canSimulate = plan.funds.length > 0 && !regen.busy;
@@ -252,10 +247,8 @@ function PlanEditor({
       clearDraft(user);
       clearApproved(user);
       setOpenCards([]);
-      setOpenWhy([]);
       setGoalOpen(false);
       setGeneralOpen(false);
-      setSummaryOpen(false);
       await regenerate(null, true);
       setResetting(false);
     } catch {
@@ -283,7 +276,7 @@ function PlanEditor({
   const canApprove = canSimulate && !approving && !resetting;
   const approveLabel = approving ? "Đang tạo Quỹ…" : "Dùng kế hoạch này";
   const askNote = (
-    <p className="text-xs text-muted">Momchi sẽ hỏi bạn trước khi làm. Đổi được trong Quyền của Momchi.</p>
+    <p className="text-xs text-muted">Momchi luôn hỏi bạn trước khi làm.</p>
   );
   // Bước xác nhận "Bắt đầu lại" có nút hồng riêng: lúc đó ẩn nút chính để màn chỉ có một nút hồng.
   const showPrimary = !approved && !(real && askRestart);
@@ -360,50 +353,14 @@ function PlanEditor({
 
       {failureNote}
 
-      {plan.funds.length > 0 && plan.funds.every((i) => i.fund.interest_on) && (
-        <p className="flex items-center gap-1.5 text-sm text-mint-text">
-          <Icon name="sprout" size={16} />
-          Mọi Quỹ đều bật Sinh lời: tiền nằm ở Quỹ nào cũng có lãi.
-        </p>
-      )}
-
-      {/* Lead: Momchi's summary (2 lines, "Đọc thêm") + one result line from the dry run. */}
-      <section className="card flex flex-col gap-3">
-        <div className="flex items-start gap-3">
-          <MomchiMark size={24} className="mt-0.5" />
-          <div className="flex min-w-0 flex-col gap-1">
-            <p className="sr-only">Momchi nói:</p>
-            <p
-              id="plan-summary"
-              className={`text-sm leading-6 text-ink ${summaryOpen ? "" : "line-clamp-2"}`}
-            >
-              {plan.summary}
-            </p>
-            <div className="flex flex-wrap items-center gap-x-4">
-              <button
-                type="button"
-                aria-expanded={summaryOpen}
-                aria-controls="plan-summary"
-                onClick={() => setSummaryOpen((v) => !v)}
-                className="btn-text inline-flex min-h-11 items-center gap-1 text-sm lg:min-h-9"
-              >
-                {summaryOpen ? "Thu gọn" : "Đọc thêm"}
-                <Icon name="chevron-down" size={16} className={summaryOpen ? "rotate-180" : ""} />
-              </button>
-              <Link to="/insights" className="btn-text inline-flex min-h-11 items-center text-sm lg:min-h-9">
-                Xem Momchi đọc được gì
-              </Link>
-            </div>
-          </div>
-        </div>
-        <SimLine
-          loading={sim.loading}
-          result={sim.error ? null : sim.data}
-          funds={funds}
-          onOpen={canSimulate ? simulate : undefined}
-        />
-        {!approved && <SplitSummary pending={splitPending} stale={split.loading} line={summaryLine(split.preview)} />}
-      </section>
+      <PlanLead
+        plan={plan}
+        sim={sim.loading ? undefined : sim.error ? null : sim.data}
+        funds={funds}
+        preview={approved ? null : split.preview}
+        previewPending={!approved && splitPending}
+        onSimulate={canSimulate ? simulate : undefined}
+      />
 
       {plan.funds.length === 0 ? (
         <EmptyState
@@ -417,21 +374,15 @@ function PlanEditor({
           }
         />
       ) : (
-        // 2 × 552 + 16 = 1120 on desktop; one column below 1024 (plan order). On desktop the
-        // cards are paired by how much they hold so the two cards of a row end on one edge.
-        <ul className="grid gap-4 lg:grid-cols-2">
+        // 2 × 552 + 16 = 1120 trên desktop; một cột trên điện thoại (theo thứ tự kế hoạch).
+        <ul className="grid items-start gap-3 lg:grid-cols-2 lg:gap-4">
           {plan.funds.map((item) => (
-            <li
-              key={item.fund.id}
-              className="flex min-w-0 lg:order-(--o)"
-              style={{ "--o": pairOrder.get(item.fund.id) ?? 0 } as CSSProperties}
-            >
+            <li key={item.fund.id} className="flex min-w-0">
               <PlanFundCard
                 item={item}
                 plan={plan}
                 open={openCards.includes(item.fund.id)}
                 kept={draft.kept.includes(item.fund.id)}
-                whyOpen={openWhy.includes(item.fund.id)}
                 renaming={renaming === item.fund.id}
                 confirmingRemove={confirmRemove === item.fund.id}
                 removable={canRemoveFund(item.fund, plan)}
@@ -440,7 +391,6 @@ function PlanEditor({
                 splitPending={!approved && splitPending}
                 rules={rulesForFund(plan, item.fund.id).map(ruleBlock)}
                 onToggleOpen={() => setOpenCards((o) => toggle(o, item.fund.id))}
-                onToggleWhy={() => setOpenWhy((o) => toggle(o, item.fund.id))}
                 onKeep={() =>
                   update({
                     ...draft,
@@ -594,76 +544,129 @@ function toggle(list: string[], id: string): string[] {
   return list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
 }
 
-/** Một câu kết quả chạy thử tháng trước, dùng đúng các con số của ResultCard ở /simulate. Quy tắc chỉ
- *  chuyển tiền giữa các Quỹ nên không bao giờ nói "dư thêm": chỉ nói tiền nhà đủ không, để riêng được
- *  bao nhiêu, mấy ngày căng. */
-function SimLine({
-  loading,
-  result,
+/** Đầu màn: 3 con số thay cho đoạn văn (thu nhập, tiền chia vào Quỹ ngay, chạy thử tháng trước),
+ *  lời giải thích của Momchi thu vào "Vì sao chia vậy?". Số liệu chạy thử dùng đúng simLineParts
+ *  (cùng con số với ResultCard ở /simulate). */
+function PlanLead({
+  plan,
+  sim,
   funds,
-  onOpen,
+  preview,
+  previewPending,
+  onSimulate,
 }: {
-  loading: boolean;
-  result: SimulationResult | null;
+  plan: Plan;
+  /** undefined = đang chạy thử; null = không có kết quả. */
+  sim: SimulationResult | null | undefined;
   funds: Fund[];
-  onOpen?: () => void;
+  preview: SplitPreview | null;
+  previewPending: boolean;
+  onSimulate?: () => void;
 }) {
-  if (loading)
-    return (
-      <div className="border-t border-rule pt-3" aria-busy="true">
-        <span className="sr-only">Momchi đang chạy thử kế hoạch…</span>
-        <div aria-hidden className="h-4 w-3/4 rounded bg-raised" />
-      </div>
-    );
-  const line = simLineParts(result, funds);
-  if (!line) return null;
-  const aside =
-    line.setAside > 0 ? (
-      <>
-        để riêng được <Money amount={line.setAside} format="short" className="font-semibold" />
-      </>
-    ) : (
-      "chưa để riêng được vào Dự phòng"
-    );
+  const [why, setWhy] = useState(false);
+  const line = sim ? simLineParts(sim, funds) : null;
+  const moved = preview && preview.wallet_before > 0 ? movedOf(preview) : null;
+  const allInterest = plan.funds.length > 0 && plan.funds.every((i) => i.fund.interest_on);
+  const trial = line
+    ? line.bills === "tiền nhà có lúc chưa đủ"
+      ? "Tiền nhà có lúc thiếu"
+      : line.tightDays > 0
+        ? `${line.tightDays} ngày căng`
+        : "Không ngày nào căng"
+    : null;
+
   return (
-    <div className="flex flex-col gap-1 border-t border-rule pt-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-      <p className="text-sm leading-6 text-ink">
-        Tháng trước mà dùng kế hoạch này: {line.bills && `${line.bills} ${line.joiner} `}
-        {aside}.{line.tightDays > 0 && ` Có ${line.tightDays} ngày tiền căng, Momchi sẽ báo trước.`}
-      </p>
-      {onOpen && (
+    <section aria-label="Tóm tắt kế hoạch" className="card flex flex-col gap-3 !p-4">
+      <ul className="grid grid-cols-3 gap-2">
+        <Stat label="Thu nhập">
+          {plan.expected_monthly_income > 0 ? (
+            <>
+              ~<Money amount={plan.expected_monthly_income} format="short" />
+              <span className="text-xs font-medium text-muted">/th</span>
+            </>
+          ) : (
+            "Chưa rõ"
+          )}
+        </Stat>
+        <Stat label="Chia vào Quỹ ngay" pending={previewPending}>
+          {moved ? <Money amount={moved.total} format="short" /> : "Góp dần"}
+        </Stat>
+        <Stat label="Thử tháng trước" pending={sim === undefined} onClick={onSimulate}>
+          {trial ?? "Chưa thử"}
+        </Stat>
+      </ul>
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        {allInterest && (
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-mint-text">
+            <Icon name="sprout" size={14} />
+            Mọi Quỹ đều sinh lời
+          </span>
+        )}
         <button
           type="button"
-          onClick={onOpen}
-          className="btn-text inline-flex min-h-11 shrink-0 items-center gap-1 self-start text-sm lg:min-h-9"
+          aria-expanded={why}
+          aria-controls="plan-summary"
+          onClick={() => setWhy((v) => !v)}
+          className="btn-text inline-flex min-h-10 items-center gap-1 text-sm"
         >
-          Xem mô phỏng 30 ngày
-          <Icon name="chevron-right" size={16} />
+          Vì sao chia vậy?
+          <Icon name="chevron-down" size={16} className={why ? "rotate-180" : ""} />
         </button>
-      )}
-    </div>
+      </div>
+      <div id="plan-summary" hidden={!why}>
+        {why && (
+          <div className="well flex items-start gap-2.5">
+            <MomchiMark size={24} className="mt-0.5 shrink-0" />
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className="text-sm leading-6 text-ink">{plan.summary}</p>
+              <Link to="/insights" className="btn-text inline-flex min-h-10 items-center self-start text-sm">
+                Xem Momchi đọc được gì
+              </Link>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 
-/** "Bạn đang có 12tr. Duyệt xong, Momchi chuyển 11,8tr vào 5 Quỹ, để 202k trong ví." */
-function SplitSummary({ pending, stale, line }: { pending: boolean; stale: boolean; line: string | null }) {
-  if (pending)
-    return (
-      <div className="border-t border-rule pt-3" aria-busy="true">
-        <span className="sr-only">Momchi đang tính tiền trong ví sẽ chia thế nào…</span>
-        <div aria-hidden className="h-4 w-2/3 rounded bg-raised" />
-      </div>
-    );
-  if (!line) return null;
+function Stat({
+  label,
+  pending,
+  onClick,
+  children,
+}: {
+  label: string;
+  pending?: boolean;
+  onClick?: () => void;
+  children: ReactNode;
+}) {
+  const body = (
+    <>
+      <span className="text-[11px] font-medium leading-4 text-muted">{label}</span>
+      {pending ? (
+        <span aria-hidden className="mt-1 h-5 w-14 rounded bg-active" />
+      ) : (
+        <span className="tabular text-sm font-semibold leading-5 text-ink sm:text-base">{children}</span>
+      )}
+    </>
+  );
+  const cls = "flex h-full min-h-16 w-full flex-col items-start justify-start gap-1 rounded-2xl bg-raised px-3 py-2.5 text-left";
   return (
-    // Đang tính lại sau khi sửa: giữ câu cũ nguyên vẹn nhưng làm mờ, để số không lệch nhau.
-    <p
-      aria-busy={stale || undefined}
-      className={`flex items-start gap-1.5 border-t border-rule pt-3 text-sm leading-6 text-ink transition-opacity ${stale ? "opacity-50" : ""}`}
-    >
-      <Icon name="funds" size={16} className="mt-1 shrink-0 text-muted" />
-      {line}
-    </p>
+    <li aria-busy={pending || undefined}>
+      {onClick && !pending ? (
+        <button type="button" onClick={onClick} className={`${cls} hover:bg-active`}>
+          {body}
+          <span className="mt-auto inline-flex items-center gap-0.5 text-[11px] font-semibold text-brand-text">
+            Chi tiết
+            <Icon name="chevron-right" size={12} />
+          </span>
+        </button>
+      ) : (
+        <div className={cls}>{body}</div>
+      )}
+    </li>
   );
 }
 
@@ -677,14 +680,12 @@ interface PlanFundCardProps {
   /** Thẻ đang mở phần "Sửa" (mặc định gọn: tên, số tiền, một dòng lý do). */
   open: boolean;
   kept: boolean;
-  whyOpen: boolean;
   renaming: boolean;
   confirmingRemove: boolean;
   removable: boolean;
   impact: { categories: string[]; floatMovesTo: Fund | null };
   rules: ReactNode[];
   onToggleOpen: () => void;
-  onToggleWhy: () => void;
   onKeep: () => void;
   onRename: () => void;
   /** Trả câu lỗi hoặc null nếu đã lưu. */
@@ -695,203 +696,106 @@ interface PlanFundCardProps {
   onRemoveCancel: () => void;
 }
 
-/** Desktop order of the fund cards: sort by how much each card holds (its rule sentences), pair
- *  neighbours, and keep the pairs in plan order of their first fund. */
-function desktopOrder(plan: Plan): Map<string, number> {
-  const weight = (id: string) =>
-    rulesForFund(plan, id).reduce((n, { rule }) => n + 1 + JSON.stringify(rule).length / 400, 0);
-  const ids = plan.funds.map((f) => f.fund.id);
-  const sorted = [...ids].sort((a, b) => weight(b) - weight(a) || ids.indexOf(a) - ids.indexOf(b));
-  const pairs: string[][] = [];
-  for (let i = 0; i < sorted.length; i += 2) pairs.push(sorted.slice(i, i + 2));
-  pairs.sort((a, b) => Math.min(...a.map((x) => ids.indexOf(x))) - Math.min(...b.map((x) => ids.indexOf(x))));
-  const out = new Map<string, number>();
-  pairs.flat().forEach((id, i) => out.set(id, i));
-  return out;
-}
-
-function amountLine(plan: Plan, fund: Fund) {
-  const monthly = monthlyAmount(plan, fund.id);
-  const share = incomeSplit(plan)?.allocations[fund.id];
-  const fill = fillAmount(plan, fund.id);
-  if (fill != null && !share) {
-    // Quỹ hóa đơn: không chia %, mỗi khoản tiền về chỉ bù cho đủ một tháng tiền nhà + hóa đơn.
-    return (
-      <p className="flex flex-wrap items-baseline gap-x-1.5 text-ink">
-        <span className="text-xl font-semibold">
-          ~<Money amount={fill} format="short" />
-        </span>
-        <span className="text-sm text-muted">/tháng · bù cho đủ mỗi lần tiền về</span>
-      </p>
-    );
-  }
-  if (monthly != null && share != null) {
-    return (
-      <p className="flex flex-wrap items-baseline gap-x-1.5 text-ink">
-        <span className="text-xl font-semibold">
-          ~<Money amount={monthly} format="short" />
-        </span>
-        <span className="text-sm text-muted">
-          {/* % của cả thu nhập (tỉ lệ chia tính trên phần còn lại sau khi bù Quỹ Nhà). */}
-          /tháng · khoảng{" "}
-          <span className="tabular">
-            {Math.max(1, Math.round((monthly / plan.expected_monthly_income) * 100))}%
-          </span>{" "}
-          thu nhập
-        </span>
-      </p>
-    );
-  }
-  if (fund.target) {
-    return (
-      <p className="flex flex-wrap items-baseline gap-x-1.5 text-sm text-muted">
-        Mục tiêu <Money amount={fund.target} format="short" className="text-xl font-semibold text-ink" />
-      </p>
-    );
-  }
-  return <p className="text-sm text-muted">Chưa có khoản chia hằng tháng</p>;
-}
-
 const action =
   "btn-text inline-flex min-h-11 items-center gap-1 px-2 text-sm disabled:cursor-not-allowed disabled:text-faint disabled:no-underline lg:min-h-9";
 
 function PlanFundCard(p: PlanFundCardProps) {
   const { fund, reason } = p.item;
-  const whyId = `why-${fund.id}`;
   const removable = p.removable;
   const blockedNote = !removable
     ? fund.type === "buffer"
       ? "Kế hoạch luôn giữ Quỹ Dự phòng."
       : "Cần ít nhất một Quỹ chi tiêu."
     : null;
-
-  const detailId = `fund-detail-${fund.id}`;
+  // Nhãn trên thẻ chỉ giữ phần ngắn ("Chuyển ngay 1,8tr"); câu giải thích nằm trong phần Sửa.
+  const note = p.splitLine ? p.splitLine.split(" · ")[0] : null;
 
   return (
-    <FundCard fund={fund} amountLabel={amountLine(p.plan, fund)}>
-      {!p.open && p.splitPending && <div aria-hidden className="h-4 w-1/3 rounded bg-raised" />}
-      {!p.open && !p.splitPending && p.splitLine && (
-        <p className="text-xs font-medium text-muted">{p.splitLine}</p>
-      )}
-      {!p.open && <p className="line-clamp-2 text-sm leading-6 text-muted">{reason}</p>}
-
-      <div id={detailId} hidden={!p.open} className={p.open ? "flex flex-col gap-3" : undefined}>
-        {p.open && (
-          <>
-            {p.rules.length > 0 && <div className="flex flex-col gap-1">{p.rules}</div>}
-
-            {/* Mọi Quỹ đều bật Sinh lời (nói một lần ở đầu màn); thẻ chỉ báo khi Quỹ này đã tắt. */}
-            {!fund.interest_on && <p className="text-xs text-muted">Quỹ này đã tắt Sinh lời.</p>}
-
-            <p id={whyId} className={`text-sm leading-6 text-muted ${p.whyOpen ? "" : "line-clamp-2"}`}>
-              {reason}
-            </p>
-
-            {p.renaming && (
-              <RenameForm
-                fundId={fund.id}
-                initialName={fund.name}
-                onSave={p.onRenameSave}
-                onCancel={p.onRenameCancel}
-              />
-            )}
-
-            {p.confirmingRemove && (
-              <div role="alert" className="well flex flex-col gap-2">
-                <p className="text-sm text-ink">
-                  Bỏ <strong>{fund.name}</strong> khỏi kế hoạch? Các quy tắc của Quỹ này cũng bỏ theo, phần
-                  chia vào Quỹ sẽ ở lại ví.
-                </p>
-                {p.impact.categories.length > 0 && (
-                  <p className="text-sm text-ink">
-                    Các khoản chi về {p.impact.categories.map(categoryLabel).join(", ")} sẽ không còn được
-                    Momchi tự trừ đúng Quỹ nữa.
-                  </p>
-                )}
-                {p.impact.floatMovesTo && (
-                  <p className="text-sm text-ink">
-                    Tiền sẵn trong ví sẽ được nạp lại từ <strong>{p.impact.floatMovesTo.name}</strong> thay cho
-                    Quỹ này.
-                  </p>
-                )}
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={p.onRemoveConfirm}
-                    className="btn btn-secondary min-h-11 text-coral-text lg:min-h-9"
-                  >
-                    Bỏ Quỹ này
-                  </button>
-                  <button type="button" onClick={p.onRemoveCancel} className={action}>
-                    Giữ lại
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Footer: "Vì sao?" on the left, Giữ / Đổi tên / Xóa as text actions on the right. */}
-            <div className="flex flex-wrap items-center justify-between gap-x-2 border-t border-rule pt-2">
-              <button
-                type="button"
-                aria-expanded={p.whyOpen}
-                aria-controls={whyId}
-                onClick={p.onToggleWhy}
-                className={`${action} -ml-2`}
-              >
-                {p.whyOpen ? "Thu gọn" : "Vì sao?"}
-                <Icon name="chevron-down" size={16} className={p.whyOpen ? "rotate-180" : ""} />
-              </button>
-              {!p.renaming && !p.confirmingRemove && (
-                <div className="-mr-2 flex items-center" role="group" aria-label={`Việc với ${fund.name}`}>
-                  <button
-                    type="button"
-                    aria-pressed={p.kept}
-                    onClick={p.onKeep}
-                    className={`${action} ${p.kept ? "text-mint-text" : ""}`}
-                  >
-                    {p.kept && <Icon name="check" size={16} />}
-                    {p.kept ? "Đã giữ" : "Giữ"}
-                  </button>
-                  <button type="button" onClick={p.onRename} className={action}>
-                    Đổi tên
-                  </button>
-                  <button
-                    type="button"
-                    onClick={p.onRemove}
-                    disabled={!removable}
-                    title={
-                      removable
-                        ? undefined
-                        : fund.type === "buffer"
-                          ? "Kế hoạch luôn có Quỹ Dự phòng"
-                          : "Kế hoạch cần ít nhất một Quỹ chi tiêu"
-                    }
-                    className={action}
-                  >
-                    Xóa
-                  </button>
-                </div>
-              )}
-            </div>
-            {blockedNote && !p.renaming && <p className="-mt-2 text-xs text-muted">{blockedNote}</p>}
-          </>
+    <PlanFundCover
+      plan={p.plan}
+      fund={fund}
+      note={note}
+      notePending={p.splitPending}
+      open={p.open}
+      kept={p.kept}
+      onToggleOpen={p.onToggleOpen}
+      detailId={`fund-detail-${fund.id}`}
+    >
+      <div className="flex flex-col gap-1">
+        <p className="text-xs font-semibold text-muted">Vì sao có Quỹ này</p>
+        <p className="text-sm leading-6 text-ink">{reason}</p>
+        {p.splitLine && p.splitLine.includes(" · ") && (
+          <p className="text-xs text-muted">{p.splitLine}</p>
         )}
       </div>
 
-      <div className={`flex items-center ${p.open ? "" : "mt-auto border-t border-rule pt-2"}`}>
-        <button
-          type="button"
-          aria-expanded={p.open}
-          aria-controls={detailId}
-          aria-label={p.open ? `Xong, thu gọn ${fund.name}` : `Sửa ${fund.name}`}
-          onClick={p.onToggleOpen}
-          className={`${action} -ml-2`}
-        >
-          {p.open ? "Xong" : "Sửa"}
-          <Icon name="chevron-down" size={16} className={p.open ? "rotate-180" : ""} />
-        </button>
-      </div>
-    </FundCard>
+      {p.rules.length > 0 && (
+        <div className="flex flex-col gap-1 border-t border-rule pt-3">
+          <p className="text-xs font-semibold text-muted">Quy tắc (chạm phần gạch chân để sửa)</p>
+          {p.rules}
+        </div>
+      )}
+
+      {/* Mọi Quỹ đều bật Sinh lời (nói một lần ở đầu màn); thẻ chỉ báo khi Quỹ này đã tắt. */}
+      {!fund.interest_on && <p className="text-xs text-muted">Quỹ này đã tắt Sinh lời.</p>}
+
+      {p.renaming && (
+        <RenameForm fundId={fund.id} initialName={fund.name} onSave={p.onRenameSave} onCancel={p.onRenameCancel} />
+      )}
+
+      {p.confirmingRemove && (
+        <div role="alert" className="well flex flex-col gap-2">
+          <p className="text-sm text-ink">
+            Bỏ <strong>{fund.name}</strong>? Quy tắc của Quỹ này bỏ theo, phần chia vào Quỹ ở lại ví.
+          </p>
+          {p.impact.categories.length > 0 && (
+            <p className="text-sm text-ink">
+              Chi về {p.impact.categories.map(categoryLabel).join(", ")} sẽ không được tự trừ đúng Quỹ nữa.
+            </p>
+          )}
+          {p.impact.floatMovesTo && (
+            <p className="text-sm text-ink">
+              Tiền sẵn trong ví sẽ nạp lại từ <strong>{p.impact.floatMovesTo.name}</strong>.
+            </p>
+          )}
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={p.onRemoveConfirm} className="btn btn-secondary min-h-11 text-coral-text lg:min-h-9">
+              Bỏ Quỹ này
+            </button>
+            <button type="button" onClick={p.onRemoveCancel} className={action}>
+              Giữ lại
+            </button>
+          </div>
+        </div>
+      )}
+
+      {!p.renaming && !p.confirmingRemove && (
+        <div className="-mx-2 flex flex-wrap items-center border-t border-rule pt-2" role="group" aria-label={`Việc với ${fund.name}`}>
+          <button
+            type="button"
+            aria-pressed={p.kept}
+            onClick={p.onKeep}
+            className={`${action} ${p.kept ? "text-mint-text" : ""}`}
+          >
+            {p.kept && <Icon name="check" size={16} />}
+            {p.kept ? "Đã giữ" : "Giữ"}
+          </button>
+          <button type="button" onClick={p.onRename} className={action}>
+            Đổi tên
+          </button>
+          <button
+            type="button"
+            onClick={p.onRemove}
+            disabled={!removable}
+            title={blockedNote ?? undefined}
+            className={action}
+          >
+            Xóa
+          </button>
+        </div>
+      )}
+      {blockedNote && !p.renaming && <p className="-mt-2 text-xs text-muted">{blockedNote}</p>}
+    </PlanFundCover>
   );
 }
 

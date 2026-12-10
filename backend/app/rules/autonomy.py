@@ -40,11 +40,12 @@ from app.rules.receipt_split import clear_split, split_blocks_undo
 RAISE_AFTER = 10  # số lần duyệt cùng một loại việc trước khi hỏi nâng mức
 KNOWN_ACTIONS = frozenset(get_args(ActionType))
 # rule_type trong payload của engine → loại việc (mirror engine.ACTION_OF)
-ACTION_OF_RULE = {"on_income_split": "income_split", "repay_first": "repay_advance"}
+ACTION_OF_RULE = {"on_income_split": "income_split", "repay_first": "repay_advance",
+                  "sweep_surplus": "sweep_leftover"}
 
 ACTION_LABELS = {
     "daily_allowance": "nạp tiền tiêu hôm nay",
-    "sweep_leftover": "cất tiền thừa cuối ngày",
+    "sweep_leftover": "cất tiền thừa",
     "income_split": "chia tiền khi có tiền về",
     "goal_contribution": "góp Quỹ Mục tiêu",
     "bill_reserve": "giữ đủ tiền hóa đơn",

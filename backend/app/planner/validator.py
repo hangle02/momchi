@@ -21,6 +21,7 @@ from app.models import (
     Plan,
     RestockReserve,
     SweepLeftover,
+    SweepSurplus,
     WalletFloat,
 )
 from app.planner.context import NON_BILL_CATEGORIES, PlanContext
@@ -123,6 +124,13 @@ def structural_errors(plan: Plan, max_funds: int = MAX_FUNDS,
         need(r.to_fund, "sweep_leftover.to_fund", SWEEP_TARGET_TYPES)
         if r.keep_in_wallet < 0:
             errors.append("sweep_leftover: keep_in_wallet không được âm.")
+    surplus = _rules(plan, SweepSurplus)
+    if len(surplus) > 1:
+        errors.append("Chỉ được có 1 quy tắc sweep_surplus.")
+    for r in surplus:
+        need(r.to_fund, "sweep_surplus.to_fund", SWEEP_TARGET_TYPES)
+        if r.min_income < 0:
+            errors.append("sweep_surplus: min_income không được âm.")
 
     floats = _rules(plan, WalletFloat)
     if len(floats) > 1:

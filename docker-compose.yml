@@ -10,6 +10,8 @@ services:
     environment:
       STORE_BACKEND: ${STORE_BACKEND:-file}
       STORE_FILE: /data/store.json
+      # Dữ liệu trải nghiệm người dùng thử (docs/tracking-plan.md). Tắt: TRACKING_DIR= (trống).
+      TRACKING_DIR: ${TRACKING_DIR-/data/events}
       TZ: Asia/Ho_Chi_Minh
     volumes:
       - momchi-data:/data
@@ -22,6 +24,21 @@ services:
         condition: service_healthy
     ports:
       - "${WEB_PORT:-8080}:80"
+
+  # Cloudflare Tunnel: đưa app ra Internet có HTTPS mà không mở cổng router. Chỉ chạy khi bật profile:
+  # `docker compose --profile tunnel up -d`. Token đặt trong ./.env.tunnel (TUNNEL_TOKEN=...),
+  # không commit. Trên Cloudflare, Public Hostname trỏ tới service HTTP (không phải HTTPS)
+  # `localhost:8080`: container dùng mạng của máy chủ nên localhost là chính server.
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    network_mode: host
+    command: tunnel --no-autoupdate run
+    env_file:
+      - ./.env.tunnel
+    depends_on:
+      - web
 
 volumes:
   momchi-data:
