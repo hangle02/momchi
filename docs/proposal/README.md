@@ -23,6 +23,7 @@ The current idea (AI reads payment history → proposes Quỹ + rules → simula
 | [01-critique.md](01-critique.md) | Weaknesses raised by each critic persona, and how novel the idea really is |
 | [02-improvements.md](02-improvements.md) | 8 proposed improvements: the problem each solves, what it changes, rough cost |
 | [03-scope-and-next-steps.md](03-scope-and-next-steps.md) | Priorities, what to cut, how to gather evidence, decisions the team needs to make |
+| [04-cohort-prior-and-blending.md](04-cohort-prior-and-blending.md) | New accounts: starting estimate from people like you (GSO 2024 living-standards survey), then blend in the user's own records (steps 1–2 implemented, step 3 open) |
 
 ## The short version
 

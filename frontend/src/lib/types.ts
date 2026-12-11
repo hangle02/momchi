@@ -171,6 +171,35 @@ export interface ExtraIncome {
   day: number;
 }
 
+export type Region = "ha_noi" | "tp_hcm" | "thanh_thi" | "nong_thon";
+export type AgeBand = "duoi_23" | "23_30" | "31_45" | "tren_45";
+export type Occupation = "sinh_vien" | "van_phong" | "cong_nhan" | "tu_do" | "kinh_doanh" | "khac";
+
+/** POST /benchmarks/suggest: gợi ý mức chi mỗi ngày theo nhóm người giống bạn (backend CohortQuery). Tiền VND. */
+export interface CohortQuery {
+  monthly_income: number;
+  rent?: number;
+  fixed_monthly?: number;
+  region?: Region | null;
+  age_band?: AgeBand | null;
+  occupation?: Occupation | null;
+}
+
+/** Ước tính ban đầu theo nhóm (backend CohortPrior). `weights`: % chi mỗi ngày theo 4 danh mục, tổng 100. */
+export interface CohortPrior {
+  /** Gợi ý cho bạn (đã chặn theo tiền nhà, khoản trả hằng tháng). */
+  daily_spend: number;
+  /** Mức của nhóm người giống bạn, chưa chặn. */
+  cohort_daily: number;
+  /** daily_spend khác cohort_daily. */
+  capped: boolean;
+  weights: Record<string, number>;
+  income_group: number;
+  area: "thanh_thi" | "nong_thon" | "ca_nuoc";
+  basis: "official" | "mixed";
+  source: string;
+}
+
 export interface ProfileSpec {
   income_kind?: IncomeKind;
   /** Nguồn thu chính. Tổng thu = monthly_income + tổng extra_incomes. */
@@ -195,6 +224,10 @@ export interface ProfileSpec {
   goal_text?: string | null;
   goal_amount?: number;
   goal_months?: number;
+  /** Câu hỏi nhóm (không bắt buộc): Momchi dùng để gợi ý mức chi theo số liệu thống kê. */
+  region?: Region | null;
+  age_band?: AgeBand | null;
+  occupation?: Occupation | null;
 }
 
 /** Chi tiêu hằng ngày dồn vào đâu nhiều nhất (tối đa 2). */
@@ -489,11 +522,35 @@ export interface FundPlanItem {
   reason: string;
 }
 
+export interface IncomeSourceChange {
+  source: string;
+  before: number;
+  after: number;
+  since: string; // "YYYY-MM-DD"
+}
+
+/** Thu nhập định kỳ đổi mức (lương tăng/giảm). before/after = trung bình mỗi tháng (VND). */
+export interface IncomeChange {
+  direction: "up" | "down";
+  since: string; // "YYYY-MM"
+  before: number;
+  after: number;
+  sources: IncomeSourceChange[];
+}
+
+/** save = Quỹ chi tiêu giữ số cũ, phần tăng vào Dự phòng; spend = mỗi Quỹ giữ tỉ lệ cũ. */
+export type IncomeChoice = "save" | "spend";
+
 export interface Plan {
   summary: string;
   funds: FundPlanItem[];
   rules: Rule[];
   expected_monthly_income: number;
+  income_change?: IncomeChange | null;
+  /** Khi thu nhập tăng: luôn "save" hoặc "spend"; khi giảm hoặc không đổi: null. */
+  income_choice?: IncomeChoice | null;
+  /** Đã trả lời câu hỏi lương tăng chưa (false = Momchi đang tạm theo "save"). */
+  income_choice_confirmed?: boolean;
 }
 
 // ---------- Analyzer (GET /users/{id}/analysis) ----------
@@ -526,6 +583,7 @@ export interface Insight {
 }
 
 export interface Analysis {
+  income_change?: IncomeChange | null;
   income_by_month: Record<string, number>; // "YYYY-MM" -> tổng thu
   income_type: "regular" | "variable";
   upcoming_income: IncomeForecast[];
@@ -621,6 +679,7 @@ export interface UserState {
   autonomy: AutonomySettings;
   overrides: RoutingOverride[];
   plan_approved: boolean;
+  income_choice?: { since: string; choice: IncomeChoice } | null;
   /** Thu nhập dự kiến/tháng của kế hoạch đã duyệt; 0 = chưa biết. */
   expected_monthly_income?: number;
   /** Phương án "Cần tiền gấp" của phiên (nháp gần nhất + đã xác nhận). */
@@ -732,6 +791,7 @@ export interface ManualTransaction {
 
 export interface PlanRequest {
   goal?: string | null; // tối đa 300 ký tự
+  income_choice?: IncomeChoice | null;
 }
 
 /** POST /plan/approve: kế hoạch user đã giữ/sửa + mức tự động chọn ở bước duyệt.

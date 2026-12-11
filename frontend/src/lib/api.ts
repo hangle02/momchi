@@ -8,6 +8,8 @@ import type {
   ChatSessionCreated,
   ChatSessionInfo,
   ClockRequest,
+  CohortPrior,
+  CohortQuery,
   LoginRequest,
   ManualTransaction,
   Persona,
@@ -138,6 +140,8 @@ export const api = {
   persona: (id: string) => request<Persona>(`/personas/${encodeURIComponent(id)}`),
   /** Tạo hồ sơ riêng: backend dựng 6 tháng giao dịch giả lập theo câu trả lời. */
   createProfile: (spec: ProfileSpec) => post<Persona>("/profiles", spec),
+  /** Gợi ý mức chi mỗi ngày theo nhóm người giống mình (số liệu Cục Thống kê). */
+  suggestDaily: (q: CohortQuery) => post<CohortPrior>("/benchmarks/suggest", q),
   transactions: (userId: string, opts?: { labeled?: boolean }) =>
     request<Transaction[]>(`${u(userId)}/transactions${opts?.labeled ? "?labeled=1" : ""}`),
   readReceipt: (userId: string, body: { image_base64: string; media_type: string }) =>

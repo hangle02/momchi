@@ -209,6 +209,21 @@ SOURCE_DECLARED = ("code ước tính từ câu trả lời của người dùng
                    "không viết \"N tháng qua\", hãy nói \"theo câu trả lời của bạn\"")
 
 
+
+def _source(ctx: PlanContext) -> str:
+    if ctx.observed_days:
+        return source_blended(ctx.observed_days)
+    return SOURCE_DECLARED if ctx.declared else "do code tính từ lịch sử thanh toán"
+
+
+def source_blended(days: int) -> str:
+    """Tài khoản thật đã trộn dữ liệu tự ghi (planner/blend.py). Chuỗi riêng: khóa cassette eval
+    của khách/demo và tài khoản chưa trộn không đổi."""
+    return (f"code ước tính từ câu trả lời của người dùng mới, trộn với {days} ngày người dùng tự "
+            "ghi chi tiêu (chi hằng ngày); không viết \"N tháng qua\", hãy nói \"theo câu trả "
+            f"lời và {days} ngày bạn ghi lại\"")
+
+
 def _dumps(obj: Any) -> str:
     return json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
 
@@ -232,7 +247,7 @@ def user_message(ctx: PlanContext, draft: Plan) -> str:
     goal = ctx.goal or "(không có)"
     return (
         f"Mục tiêu của người dùng: {goal}\n\n"
-        f"Dữ liệu ({SOURCE_DECLARED if ctx.declared else 'do code tính từ lịch sử thanh toán'}):\n"
+        f"Dữ liệu ({_source(ctx)}):\n"
         f"{_dumps(facts(ctx))}\n\n"
         "Ràng buộc riêng (code sẽ kiểm tra):\n" + "\n".join(f"- {c}" for c in constraints(ctx)) +
         f"\n\nBản nháp của code:\n{_dumps(draft_payload(draft))}\n\n"

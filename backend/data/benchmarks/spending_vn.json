@@ -1,0 +1,121 @@
+{
+  "_doc": "Bảng nhóm cho ước tính ban đầu của tài khoản mới (docs/proposal/04-cohort-prior-and-blending.md). Đơn vị tiền: nghìn đồng/người/tháng, giá hiện hành 2024. Tỉ trọng: % của chi tiêu đời sống. basis=official: số của Cục Thống kê; basis=assumption: giả định của đội, thay khi có số thật.",
+  "sources": [
+    {
+      "id": "ksms2024_bieu",
+      "title": "Cục Thống kê, Biểu số liệu công bố Khảo sát mức sống dân cư 2024",
+      "year": 2024,
+      "url": "https://www.nso.gov.vn/wp-content/uploads/2025/05/bieu-so-lieu-cong-bo-ksms2024.xlsx"
+    },
+    {
+      "id": "ksms2024_sach",
+      "title": "Cục Thống kê, Kết quả Khảo sát mức sống dân cư Việt Nam năm 2024",
+      "year": 2024,
+      "url": "https://www.nso.gov.vn/wp-content/uploads/2026/03/Sach-Khao-sat-muc-song-dan-cu-2024.pdf"
+    }
+  ],
+  "level": {
+    "basis": "official",
+    "source": "ksms2024_bieu",
+    "ca_nuoc": {
+      "spend": 2814.3,
+      "income": 5415.0
+    },
+    "thanh_thi": {
+      "spend": 3587.6,
+      "income": 6889.5
+    },
+    "nong_thon": {
+      "spend": 2336.9,
+      "income": 4504.5
+    }
+  },
+  "region_level": {
+    "_doc": "KSMS 2024 không có số chi tiêu riêng cho Hà Nội, TP.HCM: dùng mức thành thị.",
+    "ha_noi": "thanh_thi",
+    "tp_hcm": "thanh_thi",
+    "thanh_thi": "thanh_thi",
+    "nong_thon": "nong_thon"
+  },
+  "quintiles": {
+    "basis": "official",
+    "source": "ksms2024_sach",
+    "_doc": "5 nhóm thu nhập, cả nước. structure: % chi đời sống theo khoản (đã quy đổi về 4 nhóm chi hằng ngày của Momchi: mua_sam = may mặc + thiết bị đồ dùng gia đình + đồ dùng dịch vụ khác).",
+    "groups": [
+      {
+        "income": 1592.2,
+        "spend": 1464.9,
+        "structure": {
+          "an_uong": 56.2,
+          "di_chuyen": 10.2,
+          "mua_sam": 13.5,
+          "giai_tri": 0.7
+        }
+      },
+      {
+        "income": 3068.8,
+        "spend": 2170.1,
+        "structure": {
+          "an_uong": 51.6,
+          "di_chuyen": 12.9,
+          "mua_sam": 14.1,
+          "giai_tri": 0.9
+        }
+      },
+      {
+        "income": 4490.4,
+        "spend": 2650.7,
+        "structure": {
+          "an_uong": 51.0,
+          "di_chuyen": 12.0,
+          "mua_sam": 14.8,
+          "giai_tri": 1.2
+        }
+      },
+      {
+        "income": 6112.3,
+        "spend": 3202.7,
+        "structure": {
+          "an_uong": 48.9,
+          "di_chuyen": 12.8,
+          "mua_sam": 14.0,
+          "giai_tri": 1.6
+        }
+      },
+      {
+        "income": 11811.9,
+        "spend": 4542.0,
+        "structure": {
+          "an_uong": 44.6,
+          "di_chuyen": 15.6,
+          "mua_sam": 14.8,
+          "giai_tri": 3.1
+        }
+      }
+    ]
+  },
+  "multipliers": {
+    "basis": "assumption",
+    "_doc": "Giả định của đội: KSMS không có chi tiêu theo nghề/tuổi. Giữ gần 1 để không lệch xa số chính thức.",
+    "occupation": {
+      "sinh_vien": 0.9,
+      "van_phong": 1.05,
+      "cong_nhan": 0.9,
+      "tu_do": 1.0,
+      "kinh_doanh": 1.05,
+      "khac": 1.0
+    },
+    "age_band": {
+      "duoi_23": 0.95,
+      "23_30": 1.05,
+      "31_45": 1.0,
+      "tren_45": 0.95
+    }
+  },
+  "daily_share": {
+    "basis": "official",
+    "source": "ksms2024_sach",
+    "_doc": "Tổng tỉ trọng 4 nhóm chi hằng ngày trong chi đời sống, cả nước 2024: ăn uống hút 49,1 + đi lại bưu điện 13,3 + may mặc 3,7 + thiết bị đồ dùng 6,1 + đồ dùng dịch vụ khác 4,6 + văn hóa thể thao giải trí 1,8. Dùng một số chung (không theo nhóm thu nhập) để gợi ý không giảm khi thu nhập tăng.",
+    "value": 78.6
+  }
+}

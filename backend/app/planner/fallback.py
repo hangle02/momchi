@@ -34,6 +34,10 @@ from app.models import (
 from app.planner.context import BILL_BASE_CATEGORIES, NON_BILL_CATEGORIES, PlanContext
 
 SPLIT_TRANSPORT_MIN = 500_000  # di chuyển ≥ 500k/tháng thì tách Quỹ Di chuyển riêng
+# Tài khoản thật: có chi đi lại là tách (Ăn uống riêng, Đi lại riêng, mỗi Quỹ nhận đúng số nó cần).
+# Hồ sơ demo giữ ngưỡng trên (Bình dùng Quỹ Chi tiêu chung + hạn mức ngày; plan cache theo bố cục
+# đó).
+SPLIT_TRANSPORT_MIN_DECLARED = 1
 MAX_FUNDS = 6
 WANTS_MAX_PCT = 30
 BUFFER_MIN_PCT = 5
@@ -128,7 +132,8 @@ def layout(ctx: PlanContext) -> dict[str, list[Category]]:
             cycle_cats.append(c.category)
     want_cats = [c for c in WANT_CATEGORIES if spent.get(c, 0) > 0 and c not in cycle_cats]
 
-    split = spent.get(Category.TRANSPORT, 0) >= SPLIT_TRANSPORT_MIN
+    split = spent.get(Category.TRANSPORT, 0) >= (
+        SPLIT_TRANSPORT_MIN_DECLARED if ctx.real_account else SPLIT_TRANSPORT_MIN)
     funds: dict[str, list[Category]] = {}
     if bill_cats:
         funds["nha"] = bill_cats
@@ -319,7 +324,8 @@ def _monthly(pct: int, ctx: PlanContext) -> str:
 def _reason(fid: str, cats: list[Category], pct: dict[str, int], ctx: PlanContext) -> str:
     p = pct.get(fid, 0)
     avg = ctx.spend_avg
-    months = ("Theo câu trả lời," if ctx.declared
+    months = (f"Theo câu trả lời và {ctx.observed_days} ngày bạn ghi lại," if ctx.observed_days
+              else "Theo câu trả lời," if ctx.declared
               else f"{ctx.months} tháng qua" if ctx.months > 1 else "Tháng qua")
     if fid == "nha":
         return bills_reason(ctx, cats)

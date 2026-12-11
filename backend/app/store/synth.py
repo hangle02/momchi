@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from functools import lru_cache
 
+from app.benchmarks import cohort_weights, normalize_100
 from app.models import SUBSCRIPTION_KEYS, ExtraIncome, IncomeKind, ProfileSpec, Transaction
 
 __all__ = ["ProfileSpec", "IncomeKind"]
@@ -322,17 +323,22 @@ SURPRISE_DAY = 12
 SURPRISE_MONTHS_BACK = 3  # tháng của khoản bất ngờ: 3 tháng trước tháng của ngày cuối lịch sử
 
 
-def spend_weights(focus: list[str] | tuple[str, ...]) -> dict[str, int]:
+def spend_weights(focus: list[str] | tuple[str, ...],
+                  base: dict[str, int] | None = None) -> dict[str, int]:
     """Tỉ lệ % chi mỗi ngày theo danh mục: danh mục người dùng chọn ×1.8, chuẩn hóa về đúng 100
-    (chia phần dư lớn nhất). Không chọn gì → tỉ lệ gốc."""
-    raw = {k: w * (SPEND_FOCUS_BOOST if k in focus else 1)
-           for k, w in SPEND_BASE_WEIGHTS.items()}
-    total = sum(raw.values())
-    exact = {k: v * 100 / total for k, v in raw.items()}
-    out = {k: int(v) for k, v in exact.items()}
-    for k in sorted(exact, key=lambda k: (-(exact[k] - out[k]), k))[:100 - sum(out.values())]:
-        out[k] += 1
-    return out
+    (chia phần dư lớn nhất). Không chọn gì → tỉ lệ gốc. `base`: tỉ lệ gốc khác SPEND_BASE_WEIGHTS
+    (VD tỉ lệ theo nhóm thu nhập, benchmarks.cohort_weights)."""
+    base = SPEND_BASE_WEIGHTS if base is None else base
+    raw = {k: w * (SPEND_FOCUS_BOOST if k in focus else 1) for k, w in base.items()}
+    return normalize_100(raw)
+
+
+def base_weights(s: ProfileSpec) -> dict[str, int]:
+    """Tỉ lệ gốc của nền ước tính: theo nhóm thu nhập (số liệu KSMS 2024) khi người dùng trả lời
+    ít nhất một câu nhóm, không thì tỉ lệ cố định cũ (tài khoản đang có giữ nguyên nền ước tính)."""
+    if not s.has_cohort:
+        return SPEND_BASE_WEIGHTS
+    return cohort_weights(s.monthly_income + sum(e.amount for e in s.extra_incomes))
 
 
 # Người gửi (merchant) của nguồn thu thêm theo loại. "khac": nhãn người dùng gõ, nếu có.
@@ -370,13 +376,14 @@ def _fill_declared(b: Builder, s: ProfileSpec) -> None:
     đăng ký, mức chi mỗi ngày, có tự nấu, câu hỏi thêm), không thêm cửa hàng, chu kỳ mua sắm
     của hồ sơ demo. Danh mục gắn sẵn trên giao dịch để analyzer không phải đoán theo tên.
 
-    Mức chi mỗi ngày chia theo `spend_weights(s.spend_focus)` (gốc: ăn uống 60, đi lại 15, mua
-    sắm 15, giải trí 10): ăn uống và đi lại mỗi ngày (tự nấu: ăn ngoài 25/60 phần ăn uống mỗi
-    ngày + đi chợ chủ nhật 35/60 ×7; xe riêng: đổ xăng mỗi 4 ngày), mua sắm và giải trí dồn vào
-    thứ Bảy. Khoản bất ngờ người dùng kể (nếu có) nằm ở ngày 12 của tháng cách tháng cuối 3 tháng.
+    Mức chi mỗi ngày chia theo `spend_weights(s.spend_focus, base_weights(s))` (gốc: ăn uống 60,
+    đi lại 15, mua sắm 15, giải trí 10; có câu nhóm thì theo nhóm thu nhập KSMS 2024): ăn uống
+    và đi lại mỗi ngày (tự nấu: ăn ngoài 25/60 phần ăn uống mỗi ngày + đi chợ chủ nhật 35/60 ×7;
+    xe riêng: đổ xăng mỗi 4 ngày), mua sắm và giải trí dồn vào thứ Bảy. Khoản bất ngờ người dùng
+    kể (nếu có) nằm ở ngày 12 của tháng cách tháng cuối 3 tháng.
     """
     rng = b.rng
-    w = spend_weights(s.spend_focus)
+    w = spend_weights(s.spend_focus, base_weights(s))
     eat_out = round(w["an_uong"] * 25 / 60) if s.cooks else w["an_uong"]
     market = w["an_uong"] - eat_out
     transport_merchant, transport_channel = {

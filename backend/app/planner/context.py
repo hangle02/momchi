@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from datetime import date
 from statistics import mean
 
+from app.analyzer.income import income_type, regularity_months
 from app.analyzer.text import norm
 from app.models import (
     Analysis,
@@ -22,6 +23,7 @@ from app.models import (
     SpendingRhythm,
     Transaction,
 )
+from app.planner.blend import ObservedSpend, blend_spend
 
 DEFAULT_WALLET_FLOAT = 200_000
 STUDENT_INCOME_MAX = 10_000_000  # thu nhập/tháng dưới mức này: mục tiêu dự phòng nhỏ (1tr)
@@ -139,6 +141,11 @@ class PlanContext:
     receivables_total: int
     # Tài khoản thật: số liệu ước tính từ câu trả lời, chưa có lịch sử thật ("N tháng qua").
     declared: bool = False
+    # Tài khoản thật (có câu trả lời hoặc lịch sử nhập từ QLTC): bố cục Quỹ tách Ăn uống / Đi lại.
+    real_account: bool = False
+    # Tài khoản thật đã có đủ ngày tự ghi để trộn (planner/blend.py): chi hằng ngày là số trộn giữa
+    # câu trả lời và `observed_days` ngày người dùng ghi lại. 0 = chưa trộn.
+    observed_days: int = 0
     # Các ngày trong tháng có khoản thu chắc chắn (30 ngày tới), mỗi nguồn một ngày (lần gần
     # nhất), tăng dần. VD lương ngày 10 + bố mẹ gửi ngày 1 → (1, 10). Chỉ câu tóm tắt của kế
     # hoạch dự phòng (fallback._summary, tài khoản thật) dùng; prompt LLM vẫn chỉ nhận
@@ -182,13 +189,35 @@ def _income_days(certain: list[IncomeForecast]) -> tuple[int, ...]:
 def build_context(
     analysis: Analysis, today: date, goal: str | None = None,
     wallet_float: int | None = None, declared: bool = False,
+    observed: ObservedSpend | None = None, real_account: bool = False,
 ) -> PlanContext:
+    """`observed` (tài khoản thật): chi hằng ngày trộn giữa nền ước tính và dữ liệu thật
+    (planner/blend.py), áp vào `spend_avg` trước khi tính mức dự phòng.
+
+    Thu nhập đổi mức (`analysis.income_change`): lương giảm thì tính theo các tháng từ mốc đổi;
+    lương tăng thì lập kế hoạch theo các tháng trước mốc (mức cũ), rồi
+    `planner/income_change.py` đổi sang mức mới theo lựa chọn của người dùng. `level` (mức hiện
+    tại) quyết các ngưỡng theo thu nhập, VD mức dự phòng."""
     income_months = _complete(analysis.income_by_month, today)
+    itype = analysis.income_type
+    level_months = income_months
+    if (change := analysis.income_change) is not None:
+        level_months = [m for m in income_months if m >= change.since] or income_months
+        up = change.direction == "up"
+        use = ([m for m in income_months if m < change.since] if up else level_months)
+        use = use or income_months
+        itype = income_type(analysis.income_by_month,
+                            use if up else regularity_months(income_months, change))
+        income_months = use
     incomes = [analysis.income_by_month[m] for m in income_months] or [0]
     income = round(mean(incomes))
+    level = round(mean(analysis.income_by_month.get(m, 0) for m in level_months)) or income
 
     spend_months = _complete(analysis.spending_by_category, today)
-    unexpected = tuple(t for t in analysis.unexpected if _month(t.date) in spend_months)
+    # Khoản trộn đã tính là chi hằng ngày (blend.py, `reclaimed`) không còn là chi bất thường.
+    reclaimed = observed.reclaimed if observed is not None and observed.weight > 0 else frozenset()
+    unexpected = tuple(t for t in analysis.unexpected
+                       if _month(t.date) in spend_months and t.id not in reclaimed)
     totals: dict[Category, int] = {}
     for m in spend_months:
         for cat, v in analysis.spending_by_category[m].items():
@@ -197,7 +226,7 @@ def build_context(
         cat = t.category or Category.OTHER
         totals[cat] = totals.get(cat, 0) - t.amount
     n = max(1, len(spend_months))
-    spend_avg = {c: round(v / n) for c, v in totals.items() if v > 0}
+    spend_avg = blend_spend({c: round(v / n) for c, v in totals.items() if v > 0}, observed)
     per_month: list[dict[Category, int]] = []
     for m in spend_months:
         month = dict(analysis.spending_by_category[m])
@@ -210,7 +239,7 @@ def build_context(
         income = max(1, sum(spend_avg.values()))
 
     unexpected_monthly = math.ceil(sum(t.amount for t in unexpected) / n)
-    if income < STUDENT_INCOME_MAX:
+    if level < STUDENT_INCOME_MAX:
         buffer_target = STUDENT_BUFFER_TARGET
     else:
         need = essentials_monthly(analysis.recurring, spend_avg, analysis.restock_cycles)
@@ -223,7 +252,7 @@ def build_context(
     return PlanContext(
         today=today, goal=goal, wants_daily=wants_daily_allowance(goal),
         goal_fund=wants_goal_fund(goal), daily_amount=daily_amount_hint(goal),
-        income=income, income_type=analysis.income_type,
+        income=income, income_type=itype,
         income_min=min(incomes), income_max=max(incomes), months=len(spend_months),
         recurring=tuple(analysis.recurring), spend_avg=spend_avg, spend_months=tuple(per_month),
         rhythms=tuple(analysis.rhythms), cycles=tuple(analysis.restock_cycles),
@@ -233,5 +262,7 @@ def build_context(
         next_certain_income=certain[0] if certain else None,
         receivables_total=sum(r.amount for r in analysis.receivables),
         declared=declared,
+        real_account=real_account or declared,
+        observed_days=observed.days if observed is not None and observed.weight > 0 else 0,
         certain_income_days=_income_days(certain),
     )

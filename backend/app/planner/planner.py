@@ -21,9 +21,11 @@ from pydantic import ValidationError
 
 from app.config import get_settings
 from app.llm.client import LLMClient, LLMResponse, get_llm
-from app.models import Analysis, Category, FundType, OnIncomeSplit, Plan
+from app.models import Analysis, Category, FundType, IncomeChoice, OnIncomeSplit, Plan
+from app.planner.blend import ObservedSpend
 from app.planner.context import PlanContext, build_context, clean_goal
 from app.planner.fallback import FILL_DAYS, bills_forecast, bills_reason, fallback_plan
+from app.planner.income_change import apply_income_change, effective_choice
 from app.planner.interest import apply_interest_policy
 from app.planner.merge_saving import merge_saving_into_buffer
 from app.planner.prompt import SYSTEM_PROMPT, TOOL_NAME, plan_tool, retry_message, user_message
@@ -78,11 +80,14 @@ def clear_cache() -> None:
 
 
 def cache_key(persona: str, analysis: Analysis, today: date, goal: str | None,
-              wallet_float: int | None) -> str:
-    blob = json.dumps({
+              wallet_float: int | None, observed: ObservedSpend | None = None) -> str:
+    data = {
         "persona": persona, "analysis": analysis.model_dump(mode="json"),
         "today": today.isoformat(), "goal": clean_goal(goal), "wallet_float": wallet_float,
-    }, sort_keys=True, ensure_ascii=False)
+    }
+    if observed is not None:  # chỉ tài khoản thật: khóa của khách/demo giữ nguyên như cũ
+        data["observed"] = observed.key()
+    blob = json.dumps(data, sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(blob.encode()).hexdigest()
 
 
@@ -274,17 +279,32 @@ def _call_llm(
 def generate_plan(
     analysis: Analysis, today: date, goal: str | None = None, wallet_float: int | None = None,
     persona: str = "", llm: LLMClient | None = None, declared: bool = False,
+    observed: ObservedSpend | None = None, real_account: bool = False,
+    income_choice: IncomeChoice | None = None,
 ) -> PlanResult:
     """`declared`: tài khoản thật, số liệu ước tính từ câu trả lời (câu chữ không nói "N tháng
-    qua")."""
-    key = cache_key(persona, analysis, today, goal, wallet_float)
+    qua"). `observed`: chi hằng ngày của tài khoản thật để trộn với nền ước tính (blend.py).
+    `income_choice`: trả lời câu hỏi lương tăng (planner/income_change.py)."""
+    choice = effective_choice(analysis.income_change, income_choice)
+    result = _generate_plan(analysis, today, goal, wallet_float, persona, llm, declared,
+                            observed, real_account)
+    plan = apply_income_change(result.plan, analysis.income_change, choice)
+    return PlanResult(plan, result.source, result.attempts, result.errors)
+
+
+def _generate_plan(
+    analysis: Analysis, today: date, goal: str | None, wallet_float: int | None,
+    persona: str, llm: LLMClient | None, declared: bool, observed: ObservedSpend | None,
+    real_account: bool,
+) -> PlanResult:
+    key = cache_key(persona, analysis, today, goal, wallet_float, observed)
     if key in _CACHE:
         _CACHE.move_to_end(key)
         plan, _ = _CACHE[key]
         return PlanResult(plan.model_copy(deep=True), "cache", 0, [])
 
     started = _now()
-    ctx = build_context(analysis, today, goal, wallet_float, declared)
+    ctx = build_context(analysis, today, goal, wallet_float, declared, observed, real_account)
     if (saved := load_saved_plan(persona, ctx, today, goal, wallet_float)) is not None:
         saved = post_policies(saved)  # plan_cache lưu trước các chính sách này; idempotent
         _CACHE[key] = (saved.model_copy(deep=True), "cache")

@@ -41,6 +41,7 @@ from app.agent.tools import (
 from app.analyzer import analyze, label_transactions
 from app.analyzer.month_report import month_report, report_month
 from app.api import devtrace
+from app.benchmarks import cohort_prior
 from app.config import get_settings
 from app.family_ai import (
     SetupDraft,
@@ -68,6 +69,8 @@ from app.models import (
     ChatSessionInfo,
     ChatSessionSwitch,
     ClockRequest,
+    CohortPrior,
+    CohortQuery,
     Direction,
     FundPlanItem,
     FundTransferRequest,
@@ -75,6 +78,9 @@ from app.models import (
     FundType,
     HoldSettleRequest,
     HoldSettleResult,
+    IncomeChange,
+    IncomeChoice,
+    IncomeChoiceRecord,
     ManualTransaction,
     MonthReport,
     MonthSuggestionApply,
@@ -113,6 +119,7 @@ from app.models import (
 )
 from app.planner import PlanAlreadyApproved, PlanInvalid, approve_plan, generate_plan
 from app.planner.approve import check_approvable, history_inputs, initial_split, split_notes
+from app.planner.blend import ObservedSpend, observed_spend
 from app.planner.merge_saving import merge_saving_into_buffer
 from app.planner.validator import structural_errors
 from app.profile_goal import apply_profile_goal, goal_from_profile
@@ -166,6 +173,7 @@ from app.state import (
     set_clock,
 )
 from app.store import get_store, personas
+from app.store.base import Store
 from app.store.synth import ProfileSpec, encode_profile_id, is_baseline
 
 log = logging.getLogger(__name__)
@@ -276,6 +284,14 @@ def create_profile(spec: ProfileSpec) -> dict:
     return personas.persona_summary(encode_profile_id(spec))
 
 
+@router.post("/benchmarks/suggest")
+def suggest_from_cohort(q: CohortQuery) -> CohortPrior:
+    """Gợi ý mức chi mỗi ngày + tỉ lệ chi theo nhóm người giống bạn (số liệu KSMS 2024, app/
+    benchmarks.py). Không cần đăng nhập, không gọi LLM, không lưu gì."""
+    return cohort_prior(q.monthly_income, q.rent, q.fixed_monthly, q.region, q.age_band,
+                        q.occupation)
+
+
 @router.get("/users/{user_id}/transactions")
 def get_transactions(uid: CurrentUser, labeled: bool = False) -> list[Transaction]:
     """Lịch sử persona + giao dịch phát sinh trong phiên, chỉ tới "hôm nay" của user.
@@ -341,14 +357,54 @@ def get_analysis(uid: CurrentUser, observed: bool = False) -> Analysis:
 # ---------- Planner ----------
 
 
+def _declared(store, uid: str) -> bool:
+    """Tài khoản thật lập kế hoạch từ nền ước tính (câu trả lời). Lịch sử nhập từ QLTC là dữ liệu
+    thật: câu chữ nói "N tháng qua" như hồ sơ có lịch sử."""
+    if not identity.is_account(uid):
+        return False
+    account = store.get_account(identity.username_of(uid))
+    return not (account and account.imported_history)
+
+
+def _observed_spend(store, uid: str, txs: list[Transaction], today) -> ObservedSpend | None:
+    """Tài khoản thật: chi hằng ngày của nền ước tính và của dữ liệu tự ghi để planner trộn
+    (planner/blend.py). Khách / demo: None (kế hoạch và plan cache không đổi). Gắn nhãn không gọi
+    LLM: dùng nhãn analyze vừa gắn (đã cache)."""
+    if not identity.is_account(uid):
+        return None
+    account = store.get_account(identity.username_of(uid))
+    if account is None or account.history_end is None or account.imported_history:
+        return None  # lịch sử nhập từ QLTC là dữ liệu thật, không có nền ước tính để trộn
+    labeled, _ = label_transactions(txs, today, allow_llm=False)
+    return observed_spend(labeled, account.history_end, today)
+
+
+def _income_choice(store: Store, state: UserState, change: IncomeChange | None,
+                   given: IncomeChoice | None) -> IncomeChoice | None:
+    """Câu trả lời cho lần lương tăng hiện tại: vừa gửi thì lưu vào state (lập lại kế hoạch
+    sau đó không hỏi lại), không gửi thì lấy câu đã lưu nếu cùng mốc `since`."""
+    if change is None or change.direction != "up":
+        return None
+    if given is not None:
+        record = IncomeChoiceRecord(since=change.since, choice=given)
+        if state.income_choice != record:
+            store.save_state(state.model_copy(update={"income_choice": record}))
+        return given
+    saved = state.income_choice
+    return saved.choice if saved is not None and saved.since == change.since else None
+
+
 @router.post("/users/{user_id}/plan")
 def create_plan(uid: CurrentUser, body: PlanRequest | None = None) -> Plan:
     """Kế hoạch Quỹ đề xuất từ lịch sử tới "hôm nay" (+ mục tiêu tùy chọn). Không lưu, không
     đổi số dư; LLM → validator → retry/fallback, cache theo persona + dữ liệu."""
     store = get_store()
-    today = load_state(store, uid).today
+    state = load_state(store, uid)
+    today = state.today
     txs = [t for t in store.get_transactions(uid) if t.date <= today]
     analysis = analyze(txs, today)
+    income_choice = _income_choice(store, state, analysis.income_change,
+                                   body.income_choice if body else None)
     linked = any(t.direction == Direction.OUT and t.channel == PaymentChannel.LINKED for t in txs)
     # Tính vào giới hạn lượt/ngày của user như /chat, /rescue (planner gọi tới 3 lần). Hết lượt
     # → BudgetedLLM ném lỗi → generate_plan dùng kế hoạch mẫu (cache trúng thì không tốn lượt).
@@ -360,6 +416,7 @@ def create_plan(uid: CurrentUser, body: PlanRequest | None = None) -> Plan:
     except Exception:  # noqa: BLE001 — VD thiếu quyền Bedrock: generate_plan tự fallback
         llm = None
     goal = body.goal if body else None
+    observed = _observed_spend(store, uid, txs, today)
     profile = from_profile = None
     if not (goal and goal.strip()) and identity.is_account(uid):
         # Tài khoản thật không gõ mục tiêu: dùng câu trả lời câu hỏi thêm (mục tiêu, hay hết
@@ -373,12 +430,15 @@ def create_plan(uid: CurrentUser, body: PlanRequest | None = None) -> Plan:
     result = generate_plan(analysis, today, goal,
                            suggest_wallet_float(txs) if linked else None,
                            persona=_persona_of(uid) or uid, llm=llm,
-                           declared=identity.is_account(uid))
+                           declared=_declared(store, uid), observed=observed,
+                           real_account=identity.is_account(uid), income_choice=income_choice)
     trace.note(plan_source=result.source, plan_attempts=result.attempts,
                plan_errors=result.errors[-5:])
     plan = result.plan
     if profile is not None and goal == from_profile:
         plan = apply_profile_goal(plan, profile, today)  # tên/số tiền/hạn đúng lựa chọn
+    if income_choice is not None:  # đã trả lời câu hỏi lương tăng (vừa gửi hoặc đã lưu)
+        plan = plan.model_copy(update={"income_choice_confirmed": True})
     trace.note(plan_funds=tracking.fund_summary(plan.funds))
     return plan
 

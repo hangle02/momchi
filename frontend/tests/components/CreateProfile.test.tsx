@@ -26,8 +26,16 @@ import CreateProfile, {
   totalIncome,
   shownTotal,
   type ExtraRow,
+  REGION_OPTIONS,
+  AGE_OPTIONS,
+  OCCUPATION_OPTIONS,
+  cohortQuery,
+  suggestionText,
+  loadSuggestion,
+  canUseSuggestion,
+  applySuggestion,
 } from "../../src/components/onboarding/CreateProfile";
-import type { AccountView } from "../../src/lib/types";
+import type { AccountView, CohortPrior } from "../../src/lib/types";
 
 // Môi trường test không có DOM (không jsdom/testing-library): kiểm tra phần logic của form
 // (payload, ẩn/hiện ô, kiểm giới hạn) và markup render sẵn; luồng gọi API dùng đúng các hàm này.
@@ -379,5 +387,122 @@ describe("Nhiều nguồn thu (nguồn chính + nguồn thu thêm)", () => {
     const html = renderToStaticMarkup(<CreateProfile submit={async () => {}} initial={withExtras(rows)} />);
     expect(html).not.toContain("Thêm nguồn thu khác");
     expect(html).toContain('aria-label="Xóa Nguồn thu thêm 3"');
+  });
+});
+
+describe("Câu hỏi nhóm và gợi ý mức chi", () => {
+  const prior: CohortPrior = {
+    daily_spend: 160_000,
+    cohort_daily: 160_000,
+    capped: false,
+    weights: { an_uong: 60, di_chuyen: 15, mua_sam: 15, giai_tri: 10 },
+    income_group: 3,
+    area: "thanh_thi",
+    basis: "official",
+    source: "KSMS",
+  };
+  const answered = { ...DEFAULT_FORM, region: "ha_noi" as const, age_band: "23_30" as const, occupation: "van_phong" as const };
+
+  it("chưa trả lời thì payload không có ba trường, trả lời thì có", () => {
+    const spec = toSpec(DEFAULT_FORM);
+    expect("region" in spec || "age_band" in spec || "occupation" in spec).toBe(false);
+    expect(DEFAULT_FORM).toMatchObject({ region: null, age_band: null, occupation: null });
+    expect(EMPTY_FORM).toMatchObject({ region: null, age_band: null, occupation: null });
+    expect(toSpec(answered)).toMatchObject({ region: "ha_noi", age_band: "23_30", occupation: "van_phong" });
+    const one = toSpec({ ...DEFAULT_FORM, region: "tp_hcm" });
+    expect(one.region).toBe("tp_hcm");
+    expect("age_band" in one || "occupation" in one).toBe(false);
+  });
+
+  it("các lựa chọn khớp spec", () => {
+    expect(REGION_OPTIONS.map((o) => o.id)).toEqual(["ha_noi", "tp_hcm", "thanh_thi", "nong_thon"]);
+    expect(AGE_OPTIONS.map((o) => o.label)).toEqual(["Dưới 23", "23–30", "31–45", "Trên 45"]);
+    expect(OCCUPATION_OPTIONS).toHaveLength(6);
+  });
+
+  it("cohortQuery: null khi thiếu thu nhập hoặc chưa trả lời câu nào", () => {
+    expect(cohortQuery(DEFAULT_FORM)).toBeNull();
+    expect(cohortQuery({ ...answered, monthly_income: "" })).toBeNull();
+  });
+
+  it("cohortQuery: cộng nguồn thu thêm, tiền nhà và khoản trả hằng tháng (có khoản đã sửa và tự thêm)", () => {
+    const f = {
+      ...answered,
+      extras: [{ ...EMPTY_EXTRA, amount: "2.000.000" }],
+      subscriptions: ["netflix", "gym"],
+      edited: { gym: { name: "Phòng gym", amount: 400_000, day: 2, category: "suc_khoe" as const } },
+      custom: [{ name: "Học tiếng Anh", amount: 1_000_000, day: 3, category: "hoc_tap" as const }],
+    };
+    expect(cohortQuery(f)).toEqual({
+      monthly_income: 12_000_000,
+      rent: 3_000_000,
+      fixed_monthly: 108_000 + 400_000 + 1_000_000,
+      region: "ha_noi",
+      age_band: "23_30",
+      occupation: "van_phong",
+    });
+    expect(cohortQuery({ ...DEFAULT_FORM, region: "nong_thon", rent: "" })).toMatchObject({ rent: 0, fixed_monthly: 108_000 });
+  });
+
+  it("suggestionText: đủ câu trả lời, trả lời một phần, bỏ nghề Khác", () => {
+    expect(suggestionText(prior, answered)).toBe(
+      "Người ở Hà Nội, làm văn phòng, 23–30 tuổi có thu nhập như bạn thường chi khoảng 160.000 đ mỗi ngày.",
+    );
+    expect(suggestionText(prior, { ...DEFAULT_FORM, region: "nong_thon" })).toBe(
+      "Người ở nông thôn có thu nhập như bạn thường chi khoảng 160.000 đ mỗi ngày.",
+    );
+    expect(suggestionText(prior, { ...DEFAULT_FORM, occupation: "sinh_vien", age_band: "duoi_23" })).toContain(
+      "Người đang đi học, dưới 23 tuổi có",
+    );
+    expect(suggestionText(prior, { ...DEFAULT_FORM, region: "thanh_thi", occupation: "khac" })).toBe(
+      "Người ở thành phố có thu nhập như bạn thường chi khoảng 160.000 đ mỗi ngày.",
+    );
+  });
+
+  it("suggestionText: bị chặn theo tiền nhà thì không gán số của bạn cho nhóm", () => {
+    const tight = { ...prior, daily_spend: 105_000, capped: true };
+    expect(suggestionText(tight, answered)).toBe(
+      "Người ở Hà Nội, làm văn phòng, 23–30 tuổi có thu nhập như bạn thường chi khoảng 160.000 đ mỗi ngày. " +
+        "Sau tiền nhà và các khoản trả hằng tháng của bạn, Momchi gợi ý 105.000 đ.",
+    );
+    expect(applySuggestion(answered, tight).daily_spend).toBe("105.000"); // nút điền số đã chặn
+  });
+
+  it("có thu nhập và chọn vùng thì hỏi gợi ý; bấm Dùng số này điền ô chi tiêu mỗi ngày", async () => {
+    const spy = vi.spyOn(api, "suggestDaily").mockResolvedValue(prior);
+    const f = { ...DEFAULT_FORM, region: "ha_noi" as const, daily_spend: "" };
+    const p = await loadSuggestion(f);
+    expect(spy).toHaveBeenCalledWith(expect.objectContaining({ monthly_income: 10_000_000, region: "ha_noi" }));
+    expect(p).toEqual(prior);
+    expect(canUseSuggestion(f, p!)).toBe(true);
+    const next = applySuggestion(f, p!);
+    expect(next.daily_spend).toBe("160.000");
+    expect(next.rent).toBe(f.rent); // không đụng ô khác
+    expect(canUseSuggestion(next, p!)).toBe(false); // ô đã bằng gợi ý thì ẩn nút
+    expect(canUseSuggestion({ ...f, daily_spend: "150.000" }, p!)).toBe(true);
+  });
+
+  it("không hỏi khi chưa đủ dữ liệu; lỗi hoặc kết quả cũ thì không có gợi ý", async () => {
+    const spy = vi.spyOn(api, "suggestDaily").mockResolvedValue(prior);
+    expect(await loadSuggestion(DEFAULT_FORM)).toBeNull();
+    expect(spy).not.toHaveBeenCalled();
+    expect(await loadSuggestion(answered, () => true)).toBeNull(); // form đã đổi trong lúc chờ
+    spy.mockRejectedValue(new Error("API 500"));
+    expect(await loadSuggestion(answered)).toBeNull();
+  });
+
+  it("render: nhóm 'Về bạn' có ba nhóm chip, chưa chọn gì, chưa có gợi ý, vẫn một nút chính", () => {
+    const html = renderToStaticMarkup(<CreateProfile submit={async () => {}} />);
+    expect(html).toContain("Về bạn");
+    expect(html).toContain("Không bắt buộc. Momchi dùng để gợi ý mức chi theo số liệu Cục Thống kê.");
+    for (const label of ["Bạn đang sống ở đâu?", "Bạn bao nhiêu tuổi?", "Bạn đang làm gì?"]) {
+      expect(html).toContain(`role="group" aria-label="${label}"`);
+    }
+    expect(html).toContain("Công nhân, lao động");
+    expect(html).not.toContain("Dùng số này");
+    expect(html.indexOf("Về bạn")).toBeLessThan(html.indexOf("Tiền nhà mỗi tháng"));
+    expect(html.match(/btn-primary/g)?.length).toBe(1);
+    const picked = renderToStaticMarkup(<CreateProfile submit={async () => {}} initial={answered} />);
+    expect(picked.match(/aria-pressed="true"/g)?.length).toBeGreaterThanOrEqual(3);
   });
 });

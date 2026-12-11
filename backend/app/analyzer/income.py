@@ -13,9 +13,17 @@ from datetime import date, timedelta
 from statistics import mean, median, pstdev
 
 from app.analyzer.recurring import RecurringGroup
-from app.models import Category, Direction, IncomeForecast, Transaction
+from app.models import (
+    Category,
+    Direction,
+    IncomeChange,
+    IncomeForecast,
+    IncomeSourceChange,
+    Transaction,
+)
 
 REGULAR_MAX_CV = 0.10
+CHANGE_MIN_RATIO = 0.05  # tổng thu/tháng đổi dưới 5% (nguồn khác bù lại) thì không báo
 FORECAST_DAYS = 30
 FREQUENT_MAX_INTERVAL = 10
 FREQUENT_CERTAINTY = 0.8
@@ -133,3 +141,46 @@ def forecast_income(
             out.append(IncomeForecast(date=d, amount=amount, certainty=certainty, source=source))
             d += timedelta(days=step)
     return sorted(out, key=lambda f: (f.date, -f.certainty, f.source))
+
+
+def income_change(by_month: dict[str, int], months: list[str],
+                  recurring: list[RecurringGroup]) -> IncomeChange | None:
+    """Thu nhập đổi mức: có nguồn thu định kỳ đổi mức (`RecurringGroup.level_since`), mốc là
+    tháng đổi của nguồn đổi nhiều tiền nhất (một khoản phụ đổi ít sau đó không che mất lần lên
+    lương). Cần ≥ 1 tháng trọn trước và sau mốc đó, và tổng thu/tháng đổi ≥ 5%."""
+    shifted = [g for g in recurring if g.direction == Direction.IN and g.level_since is not None]
+    if not shifted:
+        return None
+    main = max(shifted, key=lambda g: (abs(g.amount - (g.previous_amount or 0)), g.level_since))
+    since = month_key(main.level_since)
+    before_m = [m for m in months if m < since]
+    after_m = [m for m in months if m >= since]
+    if not before_m or not after_m:
+        return None
+    before = round(mean(by_month.get(m, 0) for m in before_m))
+    after = round(mean(by_month.get(m, 0) for m in after_m))
+    if before <= 0 or abs(after - before) < CHANGE_MIN_RATIO * before:
+        return None
+    sources = [IncomeSourceChange(source=g.merchant, before=g.previous_amount or 0,
+                                  after=g.amount, since=g.level_since)
+               for g in sorted(shifted, key=lambda g: (g.level_since, g.merchant))]
+    return IncomeChange(direction="up" if after > before else "down", since=since,
+                        before=before, after=after, sources=sources)
+
+
+def regularity_months(months: list[str], change: IncomeChange | None) -> list[str]:
+    """Tháng để xét thu nhập đều hay biến động: đổi mức thì xét từ tháng đổi (2,5tr → 6tr không
+    phải "lên xuống"); mới có < 2 tháng trọn theo mức mới thì xét các tháng trước mốc."""
+    if change is None:
+        return months
+    after = [m for m in months if m >= change.since]
+    if len(after) >= MIN_MONTHS_FOR_REGULAR:
+        return after
+    return [m for m in months if m < change.since] or months
+
+
+def income_months(months: list[str], change: IncomeChange | None) -> list[str]:
+    """Tháng dùng để tính mức thu nhập hiện tại: đổi mức thì chỉ từ tháng đổi."""
+    if change is None:
+        return months
+    return [m for m in months if m >= change.since] or months

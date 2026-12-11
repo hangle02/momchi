@@ -1,13 +1,19 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { api } from "../../lib/api";
 import { apiDetailLines, apiStatus } from "../../lib/errors";
 import { formatVND } from "../../lib/format";
 import type {
+  AgeBand,
+  CohortPrior,
+  CohortQuery,
   CustomSubscription,
   CustomSubscriptionCategory,
   ExtraIncome,
   ExtraIncomeKind,
   IncomeKind,
+  Occupation,
   ProfileSpec,
+  Region,
 } from "../../lib/types";
 import { FIELD } from "../ui/fields";
 import Icon from "../ui/icons";
@@ -29,6 +35,10 @@ export interface ProfileForm {
   custom: CustomSubscription[];
   cooks: boolean;
   balance: string;
+  /** Câu hỏi nhóm, không bắt buộc (null = chưa trả lời). */
+  region: Region | null;
+  age_band: AgeBand | null;
+  occupation: Occupation | null;
 }
 
 export const DEFAULT_FORM: ProfileForm = {
@@ -44,6 +54,9 @@ export const DEFAULT_FORM: ProfileForm = {
   custom: [],
   cooks: false,
   balance: "3.000.000",
+  region: null,
+  age_band: null,
+  occupation: null,
 };
 
 /** Form trống cho tài khoản thật: không điền sẵn số của hồ sơ demo. */
@@ -60,6 +73,9 @@ export const EMPTY_FORM: ProfileForm = {
   custom: [],
   cooks: false,
   balance: "",
+  region: null,
+  age_band: null,
+  occupation: null,
 };
 
 type MoneyKey = "monthly_income" | "rent" | "daily_spend" | "balance";
@@ -286,7 +302,107 @@ export function toSpec(f: ProfileForm): ProfileSpec {
     custom_subscriptions: [...f.subscriptions.filter((id) => f.edited[id]).map((id) => f.edited[id]), ...f.custom],
     cooks: f.cooks,
     balance: moneyValue(f.balance) ?? 0,
+    // Câu hỏi nhóm: chỉ gửi khi đã trả lời, không thì payload giữ nguyên như cũ.
+    ...(f.region ? { region: f.region } : {}),
+    ...(f.age_band ? { age_band: f.age_band } : {}),
+    ...(f.occupation ? { occupation: f.occupation } : {}),
   };
+}
+
+export const REGION_OPTIONS: { id: Region; label: string }[] = [
+  { id: "ha_noi", label: "Hà Nội" },
+  { id: "tp_hcm", label: "TP.HCM" },
+  { id: "thanh_thi", label: "Thành phố, thị xã khác" },
+  { id: "nong_thon", label: "Nông thôn" },
+];
+
+export const AGE_OPTIONS: { id: AgeBand; label: string }[] = [
+  { id: "duoi_23", label: "Dưới 23" },
+  { id: "23_30", label: "23–30" },
+  { id: "31_45", label: "31–45" },
+  { id: "tren_45", label: "Trên 45" },
+];
+
+export const OCCUPATION_OPTIONS: { id: Occupation; label: string }[] = [
+  { id: "sinh_vien", label: "Đi học" },
+  { id: "van_phong", label: "Văn phòng" },
+  { id: "cong_nhan", label: "Công nhân, lao động" },
+  { id: "tu_do", label: "Tự do, freelancer" },
+  { id: "kinh_doanh", label: "Buôn bán, kinh doanh" },
+  { id: "khac", label: "Khác" },
+];
+
+/** Câu hỏi gửi /benchmarks/suggest; null khi chưa có thu nhập hoặc chưa trả lời câu nhóm nào. */
+export function cohortQuery(f: ProfileForm): CohortQuery | null {
+  const income = totalIncome(f);
+  if (income <= 0 || !(f.region || f.age_band || f.occupation)) return null;
+  const subs = f.subscriptions.reduce((sum, id) => sum + presetItem(f, id).amount, 0);
+  const custom = f.custom.reduce((sum, c) => sum + c.amount, 0);
+  return {
+    monthly_income: income,
+    rent: moneyValue(f.rent) ?? 0,
+    fixed_monthly: subs + custom,
+    region: f.region,
+    age_band: f.age_band,
+    occupation: f.occupation,
+  };
+}
+
+const REGION_PHRASE: Record<Region, string> = {
+  ha_noi: "ở Hà Nội",
+  tp_hcm: "ở TP.HCM",
+  thanh_thi: "ở thành phố",
+  nong_thon: "ở nông thôn",
+};
+const OCCUPATION_PHRASE: Record<Occupation, string | null> = {
+  sinh_vien: "đang đi học",
+  van_phong: "làm văn phòng",
+  cong_nhan: "làm công nhân",
+  tu_do: "làm tự do",
+  kinh_doanh: "buôn bán",
+  khac: null,
+};
+const AGE_PHRASE: Record<AgeBand, string> = {
+  duoi_23: "dưới 23 tuổi",
+  "23_30": "23–30 tuổi",
+  "31_45": "31–45 tuổi",
+  tren_45: "trên 45 tuổi",
+};
+
+/** Câu giải thích gợi ý, VD "Người ở Hà Nội, làm văn phòng, 23–30 tuổi có thu nhập như bạn thường chi khoảng 160.000 đ mỗi ngày."
+ *  Bị chặn theo tiền nhà, khoản cố định của bạn (`capped`): nói số của nhóm, rồi nói riêng số Momchi gợi ý. */
+export function suggestionText(p: CohortPrior, f: ProfileForm): string {
+  const parts = [
+    f.region ? REGION_PHRASE[f.region] : null,
+    f.occupation ? OCCUPATION_PHRASE[f.occupation] : null,
+    f.age_band ? AGE_PHRASE[f.age_band] : null,
+  ].filter((x): x is string => !!x);
+  const who = parts.length > 0 ? `Người ${parts.join(", ")}` : "Người";
+  const group = `${who} có thu nhập như bạn thường chi khoảng ${formatVND(p.cohort_daily)} mỗi ngày.`;
+  if (!p.capped) return group;
+  return `${group} Sau tiền nhà và các khoản trả hằng tháng của bạn, Momchi gợi ý ${formatVND(p.daily_spend)}.`;
+}
+
+/** Hỏi gợi ý cho form; null khi không đủ dữ liệu, lỗi, hoặc `isStale()` báo kết quả đã cũ (form đã đổi). */
+export async function loadSuggestion(f: ProfileForm, isStale: () => boolean = () => false): Promise<CohortPrior | null> {
+  const q = cohortQuery(f);
+  if (!q) return null;
+  try {
+    const p = await api.suggestDaily(q);
+    return isStale() ? null : p;
+  } catch {
+    return null;
+  }
+}
+
+/** Nút "Dùng số này" chỉ hiện khi ô chi tiêu mỗi ngày chưa bằng số gợi ý. */
+export function canUseSuggestion(f: ProfileForm, p: CohortPrior): boolean {
+  return moneyValue(f.daily_spend) !== p.daily_spend;
+}
+
+/** Điền số gợi ý vào ô chi tiêu mỗi ngày (chỉ gọi khi người dùng bấm). */
+export function applySuggestion(f: ProfileForm, p: CohortPrior): ProfileForm {
+  return { ...f, daily_spend: formatMoneyInput(String(p.daily_spend)) };
 }
 
 /** Câu lỗi khi tạo hồ sơ thất bại: không hiện "API 422: {json}" cho người dùng. */
@@ -409,6 +525,26 @@ export default function CreateProfile({
   };
   const updateExtra = (i: number, patch: Partial<ExtraRow>) =>
     setForm((f) => ({ ...f, extras: f.extras.map((r, j) => (j === i ? { ...r, ...patch } : r)) }));
+
+  // Gợi ý mức chi theo nhóm: hỏi sau khi ngừng gõ ~400ms; bỏ kết quả cũ và lỗi (chỉ ẩn dòng gợi ý).
+  const [suggestion, setSuggestion] = useState<CohortPrior | null>(null);
+  const queryKey = JSON.stringify(cohortQuery(form));
+  const formRef = useRef(form);
+  formRef.current = form;
+  useEffect(() => {
+    setSuggestion(null); // câu trả lời đổi thì gợi ý cũ không còn đúng
+    if (queryKey === "null") return;
+    let stale = false;
+    const timer = setTimeout(() => {
+      void loadSuggestion(formRef.current, () => stale).then((p) => {
+        if (!stale) setSuggestion(p);
+      });
+    }, 400);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [queryKey]);
   const errors = touched ? validateForm(form) : {};
   const show = visibleDays(form);
   const total = form.extras.length > 0 ? shownTotal(form) : null;
@@ -682,6 +818,37 @@ export default function CreateProfile({
           )}
         </fieldset>
 
+        <fieldset className="flex flex-col gap-3">
+          <legend className="text-sm font-medium text-ink">Về bạn</legend>
+          <p className="text-xs text-muted">Không bắt buộc. Momchi dùng để gợi ý mức chi theo số liệu Cục Thống kê.</p>
+          {(
+            [
+              ["Bạn đang sống ở đâu?", "region", REGION_OPTIONS],
+              ["Bạn bao nhiêu tuổi?", "age_band", AGE_OPTIONS],
+              ["Bạn đang làm gì?", "occupation", OCCUPATION_OPTIONS],
+            ] as const
+          ).map(([label, key, options]) => (
+            <div key={key} className="flex flex-col gap-2">
+              <span className="text-sm text-ink">{label}</span>
+              <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+                {options.map((o) => (
+                  <button
+                    key={o.id}
+                    type="button"
+                    aria-pressed={form[key] === o.id}
+                    onClick={() => set(key, (form[key] === o.id ? null : o.id) as never)}
+                    className={`inline-flex min-h-11 items-center rounded-full border px-3 text-sm ${
+                      form[key] === o.id ? "border-brand-text bg-surface font-semibold text-ink" : "border-control text-muted"
+                    }`}
+                  >
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </fieldset>
+
         <div className="grid gap-4 sm:grid-cols-2">
           <MoneyField
             label="Tiền nhà mỗi tháng"
@@ -692,13 +859,29 @@ export default function CreateProfile({
             onChange={(v) => set("rent", v)}
           />
           {show.rent && <DayField label="Ngày đóng" value={form.rent_day} onChange={(d) => set("rent_day", d)} />}
-          <MoneyField
-            label="Chi tiêu mỗi ngày khoảng"
-            placeholder="VD 150.000"
-            value={form.daily_spend}
-            error={errors.daily_spend}
-            onChange={(v) => set("daily_spend", v)}
-          />
+          <div className="flex flex-col gap-1">
+            <MoneyField
+              label="Chi tiêu mỗi ngày khoảng"
+              placeholder="VD 150.000"
+              value={form.daily_spend}
+              error={errors.daily_spend}
+              onChange={(v) => set("daily_spend", v)}
+            />
+            {suggestion && (
+              <>
+                <p className="text-xs text-muted">{suggestionText(suggestion, form)}</p>
+                {canUseSuggestion(form, suggestion) && (
+                  <button
+                    type="button"
+                    onClick={() => setForm((f) => applySuggestion(f, suggestion))}
+                    className="btn-text inline-flex min-h-11 w-fit items-center px-2 text-sm"
+                  >
+                    Dùng số này
+                  </button>
+                )}
+              </>
+            )}
+          </div>
           <MoneyField
             label="Tiền đang có trong ví"
             note="Duyệt kế hoạch xong, Momchi chia số này vào các Quỹ."

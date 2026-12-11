@@ -16,6 +16,7 @@ import {
   StepHeader,
   StickyAction,
 } from "../components/onboarding/Onboarding";
+import IncomeChangeCard from "../components/plan/IncomeChangeCard";
 import RuleFieldEditor from "../components/rules/RuleFieldEditor";
 import RuleSentence from "../components/rules/RuleSentence";
 import { EmptyState, ErrorState, SkeletonCards } from "../components/ui/States";
@@ -49,7 +50,7 @@ import { RESTART_FAILED, restartAccount } from "../lib/restart";
 import { categoryLabel } from "../lib/categories";
 import { cardLine, confirmLine, movedOf, saveConfirm, splitPreviewLoader } from "../lib/splitPreview";
 import type { SplitPreviewStatus } from "../lib/splitPreview";
-import type { Fund, FundPlanItem, Plan, Rule, SimulationResult, SplitPreview } from "../lib/types";
+import type { Fund, FundPlanItem, IncomeChoice, Plan, Rule, SimulationResult, SplitPreview } from "../lib/types";
 import { useAsync } from "../lib/useAsync";
 import { setUserState } from "../lib/userState";
 
@@ -87,6 +88,10 @@ export default function PlanPage() {
 }
 
 type RuleEdit = { index: number; field: string } | null;
+
+/** Lập lại kế hoạch sau khi trả lời câu hỏi lương tăng (`last` = lựa chọn đang gửi / vừa lỗi). */
+type IncomeRegen = { busy: boolean; error: unknown; last: IncomeChoice | null };
+const INCOME_IDLE: IncomeRegen = { busy: false, error: null, last: null };
 
 /** Xem trước tiền trong ví chia vào Quỹ nào khi duyệt (POST /plan/split-preview), xem splitPreviewLoader. */
 function useSplitPreview(user: string, plan: Plan, planKey: string, enabled: boolean): SplitPreviewStatus {
@@ -129,6 +134,7 @@ function PlanEditor({
   const [goalOpen, setGoalOpen] = useState(false);
   const [generalOpen, setGeneralOpen] = useState(false);
   const [regen, setRegen] = useState<RegenState>(REGEN_IDLE);
+  const [incomeRegen, setIncomeRegen] = useState<IncomeRegen>(INCOME_IDLE);
   const [approving, setApproving] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [failure, setFailure] = useState<ApproveFailure | null>(null);
@@ -174,6 +180,23 @@ function PlanEditor({
     }
   };
 
+  /** Trả lời câu hỏi lương tăng: lập lại kế hoạch theo lựa chọn (backend lưu lựa chọn). Riêng với
+   *  `regen` để không mở form mục tiêu; lỗi thì giữ lựa chọn để "Thử lại" gửi đúng nó. */
+  const chooseIncome = async (c: IncomeChoice) => {
+    const g = draft.goal ?? null;
+    setIncomeRegen({ busy: true, error: null, last: c });
+    try {
+      const p = await api.plan(user, { goal: g, income_choice: c });
+      update(newDraft(p, g));
+      setRuleEdit(null);
+      setRenaming(null);
+      setConfirmRemove(null);
+      setIncomeRegen(INCOME_IDLE);
+    } catch (e) {
+      setIncomeRegen({ busy: false, error: e, last: c });
+    }
+  };
+
   const submitGoal = (e: FormEvent) => {
     e.preventDefault();
     const g = goal.trim();
@@ -213,7 +236,7 @@ function PlanEditor({
   const general = generalRules(plan);
   const leftover = unallocatedShare(plan);
 
-  const canSimulate = plan.funds.length > 0 && !regen.busy;
+  const canSimulate = plan.funds.length > 0 && !regen.busy && !incomeRegen.busy;
   const simulate = () => {
     saveDraft(user, draft);
     navigate("/simulate");
@@ -352,6 +375,19 @@ function PlanEditor({
       )}
 
       {failureNote}
+
+      {plan.income_change && !approved && (
+        <IncomeChangeCard
+          change={plan.income_change}
+          choice={plan.income_choice}
+          confirmed={plan.income_choice_confirmed ?? false}
+          edited={draft.edited}
+          busy={incomeRegen.busy || regen.busy}
+          failed={incomeRegen.error != null}
+          onChoose={(c) => void chooseIncome(c)}
+          onRetry={() => incomeRegen.last && void chooseIncome(incomeRegen.last)}
+        />
+      )}
 
       <PlanLead
         plan={plan}

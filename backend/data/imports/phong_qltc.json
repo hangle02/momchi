@@ -1,0 +1,39 @@
+{
+  "_doc": "Tổng chi theo danh mục con mỗi tháng, chép từ màn Quản lý chi tiêu (QLTC) của MoMo (ảnh người dùng gửi 11/12/2026). Thu nhập do người dùng kể: trước tháng 9 lương 2,5tr + mẹ cho 2,5tr tiền nhà + 1tr sinh hoạt; từ tháng 10 lương 6tr + mẹ 2,5tr + 1,5tr. Tháng 9 tạm tính theo mức cũ; ngày nhận (mẹ ngày 1, lương ngày 5) là giả định. 'Nhà cửa' là tiền thuê đã gồm điện, nước, wifi. T5 chỉ có tổng (~5,6tr) nên không nhập.",
+  "username": "phong",
+  "display_name": "Phong",
+  "year": 2026,
+  "months": {
+    "6": {
+      "spend": {"Nhà cửa": 2208000, "Chợ, siêu thị": 1296894, "Ăn uống": 686013, "Mua sắm": 50000},
+      "income": {"Lương": 2500000, "Mẹ gửi tiền nhà": 2500000, "Mẹ cho tiền sinh hoạt": 1000000}
+    },
+    "7": {
+      "spend": {"Nhà cửa": 2065000, "Ăn uống": 1610599, "Chợ, siêu thị": 861352, "Giải trí": 230000, "Học tập": 200000, "Di chuyển": 180000, "Hóa đơn": 98000},
+      "income": {"Lương": 2500000, "Mẹ gửi tiền nhà": 2500000, "Mẹ cho tiền sinh hoạt": 1000000}
+    },
+    "8": {
+      "spend": {"Nhà cửa": 2147000, "Chợ, siêu thị": 1363518, "Ăn uống": 729500, "Làm đẹp": 387800, "Sức khỏe": 126000, "Di chuyển": 18000, "Giải trí": 4800},
+      "income": {"Lương": 2500000, "Mẹ gửi tiền nhà": 2500000, "Mẹ cho tiền sinh hoạt": 1000000}
+    },
+    "9": {
+      "spend": {"Người thân": 3000000, "Nhà cửa": 2649725, "Chợ, siêu thị": 2036076, "Làm đẹp": 251000, "Ăn uống": 248229, "Mua sắm": 44000, "Di chuyển": 13000},
+      "income": {"Lương": 2500000, "Mẹ gửi tiền nhà": 2500000, "Mẹ cho tiền sinh hoạt": 1000000}
+    },
+    "10": {
+      "spend": {"Nhà cửa": 2449081, "Mua sắm": 1119782, "Chợ, siêu thị": 1080346, "Sức khỏe": 683100, "Người thân": 642372, "Di chuyển": 320000, "Ăn uống": 152000, "Giải trí": 123000, "Chưa phân loại": 562000},
+      "income": {"Lương": 6000000, "Mẹ gửi tiền nhà": 2500000, "Mẹ cho tiền sinh hoạt": 1500000}
+    },
+    "11": {
+      "spend": {"Nhà cửa": 2464555, "Làm đẹp": 1600000, "Chợ, siêu thị": 1537135, "Mua sắm": 1200200, "Di chuyển": 728000, "Ăn uống": 399000, "Giải trí": 200000, "Sức khỏe": 27000},
+      "income": {"Lương": 6000000, "Mẹ gửi tiền nhà": 2500000, "Mẹ cho tiền sinh hoạt": 1500000}
+    }
+  },
+  "unclassified_counts": {"10": 3},
+  "profile": {
+    "income_kind": "fixed", "monthly_income": 6000000, "income_day": 5,
+    "extra_incomes": [{"kind": "gia_dinh", "amount": 2500000, "day": 1}, {"kind": "khac", "label": "Mẹ cho tiền sinh hoạt", "amount": 1500000, "day": 1}],
+    "rent": 2400000, "rent_day": 5, "daily_spend": 160000, "subscriptions": [], "cooks": true,
+    "balance": 6000000
+  }
+}

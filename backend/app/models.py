@@ -567,6 +567,38 @@ class FundPlanItem(BaseModel):
     reason: str = Field(description="Giải thích bằng tiếng Việt, trích số liệu của chính user")
 
 
+class IncomeSourceChange(BaseModel):
+    """Một nguồn thu định kỳ đổi mức (VD lương 2,5tr → 6tr): số mỗi lần về, trước và sau."""
+
+    source: str
+    before: VND
+    after: VND
+    since: date  # lần đầu nhận theo mức mới
+
+
+class IncomeChange(BaseModel):
+    """Thu nhập/tháng đổi mức hẳn (analyzer/income.py `income_change`): ít nhất một nguồn thu
+    định kỳ đã ≥ 2 tháng liền về theo mức mới. Lương tăng thì kế hoạch hỏi lại người dùng muốn
+    chi như cũ (phần tăng cất vào Dự phòng) hay chia lại theo mức mới; giảm thì theo mức mới."""
+
+    direction: Literal["up", "down"]
+    since: str  # 'YYYY-MM' tháng đầu tiên theo mức mới
+    before: VND  # thu nhập TB/tháng các tháng trọn trước `since`
+    after: VND  # thu nhập TB/tháng các tháng trọn từ `since`
+    sources: list[IncomeSourceChange] = Field(default_factory=list)
+
+
+# Lương tăng: "save" = chi như cũ, phần tăng cất vào Quỹ Dự phòng; "spend" = chia lại theo mức mới.
+IncomeChoice = Literal["save", "spend"]
+
+
+class IncomeChoiceRecord(BaseModel):
+    """Lựa chọn của người dùng cho lần thu nhập đổi mức bắt đầu từ tháng `since`."""
+
+    since: str
+    choice: IncomeChoice
+
+
 class Plan(BaseModel):
     """Output của planner (LLM) — luôn phải qua planner.validator trước khi trả về FE."""
 
@@ -574,6 +606,12 @@ class Plan(BaseModel):
     funds: list[FundPlanItem]
     rules: list[Rule]
     expected_monthly_income: VND
+    # Thu nhập đổi mức (lương tăng/giảm): FE hiện câu hỏi / câu báo. `income_choice` là cách kế
+    # hoạch này đang theo (lương tăng mà chưa chọn thì "save").
+    income_change: IncomeChange | None = None
+    income_choice: IncomeChoice | None = None
+    # Người dùng đã trả lời câu hỏi lương tăng chưa (False = Momchi đang tạm theo "save").
+    income_choice_confirmed: bool = False
 
 
 class ProposalStatus(StrEnum):
@@ -663,6 +701,7 @@ class Analysis(BaseModel):
         default_factory=list,
         description="'YYYY-MM' đã kết thúc VÀ nằm trọn trong khoảng có dữ liệu (cho trung bình)",
     )
+    income_change: IncomeChange | None = None
 
 
 SimEventKind = Literal[
@@ -758,6 +797,8 @@ class UserState(BaseModel):
     chat_session: str | None = None
     # Tiền đã gom về ví cho khoản sắp chi (Cần tiền gấp → "Gom về ví"), chưa trả cho ai.
     holds: list[WalletHold] = Field(default_factory=list)
+    # Câu trả lời lần lương tăng gần nhất (POST /plan `income_choice`); khác `since` thì hỏi lại.
+    income_choice: IncomeChoiceRecord | None = None
 
     @property
     def held(self) -> int:
@@ -804,6 +845,7 @@ class ChatSessionSwitch(BaseModel):
 
 class PlanRequest(BaseModel):
     goal: str | None = Field(default=None, max_length=300)  # VD "Mình muốn để dành đi Đà Lạt"
+    income_choice: IncomeChoice | None = None  # trả lời câu hỏi lương tăng; lưu vào state
 
 
 class PlanApproveRequest(BaseModel):
@@ -1091,6 +1133,12 @@ GoalKind = Literal["du_lich", "cong_nghe", "hoc", "khac"]
 MAX_SPEND_FOCUS = 2
 GOAL_TEXT_MAX = 40
 
+# Câu hỏi nhóm (tài khoản thật, tùy chọn): chọn tỉ lệ chi và gợi ý mức chi mỗi ngày theo số liệu
+# KSMS 2024 (app/benchmarks.py, docs/proposal/04-cohort-prior-and-blending.md).
+Region = Literal["ha_noi", "tp_hcm", "thanh_thi", "nong_thon"]
+AgeBand = Literal["duoi_23", "23_30", "31_45", "tren_45"]
+Occupation = Literal["sinh_vien", "van_phong", "cong_nhan", "tu_do", "kinh_doanh", "khac"]
+
 
 class CustomSubscription(BaseModel):
     """Khoản trả hằng tháng người dùng tự thêm (ngoài danh sách có sẵn), VD "Học tiếng Anh"."""
@@ -1180,6 +1228,15 @@ class ProfileSpec(BaseModel):
     goal_text: str | None = Field(None, max_length=GOAL_TEXT_MAX)
     goal_amount: int = Field(0, ge=0, le=500_000_000)
     goal_months: int = Field(0, ge=0, le=36)
+    # Câu hỏi nhóm (chỉ tài khoản thật dùng; mã hồ sơ khách u_… không chứa, như câu hỏi thêm).
+    region: Region | None = None
+    age_band: AgeBand | None = None
+    occupation: Occupation | None = None
+
+    @property
+    def has_cohort(self) -> bool:
+        """Đã trả lời ít nhất một câu nhóm: nền ước tính dùng tỉ lệ chi theo nhóm."""
+        return any((self.region, self.age_band, self.occupation))
 
     @model_validator(mode="after")
     def _normalize(self) -> "ProfileSpec":
@@ -1200,6 +1257,32 @@ class ProfileSpec(BaseModel):
         return self
 
 
+class CohortQuery(BaseModel):
+    """POST /benchmarks/suggest: gợi ý mức chi mỗi ngày theo nhóm người giống bạn. Tiền VND."""
+
+    monthly_income: int = Field(ge=0, le=500_000_000, description="Tổng thu mỗi tháng")
+    rent: int = Field(0, ge=0, le=100_000_000)
+    fixed_monthly: int = Field(0, ge=0, le=100_000_000, description="Khoản trả hằng tháng khác")
+    region: Region | None = None
+    age_band: AgeBand | None = None
+    occupation: Occupation | None = None
+
+
+class CohortPrior(BaseModel):
+    """Ước tính ban đầu theo nhóm (app/benchmarks.py). `weights`: % chi mỗi ngày theo 4 danh mục,
+    tổng đúng 100. `basis`: "official" nếu chỉ dùng số Cục Thống kê, "mixed" nếu có hệ số giả định
+    (nghề, tuổi)."""
+
+    daily_spend: int  # gợi ý cho bạn (đã chặn theo tiền nhà, khoản cố định)
+    cohort_daily: int  # mức của nhóm người giống bạn, chưa chặn
+    capped: bool  # daily_spend khác cohort_daily (bị chặn trên hoặc nâng lên mức sàn)
+    weights: dict[str, int]
+    income_group: int = Field(ge=1, le=5, description="Nhóm thu nhập KSMS gần nhất")
+    area: Literal["thanh_thi", "nong_thon", "ca_nuoc"]
+    basis: Literal["official", "mixed"]
+    source: str
+
+
 class Account(BaseModel):
     """Tài khoản thật (lưu lâu dài, không TTL). Không bao giờ trả ra API (có password_hash)."""
 
@@ -1209,6 +1292,9 @@ class Account(BaseModel):
     created_at: datetime
     profile: ProfileSpec | None = None
     history_end: date | None = None  # ngày cuối của lịch sử giả lập (hôm trước ngày trả lời)
+    # Lịch sử nhập từ Quản lý chi tiêu (QLTC) của MoMo (store/qltc.py). Có thì đây là lịch sử của
+    # tài khoản (hiện ở màn Giao dịch), thay cho nền ước tính từ câu trả lời; "Bắt đầu lại" giữ nó.
+    imported_history: list[Transaction] = Field(default_factory=list)
     failed_logins: int = 0
     locked_until: datetime | None = None
 

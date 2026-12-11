@@ -24,7 +24,7 @@ from datetime import date, datetime, timedelta
 
 from app.analyzer.analyze import analyze
 from app.analyzer.patterns import expected_spend
-from app.identity import persona_id
+from app.identity import is_account, persona_id
 from app.models import (
     ActionLog,
     AutonomySettings,
@@ -148,11 +148,17 @@ class SplitSteps:
     bill_need: dict[str, int] = field(default_factory=dict)  # bước 2: cần giữ cho hóa đơn
     bills: dict[str, int] = field(default_factory=dict)  # bước 2: đã giữ cho hóa đơn
     restocks: dict[str, int] = field(default_factory=dict)  # bước 3: đồ dùng sắp mua
+    wants: dict[str, int] = field(default_factory=dict)  # bước 4a: Quỹ chi tiêu khác tới kỳ thu
+    buffer: dict[str, int] = field(default_factory=dict)  # bước 4b: bù Dự phòng tới mục tiêu
 
 
 def _distribute(plan: Plan, pool: int, today: date | None, next_income: date | None,
                 rhythms: list[SpendingRhythm] | None, incomes: list[tuple[date, int]] | None,
-                history: list[Transaction] | None) -> tuple[dict[str, int], SplitSteps]:
+                history: list[Transaction] | None, exact: bool = False,
+                ) -> tuple[dict[str, int], SplitSteps]:
+    """`exact` (tài khoản thật): mỗi Quỹ nhận đúng số nó cần tới kỳ thu nhập, phần dư vào Dự phòng
+    rồi các Quỹ để dành (bước 4). Không `exact` (khách, demo): phần dư chia theo tỉ lệ chia lương
+    như trước."""
     keep = next((r.target for r in plan.rules if isinstance(r, WalletFloat)), 0)
     available = max(0, pool - keep)
     ids = {i.fund.id for i in plan.funds}
@@ -190,10 +196,41 @@ def _distribute(plan: Plan, pool: int, today: date | None, next_income: date | N
                 steps.restocks[r.fund_id] = steps.restocks.get(r.fund_id, 0) + got
                 left -= got
     split = main_split(plan)
-    alloc = split.allocations if split else {}
+    alloc = dict(split.allocations) if split else {}
+    if exact and steps.until is not None:
+        # 4. Quỹ chi hằng ngày đã nhận đúng số cần tới kỳ thu nhập (bước 1); lương kỳ tới chia tiếp.
+        # 4a. Quỹ chi tiêu khác (Vui chơi...): phần của nó theo tỉ lệ chia lương, tính tới kỳ thu
+        # nhập (tỉ lệ × phần thu nhập được chia theo % × số ngày / 30).
+        days = max(0, (steps.until - today).days)
+        base = max(0, plan.expected_monthly_income - sum(split.fill_to.values())) if split else 0
+        spend_ids = {i.fund.id for i in plan.funds if i.fund.type == FundType.SPENDING}
+        for fid in sorted(spend_ids - set(steps.needs), key=lambda f: -alloc.get(f, 0)):
+            want = _floor(round(base * alloc.get(fid, 0) * days / 30))
+            got = _floor(min(want, left))
+            if got:
+                out[fid] += got
+                steps.wants[fid] = got
+                left -= got
+        # 4b. Phần dư là tiền để dành sẵn có: bù Quỹ Dự phòng tới mục tiêu trước.
+        for item in plan.funds:
+            f = item.fund
+            if f.type == FundType.BUFFER and f.target and left > 0:
+                got = _floor(min(max(0, f.target - out[f.id]), left))
+                out[f.id] += got
+                steps.buffer[f.id] = got
+                left -= got
+        # 4c. Còn lại: chia theo tỉ lệ giữa các Quỹ không phải chi tiêu (Dự phòng, Mục tiêu...),
+        # không có thì vào Dự phòng.
+        alloc = {fid: a for fid, a in alloc.items() if fid not in spend_ids}
+        total = sum(alloc.values())
+        if total > 0:
+            alloc = {fid: a / total for fid, a in alloc.items()}
+        else:
+            buffers = [i.fund.id for i in plan.funds if i.fund.type == FundType.BUFFER]
+            alloc = {buffers[0]: 1.0} if buffers else {}
     for fid in ids:
         out[fid] += int(left * alloc.get(fid, 0)) // ROUND * ROUND
-    assert sum(out.values()) <= available  # tổng allocations ≤ 1 (đã kiểm tra)
+    assert sum(out.values()) <= available  # tổng tỉ lệ ≤ 1 (đã kiểm tra / chuẩn hóa)
     return {i.fund.id: out[i.fund.id] for i in plan.funds}, steps
 
 
@@ -261,7 +298,8 @@ def initial_split(state: UserState, plan: Plan, next_income: date | None = None,
                 transactions = []
         rhythms, incomes = history_inputs(transactions, state.today)
     history = [t for t in transactions or [] if t.date <= state.today]
-    moves, steps = _distribute(plan, pool, state.today, next_income, rhythms, incomes, history)
+    moves, steps = _distribute(plan, pool, state.today, next_income, rhythms, incomes, history,
+                               exact=is_account(state.user_id))
     return InitialSplit(moves, steps, state.today, next_income, incomes, history)
 
 
@@ -330,6 +368,11 @@ def split_notes(plan: Plan, split: InitialSplit) -> dict[str, str]:
                 and steps.restocks.get(r.fund_id, 0) > 0
                 and moves[r.fund_id] >= r.expected_amount):
             notes[r.fund_id] = f"{r.name}: đủ mua khoảng {_dm(r.next_date)}."
+    # Bước 4 (tài khoản thật): Dự phòng nhận tiền dư sau khi các Quỹ đã đủ số cần tới kỳ thu nhập.
+    for fid, got in steps.buffer.items():
+        if fid not in notes and got > 0 and steps.until is not None:
+            notes[fid] = (f"Tiền dư sau khi các Quỹ đủ chi tới {_dm(steps.until)}, "
+                          "Momchi để dành ở đây.")
     return notes
 
 

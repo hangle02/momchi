@@ -62,12 +62,14 @@ class Store(ABC):
     def history(self, user_id: str) -> list[Transaction]:
         """Lịch sử chỉ đọc của user (bản sao).
 
-        - tài khoản thật: chưa trả lời câu hỏi → []; có → lịch sử giả lập 6 tháng kết thúc ở
-          `history_end` (id "h-…");
+        - tài khoản thật: có lịch sử nhập từ QLTC (`imported_history`) → lịch sử đó; chưa trả lời
+          câu hỏi → []; có → lịch sử giả lập 6 tháng kết thúc ở `history_end` (id "h-…");
         - khách / demo: lịch sử persona. KeyError nếu sai persona.
         """
         if identity.is_account(user_id):
             account = self.get_account(identity.username_of(user_id))
+            if account is not None and account.imported_history:
+                return [t.model_copy() for t in account.imported_history]
             if account is None or account.profile is None:
                 return []
             end = account.history_end or identity.today_vn() - timedelta(days=1)

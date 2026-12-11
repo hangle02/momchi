@@ -14,9 +14,12 @@ from app.analyzer.income import (
     complete_months,
     forecast_income,
     income_by_month,
+    income_change,
     income_cv,
+    income_months,
     income_type,
     month_key,
+    regularity_months,
 )
 from app.analyzer.patterns import detect_restock_cycles, detect_rhythm
 from app.analyzer.receivables import (
@@ -232,7 +235,9 @@ def analyze(transactions: list[Transaction], today, llm: LLMClient | None = None
     labeled, parts = label_transactions(transactions, today, llm, allow_llm=allow_llm)
     by_month = income_by_month(labeled)
     months = complete_months(labeled, today)
-    itype = income_type(by_month, months)
+    change = income_change(by_month, months, parts["recurring"])
+    # Lương đổi mức: đều hay biến động xét từ tháng đổi (2,5tr → 6tr không phải "lên xuống").
+    itype = income_type(by_month, regularity_months(months, change))
     recurring = recurring_payments(parts["recurring"])
     spending = spending_by_category(labeled)
     unexpected = [t for t in labeled if t.is_unexpected]
@@ -248,9 +253,10 @@ def analyze(transactions: list[Transaction], today, llm: LLMClient | None = None
         unexpected=unexpected,
         receivables=recv,
         insights=build_insights(
-            by_month=by_month, months=months, itype=itype, spending=spending,
+            by_month=by_month, months=income_months(months, change), itype=itype, spending=spending,
             recurring=recurring, rhythms=parts["rhythms"], cycles=parts["cycles"],
             unexpected=unexpected, recv=recv,
         ),
         complete_months=months,
+        income_change=change,
     )
