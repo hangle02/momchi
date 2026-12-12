@@ -1,6 +1,8 @@
 import { useState } from "react";
 import {
   DEFAULT_ALLOWANCE,
+  DEFAULT_CHORES,
+  DEFAULT_KID,
   DEFAULT_STUDY,
   PRIVACY_TEXT,
   SCENARIO_TEXT,
@@ -8,7 +10,7 @@ import {
   studyPockets,
   suggestedPrivacy,
 } from "../../lib/family";
-import type { AllowanceSettings, NewChild, Scenario, StudySettings } from "../../lib/family";
+import type { AllowanceSettings, KidSettings, NewChild, Scenario, StudySettings } from "../../lib/family";
 import { api } from "../../lib/api";
 import { getCurrentUser } from "../../lib/format";
 import { FIELD, FIELD_LABEL } from "../ui/fields";
@@ -16,9 +18,11 @@ import Icon from "../ui/icons";
 import type { IconName } from "../ui/icons";
 import { ChoiceCard, MoneyField } from "./parts";
 
-const SCENARIO_ICON: Record<Scenario, IconName> = { lixi: "sparkle", study: "house", allowance: "wallet" };
+const SCENARIO_ICON: Record<Scenario, IconName> = { kid: "star", lixi: "sparkle", study: "house", allowance: "wallet" };
+/** Mốc tuổi được tự mở tài khoản thanh toán (Thông tư 17/2024/TT-NHNN): dưới mốc này dùng ví phụ ba mẹ tạo. */
+const KID_MAX_AGE = 14;
 const STEPS = ["Dùng cho việc gì", "Về con", "Mời con"];
-const defaultAge = (s: Scenario) => (s === "study" ? 19 : s === "lixi" ? 9 : 13);
+const defaultAge = (s: Scenario) => (s === "study" ? 19 : s === "lixi" || s === "kid" ? 9 : 13);
 
 /** Thêm con theo 3 bước. Bước 1 chỉ một câu hỏi; bước 2 hỏi tên, tuổi, còn lại Momchi điền sẵn
  *  (gập lại, bấm "Sửa" mới mở). Bước 3 (mời con) là màn ParentSide sau khi tạo. */
@@ -29,6 +33,7 @@ export default function AddChild({ onCreate, onCancel }: { onCreate: (c: NewChil
   const [editing, setEditing] = useState(false);
   const [study, setStudy] = useState<StudySettings>(DEFAULT_STUDY);
   const [allowance, setAllowance] = useState<AllowanceSettings>(DEFAULT_ALLOWANCE);
+  const [kid, setKid] = useState<KidSettings>(DEFAULT_KID);
   const user = getCurrentUser();
   const [story, setStory] = useState("");
   const [reading, setReading] = useState(false);
@@ -73,7 +78,11 @@ export default function AddChild({ onCreate, onCancel }: { onCreate: (c: NewChil
   const step = scenario ? 1 : 0;
   const pockets = scenario === "study" ? studyPockets(study) : null;
   const studyError = scenario === "study" && !pockets ? "Tiền trọ và điện nước đang nhiều hơn tiền tháng." : null;
-  const ok = scenario && name.trim() && age >= 1 && age <= 25 && !studyError;
+  const kidError =
+    scenario === "kid" && age > KID_MAX_AGE
+      ? "Từ 15 tuổi con tự mở ví riêng được. Bạn chọn Tiền tiêu vặt hoặc Con học xa nhà nha."
+      : null;
+  const ok = scenario && name.trim() && age >= 1 && age <= 25 && !studyError && !kidError;
 
   return (
     <section aria-labelledby="add-title" className="card flex flex-col gap-5">
@@ -199,7 +208,7 @@ export default function AddChild({ onCreate, onCancel }: { onCreate: (c: NewChil
                 )}
               </div>
               <ul className="flex flex-col gap-2 text-sm text-ink">
-                {presetLines(scenario, study, allowance, name.trim() || "con").map((l) => (
+                {presetLines(scenario, study, allowance, kid, name.trim() || "con").map((l) => (
                   <li key={l} className="flex items-start gap-2">
                     <Icon name="check" size={16} className="mt-0.5 shrink-0 text-mint-text" />
                     {l}
@@ -237,9 +246,24 @@ export default function AddChild({ onCreate, onCancel }: { onCreate: (c: NewChil
                   />
                 </div>
               )}
-              {studyError && (
+              {editing && scenario === "kid" && (
+                <div className="grid gap-4 border-t border-rule pt-4 sm:grid-cols-2">
+                  <MoneyField
+                    label="Thưởng bằng tiền tối đa mỗi tuần"
+                    value={kid.weeklyCap}
+                    onChange={(weeklyCap) => setKid({ ...kid, weeklyCap })}
+                    quick={[20_000, 50_000, 100_000]}
+                  />
+                  <MoneyField
+                    label="Khoản chi cần ba mẹ duyệt khi lớn hơn"
+                    value={kid.threshold}
+                    onChange={(threshold) => setKid({ ...kid, threshold })}
+                  />
+                </div>
+              )}
+              {(studyError || kidError) && (
                 <p role="alert" className="text-sm text-coral-text">
-                  {studyError}
+                  {studyError ?? kidError}
                 </p>
               )}
             </div>
@@ -254,6 +278,8 @@ export default function AddChild({ onCreate, onCancel }: { onCreate: (c: NewChil
                   scenario,
                   study: scenario === "study" ? study : undefined,
                   allowance: scenario === "allowance" ? allowance : undefined,
+                  kid: scenario === "kid" ? kid : undefined,
+                  chores: scenario === "kid" ? DEFAULT_CHORES.filter((c) => c.reward.kind === "star" || c.reward.amount <= kid.weeklyCap) : undefined,
                 })
               }
               className="btn btn-primary w-full sm:w-auto sm:self-start"
@@ -267,7 +293,21 @@ export default function AddChild({ onCreate, onCancel }: { onCreate: (c: NewChil
   );
 }
 
-function presetLines(s: Scenario, study: StudySettings, allowance: AllowanceSettings, name: string): string[] {
+function presetLines(
+  s: Scenario,
+  study: StudySettings,
+  allowance: AllowanceSettings,
+  kid: KidSettings,
+  name: string,
+): string[] {
+  if (s === "kid") {
+    return [
+      `${cap(name)} chọn một món muốn mua, ba mẹ đồng ý một lần. Đủ tiền thì con tự mua, không phải xin lại.`,
+      `Việc nhà gợi ý: ${DEFAULT_CHORES.map((c) => c.title.toLowerCase()).join(", ")}. Việc thường ngày thưởng sao, việc thêm thưởng tiền.`,
+      `Thưởng bằng tiền tối đa ${shortVnd(kid.weeklyCap)} mỗi tuần, trừ từ Quỹ của bạn. Không bao giờ trừ tiền của con.`,
+      "Ba ngăn: Tiêu dần, Mục tiêu, Để dành. Lì xì Tết chia thẳng vào đây.",
+    ];
+  }
   if (s === "study") {
     const p = studyPockets(study);
     const food = p?.find((x) => x.id === "food")?.balance ?? 0;
@@ -275,7 +315,7 @@ function presetLines(s: Scenario, study: StudySettings, allowance: AllowanceSett
     return [
       `Mỗi tháng ${shortVnd(study.monthly)}, nạp ngày ${study.depositDay}.`,
       `Trọ ${shortVnd(study.rent)} (ngày ${study.rentDay}) và điện nước ${shortVnd(study.utilities)} tự trả, cả hai nhận biên nhận.`,
-      `Ăn uống ${shortVnd(food)}, tự do ${shortVnd(free)}. ${name[0].toUpperCase() + name.slice(1)} chỉ thấy "hôm nay còn tiêu được bao nhiêu".`,
+      `Ăn uống ${shortVnd(food)}, tự do ${shortVnd(free)}. ${cap(name)} chỉ thấy "hôm nay còn tiêu được bao nhiêu".`,
       "Cuối tháng tiền dư vào Tiết kiệm.",
     ];
   }
@@ -307,3 +347,5 @@ function DayField({ label, value, onChange }: { label: string; value: number; on
     </label>
   );
 }
+
+const cap = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);

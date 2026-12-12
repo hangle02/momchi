@@ -73,6 +73,8 @@ from app.models import (
     CohortQuery,
     Direction,
     FamilyJoinRequest,
+    FamilyPayRequest,
+    FamilyPayResult,
     FamilyRemoveRequest,
     FamilySaveRequest,
     FamilyView,
@@ -615,6 +617,12 @@ def _route_and_apply(uid: str, tx: Transaction, budget: LLMBudget | None = None,
     llm = {} if chosen_fund or tx.category else _classify(tx, state, budget)
     result = process_payment(state, tx, _now(state.today), llm.get(tx.id),
                              chosen_fund=chosen_fund, hold_id=hold_id)
+    _persist_payment(store, uid, result)
+    return result
+
+
+def _persist_payment(store, uid: str, result: RouteResult) -> None:
+    """Ghi kết quả process_payment: giao dịch, state, Lời dặn mới, Nhật ký."""
     if result.transaction is not None:
         try:
             store.append_transaction(uid, result.transaction)
@@ -627,7 +635,6 @@ def _route_and_apply(uid: str, tx: Transaction, budget: LLMBudget | None = None,
             store.save_proposal(uid, p)
     if result.action is not None:
         store.append_action(uid, result.action)
-    return result
 
 
 @router.post("/users/{user_id}/route")
@@ -907,6 +914,42 @@ def family_put(uid: CurrentUser, body: FamilySaveRequest) -> FamilyView:
         return family_group.save(get_store(), uid, body.data, body.version)
     except family_group.FamilyError as exc:
         raise _family_http(exc) from exc
+
+
+@router.post("/users/{user_id}/family/pay")
+def family_pay(uid: CurrentUser, body: FamilyPayRequest) -> FamilyPayResult:
+    """Ba mẹ chuyển tiền cho con (gửi chút tiền, thưởng việc nhà, góp vào mục tiêu): trừ Quỹ của
+    ba mẹ và cộng cho con trong một request.
+
+    Thứ tự để không bao giờ trừ mà không cộng: kiểm bản Nhà Mình (version, sổ tiền, đúng khoản
+    nhận mới) → tính khoản trừ Quỹ (hàm thuần, chưa ghi) → ghi Nhà Mình (409 nếu máy khác vừa
+    ghi: chưa trừ đồng nào) → ghi khoản trừ Quỹ.
+    Khoản nhận của con mang dấu `paid` (id giao dịch)."""
+    store = get_store()
+    try:
+        draft = family_group.pay_prepare(store, uid, body.data, body.version, body.child_id,
+                                         body.incoming_id, body.amount)
+    except family_group.FamilyError as exc:
+        raise _family_http(exc) from exc
+    state = load_state(store, uid)
+    _chosen_fund(state, body.fund_id)
+    tx = Transaction(
+        id=f"fam-{uuid.uuid4().hex[:12]}", date=state.today, amount=body.amount,
+        direction=Direction.OUT, merchant=f"Nhà Mình · {draft.child_name}"[:MERCHANT_MAX],
+        raw_desc=f"Chuyển cho {draft.child_name} qua Nhà Mình"[:RAW_DESC_MAX],
+        channel=PaymentChannel.TRANSFER,
+    )
+    result = process_payment(state, tx, _now(state.today), chosen_fund=body.fund_id)
+    if result.status != "applied" or result.transaction is None:
+        raise HTTPException(status_code=422, detail=result.message or
+                            "Momchi chưa chuyển được khoản này, bạn thử Quỹ khác nha.")
+    try:
+        view = family_group.pay_commit(store, uid, draft, result.transaction.id)
+    except family_group.FamilyError as exc:
+        raise _family_http(exc) from exc
+    _persist_payment(store, uid, result)
+    trace.note(pay_status=result.status, pay_sources=result.decision.sources)
+    return FamilyPayResult(family=view, state=result.state)
 
 
 @router.post("/users/{user_id}/family/join")

@@ -1,11 +1,11 @@
-import { api } from "./api";
+import type { FamilyState } from "./family";
 import { lockedOn } from "./savingLock";
-import type { Fund, UserState } from "./types";
-import { setUserState } from "./userState";
+import type { Fund } from "./types";
 
 /* Nhà Mình nối với Quỹ thật của ba mẹ: tiền ba mẹ gửi con được trừ từ một Quỹ của ba mẹ qua
- * đúng đường thanh toán của Momchi (POST /simulate-payment, kênh chuyển tiền), nên số dư trên
- * Tổng quan giảm và khoản này hiện trong Lịch sử. Phía con vẫn là bản thử lưu trên máy. */
+ * đúng đường thanh toán của Momchi (kênh chuyển tiền), nên số dư trên Tổng quan giảm và khoản này
+ * hiện trong Lịch sử. Trừ Quỹ và cộng cho con đi chung một request (POST …/family/pay, gọi qua
+ * `pay` của useFamily): hỏng bước nào thì không bước nào được ghi. */
 
 /** Quỹ ba mẹ có thể lấy để gửi con: còn tiền, không khóa để dành, không phải Dự phòng.
  *  Quỹ chi tiêu lên đầu, rồi Quỹ nhiều tiền hơn. */
@@ -16,25 +16,17 @@ export function sourceFunds(funds: Fund[], today: string): Fund[] {
     .sort((a, b) => rank(a) - rank(b) || b.balance - a.balance);
 }
 
-export interface PayResult {
-  ok: boolean;
-  message: string;
-}
-
-/** Trừ tiền thật từ Quỹ ba mẹ chọn. Chỉ khi backend báo "applied" mới coi là đã chuyển. */
-export async function payChild(
-  user: string,
-  childName: string,
-  amount: number,
-  fundId: string,
-): Promise<PayResult & { state: UserState }> {
-  const r = await api.simulatePayment(user, {
-    merchant: `Nhà Mình · ${childName}`.slice(0, 60),
-    raw_desc: `Chuyển cho ${childName} qua Nhà Mình`.slice(0, 120),
-    amount,
-    channel: "transfer",
-    fund_id: fundId,
-  });
-  setUserState(user, r.state);
-  return { ok: r.status === "applied", message: r.message, state: r.state };
+/** Khoản nhận mới của con mà một hàm vừa thêm, từ "Ba mẹ". Backend trừ Quỹ đúng số tiền của khoản
+ *  này (POST …/family/pay), nên ba mẹ góp vượt phần còn thiếu của mục tiêu thì chỉ trừ phần đã góp.
+ *  Không có, hoặc có nhiều hơn một khoản, thì null. */
+export function newParentCredit(
+  before: FamilyState,
+  after: FamilyState,
+  childId: string,
+): { id: string; amount: number } | null {
+  const old = new Set(before.children.find((c) => c.id === childId)?.incoming.map((m) => m.id) ?? []);
+  const fresh = (after.children.find((c) => c.id === childId)?.incoming ?? []).filter(
+    (m) => !old.has(m.id) && m.from === "Ba mẹ",
+  );
+  return fresh.length === 1 ? { id: fresh[0].id, amount: fresh[0].amount } : null;
 }

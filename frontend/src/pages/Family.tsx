@@ -6,6 +6,7 @@ import FamilyMembers from "../components/family/FamilyMembers";
 import JoinFamily from "../components/family/JoinFamily";
 import ParentSide from "../components/family/ParentSide";
 import { Avatar, Segmented } from "../components/family/parts";
+import { FamilyPayContext } from "../components/family/payContext";
 import { SkeletonCards } from "../components/ui/States";
 import Icon from "../components/ui/icons";
 import { addChild, advanceDay, catchUpTo } from "../lib/family";
@@ -22,7 +23,7 @@ export default function Family() {
   const user = getCurrentUser();
   // Ngày của Nhà Mình đi theo ngày của app (đồng hồ demo hoặc ngày thật của tài khoản).
   const appToday = useUserState(user).state?.today;
-  const { state, apply, reset, meta, ready, syncError, join, leave, remove } = useFamily(user, appToday);
+  const { state, apply, pay, reset, meta, ready, syncError, join, leave, remove } = useFamily(user, appToday);
   const [params] = useSearchParams();
   const [selected, setSelected] = useState<string | null>(params.get("child"));
   const [adding, setAdding] = useState(false);
@@ -74,136 +75,138 @@ export default function Family() {
   const [y, m, d] = state.today.split("-");
 
   return (
-    <div className="flex max-w-[720px] flex-col gap-4">
-      {banner}
-      {/* Tua ngày / làm lại chỉ cho tài khoản demo (demo_an, demo_binh, demo_chi). */}
-      {role === "owner" && !empty && getAuth()?.account.kind === "demo" && (
-        <DemoStrip
-          date={`${Number(d)}/${Number(m)}/${y}`}
-          onNextDay={() => apply(advanceDay)}
-          onReset={() => {
-            reset();
-            setSelected(null);
-            setAdding(false);
-          }}
-        />
-      )}
-
-      {role === "owner" && empty && (
-        <div className="flex flex-col items-start gap-2 px-1">
-          <Segmented
-            label="Bạn là ai trong nhà"
-            value={side === "coparent" ? "parent" : side}
-            onChange={setSide}
-            options={[
-              { value: "parent", label: "Mình là ba mẹ" },
-              { value: "child", label: "Mình là con" },
-            ]}
+    <FamilyPayContext.Provider value={pay}>
+      <div className="flex max-w-[720px] flex-col gap-4">
+        {banner}
+        {/* Tua ngày / làm lại chỉ cho tài khoản demo (demo_an, demo_binh, demo_chi). */}
+        {role === "owner" && !empty && getAuth()?.account.kind === "demo" && (
+          <DemoStrip
+            date={`${Number(d)}/${Number(m)}/${y}`}
+            onNextDay={() => apply(advanceDay)}
+            onReset={() => {
+              reset();
+              setSelected(null);
+              setAdding(false);
+            }}
           />
-          {side === "parent" && (
-            <button type="button" onClick={() => setSide("coparent")} className="btn-text text-sm">
-              Ba/mẹ kia đã tạo Nhà Mình? Nhập mã cùng quản lý
-            </button>
-          )}
-        </div>
-      )}
+        )}
 
-      {role === "owner" && empty && side !== "parent" ? (
-        <JoinFamily
-          key={side}
-          asParent={side === "coparent"}
-          initialCode={side === "child" ? (inviteCode ?? "") : ""}
-          onJoin={async (code: string) => {
-            try {
-              await join(code);
-              stashJoinCode(null);
-              return null;
-            } catch (err) {
-              return familyError(err, "Momchi chưa kết nối được, bạn thử lại giúp Momchi nha.");
-            }
-          }}
-        />
-      ) : (
-        <>
-          {state.children.length > 1 && (
-            <nav aria-label="Các con" className="flex gap-4 overflow-x-auto px-1 pb-1">
-              {state.children.map((c, i) => {
-                const active = child?.id === c.id && !showAdd;
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    aria-current={active ? "true" : undefined}
-                    onClick={() => {
-                      setSelected(c.id);
-                      setAdding(false);
-                    }}
-                    className="flex w-16 shrink-0 flex-col items-center gap-1.5"
-                  >
-                    <span className={`rounded-full p-0.5 ${active ? "ring-2 ring-brand" : ""}`}>
-                      <Avatar name={c.name} index={i} size={48} />
-                    </span>
-                    <span className={`max-w-full truncate text-xs ${active ? "font-semibold text-ink" : "text-muted"}`}>
-                      {c.name}
-                    </span>
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                onClick={() => setAdding(true)}
-                aria-current={showAdd ? "true" : undefined}
-                className="flex w-16 shrink-0 flex-col items-center gap-1.5"
-              >
-                <span className={`rounded-full p-0.5 ${showAdd ? "ring-2 ring-brand" : ""}`}>
-                  <span className="flex size-12 items-center justify-center rounded-full border border-dashed border-control text-muted">
-                    <Icon name="plus" size={20} />
-                  </span>
-                </span>
-                <span className="text-xs text-muted">Thêm con</span>
+        {role === "owner" && empty && (
+          <div className="flex flex-col items-start gap-2 px-1">
+            <Segmented
+              label="Bạn là ai trong nhà"
+              value={side === "coparent" ? "parent" : side}
+              onChange={setSide}
+              options={[
+                { value: "parent", label: "Mình là ba mẹ" },
+                { value: "child", label: "Mình là con" },
+              ]}
+            />
+            {side === "parent" && (
+              <button type="button" onClick={() => setSide("coparent")} className="btn-text text-sm">
+                Ba/mẹ kia đã tạo Nhà Mình? Nhập mã cùng quản lý
               </button>
-            </nav>
-          )}
+            )}
+          </div>
+        )}
 
-          {showAdd || !child ? (
-            <AddChild
-              onCancel={state.children.length > 0 ? () => setAdding(false) : undefined}
-              onCreate={(input) => {
-                // addChild đặt id con mới là c<seq+1>.
-                apply((s) => addChild(s, input).state);
-                setSelected(`c${state.seq + 1}`);
-                setAdding(false);
-              }}
-            />
-          ) : (
-            <ParentSide
-              child={child}
-              index={index}
-              state={state}
-              apply={apply}
-              linked={meta?.members.some((mb) => mb.role === "child" && mb.child_id === child.id)}
-              onAdd={state.children.length === 1 ? () => setAdding(true) : undefined}
-            />
-          )}
-        </>
-      )}
+        {role === "owner" && empty && side !== "parent" ? (
+          <JoinFamily
+            key={side}
+            asParent={side === "coparent"}
+            initialCode={side === "child" ? (inviteCode ?? "") : ""}
+            onJoin={async (code: string) => {
+              try {
+                await join(code);
+                stashJoinCode(null);
+                return null;
+              } catch (err) {
+                return familyError(err, "Momchi chưa kết nối được, bạn thử lại giúp Momchi nha.");
+              }
+            }}
+          />
+        ) : (
+          <>
+            {state.children.length > 1 && (
+              <nav aria-label="Các con" className="flex gap-4 overflow-x-auto px-1 pb-1">
+                {state.children.map((c, i) => {
+                  const active = child?.id === c.id && !showAdd;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      aria-current={active ? "true" : undefined}
+                      onClick={() => {
+                        setSelected(c.id);
+                        setAdding(false);
+                      }}
+                      className="flex w-16 shrink-0 flex-col items-center gap-1.5"
+                    >
+                      <span className={`rounded-full p-0.5 ${active ? "ring-2 ring-brand" : ""}`}>
+                        <Avatar name={c.name} index={i} size={48} />
+                      </span>
+                      <span className={`max-w-full truncate text-xs ${active ? "font-semibold text-ink" : "text-muted"}`}>
+                        {c.name}
+                      </span>
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => setAdding(true)}
+                  aria-current={showAdd ? "true" : undefined}
+                  className="flex w-16 shrink-0 flex-col items-center gap-1.5"
+                >
+                  <span className={`rounded-full p-0.5 ${showAdd ? "ring-2 ring-brand" : ""}`}>
+                    <span className="flex size-12 items-center justify-center rounded-full border border-dashed border-control text-muted">
+                      <Icon name="plus" size={20} />
+                    </span>
+                  </span>
+                  <span className="text-xs text-muted">Thêm con</span>
+                </button>
+              </nav>
+            )}
 
-      {meta && (role !== "owner" || !empty) && (
-        <FamilyMembers
-          meta={meta}
-          children={state.children}
-          onLeave={role === "parent" ? leave : undefined}
-          onRemove={async (id) => {
-            try {
-              await remove(id);
-              return null;
-            } catch (err) {
-              return familyError(err, "Momchi chưa gỡ được, bạn thử lại giúp Momchi nha.");
-            }
-          }}
-        />
-      )}
-    </div>
+            {showAdd || !child ? (
+              <AddChild
+                onCancel={state.children.length > 0 ? () => setAdding(false) : undefined}
+                onCreate={(input) => {
+                  // addChild đặt id con mới là c<seq+1>.
+                  apply((s) => addChild(s, input).state);
+                  setSelected(`c${state.seq + 1}`);
+                  setAdding(false);
+                }}
+              />
+            ) : (
+              <ParentSide
+                child={child}
+                index={index}
+                state={state}
+                apply={apply}
+                linked={meta?.members.some((mb) => mb.role === "child" && mb.child_id === child.id)}
+                onAdd={state.children.length === 1 ? () => setAdding(true) : undefined}
+              />
+            )}
+          </>
+        )}
+
+        {meta && (role !== "owner" || !empty) && (
+          <FamilyMembers
+            meta={meta}
+            children={state.children}
+            onLeave={role === "parent" ? leave : undefined}
+            onRemove={async (id) => {
+              try {
+                await remove(id);
+                return null;
+              } catch (err) {
+                return familyError(err, "Momchi chưa gỡ được, bạn thử lại giúp Momchi nha.");
+              }
+            }}
+          />
+        )}
+      </div>
+    </FamilyPayContext.Provider>
   );
 }
 

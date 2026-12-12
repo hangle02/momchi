@@ -20,12 +20,13 @@ export const WEEKLY_NOTICE_CAP = 2;
 /** Dự báo thiếu tiền khi hóa đơn đến hạn trong vòng ngần này ngày. */
 export const STUCK_LOOKAHEAD_DAYS = 5;
 
-export type Scenario = "lixi" | "study" | "allowance";
+export type Scenario = "kid" | "lixi" | "study" | "allowance";
 export type Privacy = "total" | "category" | "detail";
 export type Category = "food" | "transport" | "study" | "fun" | "game" | "betting" | "bills" | "other";
 export type Sticker = "heart" | "star" | "sparkle";
 
 export const SCENARIO_TEXT: Record<Scenario, { title: string; sub: string }> = {
+  kid: { title: "Con nhỏ: để dành mua món mình thích", sub: "Con chọn món muốn mua, làm việc nhà nhận thưởng, đủ tiền thì tự mua" },
   lixi: { title: "Lì xì", sub: "Quỹ Lì Xì có QR riêng, họ hàng gửi kèm lời chúc, ra Giêng cùng chia" },
   study: { title: "Con học xa nhà", sub: "Nạp tiền tháng, tự trả trọ và điện nước, con thấy hôm nay tiêu được bao nhiêu" },
   allowance: { title: "Tiền tiêu vặt", sub: "Nạp mỗi tuần, khoản lớn thì xin ba mẹ duyệt một chạm" },
@@ -70,6 +71,13 @@ export interface MoneyIn {
   amount: number;
   message: string;
   sticker?: Sticker;
+  /** Ngăn nhận tiền (để đếm lì xì từng năm). Dữ liệu cũ không có. */
+  to?: string;
+  /** Thưởng nhiệm vụ / ba mẹ góp vào mục tiêu (con nhỏ). */
+  kind?: "reward" | "match";
+  /** Id giao dịch trừ Quỹ của ba mẹ. Chỉ backend gắn (POST …/family/pay); không có là khoản chưa
+   *  trừ Quỹ thật (tiền tháng / tiền tuần tự nạp, ba mẹ chưa có Quỹ). */
+  paid?: string;
 }
 
 export interface Txn {
@@ -142,6 +150,71 @@ export interface LixiState {
   splitTotal?: number;
 }
 
+/** Một năm lì xì đã chia (sổ lì xì). `upTo`: số lời chúc trong `incoming` tính tới lúc chốt. */
+export interface LixiYear {
+  year: number;
+  date: string;
+  total: number;
+  givers: number;
+  split: [number, number, number];
+  upTo: number;
+}
+
+/* ---------- Con nhỏ (dưới 15): mục tiêu, nhiệm vụ ---------- */
+
+export interface KidSettings {
+  /** Trần thưởng bằng tiền mỗi tuần (thứ Hai đến Chủ nhật). */
+  weeklyCap: number;
+  /** Khoản chi lớn hơn mức này cần ba mẹ duyệt. */
+  threshold: number;
+  blocked: Category[];
+  /** % tiền thưởng tự vào ngăn Mục tiêu khi con đang có mục tiêu. */
+  goalShare: number;
+}
+
+export type ChoreReward = { kind: "money"; amount: number } | { kind: "star"; stars: number };
+export type ChoreRepeat = "once" | "daily" | "weekly";
+
+export interface Chore {
+  id: string;
+  title: string;
+  reward: ChoreReward;
+  repeat: ChoreRepeat;
+  /** Việc thêm ngoài phần thường ngày (mặc định thưởng tiền); việc thường ngày mặc định thưởng sao. */
+  extra: boolean;
+  paused?: boolean;
+}
+
+export type ChoreRunStatus = "todo" | "done_by_child" | "approved" | "expired";
+export interface ChoreRun {
+  id: string;
+  choreId: string;
+  /** Ngày (mỗi ngày), thứ Hai của tuần (mỗi tuần) hoặc "once". */
+  period: string;
+  date: string;
+  status: ChoreRunStatus;
+  doneAt?: string;
+  decidedAt?: string;
+  /** Ba mẹ nhờ làm lại kèm câu này (chọn sẵn). */
+  redoNote?: string;
+}
+
+export type GoalStatus = "proposed" | "active" | "bought" | "dropped" | "declined";
+export interface KidGoal {
+  id: string;
+  title: string;
+  price: number;
+  /** Icon minh họa chọn từ bộ có sẵn. */
+  image: string;
+  status: GoalStatus;
+  date: string;
+  /** Ba mẹ đồng ý lúc tạo = cho phép con tự mua khi đủ tiền. */
+  approvedAt?: string;
+  boughtAt?: string;
+  /** Giá lúc mua thật. */
+  paid?: number;
+}
+
 export interface Child {
   id: string;
   name: string;
@@ -165,9 +238,15 @@ export interface Child {
   study?: StudySettings;
   allowance?: AllowanceSettings;
   lixi?: LixiState;
+  lixiYears?: LixiYear[];
+  kid?: KidSettings;
+  chores?: Chore[];
+  choreRuns?: ChoreRun[];
+  stars?: number;
+  goals?: KidGoal[];
 }
 
-export type NoticeKind = "ask" | "stuck" | "stuck_generic" | "praise" | "info";
+export type NoticeKind = "ask" | "stuck" | "stuck_generic" | "praise" | "info" | "chore" | "goal";
 export interface Notice {
   id: string;
   date: string;
@@ -180,6 +259,7 @@ export interface Notice {
   done?: boolean;
   askId?: string;
   stuckId?: string;
+  goalId?: string;
 }
 
 export interface FamilyState {
@@ -314,6 +394,38 @@ export interface NewChild {
   scenario: Scenario;
   study?: StudySettings;
   allowance?: AllowanceSettings;
+  kid?: KidSettings;
+  chores?: ChoreInput[];
+}
+
+export interface ChoreInput {
+  title: string;
+  reward: ChoreReward;
+  repeat: ChoreRepeat;
+  extra?: boolean;
+}
+
+export const DEFAULT_KID: KidSettings = {
+  weeklyCap: 50_000,
+  threshold: 50_000,
+  blocked: ["game", "betting"],
+  goalShare: 100,
+};
+
+/** Nhiệm vụ gợi ý: việc thường ngày thưởng sao, việc thêm thưởng tiền (spec 05, nguyên tắc 2). */
+export const DEFAULT_CHORES: ChoreInput[] = [
+  { title: "Dọn giường", reward: { kind: "star", stars: 1 }, repeat: "daily" },
+  { title: "Tự soạn cặp", reward: { kind: "star", stars: 1 }, repeat: "daily" },
+  { title: "Rửa xe cùng ba", reward: { kind: "money", amount: 10_000 }, repeat: "weekly", extra: true },
+];
+
+/** Ba ngăn của con nhỏ: Tiêu dần (tiêu được), Mục tiêu và Để dành (khóa, rút ra cần ba mẹ). */
+export function kidPockets(): Pocket[] {
+  return [
+    { id: "spend", name: "Tiêu dần", balance: 0 },
+    { id: "goal", name: "Mục tiêu", balance: 0, locked: true },
+    { id: "save", name: "Để dành", balance: 0, locked: true },
+  ];
 }
 
 export function addChild(state: FamilyState, input: NewChild): { state: FamilyState; child: Child } {
@@ -357,6 +469,16 @@ export function addChild(state: FamilyState, input: NewChild): { state: FamilySt
         { id: `${id}-w0`, date: state.today, from: "Ba mẹ", amount: allowance.weekly, message: "Tuần mới vui nha con", sticker: "star" },
       ],
     };
+  } else if (input.scenario === "kid") {
+    child = {
+      ...base,
+      kid: { ...DEFAULT_KID, ...input.kid, blocked: [...(input.kid?.blocked ?? DEFAULT_KID.blocked)] },
+      pockets: kidPockets(),
+      chores: [],
+      choreRuns: [],
+      stars: 0,
+      goals: [],
+    };
   } else {
     child = {
       ...base,
@@ -364,7 +486,11 @@ export function addChild(state: FamilyState, input: NewChild): { state: FamilySt
       pockets: [{ id: "lixi", name: "Quỹ Lì Xì", balance: 0 }],
     };
   }
-  return { state: { ...state, seq, children: [...state.children, child] }, child };
+  let next: FamilyState = { ...state, seq, children: [...state.children, child] };
+  if (input.scenario === "kid") {
+    for (const ch of input.chores ?? DEFAULT_CHORES) next = addChore(next, id, ch);
+  }
+  return { state: next, child: next.children.find((c) => c.id === id)! };
 }
 
 export function acceptInvite(state: FamilyState, childId: string, privacy: Privacy): FamilyState {
@@ -384,7 +510,7 @@ function nextId(state: FamilyState, prefix: string): [FamilyState, string] {
 
 /** Việc con chủ động gửi (xin duyệt, "hơi kẹt") và lời nhắc chung khi con im lặng luôn được đẩy.
  *  Các loại khác (khen, gợi ý) chỉ đẩy khi tuần này chưa đủ trần, còn lại vào bản tin tuần. */
-const ALWAYS_PUSH: NoticeKind[] = ["ask", "stuck", "stuck_generic"];
+const ALWAYS_PUSH: NoticeKind[] = ["ask", "stuck", "stuck_generic", "chore", "goal"];
 
 export function pushedThisWeek(state: FamilyState): number {
   const ws = weekStart(state.today);
@@ -408,15 +534,16 @@ export function markNotice(state: FamilyState, noticeId: string): FamilyState {
 /** Ngăn con được tiêu theo tình huống. Trọ, Điện nước, Tiết kiệm, Để dành không bao giờ bị trừ khi chi. */
 export function spendablePockets(c: Child): string[] {
   if (c.scenario === "study") return ["food", "free"];
-  if (c.scenario === "allowance") return ["spend"];
-  return c.lixi?.stage === "done" ? ["lx-0"] : [];
+  if (c.scenario === "allowance" || c.scenario === "kid") return ["spend"];
+  // Lì xì: có ngăn Tiêu dần từ năm đã chia (kể cả khi đang gom lì xì năm mới).
+  return pocket(c, "lx-0") ? ["lx-0"] : [];
 }
 
 /** Ngăn nhận tiền ba mẹ gửi thêm / tiền rút từ Quỹ khóa. */
 export function mainPocket(c: Child): string {
   if (c.scenario === "study") return "free";
-  if (c.scenario === "allowance") return "spend";
-  return c.lixi?.stage === "done" ? "lx-0" : "lixi";
+  if (c.scenario === "allowance" || c.scenario === "kid") return "spend";
+  return pocket(c, "lx-0") ? "lx-0" : "lixi";
 }
 
 export function spendableTotal(c: Child): number {
@@ -453,9 +580,10 @@ export type SpendOutcome = "ok" | "needs_ok" | "blocked" | "not_enough";
 
 /** Kiểm tra một khoản chi trước khi trừ (không đổi state). */
 export function checkSpend(c: Child, input: SpendInput): SpendOutcome {
-  if (c.allowance?.blocked.includes(input.category)) return "blocked";
+  const rules = c.allowance ?? c.kid;
+  if (rules?.blocked.includes(input.category)) return "blocked";
   if (input.amount > spendableTotal(c)) return "not_enough";
-  if (c.allowance && input.amount > c.allowance.threshold) return "needs_ok";
+  if (rules && input.amount > rules.threshold) return "needs_ok";
   return "ok";
 }
 
@@ -551,10 +679,13 @@ export function receive(
   gift: Omit<MoneyIn, "id" | "date">,
 ): FamilyState {
   if (gift.amount <= 0) return state;
+  // Ngăn chưa có thì không nhận: ghi khoản nhận mà không cộng vào ngăn nào là mất tiền (sổ lệch).
+  const c0 = state.children.find((x) => x.id === childId);
+  if (!c0 || !pocket(c0, to)) return state;
   const [s, id] = nextId(state, "i");
   return updateChild(s, childId, (c) => ({
     ...setBalance(c, to, gift.amount),
-    incoming: [...c.incoming, { ...gift, id, date: s.today }],
+    incoming: [...c.incoming, { ...gift, id, date: s.today, to }],
   }));
 }
 
@@ -576,7 +707,21 @@ export function setLixiSplit(state: FamilyState, childId: string, split: [number
   );
 }
 
-/** Một bên chốt tỉ lệ. Khi cả hai đã chốt: chia Quỹ Lì Xì vào 3 Quỹ, Để dành bị khóa. */
+/** Ngăn nhận phần chia lì xì (Tiêu dần, Để dành, Mục tiêu). Con nhỏ dùng luôn ba ngăn của mình. */
+export function lixiTargets(c: Child): [string, string, string] {
+  return c.scenario === "kid" ? ["spend", "save", "goal"] : ["lx-0", "lx-1", "lx-2"];
+}
+
+/** Lời chúc lì xì của năm đang gom (sau lần chốt gần nhất). Dữ liệu cũ không có `to`: tính mọi khoản
+ *  không phải ba mẹ gửi. */
+export function lixiGiftsThisYear(c: Child): MoneyIn[] {
+  const from = c.lixiYears?.at(-1)?.upTo ?? 0;
+  return c.incoming.slice(from).filter((m) => m.to === "lixi" || (m.to === undefined && m.from !== "Ba mẹ"));
+}
+
+/** Một bên chốt tỉ lệ. Khi cả hai đã chốt: chia Quỹ Lì Xì vào 3 ngăn, Để dành bị khóa.
+ *  Năm thứ hai trở đi CỘNG vào các ngăn đã có (không dựng lại, không mất số dư cũ) và ghi một dòng
+ *  vào sổ lì xì. */
 export function confirmLixiSplit(state: FamilyState, childId: string, who: "parent" | "child"): FamilyState {
   return updateChild(state, childId, (c) => {
     if (!c.lixi) return c;
@@ -584,12 +729,45 @@ export function confirmLixiSplit(state: FamilyState, childId: string, who: "pare
     if (!(lixi.parentOk && lixi.childOk)) return { ...c, lixi };
     const total = lixiTotal(c);
     const parts = splitAmounts(total, lixi.split);
-    const pockets: Pocket[] = [
-      { id: "lixi", name: "Quỹ Lì Xì", balance: 0 },
-      ...LIXI_POCKETS.map((name, i) => ({ id: `lx-${i}`, name, balance: parts[i], locked: i === 1 })),
-    ];
-    return { ...c, pockets, lixi: { ...lixi, stage: "done", splitTotal: total } };
+    const targets = lixiTargets(c);
+    let pockets = c.pockets.map((p) => (p.id === "lixi" ? { ...p, balance: 0 } : p));
+    targets.forEach((id, i) => {
+      if (pockets.some((p) => p.id === id)) {
+        pockets = pockets.map((p) => (p.id === id ? { ...p, balance: p.balance + parts[i] } : p));
+      } else {
+        pockets = [...pockets, { id, name: LIXI_POCKETS[i], balance: parts[i], locked: i === 1 }];
+      }
+    });
+    const year: LixiYear = {
+      year: Number(state.today.slice(0, 4)),
+      date: state.today,
+      total,
+      givers: lixiGiftsThisYear(c).length,
+      split: [...lixi.split],
+      upTo: c.incoming.length,
+    };
+    return {
+      ...c,
+      pockets,
+      lixi: { ...lixi, stage: "done", splitTotal: total },
+      lixiYears: [...(c.lixiYears ?? []), year],
+    };
   });
+}
+
+/** Tết mới: mở lại Quỹ Lì Xì (ngăn đã chia năm trước giữ nguyên). Con nhỏ chưa có Quỹ Lì Xì thì tạo. */
+export function startLixiYear(state: FamilyState, childId: string): FamilyState {
+  return updateChild(state, childId, (c) => {
+    if (c.lixi && c.lixi.stage !== "done") return c;
+    const pockets = pocket(c, "lixi") ? c.pockets : [...c.pockets, { id: "lixi", name: "Quỹ Lì Xì", balance: 0 }];
+    const split = c.lixi?.split ?? DEFAULT_LIXI_SPLIT;
+    return { ...c, pockets, lixi: { stage: "collecting", split: [...split], parentOk: false, childOk: false } };
+  });
+}
+
+/** Phần Để dành tích lũy tới hôm nay (sổ lì xì). */
+export function savedSoFar(c: Child): number {
+  return pocket(c, lixiTargets(c)[1])?.balance ?? 0;
 }
 
 /* ---------- Học xa nhà ---------- */
@@ -823,6 +1001,7 @@ export function advanceDay(state: FamilyState): FamilyState {
       if (day === c.study.rentDay) s = payBills(s, c.id);
     }
     if (c.allowance && s.today === weekStart(s.today)) s = weeklyTopUp(s, c.id, "Tuần mới vui nha con");
+    if (c.chores) s = ensureRuns(s, c.id);
     s = autoForecast(s, c.id);
     s = checkSilentStuck(s, c.id);
   }
@@ -847,6 +1026,10 @@ export function childStatus(state: FamilyState, c: Child): { tone: "ok" | "atten
     return { tone: "attention", text: `${c.name} vừa nhắn cho ba mẹ` };
   const asks = open.filter((n) => n.kind === "ask").length;
   if (asks > 0) return { tone: "attention", text: `${c.name} đang chờ ba mẹ duyệt ${asks} khoản` };
+  const goal = c.goals?.find((g) => g.status === "proposed");
+  if (goal) return { tone: "attention", text: `${c.name} muốn để dành mua ${goal.title}` };
+  const done = choresWaiting(c).length;
+  if (done > 0) return { tone: "attention", text: `${c.name} làm xong ${done} việc, chờ ba mẹ xem` };
   return { tone: "ok", text: `${c.name} đang ổn` };
 }
 
@@ -890,4 +1073,306 @@ export function isFamilyTransfer(text: string | null | undefined): boolean {
 export function shortVnd(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, "").replace(".", ",")}tr`;
   return `${Math.round(n / 1000)}k`;
+}
+
+/* ---------- Con nhỏ: nhiệm vụ ---------- */
+
+/** Giữ sổ nhiệm vụ gọn: bỏ lần làm đã xong / hết hạn quá ngần này ngày (giới hạn dung lượng Nhà Mình). */
+const RUN_KEEP_DAYS = 60;
+
+export function periodOf(repeat: ChoreRepeat, today: string): string {
+  if (repeat === "daily") return today;
+  if (repeat === "weekly") return weekStart(today);
+  return "once";
+}
+
+/** Ba mẹ thêm nhiệm vụ. Tiền thưởng phải là bội số 1.000đ và không quá trần tuần; sao từ 1 đến 5. */
+export function addChore(state: FamilyState, childId: string, input: ChoreInput): FamilyState {
+  const c = state.children.find((x) => x.id === childId);
+  const title = input.title.trim().slice(0, 40);
+  if (!c?.kid || !title) return state;
+  const r = input.reward;
+  if (r.kind === "money" && (r.amount <= 0 || r.amount % 1000 !== 0 || r.amount > c.kid.weeklyCap)) return state;
+  if (r.kind === "star" && (r.stars < 1 || r.stars > 5)) return state;
+  const [s, id] = nextId(state, "h");
+  const chore: Chore = { id, title, reward: r, repeat: input.repeat, extra: input.extra ?? r.kind === "money" };
+  return ensureRuns(updateChild(s, childId, (x) => ({ ...x, chores: [...(x.chores ?? []), chore] })), childId);
+}
+
+export function setChorePaused(state: FamilyState, childId: string, choreId: string, paused: boolean): FamilyState {
+  const next = updateChild(state, childId, (c) => ({
+    ...c,
+    chores: (c.chores ?? []).map((h) => (h.id === choreId ? { ...h, paused } : h)),
+  }));
+  return paused ? next : ensureRuns(next, childId);
+}
+
+/** Đầu mỗi kỳ: tạo lần làm mới cho nhiệm vụ đang bật; lần cũ chưa làm thì hết hạn lặng lẽ
+ *  (không thông báo, không ghi "trễ", không trừ gì). Gọi nhiều lần trong một kỳ không tạo trùng. */
+export function ensureRuns(state: FamilyState, childId: string): FamilyState {
+  const c = state.children.find((x) => x.id === childId);
+  if (!c?.chores) return state;
+  const today = state.today;
+  const chores = c.chores;
+  let runs = (c.choreRuns ?? []).map((r) => {
+    const h = chores.find((x) => x.id === r.choreId);
+    if (!h || r.status !== "todo" || h.repeat === "once") return r;
+    return r.period !== periodOf(h.repeat, today) ? { ...r, status: "expired" as const } : r;
+  });
+  runs = runs.filter(
+    (r) => !((r.status === "approved" || r.status === "expired") && daysBetween(r.date, today) > RUN_KEEP_DAYS),
+  );
+  let seq = state.seq;
+  for (const h of chores) {
+    if (h.paused) continue;
+    const period = periodOf(h.repeat, today);
+    if (runs.some((r) => r.choreId === h.id && r.period === period)) continue;
+    seq += 1;
+    runs = [...runs, { id: `r${seq}`, choreId: h.id, period, date: today, status: "todo" }];
+  }
+  return updateChild({ ...state, seq }, childId, (x) => ({ ...x, choreRuns: runs }));
+}
+
+/** Việc của con hôm nay (lần làm của kỳ hiện tại, kèm nhiệm vụ). */
+export function todayChores(c: Child, today: string): { run: ChoreRun; chore: Chore }[] {
+  const out: { run: ChoreRun; chore: Chore }[] = [];
+  for (const h of c.chores ?? []) {
+    const period = periodOf(h.repeat, today);
+    const run = (c.choreRuns ?? []).find((r) => r.choreId === h.id && r.period === period);
+    if (!run || run.status === "expired") continue;
+    if (h.paused && run.status === "todo") continue;
+    // Việc một lần đã xong từ hôm trước thì thôi hiện.
+    if (h.repeat === "once" && run.status === "approved" && run.decidedAt !== today) continue;
+    out.push({ run, chore: h });
+  }
+  return out;
+}
+
+/** Lần làm con đã báo xong, đang chờ ba mẹ xem. */
+export function choresWaiting(c: Child): { run: ChoreRun; chore: Chore }[] {
+  return (c.choreRuns ?? [])
+    .filter((r) => r.status === "done_by_child")
+    .map((run) => ({ run, chore: (c.chores ?? []).find((h) => h.id === run.choreId)! }))
+    .filter((x) => x.chore);
+}
+
+/** Một thông báo gom cho ba mẹ (không đẩy từng việc): cập nhật số việc đang chờ, hết việc thì đóng. */
+function syncChoreNotice(state: FamilyState, childId: string): FamilyState {
+  const c = state.children.find((x) => x.id === childId)!;
+  const n = choresWaiting(c).length;
+  const open = state.notices.find((x) => x.childId === childId && x.kind === "chore" && !x.done);
+  if (n === 0) {
+    return open ? { ...state, notices: state.notices.map((x) => (x.id === open.id ? { ...x, done: true } : x)) } : state;
+  }
+  const text = `${c.name} làm xong ${n} việc, ba mẹ xem nhé.`;
+  if (open) return { ...state, notices: state.notices.map((x) => (x.id === open.id ? { ...x, text, date: state.today } : x)) };
+  return notifyParent(state, { childId, kind: "chore", text });
+}
+
+function setRun(state: FamilyState, childId: string, runId: string, fn: (r: ChoreRun) => ChoreRun): FamilyState {
+  return updateChild(state, childId, (c) => ({
+    ...c,
+    choreRuns: (c.choreRuns ?? []).map((r) => (r.id === runId ? fn(r) : r)),
+  }));
+}
+
+function findRun(state: FamilyState, childId: string, runId: string) {
+  const c = state.children.find((x) => x.id === childId);
+  const run = c?.choreRuns?.find((r) => r.id === runId);
+  const chore = run && c?.chores?.find((h) => h.id === run.choreId);
+  return { c, run, chore };
+}
+
+/** Con bấm "Con làm xong rồi". */
+export function markChoreDone(state: FamilyState, childId: string, runId: string): FamilyState {
+  const { run } = findRun(state, childId, runId);
+  if (!run || run.status !== "todo") return state;
+  const s = setRun(state, childId, runId, (r) => ({ ...r, status: "done_by_child", doneAt: state.today, redoNote: undefined }));
+  return syncChoreNotice(s, childId);
+}
+
+/** Câu ba mẹ chọn khi nhờ con làm lại (không nhập chữ tự do ở bản đầu). */
+export const REDO_NOTES = ["Còn chút xíu nữa thôi", "Mai mình làm lại nha"];
+
+/** Ba mẹ "Làm lại chút nha": về chưa làm, kèm câu chọn sẵn. Không có nút từ chối, không phạt. */
+export function redoChore(state: FamilyState, childId: string, runId: string, note: string): FamilyState {
+  const { run } = findRun(state, childId, runId);
+  if (!run || run.status !== "done_by_child") return state;
+  const s = setRun(state, childId, runId, (r) => ({ ...r, status: "todo", redoNote: note }));
+  return syncChoreNotice(s, childId);
+}
+
+/** Tiền thưởng (bằng tiền) đã trả tuần này. */
+export function rewardPaidThisWeek(c: Child, today: string): number {
+  const ws = weekStart(today);
+  const we = addDays(ws, 7);
+  return c.incoming.filter((m) => m.kind === "reward" && m.date >= ws && m.date < we).reduce((s, m) => s + m.amount, 0);
+}
+
+/** Tuần này còn thưởng tiền được bao nhiêu trước khi chạm trần ba mẹ đặt. */
+export function rewardRoom(c: Child, today: string): number {
+  return Math.max(0, (c.kid?.weeklyCap ?? 0) - rewardPaidThisWeek(c, today));
+}
+
+/** Ba mẹ "Giỏi lắm". Thưởng sao: cộng sao. Thưởng tiền: chỉ ghi phía con (nơi gọi phải trừ Quỹ ba mẹ
+ *  trước, như "Gửi chút tiền"); vượt trần tuần thì không làm gì. Tiền vào ngăn Mục tiêu theo `goalShare`
+ *  khi con đang có mục tiêu, phần còn lại vào Tiêu dần. */
+export function approveChore(state: FamilyState, childId: string, runId: string): FamilyState {
+  const { c, run, chore } = findRun(state, childId, runId);
+  if (!c || !run || !chore || run.status !== "done_by_child") return state;
+  let s = state;
+  const r = chore.reward;
+  if (r.kind === "money") {
+    if (r.amount > rewardRoom(c, state.today)) return state;
+    s = receive(s, childId, "spend", {
+      from: "Ba mẹ",
+      amount: r.amount,
+      message: `Thưởng: ${chore.title}`,
+      sticker: "star",
+      kind: "reward",
+    });
+    const share = activeGoal(c) ? (c.kid?.goalShare ?? 100) : 0;
+    const toGoal = share >= 100 ? r.amount : roundK((r.amount * share) / 100);
+    if (toGoal > 0) s = updateChild(s, childId, (x) => setBalance(setBalance(x, "spend", -toGoal), "goal", toGoal));
+  } else {
+    s = updateChild(s, childId, (x) => ({ ...x, stars: (x.stars ?? 0) + r.stars }));
+  }
+  s = setRun(s, childId, runId, (x) => ({ ...x, status: "approved", decidedAt: state.today }));
+  return syncChoreNotice(s, childId);
+}
+
+/* ---------- Con nhỏ: mục tiêu ---------- */
+
+/** Ảnh minh họa có sẵn cho mục tiêu (icon nét, không tải ảnh lên). */
+export const GOAL_IMAGES = ["box", "book", "bag", "star", "sparkle", "ticket"] as const;
+
+/** Giá mua thật được cao hơn giá đã đặt tối đa 20% mà không phải xin lại. */
+export const GOAL_PRICE_SLACK = 0.2;
+
+export function activeGoal(c: Child): KidGoal | undefined {
+  return c.goals?.find((g) => g.status === "active");
+}
+/** Mục tiêu đang chờ ba mẹ hoặc đang để dành (mỗi lúc chỉ một). */
+export function openGoal(c: Child): KidGoal | undefined {
+  return c.goals?.find((g) => g.status === "proposed" || g.status === "active");
+}
+export function goalSaved(c: Child): number {
+  return pocket(c, "goal")?.balance ?? 0;
+}
+export function goalLeft(c: Child): number {
+  const g = activeGoal(c);
+  return g ? Math.max(0, g.price - goalSaved(c)) : 0;
+}
+
+/** "Làm thêm N việc là đủ": theo tiền thưởng trung bình mỗi việc trong 4 tuần gần nhất.
+ *  Chưa có lần thưởng tiền nào thì null (bỏ vế này). */
+export function choresToGo(c: Child, today: string): number | null {
+  const left = goalLeft(c);
+  if (left <= 0) return 0;
+  const since = addDays(today, -28);
+  const paid = c.incoming.filter((m) => m.kind === "reward" && m.date >= since).map((m) => m.amount);
+  if (paid.length === 0) return null;
+  const share = (c.kid?.goalShare ?? 100) / 100;
+  const avg = (paid.reduce((s, x) => s + x, 0) / paid.length) * share;
+  return avg > 0 ? Math.ceil(left / avg) : null;
+}
+
+/** Con đặt mục tiêu: chờ ba mẹ đồng ý (một lần). Đang có mục tiêu thì không đặt thêm. */
+export function proposeGoal(
+  state: FamilyState,
+  childId: string,
+  input: { title: string; price: number; image: string },
+): FamilyState {
+  const c = state.children.find((x) => x.id === childId);
+  const title = input.title.trim().slice(0, 40);
+  if (!c?.kid || openGoal(c) || !title || input.price <= 0) return state;
+  const [s, id] = nextId(state, "g");
+  const goal: KidGoal = { id, title, price: input.price, image: input.image, status: "proposed", date: s.today };
+  const next = updateChild(s, childId, (x) => ({ ...x, goals: [...(x.goals ?? []), goal] }));
+  return notifyParent(next, {
+    childId,
+    kind: "goal",
+    goalId: id,
+    text: `${c.name} muốn để dành mua ${title} (${shortVnd(input.price)}). Đồng ý thì con tự mua khi đủ tiền.`,
+  });
+}
+
+/** Ba mẹ "Đồng ý" (cho phép con tự mua khi đủ) hoặc "Mình bàn thêm nha". */
+export function decideGoal(state: FamilyState, childId: string, goalId: string, approve: boolean): FamilyState {
+  const c = state.children.find((x) => x.id === childId);
+  const g = c?.goals?.find((x) => x.id === goalId);
+  if (!g || g.status !== "proposed") return state;
+  const s = updateChild(state, childId, (x) => ({
+    ...x,
+    goals: (x.goals ?? []).map((y) =>
+      y.id === goalId ? { ...y, status: approve ? "active" : "declined", approvedAt: approve ? state.today : undefined } : y,
+    ),
+  }));
+  return { ...s, notices: s.notices.map((n) => (n.goalId === goalId ? { ...n, done: true } : n)) };
+}
+
+/** Con bỏ tiền từ Tiêu dần vào Mục tiêu (chuyển nội bộ, tổng không đổi). */
+export function saveToGoal(state: FamilyState, childId: string, amount: number): FamilyState {
+  const c = state.children.find((x) => x.id === childId);
+  if (!c || !activeGoal(c) || amount <= 0 || amount > (pocket(c, "spend")?.balance ?? 0)) return state;
+  return updateChild(state, childId, (x) => setBalance(setBalance(x, "spend", -amount), "goal", amount));
+}
+
+/** Ba mẹ góp thêm vào mục tiêu (tối đa tới khi đủ giá). Như thưởng tiền: nơi gọi trừ Quỹ ba mẹ trước. */
+export function matchGoal(state: FamilyState, childId: string, amount: number, message: string, sticker: Sticker = "heart"): FamilyState {
+  const c = state.children.find((x) => x.id === childId);
+  if (!c || !activeGoal(c)) return state;
+  const add = Math.min(amount, goalLeft(c));
+  if (add <= 0) return state;
+  return receive(state, childId, "goal", { from: "Ba mẹ", amount: add, message, sticker, kind: "match" });
+}
+
+export type BuyOutcome = "ok" | "not_enough" | "too_high" | "no_goal";
+
+/** Đủ tiền thì con tự mua: không cần ba mẹ duyệt lại (đã đồng ý lúc tạo). Giá thật cao hơn giá đặt quá
+ *  20% thì không mua (con nhờ ba mẹ xem lại). Tiền thừa trong Mục tiêu về Tiêu dần. */
+export function buyGoal(state: FamilyState, childId: string, price?: number): { state: FamilyState; outcome: BuyOutcome } {
+  const c = state.children.find((x) => x.id === childId);
+  const g = c && activeGoal(c);
+  if (!c || !g) return { state, outcome: "no_goal" };
+  const paid = price ?? g.price;
+  if (paid <= 0) return { state, outcome: "not_enough" };
+  if (paid > g.price * (1 + GOAL_PRICE_SLACK)) return { state, outcome: "too_high" };
+  const saved = goalSaved(c);
+  if (saved < paid) return { state, outcome: "not_enough" };
+  const [s, tid] = nextId(state, "t");
+  const days = daysBetween(g.approvedAt ?? g.date, s.today);
+  let next = updateChild(s, childId, (x) => {
+    const after = setBalance(setBalance(x, "goal", -saved), "spend", saved - paid);
+    return {
+      ...after,
+      txns: [...after.txns, { id: tid, date: s.today, merchant: g.title, category: "other", amount: paid, from: [{ pocket: "goal", amount: paid }] }],
+      goals: (after.goals ?? []).map((y) => (y.id === g.id ? { ...y, status: "bought", boughtAt: s.today, paid } : y)),
+    };
+  });
+  next = notifyParent(next, {
+    childId,
+    kind: "praise",
+    text: `${c.name} đã tự mua được ${g.title} sau ${days} ngày để dành. Ba mẹ khen con một câu nhé.`,
+  });
+  return { state: next, outcome: "ok" };
+}
+
+/** Con đổi ý: tiền trong Mục tiêu về Tiêu dần, không mất đồng nào. Ba mẹ nhận tin, không cần duyệt. */
+export function dropGoal(state: FamilyState, childId: string): FamilyState {
+  const c = state.children.find((x) => x.id === childId);
+  const g = c && openGoal(c);
+  if (!c || !g) return state;
+  const moved = g.status === "active" ? goalSaved(c) : 0;
+  let s = updateChild(state, childId, (x) => ({
+    ...setBalance(setBalance(x, "goal", -moved), "spend", moved),
+    goals: (x.goals ?? []).map((y) => (y.id === g.id ? { ...y, status: "dropped" } : y)),
+  }));
+  s = { ...s, notices: s.notices.map((n) => (n.goalId === g.id ? { ...n, done: true } : n)) };
+  if (g.status !== "active") return s;
+  return notifyParent(s, {
+    childId,
+    kind: "info",
+    text: `${c.name} đổi ý, thôi để dành mua ${g.title}. Tiền đã về ngăn Tiêu dần của con.`,
+  });
 }

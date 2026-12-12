@@ -3,7 +3,9 @@ import { api } from "./api";
 import { apiDetailLines, apiStatus } from "./errors";
 import { DEMO_TODAY, emptyFamily } from "./family";
 import type { FamilyState } from "./family";
+import { newParentCredit } from "./familyMoney";
 import type { FamilyView } from "./types";
+import { setUserState } from "./userState";
 
 /* Nhà Mình lưu trên backend (GET/PUT /users/{id}/family, app/family_group.py), nên ba mẹ, ba/mẹ
  * cùng quản lý và con dùng máy riêng vẫn thấy chung một nhà. localStorage chỉ là bản đệm: mở app là
@@ -25,6 +27,12 @@ const RETRY_MS = 5_000;
 export type FamilyMeta = Omit<FamilyView, "data">;
 
 type Fn = (s: FamilyState) => FamilyState;
+
+/** Ba mẹ chuyển tiền cho con: `fn` cộng tiền cho con (hàm thuần trong family.ts), `fundId` là Quỹ
+ *  của ba mẹ bị trừ. Trả câu lỗi, hoặc null khi đã xong. */
+export type PayFn = (fn: Fn, p: { childId: string; fundId: string }) => Promise<string | null>;
+
+const PAY_FAILED = "Momchi chưa chuyển được khoản này, bạn thử lại sau chút nha.";
 
 function isFamily(x: unknown): x is FamilyState {
   const s = x as FamilyState | null;
@@ -140,8 +148,9 @@ export function useFamily(user: string | null, today = DEMO_TODAY) {
           /* mạng: thử lại sau */
         }
         schedule(0);
-      } else if (apiStatus(err) === 403) {
-        // Vai con sửa ngoài phần của mình: bỏ thay đổi, lấy lại bản của nhà.
+      } else if (apiStatus(err) === 403 || apiStatus(err) === 422) {
+        // 403: vai con sửa ngoài phần của mình. 422: sổ tiền không khớp (backend/app/family_ledger.py).
+        // Gửi lại cũng hỏng y vậy: bỏ thay đổi, lấy lại bản của nhà.
         pending.current = [];
         try {
           adopt(await api.familyGet(user));
@@ -223,6 +232,58 @@ export function useFamily(user: string | null, today = DEMO_TODAY) {
 
   const reset = useCallback(() => apply(() => emptyFamily(todayRef.current)), [apply]);
 
+  /** Trừ Quỹ ba mẹ và cộng cho con trong một request (POST …/family/pay). Không cập nhật trước khi
+   *  backend báo xong: lỗi thì Nhà Mình và Quỹ giữ nguyên. Nhà vừa đổi ở máy khác (409) thì tải bản
+   *  mới, áp lại `fn` rồi thử thêm. Bản gửi đi gồm cả thay đổi đang chờ lưu. */
+  const pay = useCallback<PayFn>(
+    async (fn, p) => {
+      if (!user) {
+        apply(fn);
+        return null;
+      }
+      for (let i = 0; i < 50 && saving.current; i++) await new Promise((r) => setTimeout(r, 100));
+      if (timer.current) {
+        clearTimeout(timer.current);
+        timer.current = null;
+      }
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const base = stateRef.current;
+        const next = fn(base);
+        const credit = newParentCredit(base, next, p.childId);
+        if (!credit) return PAY_FAILED;
+        const sent = pending.current.length;
+        saving.current = true;
+        try {
+          const r = await api.familyPay(user, {
+            data: next,
+            version: versionRef.current,
+            child_id: p.childId,
+            incoming_id: credit.id,
+            fund_id: p.fundId,
+            amount: credit.amount,
+          });
+          pending.current = pending.current.slice(sent);
+          setSyncError(false);
+          setUserState(user, r.state);
+          adopt(r.family);
+          return null;
+        } catch (err) {
+          if (apiStatus(err) !== 409) return familyError(err, PAY_FAILED);
+          try {
+            adopt(await api.familyGet(user));
+          } catch {
+            return PAY_FAILED;
+          }
+        } finally {
+          saving.current = false;
+          if (pending.current.length > 0 && !timer.current) schedule();
+        }
+      }
+      return "Nhà Mình vừa được cập nhật ở máy khác. Bạn thử lại nha.";
+    },
+    [adopt, apply, schedule, user],
+  );
+
   /** "Mình là con": vào nhà của người khác bằng mã. Lỗi ném ra kèm câu của backend. */
   const join = useCallback(
     async (code: string) => {
@@ -252,7 +313,7 @@ export function useFamily(user: string | null, today = DEMO_TODAY) {
     [adopt, user],
   );
 
-  return { state, apply, reset, meta, ready, syncError, join, leave, remove };
+  return { state, apply, pay, reset, meta, ready, syncError, join, leave, remove };
 }
 
 /* ---------- Mã mời mở từ link /con?code=… trước khi đăng nhập ---------- */
