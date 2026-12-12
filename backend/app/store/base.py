@@ -19,6 +19,7 @@ from app.models import (
     ActionLog,
     AuthSession,
     ChatMessage,
+    FamilyRecord,
     ProfileSpec,
     Proposal,
     Transaction,
@@ -34,6 +35,10 @@ class LLMUsage(BaseModel):
 
     day: date
     calls: int = 0
+
+
+class FamilyConflict(Exception):
+    """Ghi Nhà Mình với version cũ: bên kia vừa ghi trước."""
 
 
 def persona_of(user_id: str) -> str:
@@ -181,6 +186,23 @@ class Store(ABC):
 
     @abstractmethod
     def delete_auth_session(self, token_hash: str) -> None: ...
+
+    # --- Nhà Mình (app/family_group.py) ---
+    @abstractmethod
+    def get_family(self, owner: str) -> FamilyRecord | None: ...
+
+    @abstractmethod
+    def put_family(self, record: FamilyRecord, expected_version: int) -> None:
+        """Ghi đè Nhà Mình của `record.owner` nếu bản đang lưu có version = `expected_version`
+        (chưa có = 0). Khác thì FamilyConflict. So sánh và ghi phải nguyên tử."""
+
+    @abstractmethod
+    def get_family_link(self, key: str) -> str | None:
+        """Chỉ mục trỏ về chủ nhà: "code#<mã mời>" hoặc "member#<user_id>"."""
+
+    @abstractmethod
+    def set_family_link(self, key: str, owner: str | None) -> None:
+        """Đặt (owner) hoặc xóa (None) một chỉ mục."""
 
     # --- phiên demo ---
     @abstractmethod

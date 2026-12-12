@@ -480,6 +480,10 @@ npx vitest run && npx vite build đều xanh. Không gọi Bedrock thật.
 
 **NM-5 · Con đăng nhập từ máy khác: lưu Nhà Mình trên backend (Spec mode)**
 
+> Đã làm (12/12/2026) theo hướng nhóm gia đình: con dùng tài khoản Momchi của mình, vào Nhà Mình >
+> "Mình là con" rồi nhập mã; thêm vai ba/mẹ cùng quản lý. Xem `backend/app/family_group.py`. Không có
+> token riêng cho con (`/family/child-login`) như đề bài dưới.
+
 Đính kèm: `#backend/app/store #backend/app/api/routes.py #backend/app/identity.py #backend/app/main.py
 #frontend/src/lib/familyStore.ts #frontend/src/pages/ChildApp.tsx #frontend/src/pages/Family.tsx #frontend/src/lib/api.ts`
 

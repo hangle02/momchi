@@ -102,9 +102,12 @@ Chỉ làm **khảo sát cuối** và nút **Góp ý** (mục 7, câu 2). H1, H2
 điểm "sau", không có điểm "trước".
 
 - **Khảo sát cuối** (`survey=final`): hiện một lần ở Tổng quan, khi người dùng đã duyệt kế hoạch và
-  mở app lại (khác phiên tab) hoặc sau 10 phút dùng. Có "Để sau". Câu hỏi: điểm kiểm soát (1–5);
-  được chăm sóc / bị quản lý; "Nếu có trong MoMo bạn sẽ bật không?" (1–5); "Điều gì khiến bạn không
-  bật?" (chữ, không bắt buộc).
+  mở app lại (khác phiên tab) hoặc sau 10 phút dùng. Có "Để lúc khác". Câu hỏi (từ 12/12/2026
+  viết lại cho thân thiện, ý và dữ liệu ghi giữ nguyên): "Giờ bạn thấy mình nắm tiền của mình rõ cỡ
+  nào?" (`control` 1–5); "Momchi tự nhận là 'chi tiêu thông minh như mẹ'. Dùng rồi, bạn thấy giống…"
+  Có người lo giúp mình (`cared`) / Bị quản hơi kỹ (`managed`); "Nếu MoMo có sẵn Momchi, bạn có muốn
+  bật lên dùng không?" (`activate` 1–5); "Có gì làm bạn còn lăn tăn không?" (`why_not`, chữ, không
+  bắt buộc).
 - **Góp ý**: ở màn Tôi, điểm 1–5 và một ô chữ, gửi bao nhiêu lần cũng được.
 
 Theo `design.md`: không emoji, không thêm nút hồng thứ hai trên màn.

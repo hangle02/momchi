@@ -6,7 +6,7 @@ Mỗi `Fund` tương ứng một **Quỹ MoMo thật**; Momchi chỉ bổ sung k
 
 from datetime import date, datetime
 from enum import StrEnum
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -1440,3 +1440,64 @@ class ManualTransaction(BaseModel):
     fund_id: str | None = None  # chỉ cho khoản chi: Quỹ người dùng chọn (None = Momchi tự chọn)
     cash: bool = False  # tiền mặt: chỉ ghi để theo dõi, không đổi ví / Quỹ (cả chi lẫn thu)
     adjust: bool = False  # chỉ với cash: khoản đếm lại cho khớp (không tính vào phân tích)
+
+
+# ---------- Nhà Mình: nhóm gia đình lưu trên backend ----------
+
+FamilyRole = Literal["owner", "parent", "child"]
+
+
+class FamilyMember(BaseModel):
+    """Một tài khoản đã tham gia Nhà Mình của người khác bằng mã mời (chủ nhà không nằm ở đây)."""
+
+    user_id: str
+    role: Literal["parent", "child"]
+    child_id: str | None = None  # vai con: con nào trong `data.children`
+    name: str
+    joined_at: datetime
+
+
+class FamilyRecord(BaseModel):
+    """Nhà Mình của một chủ nhà (ba/mẹ tạo đầu tiên). `data` là nguyên JSON FamilyState của frontend
+    (logic Nhà Mình chạy ở frontend, frontend/src/lib/family.ts); backend chỉ lo mã mời, thành viên
+    và chống ghi đè (version tăng mỗi lần ghi)."""
+
+    owner: str
+    version: int = 0
+    data: dict[str, Any] = Field(default_factory=dict)
+    parent_code: str  # mã mời ba/mẹ thứ hai cùng quản lý
+    child_codes: dict[str, str] = Field(default_factory=dict)  # child_id → mã của con
+    members: list[FamilyMember] = Field(default_factory=list)
+
+
+class FamilyMemberView(BaseModel):
+    id: str  # mã thành viên (băm user_id, không lộ user_id) cho POST …/family/remove
+    name: str
+    role: FamilyRole
+    child_id: str | None = None
+    is_me: bool = False
+
+
+class FamilyView(BaseModel):
+    """GET/PUT /users/{id}/family: Nhà Mình mà user đang ở (của mình, hoặc nhà đã tham gia)."""
+
+    role: FamilyRole
+    owner_name: str
+    child_id: str | None = None
+    data: dict[str, Any] | None = None  # None: chưa có gì (chủ nhà chưa tạo)
+    version: int = 0
+    parent_code: str | None = None  # chỉ ba mẹ thấy
+    members: list[FamilyMemberView] = Field(default_factory=list)
+
+
+class FamilySaveRequest(BaseModel):
+    data: dict[str, Any]
+    version: int = Field(ge=0)
+
+
+class FamilyJoinRequest(BaseModel):
+    code: str = Field(min_length=1, max_length=20)
+
+
+class FamilyRemoveRequest(BaseModel):
+    member_id: str = Field(min_length=1, max_length=40)

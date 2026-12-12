@@ -13,12 +13,13 @@ from app.models import (
     ActionLog,
     AuthSession,
     ChatMessage,
+    FamilyRecord,
     ProfileSpec,
     Proposal,
     Transaction,
     UserState,
 )
-from app.store.base import Store
+from app.store.base import FamilyConflict, Store
 from app.store.personas import PERSONA_DIR
 
 __all__ = ["PERSONA_DIR", "MemoryStore"]
@@ -34,6 +35,9 @@ class MemoryStore(Store):
         self.usage: dict[str, dict[date, int]] = {}
         self.accounts: dict[str, Account] = {}
         self.auth_sessions: dict[str, AuthSession] = {}
+        self.families: dict[str, FamilyRecord] = {}
+        self.family_links: dict[str, str] = {}
+        self._family_lock = threading.Lock()
         # FastAPI chạy route sync trong threadpool: khóa cho các thao tác đọc-sửa-ghi tài khoản.
         self._account_lock = threading.Lock()
 
@@ -137,6 +141,26 @@ class MemoryStore(Store):
 
     def delete_auth_session(self, token_hash: str) -> None:
         self.auth_sessions.pop(token_hash, None)
+
+    def get_family(self, owner: str) -> FamilyRecord | None:
+        record = self.families.get(owner)
+        return record.model_copy(deep=True) if record else None
+
+    def put_family(self, record: FamilyRecord, expected_version: int) -> None:
+        with self._family_lock:
+            current = self.families.get(record.owner)
+            if (current.version if current else 0) != expected_version:
+                raise FamilyConflict(record.owner)
+            self.families[record.owner] = record.model_copy(deep=True)
+
+    def get_family_link(self, key: str) -> str | None:
+        return self.family_links.get(key)
+
+    def set_family_link(self, key: str, owner: str | None) -> None:
+        if owner is None:
+            self.family_links.pop(key, None)
+        else:
+            self.family_links[key] = owner
 
     def reset(self, user_id: str) -> None:
         # Không xóa `usage`: đặt lại demo không được reset giới hạn lượt gọi LLM.

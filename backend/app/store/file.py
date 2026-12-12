@@ -21,6 +21,7 @@ from app.models import (
     ActionLog,
     AuthSession,
     ChatMessage,
+    FamilyRecord,
     Proposal,
     Transaction,
     UserState,
@@ -39,6 +40,8 @@ class _Snapshot(BaseModel):
     usage: dict[str, dict[date, int]] = {}
     accounts: dict[str, Account] = {}
     auth_sessions: dict[str, AuthSession] = {}
+    families: dict[str, FamilyRecord] = {}
+    family_links: dict[str, str] = {}
 
 
 _FIELDS = tuple(_Snapshot.model_fields)
@@ -48,6 +51,7 @@ _MUTATING = (
     "save_state", "_put_transaction", "_replace_transaction", "save_proposal", "append_action",
     "append_chat", "add_llm_calls", "create_account", "save_account", "set_account_profile",
     "add_failed_login", "clear_failed_logins", "save_auth_session", "delete_auth_session", "reset",
+    "put_family", "set_family_link",
 )
 
 

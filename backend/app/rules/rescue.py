@@ -536,13 +536,29 @@ def layer2(state: UserState, analysis: Analysis, gap: Gap, is_need: bool, missin
     possible = sum(s.amount for s in out if s.available_on <= until)
     external = any(s.kind in ("group_fund", "collect_receivable") for s in out)
     if is_need and (possible < missing or (not external and expected < missing)):
+        amount = _ceil_k(int(missing - min(expected, possible)))
         add(RescueSource(
-            kind="credit", amount=_ceil_k(int(missing - min(expected, possible))),
+            kind="credit", amount=amount,
             available_on=day,
             certainty=CREDIT_CERTAINTY,
             label="Vay / trả sau: phương án cuối, có phí và lãi — chỉ cân nhắc khi các cách trên "
-                  "không đủ"))
+                  "không đủ",
+            message=borrow_message(amount, reason, gap.next_income)))
     return out
+
+
+BORROW_VERIFY = "Bạn gọi lại cho mình trước khi chuyển nha, nhắn tin thôi thì đừng chuyển."
+
+
+def borrow_message(amount: int, reason: str, repay_on: date | None) -> str:
+    """Tin hỏi mượn bạn thân / người thân (soạn sẵn, người dùng TỰ GỬI): mượn người quen không
+    lãi trước khi tính tới vay có phí. Số và ngày do code điền; kèm lời dặn gọi lại để người nhận
+    phân biệt với tin mượn tiền giả."""
+    why = f" cho {reason.strip().lower()}" if reason.strip() else ""
+    back = (f" Tới {repay_on.day}/{repay_on.month} có tiền về là mình trả lại liền."
+            if repay_on else " Có tiền về là mình trả lại liền.")
+    return (f"Mình đang cần gấp {money(amount)}{why}, bạn cho mình mượn đỡ được không?{back} "
+            f"{BORROW_VERIFY}")
 
 
 # ---------- 4. Mô phỏng tiếp: không ngày nào âm, Quỹ Nhà đủ hóa đơn ----------

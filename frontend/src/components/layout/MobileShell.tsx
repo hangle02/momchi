@@ -31,6 +31,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     items: [
       { to: "/home", label: "Tổng quan", icon: "house" },
       { to: "/funds", label: "Quỹ", icon: "funds" },
+      { to: "/rules", label: "Quy tắc", icon: "sliders" },
       { to: "/history", label: "Lịch sử", icon: "list" },
     ],
   },

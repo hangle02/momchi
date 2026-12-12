@@ -16,6 +16,11 @@ Tài khoản & phiên đăng nhập (spec accounts):
   riêng `failed_logins` (số, ADD nguyên tử) và `locked_until` (ISO, "" = không khóa), tách khỏi
   `data`: đăng nhập chỉ đụng hai thuộc tính này nên không ghi đè hồ sơ vừa lưu, và ngược lại.
 - pk = "auth#<sha256 token>", sk = "session"   AuthSession, `ttl` = expires_at
+
+Nhà Mình (app/family_group.py):
+- pk = "family#<owner>", sk = "data"   FamilyRecord + thuộc tính số `version` (ghi có điều kiện)
+- pk = "familylink#<key>", sk = "link" chỉ mục mã mời / thành viên → `owner`
+Chủ nhà là khách / demo thì cả hai loại item gắn `ttl` như dữ liệu khách.
 """
 
 from __future__ import annotations
@@ -35,12 +40,13 @@ from app.models import (
     ActionLog,
     AuthSession,
     ChatMessage,
+    FamilyRecord,
     ProfileSpec,
     Proposal,
     Transaction,
     UserState,
 )
-from app.store.base import LLMUsage, Store
+from app.store.base import FamilyConflict, LLMUsage, Store
 
 STATE_SK = "state#current"
 ACCOUNT_SK = "profile"
@@ -301,6 +307,46 @@ class DynamoStore(Store):
 
     def delete_auth_session(self, token_hash: str) -> None:
         self.table.delete_item(Key={"pk": f"auth#{token_hash}", "sk": "session"})
+
+    # --- Nhà Mình ---
+    def get_family(self, owner: str) -> FamilyRecord | None:
+        item = self.table.get_item(Key={"pk": f"family#{owner}", "sk": "data"},
+                                   ConsistentRead=True).get("Item")
+        return FamilyRecord.model_validate_json(item["data"]) if item else None
+
+    def put_family(self, record: FamilyRecord, expected_version: int) -> None:
+        item: dict[str, Any] = {"pk": f"family#{record.owner}", "sk": "data",
+                                "data": record.model_dump_json(), "version": record.version}
+        ttl = self._ttl(record.owner)
+        if ttl is not None:
+            item["ttl"] = ttl
+        if expected_version == 0:
+            cond: dict[str, Any] = {"ConditionExpression": "attribute_not_exists(pk)"}
+        else:
+            cond = {"ConditionExpression": "#v = :e", "ExpressionAttributeNames": {"#v": "version"},
+                    "ExpressionAttributeValues": {":e": expected_version}}
+        try:
+            self.table.put_item(Item=item, **cond)
+        except ClientError as err:
+            if _is_conditional_fail(err):
+                raise FamilyConflict(record.owner) from err
+            raise
+
+    def get_family_link(self, key: str) -> str | None:
+        item = self.table.get_item(Key={"pk": f"familylink#{key}", "sk": "link"},
+                                   ConsistentRead=True).get("Item")
+        return item["owner"] if item else None
+
+    def set_family_link(self, key: str, owner: str | None) -> None:
+        k = {"pk": f"familylink#{key}", "sk": "link"}
+        if owner is None:
+            self.table.delete_item(Key=k)
+            return
+        item: dict[str, Any] = {**k, "owner": owner}
+        ttl = self._ttl(owner)
+        if ttl is not None:
+            item["ttl"] = ttl
+        self.table.put_item(Item=item)
 
     # --- phiên demo ---
     def reset(self, user_id: str) -> None:

@@ -242,6 +242,23 @@ function FundList({ user, state }: { user: string; state: UserState }) {
           {/* Nhà Mình: tiền các con đang giữ, mở trang gia đình */}
           <FamilyFundRow user={user} />
 
+          {/* Quy tắc: lối vào rõ ràng (người thử không tìm ra chỗ sửa quy tắc) */}
+          <Link
+            to="/rules"
+            className="flex items-center gap-3 rounded-[20px] border border-line bg-surface px-4 py-3 shadow-[0_1px_4px_rgba(43,33,38,0.03)] hover:border-control"
+          >
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand/10 text-brand-text">
+              <Icon name="sliders" size={20} />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-sm font-bold text-ink">Quy tắc tự động</span>
+              <span className="truncate text-xs text-muted">
+                {state.rules.length} quy tắc Momchi đang chạy giúp bạn · xem và sửa
+              </span>
+            </span>
+            <Icon name="chevron-right" size={16} className="shrink-0 text-muted" />
+          </Link>
+
           {/* MoMo-style illustrated fund banner cards (2-column grid per row on sm+) */}
           <ul className="grid grid-cols-1 items-start gap-3.5 sm:grid-cols-2">
             {sortedFunds.map((f) => (

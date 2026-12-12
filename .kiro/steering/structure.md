@@ -91,6 +91,8 @@ docs/                    implementation-plan.md, huong-dan-doi.md, kiro-prompts.
 | GET/PUT | /api/users/{id}/autonomy | autonomy ✅ |
 | GET | /api/users/{id}/actions-log, POST …/{aid}/undo | autonomy ✅ (mới nhất trước; undo 409 khi hết hạn/tiền đã tiêu) |
 | POST | /api/users/{id}/transactions | accounts ✅ (tự ghi: {direction in/out, amount, merchant, note?, category?, fund_id?, cash?} → RouteResult (+ `actions`); chi qua MoMo trừ đúng Quỹ, tiền mặt chỉ ghi, thu vào ví rồi chạy quy tắc chia; 422 Quỹ không hợp lệ) |
+| GET/PUT | /api/users/{id}/family | Nhà Mình ✅ (`app/family_group.py`; nhà user đang ở: role owner/parent/child; PUT {data: FamilyState, version} → 409 khi version cũ, backend cấp mã `NM-XXXXXX` cho con; vai con chỉ sửa phần của mình, 403) |
+| POST | /api/users/{id}/family/join \| leave \| remove | Nhà Mình ✅ (remove {member_id}: ba mẹ gỡ một tài khoản, dữ liệu con giữ nguyên, con đó có mã mới; chỉ người tạo nhà gỡ được ba/mẹ cùng quản lý; "Mình là con": {code} mã của con → vai con, mã cùng quản lý → vai ba/mẹ; mỗi user ở một nhà; 404 sai mã, 10 lần sai/giờ → 429) |
 | POST | /api/auth/signup | accounts ✅ ({username, password, display_name?} → 201 AuthResult {token, account}; 409 trùng tên, 422 sai định dạng) |
 | POST | /api/auth/login | accounts ✅ ({username, password} → AuthResult; 401 sai, 429 khóa 10 phút sau 10 lần sai; `demo_*` + `momchi2026` → tài khoản demo) |
 | POST | /api/auth/logout | accounts ✅ (Bearer → 204) |

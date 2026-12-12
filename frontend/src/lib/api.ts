@@ -27,6 +27,7 @@ import type {
   RescuePlan,
   FamilySetupDraft,
   FamilyStuckDraft,
+  FamilyView,
   RescueRequest,
   RouteResult,
   RoutingDecision,
@@ -232,6 +233,15 @@ export const api = {
   familyParseSetup: (userId: string, text: string) =>
     post<FamilySetupDraft>(`${u(userId)}/family/parse-setup`, { text }),
   /** Nhà Mình: 3 câu nhắn mềm cho "Con hơi kẹt" (AI không thấy số dư, câu không có số). */
+  // Nhà Mình trên backend: nhà mình đang ở, ghi kèm version (409 khi bên kia vừa ghi), tham gia / rời bằng mã.
+  familyGet: (userId: string) => request<FamilyView>(`${u(userId)}/family`),
+  familyPut: (userId: string, data: unknown, version: number) =>
+    put<FamilyView>(`${u(userId)}/family`, { data, version }),
+  familyJoin: (userId: string, code: string) => post<FamilyView>(`${u(userId)}/family/join`, { code }),
+  familyLeave: (userId: string) => post<FamilyView>(`${u(userId)}/family/leave`),
+  familyRemove: (userId: string, memberId: string) =>
+    post<FamilyView>(`${u(userId)}/family/remove`, { member_id: memberId }),
+
   familyStuckMessages: (userId: string, body: { reason: "rent" | "self"; due_in_days?: number | null }) =>
     post<FamilyStuckDraft>(`${u(userId)}/family/stuck-messages`, body),
   confirmRescue: (userId: string, planId: string, body: RescueConfirmRequest = {}) =>

@@ -24,13 +24,13 @@ export default function FeedbackCard() {
         <h2 id="feedback-title" className="card-title">
           Góp ý cho Momchi
         </h2>
-        <p className="text-sm text-muted">Chỗ nào khó hiểu, chỗ nào thích, đội đều muốn nghe.</p>
+        <p className="text-sm text-muted">Chỗ nào khó hiểu, chỗ nào bạn thích, cứ nói thẳng nha.</p>
       </div>
       <ScaleQuestion
         id="q-feedback"
         question="Bạn chấm Momchi mấy điểm?"
-        low="Chưa ổn"
-        high="Rất thích"
+        low="Chưa ổn lắm"
+        high="Thích lắm"
         value={rating}
         onChange={(v) => {
           setRating(v);
@@ -38,7 +38,7 @@ export default function FeedbackCard() {
         }}
       />
       <label className="flex flex-col gap-2 text-sm font-medium text-ink">
-        Bạn muốn nói thêm gì?
+        Bạn muốn nhắn gì thêm cho Momchi không?
         <textarea
           value={text}
           onChange={(e) => {
@@ -52,7 +52,7 @@ export default function FeedbackCard() {
       </label>
       <div className="flex items-center justify-between gap-3">
         <p role="status" className="text-sm text-mint-text">
-          {sent ? "Cảm ơn bạn, đội đã nhận được góp ý." : ""}
+          {sent ? "Momchi nhận được rồi, cảm ơn bạn nha!" : ""}
         </p>
         <button type="button" className="btn btn-secondary" disabled={!ready} onClick={send}>
           Gửi góp ý

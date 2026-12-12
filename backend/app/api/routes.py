@@ -19,7 +19,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 
-from app import auth, identity, tracking
+from app import auth, family_group, identity, tracking
 from app.agent.loop import HISTORY_SENT, run_chat
 from app.agent.proposals import (
     ROUTING_CHANGE,
@@ -72,6 +72,10 @@ from app.models import (
     CohortPrior,
     CohortQuery,
     Direction,
+    FamilyJoinRequest,
+    FamilyRemoveRequest,
+    FamilySaveRequest,
+    FamilyView,
     FundPlanItem,
     FundTransferRequest,
     FundTransferResult,
@@ -884,6 +888,52 @@ def family_parse_setup(uid: CurrentUser, body: SetupRequest) -> SetupDraft:
 def family_stuck_messages(uid: CurrentUser, body: StuckRequest) -> StuckDraft:
     """Nhà Mình: 3 câu nhắn mềm cho "Con hơi kẹt". AI không thấy số dư; câu có chữ số bị loại."""
     return draft_stuck_messages(body, _family_llm(uid))
+
+
+def _family_http(exc: family_group.FamilyError) -> HTTPException:
+    return HTTPException(status_code=exc.status, detail=exc.message)
+
+
+@router.get("/users/{user_id}/family")
+def family_get(uid: CurrentUser) -> FamilyView:
+    """Nhà Mình user đang ở: của mình (vai owner) hoặc nhà đã tham gia bằng mã (parent / child)."""
+    return family_group.get_view(get_store(), uid)
+
+
+@router.put("/users/{user_id}/family")
+def family_put(uid: CurrentUser, body: FamilySaveRequest) -> FamilyView:
+    """Ghi FamilyState (kèm version đã đọc; 409 khi bên kia vừa ghi). Backend cấp mã cho con mới."""
+    try:
+        return family_group.save(get_store(), uid, body.data, body.version)
+    except family_group.FamilyError as exc:
+        raise _family_http(exc) from exc
+
+
+@router.post("/users/{user_id}/family/join")
+def family_join(uid: CurrentUser, body: FamilyJoinRequest) -> FamilyView:
+    """"Mình là con": nhập mã ba mẹ gửi. Mã của con → vai con; mã ba mẹ → cùng quản lý."""
+    try:
+        return family_group.join(get_store(), uid, body.code)
+    except family_group.FamilyError as exc:
+        raise _family_http(exc) from exc
+
+
+@router.post("/users/{user_id}/family/remove")
+def family_remove(uid: CurrentUser, body: FamilyRemoveRequest) -> FamilyView:
+    """Ba mẹ gỡ một tài khoản khỏi nhà; dữ liệu của con giữ nguyên, con đó được cấp mã mới."""
+    try:
+        return family_group.remove(get_store(), uid, body.member_id)
+    except family_group.FamilyError as exc:
+        raise _family_http(exc) from exc
+
+
+@router.post("/users/{user_id}/family/leave")
+def family_leave(uid: CurrentUser) -> FamilyView:
+    """Rời nhà đã tham gia, quay về Nhà Mình của mình."""
+    try:
+        return family_group.leave(get_store(), uid)
+    except family_group.FamilyError as exc:
+        raise _family_http(exc) from exc
 
 
 @router.post("/users/{user_id}/receipt")

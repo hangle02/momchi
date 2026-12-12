@@ -1,6 +1,6 @@
 /* Nhà Mình (bản thử): ba mẹ và con cùng dùng Quỹ.
  *
- * Toàn bộ là logic thuần trên một state lưu ở máy (localStorage, xem familyStore.ts), chưa có backend.
+ * Toàn bộ là logic thuần trên một state; familyStore.ts lưu state đó lên backend (GET/PUT /family).
  * Mọi hàm trả state mới, không sửa state cũ. Số tiền là số nguyên VND.
  *
  * Bảo toàn tiền: chia Quỹ, chuyển ngăn, đóng tháng không làm tiền sinh ra hay mất đi; chỉ có

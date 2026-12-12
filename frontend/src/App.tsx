@@ -14,6 +14,7 @@ import ChildApp from "./pages/ChildApp";
 import Family from "./pages/Family";
 import FundDetail from "./pages/FundDetail";
 import Funds from "./pages/Funds";
+import Rules from "./pages/Rules";
 import History from "./pages/History";
 import Home from "./pages/Home";
 import Insights from "./pages/Insights";
@@ -66,6 +67,7 @@ const MAIN: { path: string; title: string; element: ReactNode }[] = [
   { path: "/home", title: "Tổng quan", element: <Home /> },
   { path: "/funds", title: "Quỹ", element: <Funds /> },
   { path: "/funds/:id", title: "Chi tiết Quỹ", element: <FundDetail /> },
+  { path: "/rules", title: "Quy tắc", element: <Rules /> },
   { path: "/transfer", title: "Chuyển quỹ", element: <Transfer /> },
   { path: "/history", title: "Lịch sử giao dịch", element: <History /> },
   { path: "/month", title: "Nhìn lại tháng", element: <MonthReview /> },
@@ -99,7 +101,7 @@ export default function App() {
     <Routes>
       <Route path="/" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
-      {/* Nhà Mình phía con: đăng nhập riêng bằng mã mời, không cần tài khoản Momchi. */}
+      {/* Link mời Nhà Mình: giữ mã, đăng nhập rồi vào /family "Mình là con". */}
       <Route path="/con" element={<ChildApp />} />
       {/* Mã QR demo: mở trên laptop để quét bằng điện thoại, không cần đăng nhập. */}
       <Route

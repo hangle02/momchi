@@ -2,6 +2,7 @@ import FinalSurvey from "../components/feedback/FinalSurvey";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import ActionLogList from "../components/home/ActionLogList";
+import AppGuide from "../components/home/AppGuide";
 import { StartOnboarding, pickFunds } from "../components/funds/FundGrid";
 import FamilyHomeCard from "../components/family/FamilyHomeCard";
 import FundCarousel, { FundTile } from "../components/home/FundCarousel";
@@ -29,7 +30,7 @@ import { coverageMap, fundCoverageInfo, safeUntil } from "../lib/coverage";
 import type { NeedInfo } from "../lib/coverage";
 import { friendlyError } from "../lib/errors";
 import { childStatus } from "../lib/family";
-import { loadFamily } from "../lib/familyStore";
+import { loadFamily, loadFamilyMeta } from "../lib/familyStore";
 import { formatShortDate, getCurrentUser } from "../lib/format";
 import { bannerKey, dismiss, isDismissed } from "../lib/homeDismiss";
 import { loadHomeData } from "../lib/homeData";
@@ -292,6 +293,8 @@ export function HomeApproved({ user, state }: { user: string; state: UserState }
 
           <QuickActions className="lg:hidden" />
 
+          <AppGuide user={user} />
+
           {splitDone && (
             <p
               role="status"
@@ -392,6 +395,8 @@ export function HomeApproved({ user, state }: { user: string; state: UserState }
  *  không hiện gì: lối vào đã có ở menu, trang Quỹ và lối tắt dưới thẻ tổng tiền. */
 function FamilySlot({ user }: { user: string }) {
   const [family] = useState(() => loadFamily(user));
+  // Ở vai con thì "cần ba mẹ" không phải việc của mình.
+  if (loadFamilyMeta(user)?.role === "child") return null;
   const attention = family.children.filter((c) => childStatus(family, c).tone === "attention").length;
   return attention > 0 ? <FamilyHomeCard user={user} family={family} /> : null;
 }

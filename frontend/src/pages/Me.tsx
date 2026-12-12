@@ -75,6 +75,7 @@ export default function Me() {
           />
           <Row to="/insights" icon="sparkle" title="Momchi hiểu bạn" />
           <Row to="/plan" icon="sliders" title="Kế hoạch Quỹ" />
+          <Row to="/rules" icon="list" title="Quy tắc tự động" />
         </ul>
       </section>
 

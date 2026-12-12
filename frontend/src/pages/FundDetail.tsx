@@ -261,6 +261,9 @@ function Detail({ user, state, fund }: { user: string; state: UserState; fund: F
             {!fund.ai_locked && fundRules.length > 0 && (
               <p className="text-xs text-muted">Chạm vào phần gạch chân để sửa.</p>
             )}
+            <Link to="/rules" className="btn-text self-start text-sm">
+              Xem mọi quy tắc
+            </Link>
             {ruleNote && (
               <p role="status" className="flex items-start gap-2 rounded-xl bg-mint-soft px-3 py-2.5 text-sm text-mint-text">
                 <Icon name="check" size={16} className="mt-0.5 shrink-0" />

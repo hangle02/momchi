@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { childStatus, totalBalance } from "../../lib/family";
 import type { FamilyState } from "../../lib/family";
-import { loadFamily } from "../../lib/familyStore";
+import { loadFamily, loadFamilyMeta } from "../../lib/familyStore";
 import Icon from "../ui/icons";
 import Money from "../ui/Money";
 import { Avatar } from "./parts";
@@ -14,9 +14,12 @@ import { Avatar } from "./parts";
  *  Hiện tổng tiền các con đang giữ và ảnh đại diện từng con; chưa có con thì mời bắt đầu. */
 export function FamilyFundRow({ user, family }: { user: string | null; family?: FamilyState }) {
   const [state] = useState(() => family ?? loadFamily(user));
-  const kids = state.children;
+  const [meta] = useState(() => (family ? null : loadFamilyMeta(user)));
+  // Ở vai con: chỉ thấy tiền của mình.
+  const kids = meta?.role === "child" ? state.children.filter((c) => c.id === meta.child_id) : state.children;
   const total = kids.reduce((s, c) => s + totalBalance(c), 0);
-  const attention = kids.filter((c) => childStatus(state, c).tone === "attention").length;
+  const attention =
+    meta?.role === "child" ? 0 : kids.filter((c) => childStatus(state, c).tone === "attention").length;
   return (
     <Link
       to="/family"
@@ -36,7 +39,11 @@ export function FamilyFundRow({ user, family }: { user: string | null; family?: 
           ) : null}
         </span>
         <span className="text-xs font-medium opacity-85">
-          {kids.length === 0 ? "Cùng con dùng Quỹ: lì xì, học xa nhà, tiêu vặt" : "Tiền các con đang giữ"}
+          {meta?.role === "child"
+            ? `Nhà của ${meta.owner_name}`
+            : kids.length === 0
+              ? "Cùng con dùng Quỹ: lì xì, học xa nhà, tiêu vặt"
+              : "Tiền các con đang giữ"}
         </span>
       </div>
       <div className="relative z-10 mt-5 flex items-end justify-between gap-2 pr-24">
@@ -90,6 +97,7 @@ const SEEN_KEY = (user: string | null) => `momchi:family-intro-seen:${user ?? "g
 /** Dải giới thiệu trên Tổng quan: chỉ hiện khi chưa có con và chưa bấm "Để sau". */
 export function FamilyAnnouncement({ user, family }: { user: string | null; family?: FamilyState }) {
   const [state] = useState(() => family ?? loadFamily(user));
+  const [joined] = useState(() => !family && (loadFamilyMeta(user)?.role ?? "owner") !== "owner");
   const [hidden, setHidden] = useState(() => {
     try {
       return localStorage.getItem(SEEN_KEY(user)) === "1";
@@ -97,7 +105,7 @@ export function FamilyAnnouncement({ user, family }: { user: string | null; fami
       return false;
     }
   });
-  if (hidden || state.children.length > 0) return null;
+  if (hidden || joined || state.children.length > 0) return null;
   const dismiss = () => {
     setHidden(true);
     try {

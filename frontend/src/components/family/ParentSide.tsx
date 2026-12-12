@@ -39,6 +39,7 @@ export default function ParentSide({
   state,
   apply,
   onAdd,
+  linked = false,
 }: {
   child: Child;
   index?: number;
@@ -46,15 +47,17 @@ export default function ParentSide({
   apply: Apply;
   /** Chỉ có một con: nút "Thêm con" nằm trong thẻ của con (không cần dải chọn con). */
   onAdd?: () => void;
+  /** Con đã vào Nhà Mình bằng tài khoản của con. */
+  linked?: boolean;
 }) {
-  if (!child.privacy) return <InviteCard child={child} index={index} />;
+  if (!child.privacy) return <InviteCard child={child} index={index} linked={linked} />;
   const open = state.notices.filter((n) => n.childId === child.id && !n.done).reverse();
   const pushed = open.filter((n) => n.pushed);
   const digest = open.filter((n) => !n.pushed);
 
   return (
     <div className="flex flex-col gap-4">
-      <ChildHeader child={child} index={index} notices={pushed} onAdd={onAdd} />
+      <ChildHeader child={child} index={index} notices={pushed} onAdd={onAdd} linked={linked} />
 
       {pushed.length > 0 && (
         <section aria-label="Cần ba mẹ" className="flex flex-col gap-3">
@@ -93,9 +96,11 @@ function ChildHeader({
   index,
   notices,
   onAdd,
+  linked,
 }: {
   child: Child;
   index: number;
+  linked: boolean;
   notices: Notice[];
   onAdd?: () => void;
 }) {
@@ -131,31 +136,46 @@ function ChildHeader({
         <Icon name={stuck || asks ? "heart" : "check"} size={16} />
         {status}
       </p>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-        <span>
-          Mã đăng nhập của con: <span className="tabular font-semibold tracking-wide text-ink">{child.invite}</span>
-        </span>
-        <a href={childLink(child)} target="_blank" rel="noopener" className="font-semibold text-brand-text hover:underline">
-          Mở màn của con
-        </a>
-      </div>
+      <p className="text-xs text-muted">
+        {linked ? (
+          `${child.name} đã vào Nhà Mình bằng tài khoản của con.`
+        ) : (
+          <>
+            Mã của con: <span className="tabular font-semibold tracking-wide text-ink">{child.invite}</span>. Con vào
+            Nhà Mình trên máy của con, chọn "Mình là con" rồi nhập mã.
+          </>
+        )}
+      </p>
     </section>
   );
 }
 
-/** Link màn đăng nhập của con, điền sẵn mã mời. */
-function childLink(c: Child): string {
-  return `/con?code=${encodeURIComponent(c.invite)}`;
+/** Link mời của con, điền sẵn mã (mở trên máy của con: đăng nhập rồi vào thẳng "Mình là con"). */
+function inviteUrl(c: Child): string {
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  return `${origin}/con?code=${encodeURIComponent(c.invite)}`;
 }
 
-function InviteCard({ child, index }: { child: Child; index: number }) {
+function InviteCard({ child, index, linked }: { child: Child; index: number; linked: boolean }) {
+  if (linked) {
+    return (
+      <section aria-label={`Mời ${child.name}`} className="card flex flex-col items-center gap-3 text-center">
+        <Avatar name={child.name} index={index} size={56} />
+        <h2 className="text-xl font-semibold text-ink">{child.name} đã vào Nhà Mình</h2>
+        <p className="max-w-md text-sm text-muted">Con đang chọn ba mẹ được thấy đến đâu. Xong là ba mẹ thấy ở đây.</p>
+      </section>
+    );
+  }
   return (
     <section aria-label={`Mời ${child.name}`} className="card flex flex-col items-center gap-5 text-center">
       <div className="flex flex-col items-center gap-3">
         <Avatar name={child.name} index={index} size={56} />
         <div>
           <h2 className="text-xl font-semibold text-ink">Mời {child.name}</h2>
-          <p className="mt-1 text-sm text-muted">Con quét QR hoặc nhập mã. Ba mẹ chưa thấy gì cho tới khi con nhận lời.</p>
+          <p className="mt-1 text-sm text-muted">
+            Con đăng nhập Momchi trên máy của con, vào Nhà Mình, chọn "Mình là con" rồi nhập mã. Ba mẹ chưa thấy gì
+            cho tới khi con nhận lời.
+          </p>
         </div>
       </div>
       <div className="flex flex-col items-center gap-2 rounded-tile bg-raised px-8 py-5">
@@ -166,14 +186,12 @@ function InviteCard({ child, index }: { child: Child; index: number }) {
       <div className="w-full text-left">
         <CopyMessage
           title="Lời mời gửi con"
-          text={`Ba mẹ mời ${child.name} vào Nhà Mình trên MoMo nha. Con mở MoMo, quét QR hoặc nhập mã ${child.invite}.`}
+          text={`Ba mẹ mời ${child.name} vào Nhà Mình trên Momchi nha. Con mở Momchi, vào Nhà Mình, chọn "Mình là con" rồi nhập mã ${child.invite}. Hoặc mở link: ${inviteUrl(child)}`}
         />
       </div>
-      <a href={childLink(child)} target="_blank" rel="noopener" className="btn btn-secondary">
-        Mở màn của con (tab mới)
-        <Icon name="arrow-right" size={16} />
-      </a>
-      <p className="text-xs text-muted">Bản thử: con mở trên cùng trình duyệt này. Dùng máy riêng cần bản có backend.</p>
+      <p className="text-xs text-muted">
+        Thử một mình: mở link mời ở cửa sổ ẩn danh, đăng nhập một tài khoản khác rồi vào bằng mã.
+      </p>
     </section>
   );
 }

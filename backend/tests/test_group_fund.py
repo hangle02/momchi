@@ -127,3 +127,10 @@ def test_api_flow_from_rescue_proposal():
     assert any(t["merchant"] == g.name and t["direction"] == "in" for t in txs)
     assert client.post(f"{base}/close", headers=h).status_code == 200
     assert client.post(f"{base}/contribute", headers=h, json={"amount": 1000}).status_code == 409
+
+
+def test_borrow_message_for_credit_source():
+    from app.rules.rescue import BORROW_VERIFY, borrow_message
+    msg = borrow_message(1_300_000, "Sửa xe", date(2026, 11, 5))
+    assert "1,3tr" in msg and "sửa xe" in msg and "5/11" in msg and BORROW_VERIFY in msg
+    assert "Có tiền về" in borrow_message(500_000, "", None)

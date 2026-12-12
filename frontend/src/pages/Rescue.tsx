@@ -22,8 +22,8 @@ import { isRealUser } from "../lib/auth";
 import { daysBetween } from "../lib/coverage";
 import { decisionFailure, friendlyError } from "../lib/errors";
 import { fundTone, toneLine } from "../lib/fundStyle";
-import { stripEmoji } from "../lib/proposalView";
-import { formatFullDate, formatShortDate, getCurrentUser } from "../lib/format";
+import { isGroupFund, sourceMessage, stripEmoji } from "../lib/proposalView";
+import { formatFullDate, formatShortDate, formatShortVND, getCurrentUser } from "../lib/format";
 import {
   DEMO_TODAY,
   adjustmentsOf,
@@ -49,6 +49,7 @@ import {
 } from "../lib/rescue";
 import type {
   Persona,
+  Proposal,
   RescueConfirmResult,
   RescuePlan,
   RescueRequest,
@@ -922,7 +923,16 @@ function Layer2Section({ sources, shortfall }: { sources: RescueSource[]; shortf
                 <span>Phương án cuối, có chi phí. Momchi không chủ động mời, bạn cân nhắc thật kỹ nhé.</span>
               </p>
             )}
-            {s.message && <CopyMessage text={stripEmoji(s.message)} />}
+            {s.message && (
+              <CopyMessage
+                text={stripEmoji(s.message)}
+                title={
+                  s.kind === "credit"
+                    ? "Trước khi vay, thử hỏi mượn bạn thân hoặc người thân. Tin soạn sẵn, bạn tự gửi nha"
+                    : undefined
+                }
+              />
+            )}
           </li>
         ))}
       </ul>
@@ -931,6 +941,65 @@ function Layer2Section({ sources, shortfall }: { sources: RescueSource[]; shortf
 }
 
 // ---------- Xong ----------
+
+/** Gợi ý Quỹ nhóm tạm ngay trên màn kết quả: tạo luôn ở đây (trước chỉ nằm trong Cần duyệt nên
+ *  người thử tưởng Quỹ không được tạo), kèm lời nhờ gia đình để sao chép. */
+export function GroupFundAction({ user, proposal }: { user: string; proposal: Proposal }) {
+  const [status, setStatus] = useState<"idle" | "busy" | "done">(
+    proposal.status === "approved" ? "done" : "idle",
+  );
+  const [error, setError] = useState("");
+  const src = proposal.payload.source as { amount?: number } | undefined;
+  const message = sourceMessage(proposal);
+  const create = async () => {
+    setStatus("busy");
+    setError("");
+    try {
+      await api.approveProposal(user, proposal.id);
+      await refreshState(user).catch(() => undefined);
+      setStatus("done");
+    } catch (e) {
+      setError(decisionFailure(e, "Momchi chưa tạo được Quỹ nhóm, bạn thử lại nha.").message);
+      setStatus("idle");
+    }
+  };
+  return (
+    <section aria-label="Quỹ nhóm tạm nhờ gia đình" className="card flex flex-col gap-3">
+      <div className="flex items-start gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand/10 text-brand-text">
+          <Icon name="family" size={20} />
+        </span>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-ink">
+            {status === "done" ? "Đã tạo Quỹ nhóm tạm" : "Nhờ gia đình góp qua Quỹ nhóm tạm"}
+          </p>
+          <p className="text-xs text-muted">
+            {status === "done"
+              ? "Gửi lời nhờ bên dưới cho cả nhà. Ai góp bao nhiêu, bạn ghi lại ở trang Quỹ nha."
+              : `Momchi tạo một Quỹ nhóm${src?.amount ? ` mục tiêu ${formatShortVND(src.amount)}` : ""} để cả nhà góp vào, tiền góp nằm riêng tới khi bạn rút về ví.`}
+          </p>
+        </div>
+      </div>
+      {message && <CopyMessage text={stripEmoji(message)} title="Lời nhờ gia đình, bạn tự gửi nha" />}
+      {status === "done" ? (
+        <Link to="/funds" className="btn btn-secondary self-start">
+          Xem Quỹ nhóm
+          <Icon name="arrow-right" size={16} />
+        </Link>
+      ) : (
+        <button type="button" className="btn btn-secondary self-start" disabled={status === "busy"} onClick={create}>
+          {status === "busy" ? "Đang tạo…" : "Tạo Quỹ nhóm"}
+        </button>
+      )}
+      {error && (
+        <p role="alert" className="flex items-start gap-1.5 text-xs font-medium text-amber-text">
+          <Icon name="alert" size={14} className="mt-0.5" />
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
 
 export function DoneCard({
   result,
@@ -961,6 +1030,7 @@ export function DoneCard({
     (a) => a.amount > 0 && plan.advances.some((x) => x.id === a.id),
   );
   const side = repays.length > 0 || result.proposals.length > 0;
+  const others = result.proposals.filter((p) => !isGroupFund(p));
   // Tiền vừa thật sự đi trong lần này (không phải bấm lại phương án cũ): hiện biên nhận như ví.
   const receipt = !alreadyDone && (!!result.transaction || !!result.action);
 
@@ -1069,13 +1139,17 @@ export function DoneCard({
             </section>
           )}
 
-          {result.proposals.length > 0 && (
+          {result.proposals.filter(isGroupFund).map((p) => (
+            <GroupFundAction key={p.id} user={user} proposal={p} />
+          ))}
+
+          {others.length > 0 && (
             <section className="card flex flex-col gap-2">
               <p className="text-sm text-ink">
-                Còn {result.proposals.length} cách gom thêm Momchi để ở mục Cần duyệt, bạn xem khi nào tiện nha.
+                Còn {others.length} cách gom thêm Momchi để ở mục Cần duyệt, bạn xem khi nào tiện nha.
               </p>
               <Link to="/actions" className="btn-text flex min-h-11 items-center gap-1 self-start text-sm">
-                Xem việc cần duyệt ({result.proposals.length})
+                Xem việc cần duyệt ({others.length})
                 <Icon name="arrow-right" size={16} />
               </Link>
             </section>

@@ -1080,3 +1080,28 @@ export interface ReceiptSplitRecord {
   merchant: string | null;
   moves: ReceiptSplitMove[];
 }
+
+/* ---------- Nhà Mình trên backend (app/family_group.py) ---------- */
+
+export type FamilyRole = "owner" | "parent" | "child";
+
+export interface FamilyMemberView {
+  /** Mã thành viên cho POST …/family/remove. */
+  id: string;
+  name: string;
+  role: FamilyRole;
+  child_id: string | null;
+  is_me: boolean;
+}
+
+/** GET/PUT /users/{id}/family. `data` là FamilyState (frontend/src/lib/family.ts), null khi chưa có. */
+export interface FamilyView {
+  role: FamilyRole;
+  owner_name: string;
+  child_id: string | null;
+  data: Record<string, unknown> | null;
+  version: number;
+  /** Mã mời ba/mẹ cùng quản lý: chỉ ba mẹ thấy. */
+  parent_code: string | null;
+  members: FamilyMemberView[];
+}
