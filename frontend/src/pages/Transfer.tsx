@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { formatMoneyInput } from "../components/onboarding/CreateProfile";
+import { useMoneyInput } from "../components/ui/useMoneyInput";
 import FundMark from "../components/funds/FundMark";
 import { StartOnboarding } from "../components/funds/FundGrid";
 import Icon from "../components/ui/icons";
@@ -48,6 +49,7 @@ export function TransferScreen({
   const [pair, setPair] = useState(() => initialPair(state, fromParam, toParam));
   const [open, setOpen] = useState<Side | null>(null);
   const [amountText, setAmountText] = useState("");
+  const money = useMoneyInput(setAmountText);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -194,7 +196,7 @@ export function TransferScreen({
               placeholder="0"
               value={amountText}
               onChange={(e) => {
-                setAmountText(formatMoneyInput(e.target.value));
+                money.onChange(e);
                 setError(null);
               }}
               aria-invalid={check.message != null && amount != null}
@@ -204,6 +206,7 @@ export function TransferScreen({
               đ
             </span>
           </div>
+          {money.hint}
         </label>
         <ul aria-label="Số tiền nhanh" className="flex flex-wrap gap-2">
           {QUICK_AMOUNTS.map((q) => (

@@ -12,7 +12,7 @@ import Money from "../ui/Money";
  * Lịch 7 cột (T2–CN) hiển thị các khoản tiền về, hóa đơn, chu kỳ mua đồ dùng và ngày sale
  * từ hôm nay tới lần tiền về chắc chắn tiếp theo (+2 ngày). Chạm vào một ngày để xem chi tiết. */
 
-export type MoneyEventKind = "income" | "bill" | "restock" | "sale";
+export type MoneyEventKind = "income" | "bill" | "restock" | "planned" | "sale";
 
 export interface MoneyEvent {
   date: string;
@@ -25,6 +25,8 @@ export interface MoneyEvent {
   certain?: boolean;
   /** Short extra line, e.g. "sale 11/11". */
   note?: string;
+  /** Khoản dự định (chat "note lại, mai mình đi mua…"): id để xóa. */
+  plannedId?: string;
 }
 
 export interface MoneyWindow {
@@ -37,7 +39,7 @@ export interface MoneyWindow {
 const MAX_DAYS = 35;
 const DETAIL_LIMIT = 4;
 const WEEKDAY = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
-const KIND_ORDER: Record<MoneyEventKind, number> = { income: 0, bill: 1, restock: 2, sale: 3 };
+const KIND_ORDER: Record<MoneyEventKind, number> = { income: 0, bill: 1, restock: 2, planned: 3, sale: 4 };
 
 export function weekdayLabel(iso: string): string {
   return WEEKDAY[weekdayOf(iso)];
@@ -65,7 +67,7 @@ function shortRestockName(name: string): string {
 }
 
 export function moneyEvents(
-  state: Pick<UserState, "today" | "rules">,
+  state: Pick<UserState, "today" | "rules" | "planned">,
   analysis: Analysis | null,
   proposals: Proposal[] = [],
   win: MoneyWindow = moneyWindow(state.today, analysis),
@@ -102,6 +104,17 @@ export function moneyEvents(
         note: sale && sale.date > r.next_date ? `sale ${formatShortDate(sale.date)}` : undefined,
       });
     }
+  }
+  for (const p of state.planned ?? []) {
+    if (p.status !== "planned" || !inWin(p.date)) continue;
+    out.push({
+      date: p.date,
+      kind: "planned",
+      name: p.title,
+      amount: p.amount && p.amount > 0 ? p.amount : null,
+      fundId: null,
+      plannedId: p.id,
+    });
   }
   for (const [fundId, s] of sales) {
     if (inWin(s.date)) out.push({ date: s.date, kind: "sale", name: s.name, amount: null, fundId });
@@ -170,6 +183,7 @@ function fundOf(funds: Fund[], id: string | null): Fund | undefined {
 function eventColour(e: MoneyEvent, funds: Fund[]): string {
   if (e.kind === "income") return "var(--color-mint-text)";
   if (e.kind === "sale") return "var(--color-amber-text)";
+  if (e.kind === "planned") return "var(--color-brand-text)";
   const f = fundOf(funds, e.fundId);
   return toneLine(fundTone(f ?? { id: e.fundId ?? "", type: "spending", categories: [] }));
 }
@@ -184,6 +198,8 @@ export function eventGlyph(e: MoneyEvent): IconName | null {
       return "bill";
     case "restock":
       return "bag";
+    case "planned":
+      return "calendar";
     default:
       return null;
   }
@@ -203,6 +219,16 @@ export function EventMark({ e, funds }: { e: MoneyEvent; funds: Fund[] }) {
       </span>
     );
   }
+  if (e.kind === "planned") {
+    return (
+      <span
+        aria-hidden
+        className="inline-flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-brand/10 text-brand-text"
+      >
+        <Icon name="calendar" size={17} />
+      </span>
+    );
+  }
   if (glyph) {
     return (
       <span
@@ -218,6 +244,9 @@ export function EventMark({ e, funds }: { e: MoneyEvent; funds: Fund[] }) {
 }
 
 export function EventAmount({ e, className = "" }: { e: MoneyEvent; className?: string }) {
+  if (e.amount == null && e.kind === "planned") {
+    return <span className={`text-xs font-medium text-muted ${className}`}>Dự định</span>;
+  }
   if (e.amount == null) {
     return (
       <span className={`rounded-full bg-amber-soft px-2 py-0.5 text-xs font-semibold text-amber-text ${className}`}>
@@ -226,7 +255,7 @@ export function EventAmount({ e, className = "" }: { e: MoneyEvent; className?: 
     );
   }
   const income = e.kind === "income";
-  const certain = income ? !!e.certain : e.kind !== "restock";
+  const certain = income ? !!e.certain : e.kind !== "restock" && e.kind !== "planned";
   const text = signedApprox(e.amount, certain, income ? "in" : "out");
   const spoken = `${certain ? "" : "khoảng "}${spokenVND(e.amount)}`;
   return (
@@ -239,6 +268,7 @@ export function EventAmount({ e, className = "" }: { e: MoneyEvent; className?: 
 
 function eventMeta(e: MoneyEvent, funds: Fund[]): string {
   if (e.kind === "income") return e.certain ? "Tiền về chắc chắn" : "Có thể về, chưa chắc";
+  if (e.kind === "planned") return "Dự định của bạn, chưa trừ tiền";
   const f = fundOf(funds, e.fundId);
   return e.kind === "sale" ? "Lịch sale tham khảo" : (f?.name ?? "Ví MoMo");
 }
@@ -258,6 +288,9 @@ function cellPillClassAndStyle(e: MoneyEvent, funds: Fund[]) {
   if (e.kind === "sale") {
     return { className: "bg-amber-soft text-amber-text", style: undefined };
   }
+  if (e.kind === "planned") {
+    return { className: "bg-brand/10 text-brand-text", style: undefined };
+  }
   const f = fundOf(funds, e.fundId);
   const tone = fundTone(f ?? { id: e.fundId ?? "", type: "spending", categories: [] });
   return { className: "", style: toneStyle(tone) };
@@ -268,10 +301,13 @@ export default function MoneyCalendar({
   analysis,
   proposals = [],
   initialDetailOpen = false,
+  onCancelPlanned,
 }: {
   state: UserState;
   analysis: Analysis | null;
   proposals?: Proposal[];
+  /** Xóa một khoản dự định (nút x trong danh sách chi tiết); không truyền thì không có nút. */
+  onCancelPlanned?: (plannedId: string) => void;
   /** Danh sách khoản trong tháng (dưới lịch) mở sẵn hay gập sau nút "Xem chi tiết". */
   initialDetailOpen?: boolean;
 }) {
@@ -546,6 +582,16 @@ export default function MoneyCalendar({
                     <span className="truncate text-xs text-muted">{eventMeta(e, funds)}</span>
                   </div>
                   <EventAmount e={e} className="shrink-0 text-sm" />
+                  {e.plannedId && onCancelPlanned && (
+                    <button
+                      type="button"
+                      onClick={() => onCancelPlanned(e.plannedId!)}
+                      aria-label={`Xóa dự định ${e.name}`}
+                      className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted hover:bg-raised hover:text-ink"
+                    >
+                      <Icon name="close" size={16} />
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>

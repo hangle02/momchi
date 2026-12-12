@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, type NavigateFunction } from "react-router-dom";
-import CreateProfile, { EMPTY_FORM } from "../components/onboarding/CreateProfile";
+import CreateProfile, { EMPTY_FORM, type ProfileForm } from "../components/onboarding/CreateProfile";
 import FollowUp from "../components/onboarding/FollowUp";
 import MomchiMark from "../components/ui/MomchiMark";
 import { clearActivity } from "../lib/activity";
@@ -10,6 +10,7 @@ import { setCurrentUser } from "../lib/format";
 import { clearApproved } from "../lib/onboarding";
 import type { Answers } from "../lib/followUp";
 import { clearDraft } from "../lib/planDraft";
+import { clearStartDraft, loadStartDraft, saveStartDraft } from "../lib/startDraft";
 import type { ProfileSpec } from "../lib/types";
 import { resetUserStateCache } from "../lib/userState";
 
@@ -25,6 +26,7 @@ export async function submitProfile(spec: ProfileSpec, navigate: NavigateFunctio
   clearActivity(next.user_id);
   clearDraft(next.user_id);
   clearApproved(next.user_id);
+  clearStartDraft(next.user_id);
   resetUserStateCache();
   navigate("/plan"); // tài khoản mới chưa có gì để nhìn lại: vào thẳng kế hoạch
 }
@@ -61,7 +63,21 @@ export default function Start() {
   // Bước 1: form (không gọi API). Bước 2: câu hỏi thêm, rồi mới gửi hồ sơ.
   const [step, setStep] = useState<1 | 2>(1);
   const [spec, setSpec] = useState<ProfileSpec | null>(null);
-  const [answers, setAnswers] = useState<Answers>({});
+  // Nháp (lib/startDraft.ts): tải lại trang, đổi link, đăng xuất rồi vào lại vẫn còn những gì đã nhập.
+  const draftUser = account?.user_id ?? "";
+  const [restored] = useState(() => (draftUser ? loadStartDraft(draftUser) : null));
+  const [answers, setAnswers] = useState<Answers>(restored?.answers ?? {});
+  // Nháp cũ có thể thiếu ô mới (VD khoảng thu nhập): ghép lên EMPTY_FORM cho đủ trường.
+  const restoredForm = restored ? { ...EMPTY_FORM, ...restored.form } : EMPTY_FORM;
+  const formRef = useRef<ProfileForm>(restoredForm);
+  const saveForm = (form: ProfileForm) => {
+    formRef.current = form;
+    if (draftUser) saveStartDraft(draftUser, form, answers);
+  };
+  const saveAnswers = (next: Answers) => {
+    setAnswers(next);
+    if (draftUser) saveStartDraft(draftUser, formRef.current, next);
+  };
   // Đổi bước thì về đầu trang (form dài, câu hỏi thêm nằm trên cùng) và đưa focus tới tiêu đề của
   // bước mới, để bàn phím / trình đọc màn hình không rơi về đầu tài liệu. Lần mở trang đầu thì không.
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -91,7 +107,8 @@ export default function Start() {
         {/* Form vẫn giữ (ẩn) ở bước 2 để Quay lại còn nguyên những gì bạn đã nhập. */}
         <div hidden={step !== 1}>
           <CreateProfile
-            initial={EMPTY_FORM}
+            initial={restoredForm}
+            onFormChange={saveForm}
             title="Thu chi của bạn"
             submitLabel="Tiếp tục"
             note={START_NOTE}
@@ -105,7 +122,7 @@ export default function Start() {
           <FollowUp
             spec={spec}
             initialAnswers={answers}
-            onAnswers={setAnswers}
+            onAnswers={saveAnswers}
             onBack={() => goTo(1)}
             submit={(final) => submitProfile(final, navigate)}
           />

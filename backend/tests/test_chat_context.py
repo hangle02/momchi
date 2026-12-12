@@ -667,16 +667,77 @@ def test_transfer_proposal_amount_and_checks():
     assert ctx.state == get_store().get_state(ctx.state.user_id)  # chưa chuyển gì
     out, ok = run_tool(ctx, "propose_transfer", {**base, "amount": 999_000})
     assert not ok and "không có trong tin nhắn" in out["errors"][0]  # số người dùng không nói
-    buffer = _fund(ctx.state, "buffer")
-    out, ok = run_tool(ctx, "propose_transfer", {**base, "from_fund": buffer.name,
-                                                 "amount": 100_000})
-    assert not ok and "Cần tiền gấp" in out["errors"][0]
     bills = _fund(ctx.state, "bills")
     ctx2, saved2, _, _ = _transfer_ctx(text="chuyển 100k từ Quỹ Nhà sang Ăn uống")
     _fund(ctx2.state, "bills").balance = 500_000  # Quỹ Nhà có tiền (VD sau ngày lương)
     out, ok = run_tool(ctx2, "propose_transfer", {**base, "from_fund": bills.name,
                                                   "amount": 100_000})
     assert ok and "warning" in out
+
+
+def test_transfer_from_buffer_below_target_drafts_with_warning():
+    """Người dùng tự bảo lấy Quỹ Dự phòng: soạn Lời dặn, cảnh báo xuống dưới mức dự phòng."""
+    from app.agent.tools import run_tool
+    ctx, saved, _, _ = _transfer_ctx(text="lấy 300k từ Quỹ Dự phòng sang Quỹ Ăn uống")
+    buffer = _fund(ctx.state, "buffer")
+    buffer.balance, buffer.target = 1_000_000, 1_000_000
+    out, ok = run_tool(ctx, "propose_transfer", {
+        "from_fund": buffer.name, "to_fund": "Quỹ Ăn uống", "amount": 300_000,
+        "reason": "Ăn nhiều hơn", "if_not": "n"})
+    assert ok, out
+    assert "dưới mức dự phòng" in out["warning"]
+    [p] = saved
+    assert p.payload["below_target"] is True and p.payload["from_fund"] == buffer.id
+    assert "700k" in p.reason or "700.000" in p.reason
+
+
+def test_transfer_without_source_prefers_wallet_then_buffer():
+    from app.agent.tools import run_tool
+    args = {"to_fund": "Quỹ Ăn uống", "amount": 300_000, "reason": "r", "if_not": "n"}
+    text = "hình như mình ăn nhiều hơn đúng không, tăng quỹ ăn uống thêm 300k đi"
+    ctx, saved, _, _ = _transfer_ctx(text=text)
+    ctx.state.wallet_balance = 10_000_000
+    out, ok = run_tool(ctx, "propose_transfer", args)
+    assert ok, out
+    assert out["from"] == "ví MoMo" and "warning" not in out
+    ctx, saved, _, _ = _transfer_ctx(text=text)
+    ctx.state.wallet_balance = 0
+    buffer = _fund(ctx.state, "buffer")
+    buffer.balance, buffer.target = 2_000_000, 2_000_000
+    out, ok = run_tool(ctx, "propose_transfer", args)
+    assert ok, out
+    assert saved[-1].payload["from_fund"] == buffer.id and "warning" in out
+    ctx, saved, _, _ = _transfer_ctx(text=text)
+    ctx.state.wallet_balance = 0
+    _fund(ctx.state, "buffer").balance = 0
+    out, ok = run_tool(ctx, "propose_transfer", args)
+    assert not ok and "Quỹ nào" in out["errors"][0] and not saved
+
+
+def test_transfer_from_buffer_approve_conserves_money(mock_llm):
+    uid, h = _approved("vanphong")
+    store = get_store()
+    st = store.get_state(uid)
+    buffer = _fund(st, "buffer")
+    buffer.balance, buffer.target = 1_000_000, 1_000_000
+    store.save_state(st)
+    before = store.get_state(uid)
+    food = next(f for f in before.funds if "Ăn uống" in f.name)
+    args = {"to_fund": food.name, "from_fund": buffer.name, "amount": 300_000,
+            "reason": "r", "if_not": "n"}
+    mock_llm(LLMResponse(text="", tool_calls=[{"toolUseId": "1", "name": "propose_transfer",
+                                               "input": args}]),
+             LLMResponse(text="Momchi soạn Lời dặn rồi, bạn duyệt nhé."))
+    r = client.post("/api/users/vanphong/chat", headers=h,
+                    json={"text": "tăng quỹ ăn uống thêm 300k, lấy từ dự phòng"})
+    [p] = r.json()["proposals"]
+    ok = client.post(f"/api/users/vanphong/proposals/{p['id']}/approve", headers=h, json={})
+    assert ok.status_code == 200, ok.text
+    after = store.get_state(uid)
+    bal = {f.id: f.balance for f in after.funds}
+    assert bal[buffer.id] == 700_000 and bal[food.id] == food.balance + 300_000
+    total = lambda s: s.wallet_balance + sum(f.balance for f in s.funds)  # noqa: E731
+    assert total(after) == total(before)
 
 
 def test_transfer_more_than_balance_is_refused():
@@ -910,3 +971,28 @@ def test_time_budget_setting_lets_slow_model_finish(mock_llm, monkeypatch):
                    LLMResponse(text="Quỹ của bạn vẫn ổn nha."))
     r = client.post("/api/users/vanphong/chat", headers=h, json={"text": "quỹ mình sao rồi"})
     assert len(llm.calls) == 2 and r.json()["text"] == "Quỹ của bạn vẫn ổn nha."
+
+
+def test_transfer_wallet_guess_falls_back_and_failed_call_keeps_amount():
+    """Model tự điền "ví" (người dùng không nói) mà ví không đủ: lấy Quỹ Dự phòng. Lần gọi lỗi
+    trước đó không giữ mất con số 300k của người dùng."""
+    from app.agent.tools import run_tool
+    ctx, saved, _, _ = _transfer_ctx(text="vì ăn nhiều quá, tăng quỹ ăn uống thêm 300k đi")
+    ctx.state.wallet_balance = 0
+    buffer = _fund(ctx.state, "buffer")
+    buffer.balance, buffer.target = 1_500_000, 12_000_000
+    out, ok = run_tool(ctx, "propose_transfer", {
+        "from_fund": "Quỹ Vui chơi tự do", "to_fund": "Quỹ Ăn uống", "amount": 999_999_000,
+        "reason": "r", "if_not": "n"})
+    assert not ok
+    fun = next(f for f in ctx.state.funds if "Vui chơi" in f.name)
+    fun.balance = 0
+    out, ok = run_tool(ctx, "propose_transfer", {
+        "from_fund": fun.name, "to_fund": "Quỹ Ăn uống", "amount": 300_000,
+        "reason": "r", "if_not": "n"})
+    assert not ok and "chỉ có" in out["errors"][0]  # lỗi số dư: chưa tiêu số 300k
+    out, ok = run_tool(ctx, "propose_transfer", {
+        "from_fund": "ví", "to_fund": "Quỹ Ăn uống", "amount": 300_000,
+        "reason": "r", "if_not": "n"})
+    assert ok, out
+    assert out["from"] == buffer.name and saved[-1].payload["below_target"] is True

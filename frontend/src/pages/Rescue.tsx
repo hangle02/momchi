@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { RescueConfirmSheet, RescueReceipt } from "../components/pay/RescueConfirm";
 import CopyMessage from "../components/ui/CopyMessage";
 import { StartOnboarding } from "../components/funds/FundGrid";
 import FundMark from "../components/funds/FundMark";
@@ -544,9 +545,24 @@ export function PlanView({
   const blocked = plan.pay_now === true && !payNow;
   // Bị chặn mà còn cách gom lớp 2: nút chỉ lưu thành Lời dặn. Không thì chặn hẳn.
   const draftOnly = blocked && l2.length > 0;
+  // Tiền thật sự đi (gom đủ, không chỉ lưu Lời dặn): hỏi lại bằng sheet "Xác nhận" như ví thật.
+  const [reviewing, setReviewing] = useState(false);
+  const movesMoney = payNow && !draftOnly && g.total > 0;
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
+      {reviewing && (
+        <RescueConfirmSheet
+          plan={plan}
+          values={values}
+          funds={state.funds}
+          today={state.today}
+          busy={busy}
+          error={message}
+          onConfirm={onConfirm}
+          onClose={() => setReviewing(false)}
+        />
+      )}
       {plan.question && (
         <MomchiBubble
           actions={
@@ -617,7 +633,7 @@ export function PlanView({
           <button
             type="button"
             disabled={busy || nothing || (blocked && !draftOnly)}
-            onClick={onConfirm}
+            onClick={movesMoney ? () => setReviewing(true) : onConfirm}
             className="btn btn-primary min-h-11 w-full sm:w-fit"
           >
             {busy ? "Đang gom…" : confirmLabel(plan, draftOnly)}
@@ -945,6 +961,8 @@ export function DoneCard({
     (a) => a.amount > 0 && plan.advances.some((x) => x.id === a.id),
   );
   const side = repays.length > 0 || result.proposals.length > 0;
+  // Tiền vừa thật sự đi trong lần này (không phải bấm lại phương án cũ): hiện biên nhận như ví.
+  const receipt = !alreadyDone && (!!result.transaction || !!result.action);
 
   useEffect(() => {
     window.scrollTo?.({ top: 0 });
@@ -968,6 +986,9 @@ export function DoneCard({
       className={`grid items-start gap-4 ${side ? "lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]" : "max-w-[760px]"}`}
     >
       <section aria-label="Xong rồi" className="card flex flex-col gap-4">
+        {receipt ? (
+          <RescueReceipt result={result} />
+        ) : (
         <div className="flex items-center gap-3">
           <span
             aria-hidden
@@ -981,8 +1002,9 @@ export function DoneCard({
             {moved ? "Xong rồi!" : "Các Quỹ vẫn giữ nguyên"}
           </h2>
         </div>
-        <p className="text-base leading-6 text-ink">{text}</p>
-        {result.transaction && (
+        )}
+        <p className={receipt ? "well text-sm leading-6 text-ink" : "text-base leading-6 text-ink"}>{text}</p>
+        {result.transaction && !receipt && (
           <p className="text-sm text-muted">
             Đã thanh toán <Money amount={result.transaction.amount} className="font-semibold text-ink" /> cho{" "}
             {plan.reason}.

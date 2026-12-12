@@ -174,3 +174,36 @@ describe("Lịch tiền tới ngày lương", () => {
     expect(html).toContain('aria-hidden="true"');
   });
 });
+
+describe("khoản dự định (chat ghi giúp)", () => {
+  const planned = [
+    { id: "plan-1", date: "2026-11-03", title: "Mua dầu gội", amount: 300_000, category: null, created: "2026-11-02", status: "planned" },
+    { id: "plan-2", date: "2026-11-04", title: "Đi siêu thị", amount: null, category: null, created: "2026-11-02", status: "planned" },
+    { id: "plan-3", date: "2026-11-04", title: "Đã xóa", amount: 1000, category: null, created: "2026-11-02", status: "cancelled" },
+    { id: "plan-4", date: "2026-12-30", title: "Ngoài cửa sổ", amount: 1000, category: null, created: "2026-11-02", status: "planned" },
+  ];
+  const withPlans = { ...state, planned } as unknown as UserState;
+
+  it("hiện khoản dự định trong cửa sổ, bỏ khoản đã xóa và khoản ngoài cửa sổ", () => {
+    const ev = moneyEvents(withPlans, analysis).filter((e) => e.kind === "planned");
+    expect(ev.map((e) => [e.date, e.name, e.amount, e.plannedId])).toEqual([
+      ["2026-11-03", "Mua dầu gội", 300_000, "plan-1"],
+      ["2026-11-04", "Đi siêu thị", null, "plan-2"],
+    ]);
+    expect(eventGlyph(ev[0])).toBe("calendar");
+  });
+
+  it("số tiền dự định hiện kiểu ước lượng; không có số thì ghi Dự định", () => {
+    const ev = moneyEvents(withPlans, analysis).filter((e) => e.kind === "planned");
+    expect(renderToStaticMarkup(<EventAmount e={ev[0]} />)).toContain("~");
+    expect(renderToStaticMarkup(<EventAmount e={ev[1]} />)).toContain("Dự định");
+  });
+
+  it("chi tiết có nút xóa khi có onCancelPlanned", () => {
+    const html = renderToStaticMarkup(
+      <MoneyCalendar state={withPlans} analysis={analysis} initialDetailOpen onCancelPlanned={() => {}} />,
+    );
+    expect(html).toContain("Xóa dự định Mua dầu gội");
+    expect(html).toContain("Dự định của bạn, chưa trừ tiền");
+  });
+});

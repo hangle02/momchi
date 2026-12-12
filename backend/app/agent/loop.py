@@ -23,6 +23,7 @@ from app.agent.context import affordability_line, snapshot
 from app.agent.hold_intent import hold_fast_path
 from app.agent.prompt import SYSTEM_PROMPT, TOOL_SPECS
 from app.agent.safety import safety_reply
+from app.agent.suggested import suggested_reply, suggestion_kind
 from app.agent.tools import (
     CASH_MERCHANT,
     INCOME_SOURCE_DEFAULT,
@@ -437,6 +438,9 @@ def run_chat(ctx: AgentContext, text: str, history: list[ChatMessage], llm: LLMC
     tool_errors = 0
     text_only = no_tool_turn(text)  # hủy / giả lệnh: chỉ trả lời bằng lời
     fast = cash_fast_path(ctx, text) or (None if text_only else income_fast_path(ctx, text))
+    if not fast and (kind := suggestion_kind(text)):
+        # Bấm câu gợi ý sẵn: trả lời bằng code, không chờ LLM (agent/suggested.py).
+        fast = quick_reply(ctx, text) if kind == "quick" else suggested_reply(ctx, kind)
     if fast:
         msg = ChatMessage(role="assistant", text=clean_text(fast), proposals=list(ctx.created),
                           at=ctx.now)

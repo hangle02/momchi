@@ -14,6 +14,7 @@ from __future__ import annotations
 import re
 from datetime import date, timedelta
 
+from app.analyzer.patterns import next_sales
 from app.models import Analysis, Direction, FundType, Transaction, UserState
 from app.planner.fallback import CATEGORY_NAMES
 from app.rules.rescue import next_money
@@ -124,6 +125,23 @@ def affordability_line(state: UserState, text: str) -> str | None:
             f"{verdict}. Trả lời đúng kết luận này.")
 
 
+def plan_and_sale_lines(state: UserState) -> list[str]:
+    """Khoản dự định người dùng đã nhờ ghi (Lịch tiền) + các đợt sale tham khảo sắp tới."""
+    out = []
+    planned = sorted((p for p in state.planned if p.status == "planned" and p.date >= state.today),
+                     key=lambda p: p.date)[:5]
+    if planned:
+        out.append("Dự định đã ghi vào Lịch tiền (chưa trừ tiền): " + "; ".join(
+            f"{_d(p.date)} {p.title}" + (f" {vnd(p.amount)}" if p.amount else "")
+            for p in planned) + ".")
+    sales = next_sales(state.today)
+    if sales:
+        out.append("Lịch sale tham khảo của các sàn (ngày đôi, giữa tháng, sale lương, Black "
+                   "Friday…; không phải lịch chính thức, không biết giá): "
+                   + "; ".join(sales) + ".")
+    return out
+
+
 def snapshot(state: UserState, analysis: Analysis | None, real_clock: bool,
              transactions: list[Transaction] | None = None) -> str:
     """Khối chữ ngắn mô tả tình hình tiền hiện tại. `analysis` None (lỗi) thì bỏ phần lịch sử.
@@ -141,6 +159,7 @@ def snapshot(state: UserState, analysis: Analysis | None, real_clock: bool,
                  for f in state.funds[:MAX_FUNDS]]
         lines.append("Các Quỹ: " + "; ".join(funds) + ".")
 
+    lines += plan_and_sale_lines(state)
     if analysis is None:
         return "\n".join(lines)
 
@@ -197,4 +216,5 @@ def snapshot(state: UserState, analysis: Analysis | None, real_clock: bool,
     return "\n".join(lines)
 
 
-__all__ = ["affordability_line", "spendable_now", "day_line", "monthly_average", "snapshot", "vnd"]
+__all__ = ["affordability_line", "day_line", "monthly_average", "plan_and_sale_lines", "snapshot",
+           "spendable_now", "vnd"]

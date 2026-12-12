@@ -417,6 +417,69 @@ class HoldSource(BaseModel):
     returned: VND = 0
 
 
+class PlannedSpend(BaseModel):
+    """Khoản người dùng DỰ ĐỊNH chi vào một ngày ("note lại, mai mình đi mua dầu gội 300k"): chỉ
+    ghi vào Lịch tiền để nhắc, KHÔNG giữ hay trừ tiền. Chat ghi qua tool add_planned."""
+
+    id: str
+    date: date
+    title: str = Field(min_length=1, max_length=60)
+    amount: VND | None = None
+    category: Category | None = None
+    created: date
+    status: Literal["planned", "cancelled"] = "planned"
+
+
+class GroupContribution(BaseModel):
+    """Một lần người thân góp vào Quỹ nhóm tạm (người dùng tự ghi; bản demo không có người khác
+    góp thật)."""
+
+    date: date
+    amount: VND = Field(gt=0)
+    who: str = Field(default="", max_length=40)
+
+
+class GroupFund(BaseModel):
+    """Quỹ nhóm tạm nhờ gia đình / bạn bè góp (Cần tiền gấp → duyệt gợi ý "Quỹ nhóm tạm").
+
+    Tiền trong Quỹ nhóm là tiền người khác góp, CHƯA phải của người dùng: không tính vào tổng
+    Quỹ, không chạy quy tắc. Rút về ví thì mới vào ví (`withdrawn`). Số dư = collected − withdrawn.
+    """
+
+    id: str
+    name: str = Field(min_length=1, max_length=60)
+    reason: str = Field(default="", max_length=120)
+    target: VND = Field(gt=0)
+    due: date | None = None  # mong mọi người góp trước ngày này
+    plan_id: str | None = None  # phương án Cần tiền gấp đã sinh ra Quỹ này
+    created: date
+    message: str = ""  # lời nhờ gia đình Momchi soạn sẵn (người dùng tự gửi)
+    contributions: list[GroupContribution] = Field(default_factory=list)
+    withdrawn: VND = 0
+    status: Literal["active", "closed"] = "active"
+
+    @property
+    def collected(self) -> int:
+        return sum(c.amount for c in self.contributions)
+
+    @property
+    def balance(self) -> int:
+        return self.collected - self.withdrawn
+
+
+class GroupContributeRequest(BaseModel):
+    """POST /users/{id}/group-funds/{gid}/contribute."""
+
+    amount: VND = Field(gt=0, le=200_000_000)
+    who: str = Field(default="", max_length=40)
+
+
+class GroupWithdrawRequest(BaseModel):
+    """POST /users/{id}/group-funds/{gid}/withdraw. amount None = rút hết."""
+
+    amount: VND | None = Field(default=None, gt=0)
+
+
 class WalletHold(BaseModel):
     """Tiền đã gom về Ví MoMo cho một khoản sắp chi ("Gom về ví" ở Cần tiền gấp), CHƯA trả cho ai.
     Phần đang giữ (`remaining`) không bị cất về Quỹ cuối ngày, không bị nạp/ứng/chuyển đi; chỉ dùng
@@ -797,6 +860,10 @@ class UserState(BaseModel):
     chat_session: str | None = None
     # Tiền đã gom về ví cho khoản sắp chi (Cần tiền gấp → "Gom về ví"), chưa trả cho ai.
     holds: list[WalletHold] = Field(default_factory=list)
+    # Khoản dự định chi (chỉ để nhắc trên Lịch tiền, không giữ tiền).
+    planned: list[PlannedSpend] = Field(default_factory=list)
+    # Quỹ nhóm tạm nhờ gia đình góp (ngoài tổng Quỹ của người dùng tới khi rút về ví).
+    group_funds: list[GroupFund] = Field(default_factory=list)
     # Câu trả lời lần lương tăng gần nhất (POST /plan `income_choice`); khác `since` thì hỏi lại.
     income_choice: IncomeChoiceRecord | None = None
 
@@ -1207,6 +1274,10 @@ class ProfileSpec(BaseModel):
     income_kind: IncomeKind = "fixed"
     monthly_income: int = Field(10_000_000, ge=1_000_000, le=200_000_000)
     income_day: int = Field(5, ge=1, le=28, description="Ngày lương/tiền nhà gửi (fixed/variable)")
+    # Thu nhập thất thường / dồn cục: khoảng "từ … đến …" mỗi tháng (góp ý người dùng thử
+    # 12/12/2026). Có khoảng thì monthly_income = trung bình hai đầu; lương cố định thì bỏ qua.
+    income_min: int | None = Field(None, ge=0, le=200_000_000)
+    income_max: int | None = Field(None, ge=0, le=200_000_000)
     rent: int = Field(3_000_000, ge=0, le=100_000_000)
     rent_day: int = Field(5, ge=1, le=28)
     daily_spend: int = Field(120_000, ge=20_000, le=2_000_000)
@@ -1234,6 +1305,13 @@ class ProfileSpec(BaseModel):
     occupation: Occupation | None = None
 
     @property
+    def income_range(self) -> tuple[int, int] | None:
+        """(ít nhất, nhiều nhất) mỗi tháng nếu người dùng khai khoảng, None nếu không."""
+        if self.income_min is None or self.income_max is None:
+            return None
+        return self.income_min, self.income_max
+
+    @property
     def has_cohort(self) -> bool:
         """Đã trả lời ít nhất một câu nhóm: nền ước tính dùng tỉ lệ chi theo nhóm."""
         return any((self.region, self.age_band, self.occupation))
@@ -1246,6 +1324,17 @@ class ProfileSpec(BaseModel):
         for name in ("monthly_income", "rent", "daily_spend", "balance", "surprise_amount",
                      "goal_amount"):
             setattr(self, name, getattr(self, name) // 1000 * 1000)
+        if self.income_kind == "fixed" or self.income_min is None or self.income_max is None:
+            self.income_min = self.income_max = None
+        else:
+            self.income_min = self.income_min // 1000 * 1000
+            self.income_max = self.income_max // 1000 * 1000
+            if self.income_min > self.income_max:
+                raise ValueError("Thu nhập ít nhất cần nhỏ hơn hoặc bằng thu nhập nhiều nhất")
+            mid = (self.income_min + self.income_max) // 2 // 1000 * 1000
+            if mid < 1_000_000:
+                raise ValueError("Thu nhập trung bình mỗi tháng cần từ 1.000.000 đ")
+            self.monthly_income = mid
         self.subscriptions = [k for k in SUBSCRIPTION_KEYS if k in self.subscriptions]
         self.spend_focus = list(dict.fromkeys(self.spend_focus))
         if self.surprise_amount and self.surprise_kind is None:

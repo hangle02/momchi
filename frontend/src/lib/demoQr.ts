@@ -41,11 +41,21 @@ export const DEMO_QRS: DemoQr[] = [
   { id: "person-phat", kind: "person", name: "Trần Minh Phát", note: "QR cá nhân · chuyển tiền" },
 ];
 
+/** Ghi chú mặc định của QR cá nhân: không nhúng vào mã (mã ngắn hơn, dễ quét hơn). */
+export const PERSON_NOTE = "QR cá nhân · chuyển tiền";
+
+/** Chỉ thoát các ký tự làm vỡ chuỗi tham số; chữ có dấu giữ nguyên (mã QR ghi UTF-8). Bản
+ *  `encodeURIComponent` biến mỗi chữ có dấu thành 6–9 ký tự, mã dày gấp rưỡi, camera khó đọc
+ *  khi quét từ màn hình điện thoại khác. */
+function escapeParam(v: string): string {
+  return v.replace(/[%&=+#]/g, (c) => encodeURIComponent(c));
+}
+
 /** Chuỗi để nhúng vào mã QR. */
 export function encodeDemoQr(q: Pick<DemoQr, "kind" | "name" | "note" | "amount">): string {
-  const parts = [`k=${q.kind}`, `n=${encodeURIComponent(q.name)}`];
+  const parts = [`k=${q.kind}`, `n=${escapeParam(q.name)}`];
   if (q.amount != null) parts.push(`a=${q.amount}`);
-  if (q.note) parts.push(`d=${encodeURIComponent(q.note)}`);
+  if (q.note && !(q.kind === "person" && q.note === PERSON_NOTE)) parts.push(`d=${escapeParam(q.note)}`);
   return QR_PREFIX + parts.join("&");
 }
 
@@ -78,7 +88,7 @@ export function parseScannedQr(text: string): ScanResult {
   const name = (params.get("n") ?? "").trim();
   if (name.length < 1 || name.length > QR_NAME_MAX) return { ok: false, reason: "unknown" };
 
-  const note = (params.get("d") ?? "").trim();
+  const note = (params.get("d") ?? "").trim() || (kind === "person" ? PERSON_NOTE : "");
   if (note.length > QR_NOTE_MAX) return { ok: false, reason: "unknown" };
 
   let amount: number | undefined;

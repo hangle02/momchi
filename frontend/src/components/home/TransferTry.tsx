@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { formatMoneyInput } from "../onboarding/CreateProfile";
+import { useMoneyInput } from "../ui/useMoneyInput";
 import { FIELD, FIELD_LABEL } from "../ui/fields";
 import { api } from "../../lib/api";
 import { amountValue } from "../../lib/record";
@@ -52,6 +53,7 @@ export default function TransferTry({
   const [amountText, setAmountText] = useState(() =>
     amountEditable ? (initialAmount ? formatMoneyInput(String(initialAmount)) : "") : "",
   );
+  const money = useMoneyInput(setAmountText);
   const amount = amountEditable ? (amountValue(amountText) ?? 0) : (initialAmount ?? DEMO_TRANSFER.amount);
   const busy = stage === "checking" || stage === "paying";
 
@@ -131,7 +133,7 @@ export default function TransferTry({
             value={amountText}
             disabled={disabled || busy}
             onChange={(e) => {
-              setAmountText(formatMoneyInput(e.target.value));
+              money.onChange(e);
               // Đổi số tiền thì kiểm tra lại từ đầu (dấu hiệu phụ thuộc số tiền).
               setCheck(null);
               setStage("idle");
@@ -139,6 +141,7 @@ export default function TransferTry({
             }}
             className={`${FIELD} tabular`}
           />
+          {money.hint}
         </label>
       )}
 

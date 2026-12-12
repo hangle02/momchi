@@ -121,6 +121,12 @@ export function chatDraftFor(p: Proposal, funds: Pick<Fund, "id" | "name">[]): s
   return title ? `Mình muốn sửa việc "${title}": ` : "Mình muốn sửa việc vừa rồi: ";
 }
 
+/** Gợi ý "Quỹ nhóm tạm" của Cần tiền gấp: duyệt thì backend tạo Quỹ nhóm. */
+export function isGroupFund(p: Proposal): boolean {
+  const src = p.payload.source as { kind?: unknown } | null | undefined;
+  return p.kind === "rescue" && src?.kind === "group_fund";
+}
+
 /** Lời dặn chỉ để Momchi nhắc (không chuyển tiền): Duyệt = "Đã biết". */
 export function isReminder(p: Proposal): boolean {
   return p.kind === "restock_reminder" || (p.kind === "rescue" && !rescueRequestOf(p));

@@ -506,3 +506,41 @@ describe("Câu hỏi nhóm và gợi ý mức chi", () => {
     expect(picked.match(/aria-pressed="true"/g)?.length).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe("thu nhập theo khoảng (thất thường / dồn cục)", () => {
+  const ranged = { ...EMPTY_FORM, income_kind: "variable" as const, rent: "0", daily_spend: "100.000", balance: "0" };
+
+  it("gửi khoảng và lấy trung bình làm monthly_income", () => {
+    const spec = toSpec({ ...ranged, income_min: "4.000.000", income_max: "9.000.000" });
+    expect(spec.income_min).toBe(4_000_000);
+    expect(spec.income_max).toBe(9_000_000);
+    expect(spec.monthly_income).toBe(6_500_000);
+    expect(validateForm({ ...ranged, income_min: "4.000.000", income_max: "9.000.000" })).toEqual({});
+  });
+
+  it("lương cố định không gửi khoảng", () => {
+    const spec = toSpec({ ...DEFAULT_FORM, income_min: "1.000.000", income_max: "2.000.000" });
+    expect(spec.income_min).toBeUndefined();
+    expect(spec.monthly_income).toBe(10_000_000);
+  });
+
+  it("báo lỗi: thiếu một đầu, ít nhất lớn hơn nhiều nhất, trung bình quá thấp", () => {
+    expect(validateForm({ ...ranged, income_max: "9.000.000" }).income_min).toBeTruthy();
+    expect(validateForm({ ...ranged, income_min: "9.000.000", income_max: "4.000.000" }).income_max).toBeTruthy();
+    expect(validateForm({ ...ranged, income_min: "0", income_max: "1.000.000" }).income_max).toBeTruthy();
+    // Có khoảng thì không đòi ô "Mỗi tháng khoảng"
+    expect(validateForm({ ...ranged, income_min: "4.000.000", income_max: "9.000.000" }).monthly_income).toBeUndefined();
+  });
+
+  it("tổng thu tính theo trung bình khoảng", () => {
+    expect(totalIncome({ ...ranged, income_min: "4.000.000", income_max: "9.000.000" })).toBe(6_500_000);
+    expect(totalIncome({ ...ranged, income_min: "4.000.000" })).toBe(0);
+  });
+
+  it("form hiện hai ô Tháng ít nhất / Tháng nhiều nhất", () => {
+    const html = renderToStaticMarkup(<CreateProfile submit={async () => {}} initial={ranged} />);
+    expect(html).toContain("Tháng ít nhất");
+    expect(html).toContain("Tháng nhiều nhất");
+    expect(html).not.toContain("Mỗi tháng khoảng");
+  });
+});

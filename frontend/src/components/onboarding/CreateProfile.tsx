@@ -16,6 +16,7 @@ import type {
   Region,
 } from "../../lib/types";
 import { FIELD } from "../ui/fields";
+import { useMoneyInput } from "../ui/useMoneyInput";
 import Icon from "../ui/icons";
 
 const VND = new Intl.NumberFormat("vi-VN");
@@ -23,6 +24,9 @@ const VND = new Intl.NumberFormat("vi-VN");
 export interface ProfileForm {
   income_kind: IncomeKind;
   monthly_income: string;
+  /** Thất thường / dồn cục: tháng ít nhất và nhiều nhất (thay cho monthly_income). */
+  income_min: string;
+  income_max: string;
   income_day: number;
   /** Nguồn thu thêm ngoài nguồn chính (VD bố mẹ gửi, làm thêm), tối đa MAX_EXTRAS. */
   extras: ExtraRow[];
@@ -44,6 +48,8 @@ export interface ProfileForm {
 export const DEFAULT_FORM: ProfileForm = {
   income_kind: "fixed",
   monthly_income: "10.000.000",
+  income_min: "",
+  income_max: "",
   income_day: 5,
   extras: [],
   rent: "3.000.000",
@@ -63,6 +69,8 @@ export const DEFAULT_FORM: ProfileForm = {
 export const EMPTY_FORM: ProfileForm = {
   income_kind: "fixed",
   monthly_income: "",
+  income_min: "",
+  income_max: "",
   income_day: 5,
   extras: [],
   rent: "",
@@ -124,15 +132,30 @@ export function removeExtraRow(f: ProfileForm, i: number): ProfileForm {
   return { ...f, extras: f.extras.filter((_, j) => j !== i) };
 }
 
+/** Thu nhập thất thường / dồn cục hỏi theo khoảng "tháng ít nhất – tháng nhiều nhất". */
+export function hasRange(f: ProfileForm): boolean {
+  return f.income_kind !== "fixed";
+}
+
+/** Nguồn thu chính mỗi tháng: lương cố định thì số đã nhập, có khoảng thì trung bình hai đầu
+ *  (làm tròn nghìn, như backend); thiếu một đầu thì 0. */
+export function mainIncome(f: ProfileForm): number {
+  if (!hasRange(f)) return moneyValue(f.monthly_income) ?? 0;
+  const lo = moneyValue(f.income_min ?? "");
+  const hi = moneyValue(f.income_max ?? "");
+  if (lo == null || hi == null) return 0;
+  return Math.floor((lo + hi) / 2 / 1000) * 1000;
+}
+
 /** Tổng thu mỗi tháng = nguồn chính + các nguồn thu thêm (ô trống tính 0). */
 export function totalIncome(f: ProfileForm): number {
-  return (moneyValue(f.monthly_income) ?? 0) + f.extras.reduce((sum, r) => sum + toExtraIncome(r).amount, 0);
+  return mainIncome(f) + f.extras.reduce((sum, r) => sum + toExtraIncome(r).amount, 0);
 }
 
 /** Tổng để hiện dưới danh sách: chỉ khi nguồn chính và mọi dòng thu thêm đều hợp lệ, không thì null. */
 export function shownTotal(f: ProfileForm): number | null {
   const e = validateForm(f);
-  if (e.monthly_income || f.extras.some((_, i) => e[`extra_${i}`])) return null;
+  if (e.monthly_income || e.income_min || e.income_max || f.extras.some((_, i) => e[`extra_${i}`])) return null;
   return totalIncome(f);
 }
 
@@ -266,18 +289,31 @@ export function formatMoneyInput(text: string): string {
   return v == null ? "" : VND.format(v);
 }
 
-export type FormErrors = Partial<Record<MoneyKey | `extra_${number}`, string>>;
+export type FormErrors = Partial<Record<MoneyKey | "income_min" | "income_max" | `extra_${number}`, string>>;
 
 /** Lỗi (tiếng Việt) theo từng ô tiền; ô hợp lệ thì không có khóa. Nguồn thu thêm thứ i: khóa `extra_i`. */
 export function validateForm(f: ProfileForm): FormErrors {
   const errors: FormErrors = {};
   (Object.keys(LIMITS) as MoneyKey[]).forEach((k) => {
+    if (k === "monthly_income" && hasRange(f)) return; // hỏi theo khoảng, kiểm tra bên dưới
     const { min, max, label } = LIMITS[k];
     const v = moneyValue(f[k]);
     if (v == null) errors[k] = `${label} đang để trống, bạn nhập giúp Momchi nha.`;
     else if (v < min || v > max)
       errors[k] = `${label} nên từ ${VND.format(min)} đ đến ${VND.format(max)} đ nha.`;
   });
+  if (hasRange(f)) {
+    const lo = moneyValue(f.income_min ?? "");
+    const hi = moneyValue(f.income_max ?? "");
+    const top = LIMITS.monthly_income.max;
+    if (lo == null) errors.income_min = "Tháng ít nhất bạn nhận khoảng bao nhiêu? Bạn nhập giúp Momchi nha.";
+    else if (lo > top) errors.income_min = `Tháng ít nhất nên tới ${VND.format(top)} đ thôi nha.`;
+    if (hi == null) errors.income_max = "Tháng nhiều nhất bạn nhận khoảng bao nhiêu? Bạn nhập giúp Momchi nha.";
+    else if (hi > top) errors.income_max = `Tháng nhiều nhất nên tới ${VND.format(top)} đ thôi nha.`;
+    else if (lo != null && hi < lo) errors.income_max = "Tháng nhiều nhất cần lớn hơn hoặc bằng tháng ít nhất nha.";
+    else if (lo != null && mainIncome(f) < LIMITS.monthly_income.min)
+      errors.income_max = `Trung bình mỗi tháng cần từ ${VND.format(LIMITS.monthly_income.min)} đ nha.`;
+  }
   f.extras.forEach((r, i) => {
     const v = moneyValue(r.amount);
     const { min, max } = EXTRA_LIMITS;
@@ -290,7 +326,10 @@ export function validateForm(f: ProfileForm): FormErrors {
 export function toSpec(f: ProfileForm): ProfileSpec {
   return {
     income_kind: f.income_kind,
-    monthly_income: moneyValue(f.monthly_income) ?? 0,
+    monthly_income: mainIncome(f),
+    ...(hasRange(f)
+      ? { income_min: moneyValue(f.income_min) ?? 0, income_max: moneyValue(f.income_max) ?? 0 }
+      : {}),
     income_day: f.income_day,
     // Không có nguồn thu thêm thì bỏ hẳn trường: payload cũ giữ nguyên.
     ...(f.extras.length > 0 ? { extra_incomes: f.extras.map(toExtraIncome) } : {}),
@@ -436,6 +475,7 @@ function MoneyField({
   placeholder?: string;
   onChange: (v: string) => void;
 }) {
+  const money = useMoneyInput(onChange);
   return (
     <label className="flex flex-col gap-2 text-sm font-medium text-ink">
       {label}
@@ -444,11 +484,12 @@ function MoneyField({
         autoComplete="off"
         value={value}
         placeholder={placeholder}
-        onChange={(e) => onChange(formatMoneyInput(e.target.value))}
+        onChange={money.onChange}
         aria-invalid={error ? true : undefined}
         className={`${FIELD} tabular`}
       />
-      {note && !error && <span className="text-xs font-normal text-muted">{note}</span>}
+      {!error && money.hint}
+      {note && !error && !money.rejected && <span className="text-xs font-normal text-muted">{note}</span>}
       {error && (
         <span role="alert" className="text-xs font-normal text-coral-text">
           {error}
@@ -482,6 +523,8 @@ export interface CreateProfileProps {
   note?: string;
   /** Giá trị ban đầu của form (tài khoản thật dùng EMPTY_FORM); mặc định DEFAULT_FORM. */
   initial?: ProfileForm;
+  /** Gọi mỗi lần form đổi (VD lưu nháp ở /start). */
+  onFormChange?: (form: ProfileForm) => void;
 }
 
 /** Form câu hỏi về thu chi: backend dựng 6 tháng giao dịch giả lập theo câu trả lời. */
@@ -491,8 +534,19 @@ export default function CreateProfile({
   submitLabel = "Bắt đầu",
   note = "Momchi tạo 6 tháng giao dịch giả lập theo các câu trả lời này.",
   initial = DEFAULT_FORM,
+  onFormChange,
 }: CreateProfileProps) {
   const [form, setForm] = useState<ProfileForm>(initial);
+  const onFormChangeRef = useRef(onFormChange);
+  onFormChangeRef.current = onFormChange;
+  const firstForm = useRef(true);
+  useEffect(() => {
+    if (firstForm.current) {
+      firstForm.current = false;
+      return;
+    }
+    onFormChangeRef.current?.(form);
+  }, [form]);
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -715,13 +769,33 @@ export default function CreateProfile({
         </fieldset>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <MoneyField
-            label="Mỗi tháng khoảng"
-            placeholder="VD 10.000.000"
-            value={form.monthly_income}
-            error={errors.monthly_income}
-            onChange={(v) => set("monthly_income", v)}
-          />
+          {hasRange(form) ? (
+            <>
+              <MoneyField
+                label="Tháng ít nhất"
+                placeholder="VD 4.000.000"
+                value={form.income_min}
+                error={errors.income_min}
+                onChange={(v) => set("income_min", v)}
+              />
+              <MoneyField
+                label="Tháng nhiều nhất"
+                placeholder="VD 9.000.000"
+                note="Thu nhập lên xuống thì nhập khoảng, Momchi tính theo cả tháng ít lẫn tháng nhiều."
+                value={form.income_max}
+                error={errors.income_max}
+                onChange={(v) => set("income_max", v)}
+              />
+            </>
+          ) : (
+            <MoneyField
+              label="Mỗi tháng khoảng"
+              placeholder="VD 10.000.000"
+              value={form.monthly_income}
+              error={errors.monthly_income}
+              onChange={(v) => set("monthly_income", v)}
+            />
+          )}
           {show.income && (
             <DayField
               label={form.income_kind === "variable" ? "Ngày nhận khoản chính" : "Ngày nhận"}

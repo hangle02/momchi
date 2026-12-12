@@ -186,8 +186,9 @@ _EXTRA_CODE = {"gia_dinh": "g", "lam_them": "l", "cho_thue": "t", "khac": "k"}
 _CODE_EXTRA = {v: k for k, v in _EXTRA_CODE.items()}
 _EXTRA_ITEM = r"[gltk]\d+d\d+"
 _EXTRA_ITEM_RE = re.compile(r"^([gltk])(\d+)d(\d+)$")
+# Khoảng thu nhập (tùy chọn): "_r<ít nhất nghìn>-<nhiều nhất nghìn>", sau phần nguồn thu thêm.
 _ID_RE = re.compile(r"^u_([fvl])(\d+)_(\d+)_(\d+)_(\d+)_(\d+)_(\d+)_(\d+)_(\d+)"
-                    rf"(?:_x({_EXTRA_ITEM}(?:-{_EXTRA_ITEM})*))?$")
+                    rf"(?:_x({_EXTRA_ITEM}(?:-{_EXTRA_ITEM})*))?(?:_r(\d+)-(\d+))?$")
 
 
 def encode_profile_id(spec: ProfileSpec) -> str:
@@ -204,6 +205,8 @@ def encode_profile_id(spec: ProfileSpec) -> str:
     if spec.extra_incomes:
         pid += "_x" + "-".join(f"{_EXTRA_CODE[e.kind]}{e.amount // 1000}d{e.day}"
                                for e in spec.extra_incomes)
+    if spec.income_range:
+        pid += f"_r{spec.income_range[0] // 1000}-{spec.income_range[1] // 1000}"
     return pid
 
 
@@ -212,7 +215,7 @@ def decode_profile_id(pid: str) -> ProfileSpec:
     m = _ID_RE.match(pid)
     if not m:
         raise KeyError(pid)
-    code, inc, day, rent, rday, mask, daily, bal, seed, extras = m.groups()
+    code, inc, day, rent, rday, mask, daily, bal, seed, extras, rlo, rhi = m.groups()
     mask_i = int(mask)
     if mask_i >= COOKS_BIT << 1:
         raise KeyError(pid)
@@ -225,7 +228,9 @@ def decode_profile_id(pid: str) -> ProfileSpec:
             rent=int(rent) * 1000, rent_day=int(rday), daily_spend=int(daily) * 1000,
             subscriptions=[k for i, k in enumerate(SUB_KEYS) if mask_i & (1 << i)],
             cooks=bool(mask_i & COOKS_BIT), balance=int(bal) * 1000, seed=int(seed),
-            extra_incomes=extra_incomes)
+            extra_incomes=extra_incomes,
+            income_min=int(rlo) * 1000 if rlo else None,
+            income_max=int(rhi) * 1000 if rhi else None)
     except ValueError as exc:
         raise KeyError(pid) from exc
     if encode_profile_id(spec) != pid:
@@ -251,6 +256,10 @@ def _bio(s: ProfileSpec) -> str:
         "variable": f"Thu nhập biến động khoảng {_tr(s.monthly_income)}/tháng",
         "lump": f"Thu nhập dồn cục khoảng {_tr(s.monthly_income)}/tháng, không cố định ngày",
     }[s.income_kind]
+    if s.income_range:
+        lo, hi = s.income_range
+        income = income.replace(f"khoảng {_tr(s.monthly_income)}/tháng",
+                                f"từ {_tr(lo)} đến {_tr(hi)}/tháng")
     for e in s.extra_incomes:
         income += f" + {e.display_name} {_tr(e.amount)} ngày {e.day}"
     parts = [income]
@@ -416,11 +425,11 @@ def _fill_declared(b: Builder, s: ProfileSpec) -> None:
             # "Thất thường": một khoản chính về đúng ngày người dùng chọn, số tiền lên xuống
             # quanh mức khai (±20%). Không tự thêm nguồn phụ: nguồn khác người dùng tự khai qua
             # "Thêm nguồn thu khác" (extra_incomes).
-            amount = round(s.monthly_income * rng.uniform(0.8, 1.2) / 1000) * 1000
+            amount = round(_month_income(s, rng, 0.8, 1.2) / 1000) * 1000
             add(date(y, m, s.income_day), amount, "in", "Thu nhập chính", "thu_nhap", "transfer",
                 recurring=True)
         else:
-            total = round(s.monthly_income * rng.uniform(0.6, 1.4))
+            total = _month_income(s, rng, 0.6, 1.4)
             for amount in _split(rng, total, rng.randint(2, 3), step=500_000):
                 add(date(y, m, rng.randint(1, last)), amount, "in", "Thu nhập", "thu_nhap",
                     "transfer")
@@ -487,6 +496,16 @@ def account_history(spec: ProfileSpec, end: date) -> list[Transaction]:
     return [t.model_copy() for t in _account_history(spec.model_dump_json(), end)]
 
 
+def _month_income(s: ProfileSpec, rng: random.Random, lo: float, hi: float) -> int:
+    """Tổng thu nguồn chính một tháng (thất thường / dồn cục): trong khoảng người dùng khai nếu
+    có, không thì monthly_income × [lo, hi]. Mỗi nhánh gọi rng đúng một lần, nên hồ sơ cũ (không
+    có khoảng) sinh ra y như trước."""
+    r = s.income_range
+    if r:
+        return round(rng.uniform(r[0], r[1]) / 1000) * 1000
+    return round(s.monthly_income * rng.uniform(lo, hi))
+
+
 def _fill_profile(b: Builder, s: ProfileSpec) -> None:
     """Sinh giao dịch theo câu trả lời trên khoảng thời gian của Builder (b.months, b.start…).
     Hai mốc cố định của 3 persona (Hasaki 12/5, sửa xe 12/9) tính tương đối: ngày 12 của tháng
@@ -503,15 +522,18 @@ def _fill_profile(b: Builder, s: ProfileSpec) -> None:
             b.add(date(y, m, s.income_day), s.monthly_income, "in", "Cty TNHH Của Bạn",
                   "Lương tháng", "thu_nhap", "transfer", recurring=True)
         elif s.income_kind == "variable":
-            base = s.monthly_income * 6 // 10 // 1000 * 1000
+            # Có khoảng: phần chắc chắn (ít nhất) về đúng ngày, phần còn lại lắt nhắt trong tháng.
+            r = s.income_range
+            base = (r[0] if r else s.monthly_income * 6 // 10) // 1000 * 1000
             b.add(date(y, m, s.income_day), base, "in", "Gia đình", "Gia đình chuyển tiền",
                   "thu_nhap", "transfer", recurring=True)
-            extra = round(s.monthly_income * rng.uniform(0.2, 0.6))
+            extra = (round(rng.uniform(0, r[1] - r[0])) if r
+                     else round(s.monthly_income * rng.uniform(0.2, 0.6)))
             for amount in _split(rng, extra, rng.randint(3, 7)):
                 b.add(date(y, m, rng.randint(1, last)), amount, "in", "Khách làm thêm",
                       "Tiền làm thêm", "thu_nhap", "transfer")
         else:
-            total = round(s.monthly_income * rng.uniform(0.6, 1.4))
+            total = _month_income(s, rng, 0.6, 1.4)
             for amount in _split(rng, total, rng.randint(2, 3), step=500_000):
                 b.add(date(y, m, rng.randint(1, last)), amount, "in",
                       rng.choice(["Agency Mặt Trời", "Studio Cầu Vồng", "Cty Biển Xanh"]),

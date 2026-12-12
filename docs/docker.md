@@ -64,6 +64,12 @@ python3 scripts/tracking_report.py ./events-$(date +%F) --out ./bao-cao   # báo
 File sự kiện có **nội dung chat** của người dùng: chỉ đội đọc, không đưa lên chỗ công khai.
 Tắt tracking: `TRACKING_DIR= docker compose up -d`.
 
+**Trang thống kê** (service `stats`, `scripts/stats_server.py`): xem báo cáo trên trình duyệt,
+cập nhật mỗi lần tải trang, có chat, góp ý, khảo sát và nút tải CSV. Không có mật khẩu nên chỉ
+mở trên IP mạng riêng: đặt `STATS_BIND=<IP NetBird của server>` trong `./.env` cạnh
+`docker-compose.yml` (thiếu thì chỉ mở ở 127.0.0.1). Trên momchi-server: http://100.84.7.90:8090/.
+Không trỏ tunnel Cloudflare vào cổng này. Deploy lại thì rsync thêm `scripts/`.
+
 ## Lưu ý
 
 - **HTTPS**: container chỉ có HTTP. Nên đặt Caddy, Traefik hoặc nginx của server phía trước để

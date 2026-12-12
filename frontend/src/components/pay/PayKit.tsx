@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import { formatMoneyInput } from "../onboarding/CreateProfile";
+import { useMoneyInput } from "../ui/useMoneyInput";
 import FundMark from "../funds/FundMark";
 import Icon from "../ui/icons";
 import Money from "../ui/Money";
@@ -63,6 +64,7 @@ export function AmountInput({
   quick?: boolean;
   disabled?: boolean;
 }) {
+  const money = useMoneyInput(onChange);
   if (locked != null) {
     return (
       <div className="flex flex-col items-center gap-1 py-2">
@@ -86,13 +88,14 @@ export function AmountInput({
             placeholder="0"
             value={value}
             disabled={disabled}
-            onChange={(e) => onChange(formatMoneyInput(e.target.value))}
+            onChange={money.onChange}
             // Ô co theo số đã gõ để chữ "đ" đứng sát số, như ví thật.
             style={{ width: `${Math.max(1, value.length) + 0.6}ch` }}
             className="tabular max-w-[70vw] min-w-[2ch] bg-transparent text-center text-[32px] font-semibold leading-[48px] text-ink outline-none placeholder:text-faint"
           />
           <span className="text-xl font-semibold text-muted">đ</span>
         </span>
+        {money.hint}
       </label>
       {quick && (
         <ul className="flex flex-wrap justify-center gap-2" aria-label="Số tiền nhanh">

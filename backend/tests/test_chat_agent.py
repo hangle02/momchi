@@ -115,7 +115,7 @@ def test_prompt_rules_and_tools():
     assert {t["toolSpec"]["name"] for t in TOOL_SPECS} == {
         "get_state", "get_analysis", "simulate", "start_rescue", "propose_fund",
         "propose_rule_change", "log_cash_expense", "search_help", "propose_income_share",
-        "propose_transfer", "log_income"}
+        "propose_transfer", "log_income", "add_planned"}
     for phrase in ('Xưng "Momchi"', "Không tư vấn đầu tư", "Không chủ động gợi ý vay",
                    "Chỉ dùng số liệu"):
         assert phrase in SYSTEM_PROMPT
@@ -174,7 +174,7 @@ def test_da_lat_goal_creates_pending_create_fund_only(persona, mock_llm):
             "if_not": "Tiền đi chơi dễ lẫn vào tiền ăn."}),
         LLMResponse(text="Momchi soạn Quỹ Đà Lạt rồi nè, bạn duyệt nhé?"),
     )
-    msg = chat(persona, h, "Tháng sau mình đi Đà Lạt 3 triệu")
+    msg = chat(persona, h, "Tháng sau mình muốn đi Đà Lạt 3 triệu")
     assert len(llm.calls) == 2
     assert msg.role == "assistant" and "Đà Lạt" in msg.text
     [p] = msg.proposals
@@ -226,7 +226,7 @@ def test_invented_amount_is_rejected_and_sent_back(mock_llm):
         tool_use("log_cash_expense", {"description": "Cơm trưa", "amount": 65_000}),
         LLMResponse(text="Bạn chi bao nhiêu nhỉ?"),
     )
-    chat("sinhvien", h, "Cơm trưa 55k")
+    chat("sinhvien", h, "Trưa nay ăn cơm 55k")
     result = llm.calls[1]["messages"][-1]["content"][0]["toolResult"]
     assert result["status"] == "error"
     assert "không có trong tin nhắn hiện tại" in result["content"][0]["json"]["errors"][0]
@@ -237,7 +237,7 @@ def test_invented_amount_is_rejected_and_sent_back(mock_llm):
 def test_loop_stops_after_max_rounds(mock_llm):
     _, h = seeded()
     llm = mock_llm(*[tool_use("get_state", {}, f"t{i}") for i in range(MAX_ROUNDS + 3)])
-    msg = chat("sinhvien", h, "Sao quỹ ăn uống hết nhanh vậy?")
+    msg = chat("sinhvien", h, "Sao quỹ ăn uống tháng này hết nhanh vậy?")
     assert len(llm.calls) == MAX_ROUNDS
     assert msg.text  # vẫn có câu trả lời thân thiện
 
@@ -721,7 +721,7 @@ def test_time_budget_stops_loop_and_counts_each_call(mock_llm, monkeypatch):
     monkeypatch.setattr(loop, "_clock", lambda: next(ticks))
     llm = mock_llm(tool_use("log_cash_expense", {"description": "Cơm trưa", "amount": 55_000}),
                    LLMResponse(text="không tới đây"))
-    msg = chat("sinhvien", h, "Cơm trưa 55k")
+    msg = chat("sinhvien", h, "Trưa nay ăn cơm 55k")
     assert len(llm.calls) == 1 and "ghi nhận" in msg.text
     assert get_store().llm_calls(uid, _llm_day()) == 1
 
@@ -755,7 +755,7 @@ def test_limit_mid_loop_keeps_summary(mock_llm, monkeypatch, tool, args, start):
     _, h = seeded()
     _limit(monkeypatch, 1)
     llm = mock_llm(tool_use(tool, args), LLMResponse(text="không tới đây"))
-    msg = chat("sinhvien", h, "Cơm trưa 55k")
+    msg = chat("sinhvien", h, "Cơm trưa 55k nhé")
     assert len(llm.calls) == 1
     assert msg.text.startswith(start) and msg.text.endswith(LIMIT_TEXT)
 
@@ -826,7 +826,7 @@ def test_claim_without_tool_gets_one_nudge_then_tool_runs(mock_llm):
                                       "category": "an_uong"}),
         LLMResponse(text="Momchi ghi Cơm trưa 55k rồi nha."),
     )
-    msg = chat("sinhvien", h, "Cơm trưa 55k")
+    msg = chat("sinhvien", h, "Trưa nay ăn cơm 55k")
     assert llm.calls[1]["messages"][-1]["content"][0]["text"] == CLAIM_NUDGE
     assert msg.text == "Momchi ghi Cơm trưa 55k rồi nha."
     [tx] = get_store().list_appended_transactions(uid)
@@ -837,7 +837,7 @@ def test_repeated_false_claim_is_never_shown(mock_llm):
     uid, h = seeded()
     llm = mock_llm(LLMResponse(text="Đã ghi nhận rồi nha."),
                    LLMResponse(text="Momchi đã ghi lại cho bạn."))
-    msg = chat("sinhvien", h, "Sao quỹ ăn uống hết nhanh vậy?")
+    msg = chat("sinhvien", h, "Sao quỹ ăn uống tháng này hết nhanh vậy?")
     assert len(llm.calls) == 2  # chỉ nhắc một lần
     assert "đã ghi" not in msg.text.lower() and "ghi nhận rồi" not in msg.text.lower()
     assert get_store().list_appended_transactions(uid) == []
@@ -927,6 +927,6 @@ def test_invite_to_approve_kept_when_proposal_exists(mock_llm):
     mock_llm(tool_use("propose_fund", {"name": "Đà Lạt", "type": "goal", "target": 3_000_000,
                                        "reason": "Đi Đà Lạt", "if_not": "Dễ thiếu tiền"}),
              LLMResponse(text="Momchi soạn Quỹ Đà Lạt rồi nè, bạn duyệt nhé."))
-    msg = chat("sinhvien", h, "Tháng sau mình đi Đà Lạt 3 triệu")
+    msg = chat("sinhvien", h, "Tháng sau mình muốn đi Đà Lạt 3 triệu")
     assert [p.kind for p in msg.proposals] == ["create_fund"]
     assert "bạn duyệt" in msg.text

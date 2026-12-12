@@ -1,6 +1,8 @@
 import { useId, useMemo, useState } from "react";
 import { daysBetween } from "../../lib/coverage";
-import { formatShortDate } from "../../lib/format";
+import { api } from "../../lib/api";
+import { formatShortDate, getCurrentUser } from "../../lib/format";
+import { setUserState } from "../../lib/userState";
 import type { Analysis, Proposal, UserState } from "../../lib/types";
 import { DataRow, Section } from "../onboarding/Onboarding";
 import Icon from "../ui/icons";
@@ -32,6 +34,15 @@ export default function UpcomingMoney({
 }) {
   const [open, setOpen] = useState(false);
   const [more, setMore] = useState(false);
+  // Xóa khoản dự định (chat ghi giúp): chỉ là lời nhắc, không có tiền nào di chuyển.
+  const cancelPlanned = (plannedId: string) => {
+    const user = getCurrentUser();
+    if (!user) return;
+    api.cancelPlanned(user, plannedId).then(
+      (next) => setUserState(user, next),
+      () => {}, // lỗi mạng: khoản vẫn hiện, bấm lại được
+    );
+  };
   const calendarId = useId();
   const moreId = useId();
   const win = useMemo(() => moneyWindow(state.today, analysis), [state.today, analysis]);
@@ -115,7 +126,14 @@ export default function UpcomingMoney({
         </button>
       </Section>
       <div id={calendarId} hidden={!open}>
-        {open && <MoneyCalendar state={state} analysis={analysis} proposals={proposals} />}
+        {open && (
+          <MoneyCalendar
+            state={state}
+            analysis={analysis}
+            proposals={proposals}
+            onCancelPlanned={cancelPlanned}
+          />
+        )}
       </div>
     </>
   );

@@ -14,6 +14,7 @@ Tất cả deterministic, không gọi LLM. LLM chỉ viết câu nhắc từ ou
 
 from __future__ import annotations
 
+import functools
 import json
 from collections import Counter, defaultdict
 from datetime import date, timedelta
@@ -140,6 +141,18 @@ def weekly_saving_for(cycle: RestockCycle, today: date) -> int:
 def load_sale_calendar(path: Path = SALE_CALENDAR_PATH) -> list[dict]:
     data = json.loads(path.read_text(encoding="utf-8"))
     return [{**s, "date": date.fromisoformat(s["date"])} for s in data["sales"]]
+
+
+@functools.lru_cache(maxsize=1)
+def _sales_cached() -> tuple[tuple[date, str], ...]:
+    return tuple((s["date"], s["name"]) for s in load_sale_calendar())
+
+
+def next_sales(today: date, limit: int = 4, within_days: int = 45) -> list[str]:
+    """Các đợt sale tham khảo sắp tới (kể cả hôm nay), dạng "Sale 12.12 (12/12)", cho chat."""
+    end = today + timedelta(days=within_days)
+    return [f"{name} ({d.day}/{d.month})" for d, name in _sales_cached()
+            if today <= d <= end][:limit]
 
 
 def restock_reminder(

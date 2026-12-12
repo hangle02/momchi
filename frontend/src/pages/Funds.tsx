@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { StartOnboarding } from "../components/funds/FundGrid";
 import FundMark from "../components/funds/FundMark";
 import FundsDonut from "../components/funds/FundsDonut";
+import GroupFundCard from "../components/funds/GroupFundCard";
 import { FamilyFundRow } from "../components/family/FamilyEntry";
 import Icon from "../components/ui/icons";
 import MomoFundCard from "../components/funds/MomoFundCard";
@@ -57,6 +58,7 @@ function FundList({ user, state }: { user: string; state: UserState }) {
     ? coverageMap({ ...state, rules }, analysis.data, cash.data ?? [])
     : {};
   const total = state.funds.reduce((s, f) => s + f.balance, 0);
+  const groups = (state.group_funds ?? []).filter((g) => g.status === "active");
 
   const statusOf = (f: Fund): FundStatus | null =>
     f.type === "saving" ? "ok" : coverage[f.id] == null ? null : fundStatus(coverage[f.id]);
@@ -265,14 +267,27 @@ function FundList({ user, state }: { user: string; state: UserState }) {
             <h2 id="group-funds" className="card-title">
               Quỹ nhóm đang tham gia
             </h2>
-            <p className="text-sm text-muted">
-              Chưa có Quỹ nhóm nào. Khi cần tiền gấp, bạn có thể tạo Quỹ nhóm tạm để gia đình, bạn
-              bè cùng góp.
-            </p>
-            <Link to="/rescue" className="btn btn-secondary self-start">
-              <Icon name="siren" size={16} />
-              Cần tiền gấp
-            </Link>
+            {groups.length > 0 ? (
+              <>
+                {groups.map((g) => (
+                  <GroupFundCard key={g.id} user={user} group={g} />
+                ))}
+                <p className="text-xs text-muted">
+                  Tiền người thân góp nằm riêng ở đây, rút về ví thì mới thành tiền của bạn.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="text-sm text-muted">
+                  Chưa có Quỹ nhóm nào. Khi cần tiền gấp, bạn có thể tạo Quỹ nhóm tạm để gia đình,
+                  bạn bè cùng góp.
+                </p>
+                <Link to="/rescue" className="btn btn-secondary self-start">
+                  <Icon name="siren" size={16} />
+                  Cần tiền gấp
+                </Link>
+              </>
+            )}
           </section>
 
           <section aria-labelledby="funds-share" className="card flex flex-col gap-3">

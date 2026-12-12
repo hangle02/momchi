@@ -4,6 +4,7 @@ import Icon from "../components/ui/icons";
 import Money from "../components/ui/Money";
 import { ErrorState, SkeletonCards } from "../components/ui/States";
 import { formatMoneyInput } from "../components/onboarding/CreateProfile";
+import { useMoneyInput } from "../components/ui/useMoneyInput";
 import { FIELD, FIELD_LABEL } from "../components/ui/fields";
 import { api } from "../lib/api";
 import { ADJUST_MERCHANT, cashByDay, cashSpendByCategory, cashSummary, countAdjustment } from "../lib/cash";
@@ -207,6 +208,7 @@ function AmountField({
   quick: number[];
   error?: string | null;
 }) {
+  const money = useMoneyInput(onChange);
   return (
     <div className="flex flex-col gap-2">
       <label className={FIELD_LABEL}>
@@ -216,10 +218,11 @@ function AmountField({
           autoComplete="off"
           placeholder="0"
           value={value}
-          onChange={(e) => onChange(formatMoneyInput(e.target.value))}
+          onChange={money.onChange}
           aria-invalid={error ? true : undefined}
           className={`${FIELD} tabular text-lg`}
         />
+        {!error && money.hint}
       </label>
       <div className="flex flex-wrap gap-2">
         {quick.map((q) => (
@@ -539,6 +542,7 @@ function CountForm({ user, balance, onSaved }: { user: string; balance: number; 
   const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const money = useMoneyInput(setAmount);
   const counted = amount ? amountValue(amount) : null;
   const adj = counted == null ? null : countAdjustment(balance, counted);
 
@@ -577,9 +581,10 @@ function CountForm({ user, balance, onSaved }: { user: string; balance: number; 
           autoComplete="off"
           placeholder={formatMoneyInput(String(Math.max(0, balance)))}
           value={amount}
-          onChange={(e) => setAmount(formatMoneyInput(e.target.value))}
+          onChange={money.onChange}
           className={`${FIELD} tabular text-lg`}
         />
+        {money.hint}
       </label>
       {adj && (
         <p className="well text-sm text-ink">

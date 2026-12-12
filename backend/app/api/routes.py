@@ -76,6 +76,8 @@ from app.models import (
     FundTransferRequest,
     FundTransferResult,
     FundType,
+    GroupContributeRequest,
+    GroupWithdrawRequest,
     HoldSettleRequest,
     HoldSettleResult,
     IncomeChange,
@@ -88,6 +90,7 @@ from app.models import (
     Plan,
     PlanApproveRequest,
     PlanEffect,
+    PlannedSpend,
     PlanRequest,
     Proposal,
     ProposalDecision,
@@ -126,6 +129,7 @@ from app.profile_goal import apply_profile_goal, goal_from_profile
 from app.receipt import MAX_IMAGE_BYTES as RECEIPT_MAX_BYTES
 from app.receipt import ReceiptRead, ReceiptRequest, read_receipt
 from app.receipt_items import ReceiptItemsRead, ReceiptItemsRequest, read_receipt_items
+from app.rules import group_fund as group_rules
 from app.rules.autonomy import UndoError, raise_autonomy_proposals, undo, validate_settings
 from app.rules.engine import NeedBasis, category_daily_average, run_day
 from app.rules.fund_transfer import TransferError, transfer_funds
@@ -1462,6 +1466,7 @@ def chat(uid: CurrentUser, body: ChatRequest) -> ChatMessage:
         real_clock=identity.is_account(uid),
         quick_analysis=lambda: analyze(upto_today(), state.today, allow_llm=False),
         transactions=upto_today,
+        add_planned=lambda item: _append_planned(uid, item),
     )
     day = datetime.now(VN_TZ).date()  # ngày thật: đổi đồng hồ demo không reset giới hạn
     left = get_settings().llm_daily_limit_per_user - store.llm_calls(uid, day)
@@ -1479,6 +1484,64 @@ def chat(uid: CurrentUser, body: ChatRequest) -> ChatMessage:
     store.append_chat(uid, ChatMessage(role="user", text=text, at=now, session=session))
     store.append_chat(uid, reply)
     return reply
+
+
+def _append_planned(uid: str, item: PlannedSpend) -> None:
+    """Đọc state mới nhất rồi mới thêm: chat chạy lâu, không đè thay đổi của request khác."""
+    store = get_store()
+    state = load_state(store, uid)
+    store.save_state(state.model_copy(update={"planned": [*state.planned, item]}))
+
+
+@router.delete("/users/{user_id}/planned/{planned_id}")
+def cancel_planned(uid: CurrentUser, planned_id: str) -> UserState:
+    """Xóa một khoản dự định khỏi Lịch tiền (chỉ là lời nhắc, không có tiền nào di chuyển)."""
+    store = get_store()
+    state = load_state(store, uid)
+    if not any(p.id == planned_id and p.status == "planned" for p in state.planned):
+        raise HTTPException(status_code=404, detail="Không thấy khoản dự định này")
+    planned = [p.model_copy(update={"status": "cancelled"}) if p.id == planned_id else p
+               for p in state.planned]
+    state = state.model_copy(update={"planned": planned})
+    store.save_state(state)
+    return state
+
+
+# ---------- Quỹ nhóm tạm (Cần tiền gấp → nhờ gia đình góp) ----------
+
+
+def _group_call(uid: str, fn) -> UserState:
+    store = get_store()
+    state = load_state(store, uid)
+    try:
+        new_state, tx = fn(state)
+    except group_rules.GroupFundError as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.message) from exc
+    if tx is not None:
+        store.append_transaction(uid, tx)
+    store.save_state(new_state)
+    return new_state
+
+
+@router.post("/users/{user_id}/group-funds/{group_id}/contribute")
+def group_contribute(uid: CurrentUser, group_id: str, body: GroupContributeRequest) -> UserState:
+    """Ghi một lần người thân góp vào Quỹ nhóm (không đổi ví / Quỹ của người dùng)."""
+    return _group_call(uid, lambda st: (
+        group_rules.contribute(st, group_id, body.amount, body.who, st.today), None))
+
+
+@router.post("/users/{user_id}/group-funds/{group_id}/withdraw")
+def group_withdraw(uid: CurrentUser, group_id: str, body: GroupWithdrawRequest) -> UserState:
+    """Rút tiền Quỹ nhóm về ví: Quỹ nhóm giảm đúng bằng số ví tăng, ghi giao dịch tiền vào."""
+    tx_id = f"grp-{uuid.uuid4().hex[:10]}"
+    return _group_call(uid, lambda st: group_rules.withdraw(st, group_id, body.amount, st.today,
+                                                            tx_id))
+
+
+@router.post("/users/{user_id}/group-funds/{group_id}/close")
+def group_close(uid: CurrentUser, group_id: str) -> UserState:
+    """Đóng Quỹ nhóm (phải rút hết tiền về ví trước)."""
+    return _group_call(uid, lambda st: (group_rules.close(st, group_id), None))
 
 
 @router.get("/users/{user_id}/dev/trace")

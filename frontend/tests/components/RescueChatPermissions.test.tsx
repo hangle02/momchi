@@ -108,7 +108,7 @@ describe("ProposalList", () => {
     expect(out).toContain("Quỹ nhóm tạm nhờ gia đình");
     expect(out).toContain("Cả nhà ơi, con cần 232k sửa điện thoại.");
     expect(out).toContain("Sao chép");
-    expect(out).toContain("Momchi không tự làm việc này");
+    expect(out).toContain("Duyệt thì Momchi tạo Quỹ nhóm tạm ở trang Quỹ");
   });
 
   it("routing_confirm nêu khoản chi và Quỹ gợi ý", () => {

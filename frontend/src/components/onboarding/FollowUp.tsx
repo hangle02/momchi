@@ -26,6 +26,7 @@ import MomchiBubble from "../ui/MomchiBubble";
 import { FIELD } from "../ui/fields";
 import Icon from "../ui/icons";
 import { createErrorText, formatMoneyInput, moneyValue } from "./CreateProfile";
+import { useMoneyInput } from "../ui/useMoneyInput";
 
 /** Câu trả lời đang chọn dở cho câu hiện tại (chưa bấm Tiếp). */
 export interface Draft {
@@ -160,6 +161,7 @@ function AmountPicker({
   const v = moneyValue(value);
   const cap = overCap(value, max);
   const noteId = useId();
+  const money = useMoneyInput(onChange);
   return (
     <div className="flex flex-col gap-2">
       <Chips
@@ -177,11 +179,12 @@ function AmountPicker({
             autoComplete="off"
             placeholder="Hoặc nhập số khác"
             value={value}
-            onChange={(e) => onChange(formatMoneyInput(e.target.value))}
+            onChange={money.onChange}
             className={`${FIELD} tabular pr-8`}
           />
           <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted">đ</span>
         </span>
+        {money.hint}
       </label>
       {cap && (
         <p id={noteId} className="text-xs text-muted">

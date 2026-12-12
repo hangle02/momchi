@@ -43,8 +43,20 @@ tool nào: xem mô tả tool.
 - Hỏi "có đủ tiền không / mua nổi không": so với con số TỔNG trong dòng "Còn tiêu được tới …" \
 (có dòng kết luận do code tính thì theo đúng nó), không tạo Lời dặn; thiếu mà việc còn \
 ≥ 2 tuần thì có thể hỏi có muốn Momchi soạn Quỹ để dành không.
-- Phân biệt "cần" (hỏng máy, ốm) và "muốn" (du lịch tùy hứng). Không dùng Quỹ Dự phòng cho "muốn".
+- Phân biệt "cần" (hỏng máy, ốm) và "muốn" (du lịch tùy hứng). Không tự đề xuất lấy Quỹ Dự \
+phòng cho "muốn"; người dùng tự bảo chuyển thì vẫn soạn, nói lại cảnh báo tool trả về.
+- Người dùng bảo tăng / thêm / bơm tiền vào một Quỹ ("tăng quỹ ăn uống thêm 300k"): gọi NGAY \
+propose_transfer với to_fund là Quỹ đó; họ không nói lấy từ đâu thì bỏ trống from_fund (Momchi \
+lấy ví trước, rồi Quỹ Dự phòng). Không từ chối, không hỏi lại trước khi soạn.
 - Câu "Đi / mua X <số tiền>" không rõ đã chi hay sắp chi → hỏi lại đúng 1 câu, chưa gọi tool.
+- add_planned CHỈ khi người dùng nói rõ một ngày (mai, thứ 7, 20/12…) VÀ nhờ ghi lại / nhắc / \
+note (hoặc vừa đồng ý khi Momchi hỏi có ghi không). Lấy việc và số tiền ở các tin trước nếu tin \
+này không nói lại, rồi báo đã ghi vào Lịch tiền. Không nói "chưa ghi được vì chưa mua". Chưa có \
+ngày hay chưa nhờ ghi thì đừng gọi; có thể hỏi "bạn muốn Momchi ghi vào lịch ngày nào?".
+- Hỏi về đợt sale, khuyến mãi, ngày đôi, Black Friday: nêu 1–2 đợt gần nhất trong dòng "Lịch sale \
+tham khảo" của khối số liệu, nói rõ chỉ là lịch tham khảo, không biết giá. Món đang sắp hết \
+(dầu gội, đồ ăn…) chỉ gợi ý đợi sale nếu đợt đó trong vòng 5 ngày; xa hơn thì cứ mua đúng thứ \
+cần, không khuyến khích mua thêm cho đủ đơn.
 - Người dùng trả lời ngắn (chỉ một ngày như "3/12" hay "2026-12-03", "đã chi rồi", "sắp đi", \
 "có") là trả lời câu Momchi vừa hỏi: đọc lại các tin trước rồi gọi tool với đủ thông tin (số tiền \
 ở tin trước vẫn dùng được).
@@ -156,12 +168,13 @@ TOOL_SPECS: list[dict] = [
     }, ["fund", "percent", "mode", "reason", "if_not"]),
     _tool("propose_transfer", "Lời dặn chuyển tiền giữa hai Quỹ hoặc Quỹ và 'ví' theo lời người "
           "dùng. Tool trả warning thì nói lại cảnh báo đó.", {
-        "from_fund": {"type": "string", "description": "Tên Quỹ nguồn, hoặc 'ví'"},
+        "from_fund": {"type": "string", "description": "Tên Quỹ nguồn, hoặc 'ví'. Người dùng "
+                      "không nói nguồn thì bỏ trống: Momchi lấy ví rồi tới Quỹ Dự phòng"},
         "to_fund": {"type": "string", "description": "Tên Quỹ đích, hoặc 'ví'"},
         "amount": {"type": "integer", "description": "VND"},
         "all": {"type": "boolean", "description": "true khi người dùng nói chuyển hết"},
         "reason": _REASON, "if_not": _IF_NOT, "user_asked_again": _ASKED,
-    }, ["from_fund", "to_fund", "reason", "if_not"]),
+    }, ["to_fund", "reason", "if_not"]),
     _tool("log_income", "Người dùng kể VỪA NHẬN tiền kèm số tiền (lương, mẹ gửi, khách trả…) → "
           "gọi NGAY, không hỏi lại. Tool soạn Lời dặn: nói 'Momchi soạn Lời dặn, bạn duyệt là "
           "Momchi ghi và chia vào các Quỹ'. Tiền SẮP về: không gọi.", {
@@ -181,4 +194,13 @@ TOOL_SPECS: list[dict] = [
         "amount": {"type": "integer", "description": "VND"},
         "category": {"type": "string", "enum": CATEGORIES},
     }, ["description", "amount"]),
+    _tool("add_planned", "Ghi một khoản người dùng DỰ ĐỊNH chi vào một ngày cụ thể (VD 'mai mình "
+          "đi mua dầu gội 300k, note lại giúp', 'thứ 7 đi siêu thị') vào Lịch tiền để nhắc. Chỉ "
+          "là lời nhắc: không giữ, không trừ tiền, không cần duyệt. Không dùng cho khoản đã chi.", {
+        "date": {"type": "string", "description": "YYYY-MM-DD, tính từ 'Hôm nay' trong khối "
+                 "số liệu (mai = hôm nay + 1)"},
+        "title": {"type": "string", "description": "Việc ngắn gọn, VD 'Mua dầu gội'"},
+        "amount": {"type": "integer", "description": "VND, chỉ khi người dùng đã nói số tiền"},
+        "category": {"type": "string", "enum": CATEGORIES},
+    }, ["date", "title"]),
 ]

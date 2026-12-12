@@ -19,6 +19,7 @@ import {
 import IncomeChangeCard from "../components/plan/IncomeChangeCard";
 import RuleFieldEditor from "../components/rules/RuleFieldEditor";
 import RuleSentence from "../components/rules/RuleSentence";
+import PlanProgress from "../components/plan/PlanProgress";
 import { EmptyState, ErrorState, SkeletonCards } from "../components/ui/States";
 import { clearActivity } from "../lib/activity";
 import { api } from "../lib/api";
@@ -80,7 +81,13 @@ export default function PlanPage() {
   const user = getCurrentUser() ?? "";
   const { data, error, loading, reload } = useAsync(() => loadPlan(user), [user]);
 
-  if (loading) return <SkeletonCards count={4} label="Momchi đang soạn kế hoạch Quỹ…" />;
+  if (loading)
+    return (
+      <div className="flex flex-col gap-4">
+        <PlanProgress />
+        <SkeletonCards count={3} label="Momchi đang soạn kế hoạch Quỹ…" />
+      </div>
+    );
   if (error || !data) return <ErrorState {...friendlyError(error)} onRetry={reload} />;
   return (
     <PlanEditor user={user} initial={data.draft} today={data.today} approved={data.approved} wallet={data.wallet} />
@@ -503,11 +510,7 @@ function PlanEditor({
               {regen.busy ? "Đang tính…" : "Gửi"}
             </button>
           </div>
-          {regen.busy && (
-            <p role="status" className="text-xs text-muted">
-              Momchi đang tính lại kế hoạch…
-            </p>
-          )}
+          {regen.busy && <PlanProgress compact title="Momchi đang tính lại kế hoạch" />}
           {regen.note && (
             <p role="status" className="flex items-start gap-1.5 text-xs font-medium text-mint-text">
               <Icon name="check" size={12} className="mt-0.5" />

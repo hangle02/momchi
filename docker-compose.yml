@@ -25,6 +25,21 @@ services:
     ports:
       - "${WEB_PORT:-8080}:80"
 
+  # Trang thống kê tracking cho đội (scripts/stats_server.py), đọc /data/events chỉ đọc.
+  # Không mật khẩu, có nội dung chat: chỉ mở trên IP mạng riêng. Mặc định 127.0.0.1; trên server
+  # đặt STATS_BIND=<IP NetBird> trong ./.env. Không đi qua tunnel (tunnel chỉ trỏ cổng 8080).
+  stats:
+    image: python:3.12-alpine
+    restart: unless-stopped
+    command: python3 /app/stats_server.py /data/events --port 8090
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - momchi-data:/data:ro
+      - ./scripts:/app:ro
+    ports:
+      - "${STATS_BIND:-127.0.0.1}:${STATS_PORT:-8090}:8090"
+
   # Cloudflare Tunnel: đưa app ra Internet có HTTPS mà không mở cổng router. Chỉ chạy khi bật profile:
   # `docker compose --profile tunnel up -d`. Token đặt trong ./.env.tunnel (TUNNEL_TOKEN=...),
   # không commit. Trên Cloudflare, Public Hostname trỏ tới service HTTP (không phải HTTPS)

@@ -26,6 +26,7 @@ from app.models import (
     Proposal,
     ProposalDecision,
     ProposalStatus,
+    RescueSource,
     RoutingOverride,
     Rule,
     Transaction,
@@ -33,6 +34,7 @@ from app.models import (
 )
 from app.planner.validator import structural_errors
 from app.rules.autonomy import action_of_proposal, apply_raise_autonomy
+from app.rules.group_fund import GroupFundError, create_from_rescue
 from app.rules.hold import HoldError, settle_hold
 from app.rules.payment import ACTION as PAYMENT_ACTION
 from app.rules.payment import UNDO_WINDOW, fund_needed, process_payment, vnd
@@ -282,7 +284,8 @@ def _transfer(state: UserState, p: Proposal, now: datetime, decision: ProposalDe
         # Chat chỉ được rút phần Quỹ Dự phòng vượt mức dự phòng (số dư có thể đã đổi từ lúc soạn).
         for src, _, amount in moves:
             fund = w.funds.get(src) if src else None
-            if fund is not None and fund.type == FundType.BUFFER and amount > buffer_surplus(fund):
+            if (fund is not None and fund.type == FundType.BUFFER and not pl.get("below_target")
+                    and amount > buffer_surplus(fund)):
                 raise ApplyError(409, "Quỹ Dự phòng giờ không còn đủ phần vượt mức dự phòng để "
                                       "rút. Cần tiền gấp thì bạn bấm \"Cần tiền gấp\" nha.")
     if pl.get("all") and len(moves) == 1 and moves[0][0] is not None:
@@ -531,6 +534,17 @@ def apply_proposal(
         # Tiền vào cần chạy quy tắc khi có tiền về (engine + store): routes.approve_proposal xử lý
         # trước khi tới đây. Tới đây là gọi sai chỗ: không lặng lẽ đánh dấu đã duyệt.
         raise ApplyError(409, "Khoản tiền vào được ghi ở bước duyệt riêng, chưa ghi được ở đây.")
+    elif p.kind == "rescue" and (p.payload.get("source") or {}).get("kind") == "group_fund":
+        # Duyệt "Quỹ nhóm tạm": tạo Quỹ nhóm (tiền người thân góp sau, ngoài tiền của user).
+        try:
+            source = RescueSource.model_validate(p.payload["source"])
+            new_state, _ = create_from_rescue(state, p.payload.get("plan_id"), source,
+                                              state.today)
+        except GroupFundError as exc:
+            raise ApplyError(exc.status, exc.message) from exc
+        except ValidationError as exc:
+            raise ApplyError(422, "Gợi ý Quỹ nhóm này không còn đọc được.") from exc
+        res = Applied(new_state, p)
     else:  # rescue, restock_reminder: FE mở màn tương ứng, không chuyển tiền
         res = Applied(state, p)
     res.proposal = _decided(res.proposal, ProposalStatus.APPROVED, state.today)

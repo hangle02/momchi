@@ -31,6 +31,7 @@ from pydantic import ValidationError
 
 from app.agent.context import vnd as short_vnd
 from app.agent.proposals import RULE, is_snoozed, new_errors
+from app.analyzer.patterns import next_sales
 from app.llm.client import LLMLimitReached  # re-export: chỗ cũ import từ đây
 from app.models import (
     WALLET_ID,
@@ -41,6 +42,7 @@ from app.models import (
     FundType,
     GoalContribution,
     PaymentChannel,
+    PlannedSpend,
     Proposal,
     ProposalStatus,
     RescueRequest,
@@ -128,6 +130,9 @@ class AgentContext:
     quick_analysis: Callable[[], Analysis] | None = None
     # Giao dịch tới hôm nay (lịch sử + phiên) cho khối số liệu: bỏ khoản cố định đã trả kỳ này.
     transactions: Callable[[], list[Transaction]] | None = None
+    # Ghi khoản dự định vào state (routes tiêm vào: đọc state mới nhất rồi lưu); None = chỉ thêm
+    # vào ctx.state (test).
+    add_planned: Callable[[PlannedSpend], None] | None = None
 
     def amount_available(self, amount: int) -> bool:
         """`amount` có trong tin nhắn hiện tại (hoặc tin trước, nếu đây là câu trả lời cho câu
@@ -694,14 +699,52 @@ def _find_place(ctx: AgentContext, ref: str) -> tuple[str, str]:
     return f.id, f.name
 
 
+_AUTO_SRC_WORDS = {"", "tu-chon", "auto", "bat-ky", "dau-cung-duoc", "momchi-chon"}
+
+
+_WALLET_TEXT_RE = re.compile(r"\b(ví|vi momo|wallet)\b", re.IGNORECASE)
+
+
+def _mentions_wallet(text: str | None) -> bool:
+    """Người dùng có nói tới ví không ("vì" không tính: chỉ nhận "ví" có dấu hoặc "vi momo")."""
+    return bool(_WALLET_TEXT_RE.search(text or ""))
+
+
+def _auto_source(ctx: AgentContext, dst: str, args: dict) -> tuple[str, str]:
+    """Người dùng bảo "tăng Quỹ X thêm 300k" mà không nói lấy từ đâu: tiền rảnh trong ví trước,
+    rồi tới Quỹ Dự phòng (Quỹ đệm, sinh ra để đỡ chỗ hụt). Không tự lấy từ Quỹ chi tiêu / mục
+    tiêu khác: người dùng chưa nói thì đừng đụng."""
+    try:
+        amount = int(args.get("amount"))
+    except (TypeError, ValueError):
+        amount = 0
+    if dst != WALLET_ID and amount > 0 and ctx.state.free_wallet >= amount:
+        return WALLET_ID, "ví MoMo"
+    today = ctx.state.today
+    buffer = next((f for f in ctx.state.funds
+                   if f.type == FundType.BUFFER and f.id != dst and not f.ai_locked
+                   and not f.locked_on(today) and f.balance > 0), None)
+    if buffer is not None and (amount <= 0 or buffer.balance >= amount):
+        return buffer.id, buffer.name
+    raise ToolError("Không đủ tiền rảnh trong ví hay Quỹ Dự phòng để chuyển số này. Hỏi người "
+                    "dùng muốn lấy từ Quỹ nào (from_fund).")
+
+
 def propose_transfer(ctx: AgentContext, args: dict) -> dict:
     """Lời dặn chuyển tiền giữa hai Quỹ (hoặc Quỹ ↔ ví) theo lời người dùng; duyệt mới chuyển.
 
     Áp dụng qua đường `transfer` sẵn có (proposals._transfer: kiểm Quỹ khóa, số dư, bảo toàn
     tiền, Nhật ký có hoàn tác). "Chuyển hết" → `all`: lúc duyệt lấy đúng số dư hiện có của Quỹ
     nguồn (số dư có thể đã đổi từ lúc soạn)."""
-    src, src_name = _find_place(ctx, _require_text(args, "from_fund"))
     dst, dst_name = _find_place(ctx, _require_text(args, "to_fund"))
+    raw_src = args.get("from_fund")
+    auto = not isinstance(raw_src, str) or not raw_src.strip() or slug(raw_src) in _AUTO_SRC_WORDS
+    if not auto and slug(raw_src) in _WALLET_WORDS and not _mentions_wallet(ctx.current_text):
+        auto = True  # model nhỏ hay tự điền "ví" dù người dùng không nói nguồn
+    if auto:
+        src, src_name = _auto_source(ctx, dst, args)
+    else:
+        src, src_name = _find_place(ctx, raw_src)
     if src == dst:
         raise ToolError("Quỹ nguồn và Quỹ đích trùng nhau.")
     funds = {f.id: f for f in ctx.state.funds}
@@ -713,18 +756,16 @@ def propose_transfer(ctx: AgentContext, args: dict) -> dict:
         raise ToolError(f"{funds[src].name} đang khóa để dành (người dùng tự khóa): không lấy "
                         "tiền ra được. Nói người dùng muốn dùng thì mở khóa ở trang Quỹ, phải chờ "
                         "24 giờ.")
-    # Quỹ Dự phòng (đã gộp Quỹ Sinh lời): chỉ phần vượt mức dự phòng được chuyển tự do; phần
-    # trong mức chỉ dùng qua "Cần tiền gấp".
-    surplus = buffer_surplus(funds[src]) if src != WALLET_ID else 0
-    if src != WALLET_ID and funds[src].type == FundType.BUFFER and surplus <= 0:
-        raise ToolError("Quỹ Dự phòng chỉ dùng qua 'Cần tiền gấp' (gọi start_rescue nếu người "
-                        "dùng đang cần tiền gấp), không chuyển tự do.")
-    have = (ctx.state.free_wallet if src == WALLET_ID
-            else surplus if funds[src].type == FundType.BUFFER else funds[src].balance)
+    # Quỹ Dự phòng (đã gộp Quỹ Sinh lời): người dùng tự bảo chuyển thì soạn được tới hết số dư,
+    # phần lấy vào mức dự phòng kèm cảnh báo (người dùng duyệt mới chuyển). "Chuyển hết" từ Dự
+    # phòng thì chốt số lúc soạn, không lấy hết số dư lúc duyệt.
+    is_buffer = src != WALLET_ID and funds[src].type == FundType.BUFFER
+    surplus = buffer_surplus(funds[src]) if is_buffer else 0
+    have = ctx.state.free_wallet if src == WALLET_ID else funds[src].balance
     move_all = bool(args.get("all")) or (args.get("amount") is None
                                         and bool(_ALL_RE.search(ctx.current_text or "")))
-    if move_all:
-        amount = have
+    if move_all:  # "rút hết" Dự phòng: lấy phần vượt mức nếu có, chưa có thì cả số dư
+        amount = surplus if is_buffer and surplus > 0 else have
     else:
         try:
             amount = int(args.get("amount"))
@@ -734,13 +775,8 @@ def propose_transfer(ctx: AgentContext, args: dict) -> dict:
         if not ctx.amount_available(amount):
             raise ToolError(f"amount {amount} không có trong tin nhắn; dùng đúng số người dùng "
                             "nói hoặc hỏi lại.")
-        ctx.take_amount(amount)
     if amount <= 0:
         raise ToolError(f"{src_name} đang không có tiền để chuyển.")
-    if amount > have and surplus > 0:
-        raise ToolError(f"{src_name} chỉ chuyển tự do được phần vượt mức dự phòng "
-                        f"({vnd(have)}), không đủ {vnd(amount)}; phần trong mức chỉ dùng qua "
-                        "'Cần tiền gấp'. Hỏi người dùng chuyển bớt.")
     if amount > have:
         raise ToolError(f"{src_name} chỉ có {vnd(have)}, không đủ {vnd(amount)}. Hỏi người dùng "
                         "chuyển bớt hoặc chuyển hết.")
@@ -748,14 +784,26 @@ def propose_transfer(ctx: AgentContext, args: dict) -> dict:
     if src != WALLET_ID and funds[src].type == FundType.BILLS:
         warning = (f"{src_name} đang giữ tiền cho tiền nhà / hóa đơn; chuyển đi thì có thể thiếu "
                    "khi tới hạn. Nói rõ điều này với người dùng.")
+    below_target = is_buffer and amount > surplus
     reason = _require_text(args, "reason")
+    if below_target:
+        left = funds[src].balance - amount
+        note = (f"Quỹ Dự phòng sẽ còn {vnd(left)}, dưới mức dự phòng {vnd(funds[src].target)}"
+                if funds[src].target else f"Quỹ Dự phòng sẽ còn {vnd(left)}")
+        warning = (f"{note}: lỡ có việc gấp sẽ ít tiền đỡ hơn. Nói rõ điều này với người dùng và "
+                   "gợi ý bù lại khi có tiền về.")
+        reason = f"{reason.rstrip('. ')}. {note}."
     if_not = _require_text(args, "if_not")
     key = f"user_transfer:{src}:{dst}:{'all' if move_all else amount}"
     payload = {"key": key, "from_fund": src, "to_fund": dst, "amount": amount,
                "rule_type": "user_request", "date": ctx.today.isoformat()}
-    if move_all and surplus <= 0:  # Dự phòng: số cố định, lúc duyệt không lấy hết số dư
+    if move_all and not is_buffer:  # Dự phòng: số cố định, lúc duyệt không lấy hết số dư
         payload["all"] = True
+    if below_target:  # người dùng tự bảo lấy vào mức dự phòng: lúc duyệt chỉ cần đủ số dư
+        payload["below_target"] = True
     ctx.check_snooze(key, args)
+    if not move_all:  # chỉ "tiêu" con số khi soạn được: lần gọi lỗi trước không giữ mất số
+        ctx.take_amount(amount)
     p = ctx.add_proposal(Proposal(id=ctx.new_id("p-chat"), kind="transfer", payload=payload,
                                   reason=reason, if_not=if_not))
     out = {"proposal_id": p.id, "status": "pending", "amount": amount, "from": src_name,
@@ -954,6 +1002,67 @@ def search_help(ctx: AgentContext, args: dict) -> dict:
     return {"results": hits}
 
 
+MAX_PLANNED = 30  # khoản dự định đang chờ tối đa mỗi người
+PLANNED_MAX_DAYS = 366
+
+
+def add_planned(ctx: AgentContext, args: dict) -> dict:
+    """Ghi khoản DỰ ĐỊNH chi vào Lịch tiền (nhắc, không giữ / trừ tiền): "mai mình đi mua dầu gội
+    300k, note lại giúp". Không cần duyệt vì không có tiền nào di chuyển."""
+    title = _require_text(args, "title")[:60]
+    try:
+        day = date.fromisoformat(str(args.get("date") or ""))
+    except ValueError as exc:
+        raise ToolError("date dạng YYYY-MM-DD (VD ngày mai).") from exc
+    if day < ctx.today:
+        raise ToolError(f"date phải từ hôm nay ({ctx.today.isoformat()}) trở đi.")
+    if (day - ctx.today).days > PLANNED_MAX_DAYS:
+        raise ToolError("date tối đa 1 năm tới.")
+    amount = args.get("amount")
+    if amount is not None:
+        try:
+            amount = int(amount)
+        except (TypeError, ValueError) as exc:
+            raise ToolError("amount là số nguyên VND, hoặc bỏ trống.") from exc
+        if amount <= 0:
+            amount = None
+        elif amount not in parse_vnd_all(ctx.user_text):
+            raise ToolError("amount không có trong các tin gần đây của người dùng: bỏ amount "
+                            "nếu họ chưa nói số tiền.")
+    category = None
+    if args.get("category"):
+        try:
+            category = Category(args["category"])
+        except ValueError as exc:
+            raise ToolError(f"category sai, chọn một trong {[c.value for c in Category]}.") from exc
+    active = [p for p in ctx.state.planned if p.status == "planned" and p.date >= ctx.today]
+    key = title.casefold()
+    dup = next((p for p in active if p.date == day and p.title.casefold() == key), None)
+    if dup:
+        return {"status": "exists", "date": day.isoformat(), "title": dup.title,
+                "message": f"Lịch ngày {day.day}/{day.month} đã có {dup.title} rồi."}
+    if len(active) >= MAX_PLANNED:
+        raise ToolError(f"Đã có {MAX_PLANNED} khoản dự định; nhờ người dùng xóa bớt trên "
+                        "Lịch tiền.")
+    item = PlannedSpend(id=ctx.new_id("plan"), date=day, title=title, amount=amount,
+                        category=category, created=ctx.today)
+    ctx.state.planned.append(item)
+    if ctx.add_planned is not None:
+        ctx.add_planned(item)
+    when = "hôm nay" if day == ctx.today else (
+        "ngày mai" if (day - ctx.today).days == 1 else f"ngày {day.day}/{day.month}")
+    money = f" {vnd(amount)}" if amount else ""
+    out: dict[str, Any] = {
+        "status": "added", "date": day.isoformat(), "title": title, "amount": amount,
+        "message": (f"Momchi ghi vào Lịch tiền {when}: {title}{money}. Đây chỉ là lời nhắc, "
+                    "tiền vẫn ở nguyên trong Quỹ và ví."),
+    }
+    sale = next_sales(ctx.today, limit=1, within_days=max(7, (day - ctx.today).days + 7))
+    if sale:
+        out["sale_hint"] = f"Gần nhất có {sale[0]} (lịch sale tham khảo)."
+    return out
+
+
 TOOLS: dict[str, Callable[[AgentContext, dict], dict]] = {
     "get_state": get_state,
     "get_analysis": get_analysis,
@@ -966,6 +1075,7 @@ TOOLS: dict[str, Callable[[AgentContext, dict], dict]] = {
     "search_help": search_help,
     "propose_income_share": propose_income_share,
     "propose_transfer": propose_transfer,
+    "add_planned": add_planned,
 }
 # Tool chỉ đọc: chạy xong không có nghĩa là "đã làm" gì cho người dùng.
 READ_ONLY_TOOLS = frozenset({"get_state", "get_analysis", "simulate", "search_help"})

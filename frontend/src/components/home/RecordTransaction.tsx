@@ -14,7 +14,7 @@ import {
 import type { RouteResult, UserState } from "../../lib/types";
 import { presetFromReceipt, useReceiptReader } from "../../lib/receipt";
 import { refreshState } from "../../lib/userState";
-import { formatMoneyInput } from "../onboarding/CreateProfile";
+import { useMoneyInput } from "../ui/useMoneyInput";
 import { FIELD, FIELD_ERROR, FIELD_LABEL, FIELD_NOTE } from "../ui/fields";
 import Icon from "../ui/icons";
 import ReceiptNote from "./ReceiptNote";
@@ -64,6 +64,7 @@ export default function RecordTransaction({
   const [result, setResult] = useState<{ res: RouteResult; spend: boolean } | null>(null);
 
   const set = <K extends keyof RecordForm>(k: K, v: RecordForm[K]) => setForm((f) => ({ ...f, [k]: v }));
+  const money = useMoneyInput((v) => set("amount", v));
   const errors = touched ? validateRecord(form) : {};
   const out = form.direction === "out";
   const funds = spendingCandidates(state.funds);
@@ -177,7 +178,7 @@ export default function RecordTransaction({
               autoComplete="off"
               placeholder="0"
               value={form.amount}
-              onChange={(e) => set("amount", formatMoneyInput(e.target.value))}
+              onChange={money.onChange}
               aria-invalid={errors.amount ? true : undefined}
               className={`${FIELD} tabular`}
             />
@@ -186,6 +187,7 @@ export default function RecordTransaction({
                 {errors.amount}
               </span>
             )}
+            {!errors.amount && money.hint}
           </label>
 
           <label className={FIELD_LABEL}>

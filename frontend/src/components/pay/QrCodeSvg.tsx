@@ -1,9 +1,15 @@
 import qrcode from "qrcode-generator";
 
+/** Chuỗi "nhị phân" mỗi ký tự là một byte UTF-8: thư viện lấy mỗi ký tự 1 byte (charCode & 0xff),
+ *  đưa thẳng chữ có dấu vào thì hỏng, đổi trước thì mã QR ghi đúng UTF-8. */
+function utf8Binary(text: string): string {
+  return Array.from(new TextEncoder().encode(text), (b) => String.fromCharCode(b)).join("");
+}
+
 /** Ma trận mô-đun của mã QR (true = ô đen). Mức sửa lỗi M, tự chọn kích thước. */
 export function qrMatrix(text: string): boolean[][] {
   const qr = qrcode(0, "M");
-  qr.addData(text);
+  qr.addData(utf8Binary(text), "Byte");
   qr.make();
   const n = qr.getModuleCount();
   return Array.from({ length: n }, (_, r) => Array.from({ length: n }, (_, c) => qr.isDark(r, c)));

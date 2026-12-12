@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { loadActivity, saveActivity } from "../../lib/activity";
 import { api } from "../../lib/api";
 import { decisionFailure } from "../../lib/errors";
@@ -9,6 +9,7 @@ import {
   chatDraftFor,
   displayProposal,
   editMode,
+  isGroupFund,
   isReminder,
   proposalTitle,
   rescueRequestOf,
@@ -151,8 +152,15 @@ function ProposalItem({
       />
       {p.status === "pending" && isReminder(p) && p.kind === "rescue" && (
         <p className="px-1 text-xs text-muted">
-          Momchi không tự làm việc này. Bấm Duyệt để Momchi ghi nhận bạn đã xem.
+          {isGroupFund(p)
+            ? "Duyệt thì Momchi tạo Quỹ nhóm tạm ở trang Quỹ. Người thân góp tới đâu bạn ghi tới đó."
+            : "Momchi không tự làm việc này. Bấm Duyệt để Momchi ghi nhận bạn đã xem."}
         </p>
+      )}
+      {p.status === "approved" && isGroupFund(p) && (
+        <Link to="/funds" className="btn btn-text self-start px-1 text-xs">
+          Xem Quỹ nhóm ở trang Quỹ
+        </Link>
       )}
       {message && <CopyMessage text={message} />}
       {picking && p.status === "pending" && (

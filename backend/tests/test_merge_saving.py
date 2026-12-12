@@ -410,7 +410,7 @@ def test_chat_transfer_from_buffer_only_surplus():
     _, _, _, ctx = _approved_with_surplus(0)
     out, ok = run_tool(ctx("rút 200k từ Quỹ Dự phòng về ví", []), "propose_transfer",
                        {**base, "amount": 200_000})
-    assert not ok and "Cần tiền gấp" in out["errors"][0]  # chưa vượt mức: như cũ
+    assert ok and "dưới mức dự phòng" in out["warning"]  # chưa vượt mức: soạn kèm cảnh báo
 
     _, _, _, ctx = _approved_with_surplus(300_000)
     saved: list = []
@@ -420,7 +420,7 @@ def test_chat_transfer_from_buffer_only_surplus():
     assert saved[0].payload["from_fund"] == "du-phong" and saved[0].payload["amount"] == 200_000
     out, ok = run_tool(ctx("rút 400k từ Quỹ Dự phòng về ví", []), "propose_transfer",
                        {**base, "amount": 400_000})
-    assert not ok and "vượt mức dự phòng" in out["errors"][0]
+    assert ok and "dưới mức dự phòng" in out["warning"]  # quá phần vượt mức: cảnh báo
     saved = []
     out, ok = run_tool(ctx("rút hết Quỹ Dự phòng về ví", saved), "propose_transfer",
                        {**base, "all": True})

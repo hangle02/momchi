@@ -1434,8 +1434,8 @@ def _layer2_proposals(plan: RescuePlan, today: date) -> list[Proposal]:
             "pause_subscription": f"{s.label} để giữ lại {vnd(s.amount)}. Bạn tự tạm dừng gói "
                                   "trong app nhé, Momchi nhắc lại sau khi qua đợt này.",
             "collect_receivable": f"{s.label}. Momchi soạn sẵn tin nhắn, bạn tự gửi nha.",
-            "group_fund": f"Tạo Quỹ nhóm tạm nhờ gia đình góp khoảng {vnd(s.amount)}. Momchi soạn "
-                          "sẵn lời nhờ, bạn tạo Quỹ và tự gửi link nha.",
+            "group_fund": f"Tạo Quỹ nhóm tạm nhờ gia đình góp khoảng {vnd(s.amount)}. Duyệt thì "
+                          "Momchi tạo Quỹ nhóm ở trang Quỹ, bạn tự gửi lời nhờ soạn sẵn nha.",
             "credit": f"{s.label}. Momchi không tự làm việc này, bạn cân nhắc thật kỹ nhé.",
         }[s.kind]
         out.append(Proposal(

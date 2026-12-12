@@ -200,7 +200,28 @@ select:not([multiple]) {
   animation: qr-scan 2.4s ease-in-out infinite;
 }
 
+/* Màn chờ lập kế hoạch (PlanProgress): logo thở nhẹ, chấm bước đang làm nhấp nháy chậm. */
+@keyframes plan-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+@keyframes plan-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.plan-progress-mark {
+  animation: plan-breathe 2.4s ease-in-out infinite;
+}
+.plan-progress-dot {
+  animation: plan-dot 1.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .plan-progress-mark,
+  .plan-progress-dot {
+    animation: none;
+  }
+
   .qr-scanline {
     animation: none;
     top: 50%;

@@ -16,7 +16,8 @@ import {
 } from "../../lib/savingLock";
 import type { Fund, UserState } from "../../lib/types";
 import { setUserState } from "../../lib/userState";
-import { formatMoneyInput, moneyValue } from "../onboarding/CreateProfile";
+import { moneyValue } from "../onboarding/CreateProfile";
+import { useMoneyInput } from "../ui/useMoneyInput";
 import { FIELD } from "../ui/fields";
 import Icon from "../ui/icons";
 
@@ -237,6 +238,7 @@ function UnlockForm({
   onSubmit: (body: { amount: number; reason: string; confirm_name: string; end_lock: boolean }) => void;
 }) {
   const [amount, setAmount] = useState("");
+  const money = useMoneyInput(setAmount);
   const [reason, setReason] = useState("");
   const [confirm, setConfirm] = useState("");
   const [endLock, setEndLock] = useState(false);
@@ -260,11 +262,15 @@ function UnlockForm({
           autoComplete="off"
           value={amount}
           placeholder={`Tối đa ${formatShortVND(fund.balance)}`}
-          onChange={(e) => setAmount(formatMoneyInput(e.target.value))}
+          onChange={money.onChange}
           aria-invalid={errors.amount ? true : undefined}
           className={`${FIELD} tabular`}
         />
-        {errors.amount && <span role="alert" className="text-xs font-normal text-coral-text">{errors.amount}</span>}
+        {errors.amount ? (
+          <span role="alert" className="text-xs font-normal text-coral-text">{errors.amount}</span>
+        ) : (
+          money.hint
+        )}
       </label>
       <label className="flex min-h-11 items-center gap-2 text-sm text-ink">
         <input type="checkbox" checked={endLock} onChange={(e) => setEndLock(e.target.checked)} />

@@ -3,7 +3,7 @@
 // báo thực tế hết ít hơn (phần thừa về đúng Quỹ đã lấy) hoặc không dùng nữa (trả hết về Quỹ).
 // Không có nút chính: màn Tổng quan đã có một việc chính.
 import { useState } from "react";
-import { formatMoneyInput } from "../onboarding/CreateProfile";
+import { useMoneyInput } from "../ui/useMoneyInput";
 import { api } from "../../lib/api";
 import { decisionFailure } from "../../lib/errors";
 import { formatShortVND } from "../../lib/format";
@@ -24,6 +24,7 @@ export function HoldCard({
 }) {
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState("");
+  const money = useMoneyInput(setAmount);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const remaining = holdRemaining(hold);
@@ -79,9 +80,10 @@ export function HoldCard({
               autoComplete="off"
               placeholder="0"
               value={amount}
-              onChange={(e) => setAmount(formatMoneyInput(e.target.value))}
+              onChange={money.onChange}
               className={`${FIELD} tabular`}
             />
+            {money.hint}
           </label>
           <button
             type="button"

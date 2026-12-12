@@ -244,6 +244,23 @@ export const api = {
   settleHold: (userId: string, holdId: string, spent: number | null) =>
     post<HoldSettleResult>(`${u(userId)}/holds/${encodeURIComponent(holdId)}/settle`, { spent }),
 
+  /** Xóa khoản dự định khỏi Lịch tiền (chỉ là lời nhắc, không có tiền nào di chuyển). */
+  cancelPlanned: (userId: string, plannedId: string) =>
+    request<UserState>(`${u(userId)}/planned/${encodeURIComponent(plannedId)}`, { method: "DELETE" }),
+
+  /** Quỹ nhóm tạm: ghi một lần người thân góp (không đổi ví / Quỹ của mình). */
+  contributeGroupFund: (userId: string, groupId: string, amount: number, who: string) =>
+    post<UserState>(`${u(userId)}/group-funds/${encodeURIComponent(groupId)}/contribute`, { amount, who }),
+  /** Rút tiền Quỹ nhóm về ví (`amount` bỏ trống = rút hết). */
+  withdrawGroupFund: (userId: string, groupId: string, amount?: number) =>
+    post<UserState>(
+      `${u(userId)}/group-funds/${encodeURIComponent(groupId)}/withdraw`,
+      amount ? { amount } : {},
+    ),
+  /** Đóng Quỹ nhóm (đã rút hết tiền về ví). */
+  closeGroupFund: (userId: string, groupId: string) =>
+    post<UserState>(`${u(userId)}/group-funds/${encodeURIComponent(groupId)}/close`, {}),
+
   /** Hỏi Momchi: câu trả lời + Lời dặn mới (chưa áp dụng; "Cơm trưa 55k" thì ghi luôn khoản
    *  tiền mặt vào đúng Quỹ, hoàn tác được trong Nhật ký). */
   chat: (userId: string, text: string) => post<ChatMessage>(`${u(userId)}/chat`, { text }),

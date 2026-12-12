@@ -7,7 +7,7 @@ import QrScanner from "../../src/components/pay/QrScanner";
 import { ScanHero } from "../../src/pages/Pay";
 import { QrSampleList } from "../../src/components/pay/QrSamples";
 import QrDemo from "../../src/pages/QrDemo";
-import { DEMO_QRS, encodeDemoQr, parseScannedQr } from "../../src/lib/demoQr";
+import { DEMO_QRS, PERSON_NOTE, encodeDemoQr, parseScannedQr } from "../../src/lib/demoQr";
 
 /** Vẽ ma trận ra điểm ảnh RGBA (nền trắng, viền 4 ô) để jsQR đọc, không cần canvas. */
 function rasterize(text: string, scale = 4, margin = 4) {
@@ -64,6 +64,33 @@ describe("QrCodeSvg", () => {
       const parsed = parseScannedQr(out!.data);
       expect(parsed.ok && parsed.qr.name).toBe(q.name);
     }
+  });
+});
+
+describe("QR nhận tiền (mã cá nhân tạo trong Momchi)", () => {
+  const names = ["Bạn", "Nguyễn Thị Phương Thảo", "Lê Văn Đức & Hoa", "Trần 50%+1"];
+
+  it("tên có dấu / ký tự lạ: vẽ ra rồi đọc lại đúng tên và số tiền", () => {
+    for (const name of names) {
+      const text = encodeDemoQr({ kind: "person", name, note: PERSON_NOTE, amount: 150_000 });
+      const { data, size } = rasterize(text);
+      const out = jsQR(data, size, size);
+      expect(out?.data).toBe(text);
+      const parsed = parseScannedQr(out!.data);
+      expect(parsed.ok && parsed.qr).toMatchObject({ kind: "person", name, amount: 150_000, note: PERSON_NOTE });
+    }
+  });
+
+  it("mã người không dày hơn mã cửa hàng mẫu (camera đọc được từ màn hình)", () => {
+    const merchant = Math.max(...DEMO_QRS.map((q) => qrMatrix(encodeDemoQr(q)).length));
+    const text = encodeDemoQr({ kind: "person", name: "Nguyễn Thị Phương Thảo", note: PERSON_NOTE, amount: 1_500_000 });
+    expect(qrMatrix(text).length).toBeLessThanOrEqual(merchant);
+  });
+
+  it("vẫn đọc được mã kiểu cũ (tên mã hóa %XX, có ghi chú)", () => {
+    const old = "momchi-pay:v1?k=person&n=Tr%E1%BA%A7n%20Minh%20Ph%C3%A1t&a=150000&d=QR%20c%C3%A1%20nh%C3%A2n";
+    const r = parseScannedQr(old);
+    expect(r.ok && r.qr).toMatchObject({ name: "Trần Minh Phát", amount: 150_000 });
   });
 });
 

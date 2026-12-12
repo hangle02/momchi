@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { encodeDemoQr } from "../../lib/demoQr";
+import { PERSON_NOTE, encodeDemoQr } from "../../lib/demoQr";
 import { amountValue } from "../../lib/record";
 import Money from "../ui/Money";
 import { AmountInput, FlowHeader } from "./PayKit";
@@ -11,7 +11,7 @@ export default function ReceiveQr({ name, onBack }: { name: string; onBack: () =
   const [amountText, setAmountText] = useState("");
   const [asking, setAsking] = useState(false);
   const amount = amountValue(amountText) ?? 0;
-  const text = encodeDemoQr({ kind: "person", name, note: "QR cá nhân · chuyển tiền", amount: amount >= 1_000 ? amount : undefined });
+  const text = encodeDemoQr({ kind: "person", name, note: PERSON_NOTE, amount: amount >= 1_000 ? amount : undefined });
 
   return (
     <div className="flex flex-col gap-4">

@@ -204,6 +204,9 @@ export interface ProfileSpec {
   income_kind?: IncomeKind;
   /** Nguồn thu chính. Tổng thu = monthly_income + tổng extra_incomes. */
   monthly_income?: number;
+  /** Thất thường / dồn cục: tháng ít nhất, nhiều nhất (monthly_income = trung bình). */
+  income_min?: number;
+  income_max?: number;
   income_day?: number;
   /** Nguồn thu thêm (tối đa 3); không có thì bỏ hẳn trường. */
   extra_incomes?: ExtraIncome[];
@@ -690,6 +693,51 @@ export interface UserState {
   receipt_splits?: ReceiptSplitRecord[];
   /** Tiền đã gom về Ví MoMo cho khoản sắp chi (chưa trả cho ai). */
   holds?: WalletHold[];
+  /** Khoản dự định chi người dùng nhờ chat ghi lại (chỉ nhắc trên Lịch tiền, không giữ tiền). */
+  planned?: PlannedSpend[];
+  /** Quỹ nhóm tạm nhờ gia đình góp (Cần tiền gấp). Tiền trong đó chưa phải của người dùng. */
+  group_funds?: GroupFund[];
+}
+
+/** Mirror `GroupContribution` (backend/app/models.py). */
+export interface GroupContribution {
+  date: string;
+  amount: number;
+  who: string;
+}
+
+/** Mirror `GroupFund` (backend/app/models.py). Số dư = tổng góp − đã rút về ví. */
+export interface GroupFund {
+  id: string;
+  name: string;
+  reason: string;
+  target: number;
+  due: string | null;
+  plan_id: string | null;
+  created: string;
+  message: string;
+  contributions: GroupContribution[];
+  withdrawn: number;
+  status: "active" | "closed";
+}
+
+export function groupCollected(g: GroupFund): number {
+  return g.contributions.reduce((s, c) => s + c.amount, 0);
+}
+
+export function groupBalance(g: GroupFund): number {
+  return groupCollected(g) - g.withdrawn;
+}
+
+/** Mirror `PlannedSpend` (backend/app/models.py). */
+export interface PlannedSpend {
+  id: string;
+  date: string;
+  title: string;
+  amount: number | null;
+  category: Category | null;
+  created: string;
+  status: "planned" | "cancelled";
 }
 
 export interface ChatMessage {
