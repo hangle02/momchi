@@ -8,7 +8,7 @@
 
 MoMo xây Quỹ cho tiền chung, nhưng người dùng đang tự "thuê" Quỹ cho một việc khác: tách tiền riêng để mục đích này không lấn sang mục đích kia. Theo số liệu case, tỉ lệ người dùng Quỹ một người có từ hai Quỹ trở lên tăng từ 19,6% (1/2025) lên 26,2% (9/2026), tương đương khoảng 103.000 người. Tuy vậy, 13 buổi phỏng vấn cho thấy tách tiền thành từng ngăn thôi chưa đủ: tám quy tắc chia tiền khác nhau xuất hiện trong 13 người, nhưng phần lớn vẫn lố hoặc hụt vào tuần cuối tháng ("hấp hối"), và theo lời một người dùng, *"Quỹ giống chỗ để cất, chưa limit được chi tiêu"*. Việc họ thật sự cần làm lúc tiền về, lúc thanh toán và lúc gặp khoản bất ngờ không phải là thêm chỗ để tiền hay thêm báo cáo, mà là **giữ quy tắc tiền chạy suốt tháng mà không phải nhập tay, không phải tự gom khi thiếu, và không đồng nào đi khi họ chưa đồng ý**.
 
-Để trả lời khoảng trống đó, chúng tôi đề xuất **Momchi** — lớp trợ lý giữ quy tắc chạy trực tiếp trên Quỹ MoMo có sẵn. Momchi đọc lịch sử thanh toán, đề xuất một bộ Quỹ kèm quy tắc theo nhịp chi thật, rồi giữ quy tắc đó chạy mỗi ngày: chia tiền khi tiền về, trừ đúng Quỹ khi thanh toán, cất tiền thừa cuối ngày, và gom đủ bằng một nút khi cần tiền gấp. Mọi con số do hệ thống quy tắc tính và bảo toàn tổng tiền; AI chỉ giải thích và soạn đề xuất; mọi lần chuyển tiền đều đi qua mức quyền người dùng chọn (mặc định hỏi trước, hoàn tác được các lần chuyển giữa các Quỹ trong 24 giờ).
+Để trả lời khoảng trống đó, chúng tôi đề xuất **Momchi** — lớp trợ lý giữ quy tắc chạy trực tiếp trên Quỹ MoMo có sẵn. Momchi đọc lịch sử thanh toán, đề xuất một bộ Quỹ kèm quy tắc theo nhịp chi thật, rồi giữ quy tắc đó chạy suốt tháng: chia tiền khi tiền về, trừ đúng Quỹ khi thanh toán, cất tiền thừa trong ví vào cuối tháng (hoặc theo tuần/ngày tùy chọn), và gom đủ bằng một nút khi cần tiền gấp. Mọi con số do hệ thống quy tắc tính và bảo toàn tổng tiền; AI chỉ giải thích và soạn đề xuất; mọi lần chuyển tiền đều đi qua mức quyền người dùng chọn (mặc định hỏi trước, hoàn tác được các lần chuyển giữa các Quỹ trong 24 giờ).
 
 **Vì sao giá trị này đủ khác biệt để người dùng chọn Quỹ thay vì các cách đang dùng?** Bởi Quỹ có Momchi kết hợp được hai thứ chưa đối thủ nào ghép cùng nhau: **tiền thật tách theo mục đích** và **vị trí ngay tại điểm thanh toán**. Khác app ghi chép (MISA, Money Lover, Excel) vốn chỉ chia tiền trên giấy và dễ bị bỏ dở vì nhập tay; khác Moni vốn chỉ cho nhìn lại tiền *đã* đi đâu; và khác hũ ngân hàng vốn không nhận diện được merchant ở đơn ví liên kết (Grab, Shopee) hay tự gom khi thiếu — Momchi biến quy tắc trong đầu thành hành động trên tiền thật ngay lúc trả. Người dùng chia nhiều Quỹ mà vẫn chỉ nhìn một số tổng và một câu *"An tâm đến ngày …"*, không phải chuyển qua lại bằng tay.
 
@@ -180,65 +180,44 @@ Mốc 15 tuổi lấy theo Thông tư 17/2024/TT-NHNN (được sửa đổi m�
 
 ## 3. Giá trị đề xuất và định vị
 
-### 3.1 Giá trị đề xuất
+### 3.1 Giá trị Quỹ có Momchi mang lại
 
 > **Bạn đã có quy tắc. Momchi giữ nó trên Quỹ của bạn, gom tiền giúp bạn, và hỏi bạn trước mỗi đồng tiền đi.**
 
-| Hôm nay, Quỹ là…               | Có Momchi, Quỹ trở thành…                                                                                                                                                           |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Chỗ cất tiền có nhãn          | Ngăn có quy tắc: tiền về tự chia, thanh toán trừ đúng ngăn, cuối tháng cất tiền thừa                                                                                      |
-| Người dùng tự chuyển qua lại | Momchi gom giúp, người dùng chỉ duyệt                                                                                                                                              |
-| Không ngăn được chi tiêu     | Khóa để dành, hạn mức tiêu mỗi ngày, cảnh báo trước khi chuyển                                                                                                             |
-| Thiếu tiền thì tự xoay         | Một nút gom tiền ("Gom về Ví MoMo", hoặc "Gom & trả …" khi đang trả dở một khoản): tiền của chính bạn trước, rồi tới người thân; vay chỉ là phương án cuối |
-| Nhiều ngăn, nhiều con số       | Một số tổng và một câu "An tâm đến ngày …"                                                                                                                                    |
+| Hôm nay, Quỹ là… | Có Momchi, Quỹ trở thành… |
+|---|---|
+| Chỗ cất tiền có nhãn | Ngăn có quy tắc: tiền về tự chia, thanh toán trừ đúng ngăn, cuối tháng cất tiền thừa |
+| Người dùng tự chuyển qua lại | Momchi gom giúp, người dùng chỉ duyệt |
+| Không ngăn được chi tiêu | Khóa để dành, hạn mức tiêu mỗi ngày, cảnh báo trước khi chuyển |
+| Thiếu tiền thì tự xoay | Một nút gom tiền ("Gom về Ví MoMo", hoặc "Gom & trả …" khi đang trả dở một khoản): tiền của chính bạn trước, rồi tới người thân; vay chỉ là phương án cuối |
+| Nhiều ngăn, nhiều con số | Một số tổng và một câu "An tâm đến ngày …" |
 
-### 3.2 Vì sao người dùng chọn Quỹ
+### 3.2 Vì sao người dùng chọn Quỹ thay vì các cách đang dùng
 
-Lý do người dùng chọn Quỹ có Momchi thay vì các cách khác nằm ở chỗ Quỹ giữ **tiền thật** và nằm ngay **tại điểm thanh toán**:
+Lý do người dùng chọn Quỹ có Momchi nằm ở sự kết hợp giữa **tiền thật được tách theo mục đích** và **vị trí ngay tại điểm thanh toán**:
 
-- So với **để chung một chỗ**, tiền thật được tách ra và mỗi ngăn có quy tắc riêng.
-- So với **app ghi chép**, người dùng không phải nhập tay: mỗi giao dịch MoMo tự trừ đúng Quỹ.
-- So với **hũ ngân hàng**, MoMo biết merchant ngay lúc trả, kể cả đơn qua ví liên kết như Grab hay Shopee, nên trừ được đúng Quỹ, và gom được khi thiếu.
-- So với **nhiều ví**, người dùng vẫn có nhiều ngăn nhưng chỉ nhìn một số tổng và gom bằng một nút.
+- So với **để chung một chỗ**, tiền thật được tách ra và mỗi ngăn có quy tắc giữ ranh giới riêng.
+- So với **app ghi chép và lịch tiền** (MISA, Money Lover, Rolly, Monii), người dùng không phải nhập tay hay chia tiền trên giấy: mỗi giao dịch MoMo tự trừ đúng Quỹ.
+- So với **hũ ngân hàng** (Timo, Techcombank, VPBank NEO), MoMo nhận diện được merchant ngay lúc trả — kể cả đơn qua ví liên kết như Grab hay Shopee — nên trừ được đúng Quỹ và gom đủ bằng một nút khi thiếu.
+- So với **chia nhiều ví**, người dùng vẫn tách được nhiều mục đích nhưng chỉ nhìn một số tổng, không để quên tiền lẻ và không phải chuyển tay qua lại.
 
-Lý do này mạnh nhất với người đã chi tiêu qua MoMo, nên đó là nhóm thí điểm đầu tiên. Với người giữ tiền ở ngân hàng, lý do chỉ đủ mạnh khi Quỹ có lãi thật; đó là điều kiện để mở rộng sang phân khúc E.
+### 3.3 Mở rộng giá trị từ nền tảng Quỹ chung
 
-### 3.3 Mở rộng giá trị từ nền tảng Quỹ
+Momchi không tạo một sản phẩm tách biệt mà mở rộng trực tiếp giá trị cốt lõi của Quỹ chung — **tách tiền thật theo mục đích, minh bạch và đồng thuận trước khi chi** — theo hai chiều:
 
-Momchi không phải một sản phẩm tài chính mới. Momchi là lớp quy tắc đặt lên những gì Quỹ đã có, và nối tiền riêng với tiền nhóm:
+- **Từ "nhiều người – một mục tiêu" sang "một người – nhiều mục tiêu":** cùng năng lực số dư riêng, mục tiêu, Sinh lời và nguồn thanh toán của Quỹ, Momchi gắn thêm lớp quy tắc để một cá nhân điều phối nhiều khoản riêng (tiền nhà, ăn uống, mục tiêu, dự phòng) mà không phải làm thủ công.
+- **Giữ trọn trải nghiệm Quỹ chung và đưa lớp quy tắc trở lại việc chung:** mọi giá trị người dùng đã tìm đến ở Quỹ nhóm (cùng góp, minh bạch lịch sử, phân quyền Chủ quỹ – Phó quỹ) được giữ nguyên, đồng thời được mở rộng trong hai tình huống mới: **Quỹ nhóm tạm thời** khi người dùng cần gia đình hỗ trợ lúc gặp sự cố (kèm lời nhắc xác minh chống giả mạo), và **Nhà Mình** đặt ba mẹ cùng con trên cùng nền Quỹ theo hướng đồng hành thay vì kiểm soát (mỗi người một tài khoản riêng, không xem được Quỹ hay giao dịch cá nhân của nhau).
 
-- **Dùng lại năng lực sẵn có:** Quỹ cá nhân, Quỹ nhóm, khóa Quỹ, Sinh lời, Quỹ làm nguồn thanh toán, mã QR nhận tiền vào Quỹ. Momchi giữ nguyên mọi hạn mức hiện hành (10 Quỹ mỗi người, Phó quỹ chi tối đa 5 triệu đồng mỗi tháng).
-- **Từ tiền nhóm sang tiền riêng:** lúc người dùng góp tiền nhà hay tiền đi chơi là lúc tự nhiên để hỏi "chia luôn tiền riêng của bạn nhé?". Quỹ nhóm trở thành cửa vào.
-- **Từ tiền riêng sang tiền nhóm:** khi thiếu gấp, Momchi có thể mở Quỹ nhóm tạm thời để gia đình góp, kèm lời nhắc xác minh để phòng lừa đảo. **Nhà Mình** đặt ba mẹ và con trên cùng nền Quỹ, theo hướng đồng hành thay vì kiểm soát: mỗi người dùng tài khoản của mình, vào nhà bằng mã mời, và thành viên không xem được Quỹ hay giao dịch riêng của người khác.
-- **Từ tính năng sang thói quen:** hôm nay Quỹ được mở khi có việc. Với Momchi, người dùng có lý do quay lại hằng tuần: lúc tiền về, lúc có việc cần duyệt, lúc cuối tháng.
+### 3.4 Định vị sản phẩm
 
-### 3.4 Định vị
-
-| Vai trò               | Câu                                                          | Căn cứ                                                                             |
-| ---------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Câu định vị        | **"Tiền một chỗ. Mỗi đồng một hướng."**        | Lời của một người dùng: "tiền một chỗ nhưng đi nhiều hướng khác nhau" |
-| Lời cam kết          | **"Không đồng nào đi khi bạn chưa gật đầu."** | Nỗi lo lớn nhất là bị trừ tiền mà không được hỏi                        |
-| Chủ đề chiến dịch | **"Hết hấp hối cuối tháng."**                      | Khoảnh khắc ~9/13 người từng trải, bằng chính chữ của họ                  |
-| Tagline sản phẩm     | "Bạn đặt luật chơi, Momchi giữ luật giúp bạn."       | Mọi người dùng đều có quy tắc riêng và muốn tự quyết                    |
+- **Định vị lõi:** *"Tiền một chỗ. Mỗi đồng một hướng."* (lấy từ lời người dùng trong phỏng vấn), đi kèm lời cam kết *"Không đồng nào đi khi bạn chưa gật đầu."*
+- **Nguyên tắc định vị:** định vị bằng **việc làm cho tiền**, không bằng nhãn công nghệ — chữ "AI" không giúp người dùng phân biệt Momchi với các trợ lý tài chính khác, và còn làm tăng nỗi lo bị tự ý trừ tiền.
 
 **Câu định vị đầy đủ:**
 
 > Với người trẻ đã có quy tắc tiêu tiền mà cuối tháng vẫn hấp hối, Momchi là trợ lý giữ luật tiền ngay trong MoMo. Momchi chia tiền khi tiền về, trừ đúng Quỹ khi bạn trả, gom đủ khi bạn thiếu, và không đồng nào đi khi bạn chưa gật đầu. Khác Moni, vốn cho bạn nhìn lại tiền đã đi đâu, và khác hũ ngân hàng, vốn chỉ là chỗ để tiền, Momchi giữ tiền đi đúng hướng trước khi nó đi.
 
-Momchi và Moni bổ sung cho nhau: Moni trả lời "tiền đã đi đâu", Momchi trả lời "tiền sẽ đi đâu". Ở giai đoạn ra mắt, Momchi có thể dùng lại phân loại giao dịch của Quản lý chi tiêu làm đầu vào.
-
-### 3.5 Thương hiệu
-
-Momchi định vị bằng **việc làm cho tiền**, không bằng công nghệ: chữ "AI" không giúp người dùng phân biệt Momchi với các trợ lý tài chính khác, và còn làm tăng nỗi lo bị tự ý trừ tiền.
-
-| Yếu tố               | Định hướng                                                                                                                                                            |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tính cách            | "Mẹ tâm lý, không phải mẹ quản lý": gợi ý thay vì cằn nhằn, đồng cảm thay vì phán xét                                                                  |
-| Giọng nói            | Xưng "Momchi", gọi "bạn"; ngắn, ấm, dùng số của chính người dùng; mỗi đề xuất nói rõ làm gì, vì sao, và nếu không làm thì sao                   |
-| Dấu hiệu nhận diện | Dòng **"An tâm đến ngày …"** trên Tổng quan, như dự báo thời tiết cho tiền. Người dùng nhớ con số ngày của mình, không cần nhớ tính năng |
-| Hình ảnh             | Ký hiệu nhiều ngăn gom về một khối; màu hồng chủ đạo của app; không mascot, không emoji                                                                    |
-
-Hình ảnh "mẹ" cần được kiểm chứng trước khi dùng rộng. Lời kể của người dùng cho thấy ba kỳ vọng khác nhau: "mẹ giữ tiền hộ" (khớp với Khóa để dành), "không ai quyết thay mình" (khớp với nguyên tắc hỏi trước), và "mẹ cấm con" (một số người muốn chặn cứng khi vượt mức). Người đã đi làm có thể thấy hình ảnh này trẻ con. Vì vậy "Chi tiêu thông minh như mẹ" được giữ làm phương án chiến dịch thứ hai, chờ kết quả kiểm chứng ở đợt thí điểm.
+**Vị trí cạnh Moni trong hệ sinh thái MoMo:** Momchi và Moni bổ sung cho nhau chứ không thay thế nhau — Moni trả lời *"tiền đã đi đâu"*, Momchi trả lời *"tiền sẽ đi đâu"*. Momchi có thể dùng lại phân loại giao dịch của Quản lý chi tiêu làm đầu vào ngay từ giai đoạn đầu.
 
 ---
 
@@ -259,7 +238,7 @@ Momchi là một trợ lý chạy trên Quỹ MoMo, gồm bốn lớp:
 | --------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Lúc tiền về**    | "Nạp vào thì muốn tự trích 20–30%"                     | Chia tiền vào các Quỹ theo quy tắc; nếu người dùng bật, gom phần dư của các Quỹ chi tiêu về Quỹ để dành, giữ mỗi Quỹ đủ dùng tới lần có tiền sau                                                                                                                                                                                                                                                                                                          |
 | **Lúc thanh toán**  | Chuyển qua lại giữa các tài khoản để trả một khoản | Trừ đúng Quỹ theo merchant; với đơn qua ví liên kết (như Grab, Shopee), giữ một khoản tiền sẵn trong ví rồi nạp lại từ đúng Quỹ (đơn lớn hơn phần tiền sẵn thì đề xuất MoMo nạp tức thì trước khi trừ); đoán sai thì người dùng đổi Quỹ bằng một chạm                                                                                                                                                                               |
-| **Cuối ngày**       | Tiền lẻ trong từng ngăn "rất dễ bị quên"              | Cất tiền thừa trong ví về Quỹ Dự phòng vào cuối tháng (hoặc cuối tuần, cuối ngày, tùy người dùng chọn)                                                                                                                                                                                                                                                                                                                                                              |
+| **Cuối kỳ (mặc định cuối tháng)** | Tiền lẻ trong từng ngăn "rất dễ bị quên" | Cất tiền thừa trong ví (giữ lại đúng mức tiền sẵn trong ví) về Quỹ Dự phòng vào cuối tháng, hoặc đổi sang cuối tuần / cuối ngày tùy người dùng chọn |
 | **Lúc thiếu tiền** | "Mở từng app, chuyển từng cái một, phiền vô cùng"    | Một nút gom tiền ("Gom về Ví MoMo", hoặc "Gom & trả …" khi đang trả dở một khoản): lấy từ Quỹ Dự phòng trước (ưu tiên phần vượt mức), rồi Quỹ cần muộn nhất, rồi phần dư của Quỹ thiết yếu (vẫn giữ tiền ăn tối thiểu), Quỹ Nhà sau cùng (chỉ khi thu nhập chắc chắn về trước hạn) và tự trả lại khi có tiền. Nếu vẫn thiếu: đề xuất giảm nhu cầu, tạm dừng gói đăng ký, hoặc nhờ gia đình qua Quỹ nhóm |
 
 Ở cả bốn thời điểm, code tính số tiền, việc chuyển tiền đi qua mức quyền người dùng đã chọn, và tổng tiền không đổi.
@@ -357,7 +336,7 @@ Momchi chủ động **không** kiếm tiền bằng gợi ý vay, đẩy khuy�
 
 ### 5.2 Tính khả thi
 
-**Về sản phẩm.** Momchi chạy hoàn toàn trên tính năng Quỹ có sẵn, không cần sản phẩm tài chính mới và không thay đổi hạn mức. Momchi chỉ chuyển tiền giữa các Quỹ của chính người dùng, trong phạm vi quyền người dùng cho phép.
+**Về sản phẩm.** Momchi chạy hoàn toàn trên năng lực Quỹ có sẵn (Quỹ cá nhân, Quỹ nhóm, khóa Quỹ, Sinh lời, Quỹ làm nguồn thanh toán, mã QR nhận tiền), không cần sản phẩm tài chính mới và giữ nguyên mọi hạn mức hiện hành (tối đa 10 Quỹ mỗi người, Phó quỹ chi tối đa 5 triệu đồng mỗi tháng). Momchi chỉ chuyển tiền giữa các Quỹ của chính người dùng, trong phạm vi quyền người dùng cho phép.
 
 **Về kỹ thuật.** Bản mẫu chạy được trọn luồng: phân tích lịch sử, lập kế hoạch, tám loại quy tắc, trừ đúng Quỹ, ứng cứu hai lớp, trò chuyện, lớp quyền và hoàn tác. Bản mẫu có 1.625 kiểm thử backend và 872 kiểm thử frontend; mọi quy tắc đều có kiểm thử bảo toàn tiền, và backend từ chối lưu Nhà Mình khi sổ tiền của con không khớp. Mọi chỗ dùng AI đều có phương án dự phòng bằng code, nên sản phẩm vẫn hoạt động khi AI không phản hồi.
 
@@ -403,17 +382,37 @@ Tập thí điểm này chỉ là cửa vào, không phải trần thị trườ
 2. **Chuyển đổi nhóm đang mệt vì công cụ ghi chép bên ngoài (phân khúc D):** người dùng MISA, Money Lover, Excel, Google Sheets hay Apple Notes đã tự chứng minh nhu cầu quản lý tiền, nhưng hay bỏ dở sau 2–3 tuần vì nhập tay và chia tiền trên giấy. Vì phần lớn nhóm này đã cài sẵn MoMo (người Việt trung bình dùng 2–3 app tài chính), Momchi tiếp cận họ qua điểm chạm ngay khi họ thanh toán trên MoMo và vòng lan truyền "Chia sẻ luật chơi", bắt đầu từ phần **ngân sách chi tiêu hằng ngày** thay vì đòi họ chuyển toàn bộ tài sản ngay lập tức.
 3. **Mở rộng sang người giữ tiền chính hoặc dùng hũ ở ngân hàng (phân khúc E):** sau khi Quỹ có chính sách Sinh lời cạnh tranh, kết hợp gợi ý chuyển đúng phần chi hằng ngày từ ngân hàng vào ngày lương để tránh cạnh tranh trực diện về lãi suất dài hạn.
 
-### 5.5 Thông điệp
+### 5.5 Thông điệp và giọng điệu truyền thông
 
-Thông điệp chung: **"Bạn đã có quy tắc. Momchi giữ nó trên Quỹ của bạn."** Mọi điểm chạm đi kèm lời cam kết **"Không đồng nào đi khi bạn chưa duyệt · hoàn tác trong 24 giờ."**
+**Khung thông điệp:**
 
-| Nhóm                             | Điều họ nói                                             | Momchi đáp lại                                                                                                |
-| --------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Có quy tắc, không giữ được | "Quỹ giống chỗ để cất, chưa limit được chi tiêu" | "Bạn chia 40/60 trong đầu. Momchi giữ nó trên Quỹ của bạn."                                             |
+| Vai trò | Câu | Căn cứ |
+|---|---|---|
+| Thông điệp chung | **"Bạn đã có quy tắc. Momchi giữ nó trên Quỹ của bạn."** | Mọi người dùng đều có quy tắc riêng và muốn tự quyết |
+| Tagline sản phẩm | **"Bạn đặt luật chơi, Momchi giữ luật giúp bạn."** | Nhấn vai trò trợ lý giữ luật, người dùng làm chủ |
+| Chủ đề chiến dịch chính | **"Hết hấp hối cuối tháng."** | Khoảnh khắc ~9/13 người từng trải, bằng chính chữ của họ |
+| Lời cam kết ở mọi điểm chạm | **"Không đồng nào đi khi bạn chưa duyệt · hoàn tác trong 24 giờ."** | Gỡ nỗi lo lớn nhất là bị tự ý trừ tiền |
+
+**Thông điệp theo từng nỗi đau:**
+
+| Nhóm | Điều họ nói | Momchi đáp lại |
+|---|---|---|
+| Có quy tắc, không giữ được | "Quỹ giống chỗ để cất, chưa limit được chi tiêu" | "Bạn chia 40/60 trong đầu. Momchi giữ nó trên Quỹ của bạn." |
 | Đang ghi chép tay ở app khác | "Quên nhập một lần là lệch" | "Khỏi nhập tay, khỏi chia trên giấy: tiền thật tự tách và tự trừ đúng Quỹ." |
-| Chia nhiều nơi, mệt vì gom    | "Mở từng app, chuyển từng cái một, phiền vô cùng"  | "Chia mà không phải tự gom: trả tiền là trừ đúng Quỹ, thiếu thì một nút gom đủ."                |
-| Lo mất quyền quyết định      | "Nó phải hỏi tao có đồng ý không"                   | "Không đồng nào đi khi bạn chưa duyệt. Lỡ tay thì hoàn tác trong 24 giờ."                           |
-| Cầm tiền chung                  | "Không track được ai mua cái gì"                      | "Quỹ nhóm có quy tắc: Phó quỹ chi theo hạn mức, rõ ai mua gì, kèm nhắc đóng đủ." (giai đoạn 2) |
+| Chia nhiều nơi, mệt vì gom | "Mở từng app, chuyển từng cái một, phiền vô cùng" | "Chia mà không phải tự gom: trả tiền là trừ đúng Quỹ, thiếu thì một nút gom đủ." |
+| Lo mất quyền quyết định | "Nó phải hỏi tao có đồng ý không" | "Không đồng nào đi khi bạn chưa duyệt. Lỡ tay thì hoàn tác trong 24 giờ." |
+| Cầm tiền chung | "Không track được ai mua cái gì" | "Quỹ nhóm có quy tắc: Phó quỹ chi theo hạn mức, rõ ai mua gì, kèm nhắc đóng đủ." (giai đoạn 2) |
+
+**Giọng điệu và nhận diện thương hiệu:**
+
+| Yếu tố | Định hướng |
+|---|---|
+| Tính cách | "Mẹ tâm lý, không phải mẹ quản lý": gợi ý thay vì cằn nhằn, đồng cảm thay vì phán xét |
+| Giọng nói | Xưng "Momchi", gọi "bạn"; ngắn, ấm, dùng số của chính người dùng; mỗi đề xuất nói rõ làm gì, vì sao, và nếu không làm thì sao |
+| Dấu hiệu nhận diện | Dòng **"An tâm đến ngày …"** trên Tổng quan, như dự báo thời tiết cho tiền. Người dùng nhớ con số ngày của mình, không cần nhớ tính năng |
+| Hình ảnh | Ký hiệu nhiều ngăn gom về một khối; màu hồng chủ đạo của app; không mascot, không emoji |
+
+Hình ảnh "mẹ" cần được kiểm chứng trước khi dùng rộng: lời kể của người dùng cho thấy ba kỳ vọng khác nhau ("mẹ giữ tiền hộ", "không ai quyết thay mình", và "mẹ cấm con"), đồng thời người đã đi làm có thể thấy hình ảnh này hơi trẻ con. Vì vậy **"Chi tiêu thông minh như mẹ"** được giữ làm phương án chiến dịch thứ hai, chờ kết quả kiểm chứng ở đợt thí điểm.
 
 Momchi không truyền thông bằng các câu dễ gây hiểu lầm: không hứa "AI lập kế hoạch thay bạn", không nêu lãi khi mức lãi chưa được MoMo xác nhận, và không dùng bất kỳ câu nào gợi ý vay.
 
@@ -446,7 +445,7 @@ Các vòng lan truyền không cần quảng cáo và không bao giờ để l�
 
 | Vòng                                                    | Cách hoạt động                                                                                                                                                                                                       | Động lực của người dùng                                                                    |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| Chia sẻ luật chơi                                     | Người dùng chia sẻ quy tắc của mình ("40/60, cất tiền thừa mỗi tối") dưới dạng thẻ hoặc đường dẫn; bạn bè bấm vào là có kế hoạch theo quy tắc đó. Chỉ có tỉ lệ, không có số tiền | Ai cũng có quy tắc riêng và thích so với bạn bè                                          |
+| Chia sẻ luật chơi                                     | Người dùng chia sẻ quy tắc của mình ("40/60, cất tiền thừa cuối tháng") dưới dạng thẻ hoặc đường dẫn; bạn bè bấm vào là có kế hoạch theo quy tắc đó. Chỉ có tỉ lệ, không có số tiền | Ai cũng có quy tắc riêng và thích so với bạn bè                                          |
 | Lời mời trong Quỹ nhóm                               | Mỗi Quỹ nhóm có 3–20 thành viên; lúc góp tiền, Momchi mời chia tiền riêng                                                                                                                                   | Nhóm đã có sẵn trong MoMo                                                                    |
 | Nhà Mình                                               | Ba mẹ tạo nhà, gửi mã mời cho con và cho ba hoặc mẹ còn lại; mỗi người vào bằng tài khoản riêng                                                                                                       | Ba mẹ là người chuyển tiền và muốn yên tâm                                              |
 | Lì xì qua QR của con                                  | Mỗi con có QR riêng; họ hàng quét, nhập tiền kèm lời chúc; ra Giêng con và ba mẹ cùng chia vào các ngăn                                                                                                | Lì xì là dịp cả họ cùng chuyển tiền cho con, mỗi năm một lần                         |
