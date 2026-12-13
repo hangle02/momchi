@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { coverStyleVars, coverThemeFor } from "../../lib/fundCovers";
+import { coverFadeBackground, coverStyleVars, coverThemeFor } from "../../lib/fundCovers";
 import { fillAmount, incomeSplit, monthlyAmount } from "../../lib/planDraft";
 import type { Fund, Plan } from "../../lib/types";
 import FundCoverArt, { MoMoMiniBadge } from "../funds/FundCoverArt";
@@ -49,13 +49,13 @@ export default function PlanFundCover({
     <div className="flex w-full min-w-0 flex-col gap-2">
       <article
         style={coverStyleVars(theme)}
-        className="relative flex min-h-[136px] flex-col justify-between overflow-hidden rounded-[20px] border p-4 shadow-[0_2px_10px_rgba(43,33,38,0.05)]"
+        className="relative isolate flex min-h-[136px] flex-col justify-between overflow-hidden rounded-[20px] border p-4 shadow-[0_2px_10px_rgba(43,33,38,0.05)] [transform:translateZ(0)]"
       >
         <FundCoverArt coverId={theme.id} />
         <div
           aria-hidden
           className="pointer-events-none absolute inset-y-0 left-0 w-[68%]"
-          style={{ background: `linear-gradient(90deg, light-dark(${theme.bgFrom}, ${theme.darkFrom}) 40%, transparent 100%)` }}
+          style={{ background: coverFadeBackground(theme, "40%") }}
         />
 
         <div className="relative z-10 flex min-w-0 flex-col items-start gap-1.5 pr-16">

@@ -1,10 +1,12 @@
 /** Fund identity (spec §2): each Quỹ has a pale tile with the dark of its own hue as ink, and a
  *  drawn glyph. One subject = one hue across every screen (cards, rows, chart lines, chips).
- *  Colours use CSS light-dark() so dark mode gets a dark tint with the light tint as ink. */
+ *  Colours use CSS custom properties (index.css) so dark mode works reliably on every Safari version. */
 import type { IconName } from "../components/ui/icons";
 import type { Category, Fund } from "./types";
 
 export interface FundTone {
+  /** token key matching --tone-<key>-* in index.css */
+  key?: ToneKey;
   /** pale tile background (light) */
   bg: string;
   /** dark of the same hue: text, glyph and chart line on white (≥ 4.5:1 on bg) */
@@ -18,16 +20,16 @@ export interface FundTone {
 }
 
 const TONES = {
-  bills: { bg: "#dcebff", ink: "#0b4a8f", bgDark: "#14263b", pastel: "#9ec5fe", pastelDark: "#6ea8fe", glyph: "house" },
-  food: { bg: "#ffe8d6", ink: "#8a3c06", bgDark: "#33200f", pastel: "#fdc49b", pastelDark: "#f5a973", glyph: "bowl" },
-  transport: { bg: "#d5f2ee", ink: "#0d5c55", bgDark: "#0f2a27", pastel: "#8cdcd1", pastelDark: "#5ecbc0", glyph: "scooter" },
-  fun: { bg: "#ffe0ea", ink: "#8c1d43", bgDark: "#331620", pastel: "#f5a3be", pastelDark: "#f082a7", glyph: "ticket" },
-  care: { bg: "#f3efc8", ink: "#5b5208", bgDark: "#2a2710", pastel: "#f2de88", pastelDark: "#e3ca62", glyph: "bottle" },
-  buffer: { bg: "#dff1fb", ink: "#0b5468", bgDark: "#11272f", pastel: "#94d4f2", pastelDark: "#64bde8", glyph: "piggy" },
-  saving: { bg: "#e2f4dc", ink: "#2f5d14", bgDark: "#18281a", pastel: "#93db9f", pastelDark: "#67c979", glyph: "sprout" },
-  goal: { bg: "#ffe5dc", ink: "#8a2e14", bgDark: "#331a12", pastel: "#f9b39d", pastelDark: "#f29274", glyph: "flag" },
-  wallet: { bg: "#efe6ea", ink: "#2b2126", bgDark: "#2a2a2a", pastel: "#d9c6cf", pastelDark: "#8f7e87", glyph: "wallet" },
-} satisfies Record<string, FundTone>;
+  bills: { key: "bills", bg: "#dcebff", ink: "#0b4a8f", bgDark: "#14263b", pastel: "#9ec5fe", pastelDark: "#6ea8fe", glyph: "house" },
+  food: { key: "food", bg: "#ffe8d6", ink: "#8a3c06", bgDark: "#33200f", pastel: "#fdc49b", pastelDark: "#f5a973", glyph: "bowl" },
+  transport: { key: "transport", bg: "#d5f2ee", ink: "#0d5c55", bgDark: "#0f2a27", pastel: "#8cdcd1", pastelDark: "#5ecbc0", glyph: "scooter" },
+  fun: { key: "fun", bg: "#ffe0ea", ink: "#8c1d43", bgDark: "#331620", pastel: "#f5a3be", pastelDark: "#f082a7", glyph: "ticket" },
+  care: { key: "care", bg: "#f3efc8", ink: "#5b5208", bgDark: "#2a2710", pastel: "#f2de88", pastelDark: "#e3ca62", glyph: "bottle" },
+  buffer: { key: "buffer", bg: "#dff1fb", ink: "#0b5468", bgDark: "#11272f", pastel: "#94d4f2", pastelDark: "#64bde8", glyph: "piggy" },
+  saving: { key: "saving", bg: "#e2f4dc", ink: "#2f5d14", bgDark: "#18281a", pastel: "#93db9f", pastelDark: "#67c979", glyph: "sprout" },
+  goal: { key: "goal", bg: "#ffe5dc", ink: "#8a2e14", bgDark: "#331a12", pastel: "#f9b39d", pastelDark: "#f29274", glyph: "flag" },
+  wallet: { key: "wallet", bg: "#efe6ea", ink: "#2b2126", bgDark: "#2a2a2a", pastel: "#d9c6cf", pastelDark: "#8f7e87", glyph: "wallet" },
+} as const;
 
 export type ToneKey = keyof typeof TONES;
 
@@ -82,19 +84,23 @@ export function toneForId(id: string | null | undefined, funds: Fund[] = []): Fu
   return fundTone(funds.find((f) => f.id === id) ?? { id, type: "spending", categories: [] });
 }
 
-/** Inline style values that switch with the colour scheme. */
+/** Inline style values that switch with the colour scheme via CSS variables. */
 export function toneStyle(t: FundTone): { background: string; color: string } {
-  return { background: `light-dark(${t.bg}, ${t.bgDark})`, color: `light-dark(${t.ink}, ${t.bg})` };
+  if (!t.key) return { background: t.bg, color: t.ink };
+  return {
+    background: `var(--tone-${t.key}-bg, ${t.bg})`,
+    color: `var(--tone-${t.key}-ink, ${t.ink})`,
+  };
 }
 
 /** Chart line / legend colour for a fund (its ink; readable on white and on dark). */
 export function toneLine(t: FundTone): string {
-  return `light-dark(${t.ink}, ${t.bg})`;
+  return t.key ? `var(--tone-${t.key}-ink, ${t.ink})` : t.ink;
 }
 
 /** Soft pastel fill for ring/donut charts. */
 export function tonePastel(t: FundTone): string {
-  return `light-dark(${t.pastel}, ${t.pastelDark})`;
+  return t.key ? `var(--tone-${t.key}-pastel, ${t.pastel})` : t.pastel;
 }
 
 /** Glyph for a spending category (lists of transactions, category bars). */

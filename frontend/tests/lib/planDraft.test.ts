@@ -11,6 +11,8 @@ import {
   incomeSplit,
   loadDraft,
   monthlyAmount,
+  monthlyEditKind,
+  setMonthlyAmount,
   newDraft,
   parseMoney,
   floatSuccessor,
@@ -328,5 +330,60 @@ describe("xóa Quỹ liên quan ví đệm", () => {
     expect(impact.categories).toEqual(["giai_tri", "mua_sam"]);
     expect(impact.floatMovesTo?.id).toBe("an-uong");
     expect(removalImpact(vanphong, "do-dung").floatMovesTo).toBeNull();
+  });
+});
+
+describe("sửa số tiền mỗi tháng của Quỹ", () => {
+  const vp = vpPlan as unknown as Plan;
+  const sum = (p: Plan) => Object.values(incomeSplit(p)!.allocations).reduce((a, b) => a + b, 0);
+  const ok = (r: ReturnType<typeof setMonthlyAmount>): Plan => {
+    if ("error" in r) throw new Error(r.error);
+    return r.plan;
+  };
+
+  it("Quỹ chia % sửa theo số tiền; phần tăng bớt ở Dự phòng, tổng không quá 100%", () => {
+    const before = incomeSplit(vp)!.allocations;
+    const p = ok(setMonthlyAmount(vp, "vui-choi", 1_200_000));
+    expect(Math.abs(monthlyAmount(p, "vui-choi")! - 1_200_000)).toBeLessThanOrEqual(1_000);
+    const after = incomeSplit(p)!.allocations;
+    expect(after["du-phong"]).toBeLessThan(before["du-phong"]);
+    for (const k of ["an-uong", "di-chuyen", "do-dung"]) expect(after[k]).toBe(before[k]);
+    expect(sum(p)).toBeLessThanOrEqual(1 + 1e-9);
+    // Tổng tiền mỗi tháng vào các Quỹ không đổi: chỉ chuyển giữa Vui chơi và Dự phòng.
+    const total = (x: Plan) => x.funds.reduce((s, f) => s + (monthlyAmount(x, f.fund.id) ?? 0), 0);
+    expect(Math.abs(total(p) - total(vp))).toBeLessThanOrEqual(2_000);
+  });
+
+  it("giảm thì phần dư vào Dự phòng", () => {
+    const p = ok(setMonthlyAmount(vp, "vui-choi", 500_000));
+    expect(incomeSplit(p)!.allocations["du-phong"]).toBeGreaterThan(incomeSplit(vp)!.allocations["du-phong"]);
+    expect(sum(p)).toBeLessThanOrEqual(1 + 1e-9);
+  });
+
+  it("vượt phần còn lấy được thì báo mức tối đa, không đổi kế hoạch", () => {
+    const r = setMonthlyAmount(vp, "vui-choi", 3_000_000);
+    expect("error" in r && r.error).toMatch(/tối đa khoảng 1,8tr/);
+  });
+
+  it("0đ hoặc số âm thì nhắc bấm Xóa", () => {
+    const r = setMonthlyAmount(vp, "vui-choi", 0);
+    expect("error" in r && r.error).toMatch(/Xóa/);
+  });
+
+  it("Dự phòng tăng chỉ lấy phần chưa chia; giảm thì phần dư ở lại ví", () => {
+    expect("error" in setMonthlyAmount(vp, "du-phong", 2_000_000)).toBe(true);
+    const p = ok(setMonthlyAmount(vp, "du-phong", 500_000));
+    expect(unallocatedShare(p)).toBeGreaterThan(0);
+    const others = Object.entries(incomeSplit(p)!.allocations).filter(([k]) => k !== "du-phong");
+    for (const [k, v] of others) expect(v).toBe(incomeSplit(vp)!.allocations[k]);
+  });
+
+  it("Quỹ hóa đơn sửa mức bù trước, không thấp hơn tổng hóa đơn", () => {
+    expect(monthlyEditKind(vp, "nha")).toBe("fill");
+    const low = setMonthlyAmount(vp, "nha", 6_000_000);
+    expect("error" in low && low.error).toMatch(/6,5tr/);
+    const p = ok(setMonthlyAmount(vp, "nha", 9_000_000));
+    expect(incomeSplit(p)!.fill_to).toEqual({ nha: 9_000_000 });
+    expect("error" in setMonthlyAmount(vp, "nha", 16_000_000)).toBe(true);
   });
 });

@@ -68,7 +68,7 @@ export function FundTile({
     <Link
       to={`/funds/${encodeURIComponent(fund.id)}`}
       style={coverStyleVars(theme)}
-      className="relative flex h-full min-h-[132px] flex-col justify-between gap-3 overflow-hidden rounded-[20px] border p-4 shadow-[0_2px_10px_rgba(43,33,38,0.05)] transition-transform duration-150 hover:-translate-y-0.5"
+      className="relative isolate flex h-full min-h-[132px] flex-col justify-between gap-3 overflow-hidden rounded-[20px] border p-4 shadow-[0_2px_10px_rgba(43,33,38,0.05)] [transform:translateZ(0)] transition-transform duration-150 hover:-translate-y-0.5"
     >
       <FundCoverArt coverId={theme.id} className="top-0 right-0 h-[62%] w-[44%] lg:h-[70%] lg:w-[40%]" />
       <span className="relative z-10 flex max-w-[60%] flex-col items-start gap-1.5">

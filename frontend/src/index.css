@@ -45,6 +45,66 @@
   --radius-tile: 12px;
 }
 
+/* Fund tones & covers (CSS vars thay cho light-dark() để chạy ổn định trên mọi bản Safari). */
+:root {
+  --tone-bills-bg: #dcebff;
+  --tone-bills-ink: #0b4a8f;
+  --tone-bills-pastel: #9ec5fe;
+  --tone-food-bg: #ffe8d6;
+  --tone-food-ink: #8a3c06;
+  --tone-food-pastel: #fdc49b;
+  --tone-transport-bg: #d5f2ee;
+  --tone-transport-ink: #0d5c55;
+  --tone-transport-pastel: #8cdcd1;
+  --tone-fun-bg: #ffe0ea;
+  --tone-fun-ink: #8c1d43;
+  --tone-fun-pastel: #f5a3be;
+  --tone-care-bg: #f3efc8;
+  --tone-care-ink: #5b5208;
+  --tone-care-pastel: #f2de88;
+  --tone-buffer-bg: #dff1fb;
+  --tone-buffer-ink: #0b5468;
+  --tone-buffer-pastel: #94d4f2;
+  --tone-saving-bg: #e2f4dc;
+  --tone-saving-ink: #2f5d14;
+  --tone-saving-pastel: #93db9f;
+  --tone-goal-bg: #ffe5dc;
+  --tone-goal-ink: #8a2e14;
+  --tone-goal-pastel: #f9b39d;
+  --tone-wallet-bg: #efe6ea;
+  --tone-wallet-ink: #2b2126;
+  --tone-wallet-pastel: #d9c6cf;
+
+  --cover-reward-from: #fff6cc;
+  --cover-reward-to: #fffcee;
+  --cover-reward-ink: #5c4100;
+  --cover-reward-border: #f0df9b;
+  --cover-food-from: #ffe8d6;
+  --cover-food-to: #fff8f2;
+  --cover-food-ink: #7c3304;
+  --cover-food-border: #f7ceae;
+  --cover-saving-from: #d4ebff;
+  --cover-saving-to: #f0f8ff;
+  --cover-saving-ink: #0b4a8f;
+  --cover-saving-border: #b7dcfc;
+  --cover-bills-from: #dcebff;
+  --cover-bills-to: #f3f8ff;
+  --cover-bills-ink: #0b4a8f;
+  --cover-bills-border: #bdd7fb;
+  --cover-transport-from: #d5f2ee;
+  --cover-transport-to: #effbf9;
+  --cover-transport-ink: #0d5c55;
+  --cover-transport-border: #b1e5dd;
+  --cover-fun-from: #ffe0ea;
+  --cover-fun-to: #fff3f7;
+  --cover-fun-ink: #8c1d43;
+  --cover-fun-border: #f8c3d4;
+  --cover-sprout-from: #e2f4dc;
+  --cover-sprout-to: #f4fbf1;
+  --cover-sprout-ink: #2f5d14;
+  --cover-sprout-border: #c3e4b8;
+}
+
 /* Dark: true neutrals, colour stays on data. */
 @media (prefers-color-scheme: dark) {
   :root {
@@ -68,6 +128,63 @@
     --color-coral-soft: #2e1a20;
     --color-blush-50: #111111;
     --color-blush-100: #2e2e2e;
+
+    --tone-bills-bg: #14263b;
+    --tone-bills-ink: #dcebff;
+    --tone-bills-pastel: #6ea8fe;
+    --tone-food-bg: #33200f;
+    --tone-food-ink: #ffe8d6;
+    --tone-food-pastel: #f5a973;
+    --tone-transport-bg: #0f2a27;
+    --tone-transport-ink: #d5f2ee;
+    --tone-transport-pastel: #5ecbc0;
+    --tone-fun-bg: #331620;
+    --tone-fun-ink: #ffe0ea;
+    --tone-fun-pastel: #f082a7;
+    --tone-care-bg: #2a2710;
+    --tone-care-ink: #f3efc8;
+    --tone-care-pastel: #e3ca62;
+    --tone-buffer-bg: #11272f;
+    --tone-buffer-ink: #dff1fb;
+    --tone-buffer-pastel: #64bde8;
+    --tone-saving-bg: #18281a;
+    --tone-saving-ink: #e2f4dc;
+    --tone-saving-pastel: #67c979;
+    --tone-goal-bg: #331a12;
+    --tone-goal-ink: #ffe5dc;
+    --tone-goal-pastel: #f29274;
+    --tone-wallet-bg: #2a2a2a;
+    --tone-wallet-ink: #efe6ea;
+    --tone-wallet-pastel: #8f7e87;
+
+    --cover-reward-from: #2c2410;
+    --cover-reward-to: #211b0d;
+    --cover-reward-ink: #fce89c;
+    --cover-reward-border: #45391a;
+    --cover-food-from: #311e11;
+    --cover-food-to: #23160e;
+    --cover-food-ink: #ffd5b3;
+    --cover-food-border: #4b2e1b;
+    --cover-saving-from: #12263b;
+    --cover-saving-to: #0e1c2b;
+    --cover-saving-ink: #bfe1ff;
+    --cover-saving-border: #224264;
+    --cover-bills-from: #14243a;
+    --cover-bills-to: #101b2b;
+    --cover-bills-ink: #c7e0ff;
+    --cover-bills-border: #253d60;
+    --cover-transport-from: #0f2a27;
+    --cover-transport-to: #0c1f1d;
+    --cover-transport-ink: #b3efe7;
+    --cover-transport-border: #1d4943;
+    --cover-fun-from: #331620;
+    --cover-fun-to: #251118;
+    --cover-fun-ink: #ffc2d6;
+    --cover-fun-border: #512333;
+    --cover-sprout-from: #18281a;
+    --cover-sprout-to: #121e14;
+    --cover-sprout-ink: #c5ebb7;
+    --cover-sprout-border: #29452b;
   }
 }
 
@@ -158,12 +275,33 @@ body {
   text-underline-offset: 3px;
 }
 
-/* Touch screens: every control reaches the 44px target. */
+/* Touch screens: every control reaches the 44px target; >=16px inputs avoid iOS Safari auto-zoom. */
 @media (pointer: coarse) {
   .btn,
   .btn-text {
     min-height: 44px;
   }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}
+
+/* Safari: ẩn mũi tên tam giác mặc định khi summary dùng list-none và chuẩn hóa ô search. */
+summary.list-none::-webkit-details-marker {
+  display: none;
+}
+
+input[type="search"] {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+input[type="search"]::-webkit-search-decoration,
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
 }
 
 @layer base {

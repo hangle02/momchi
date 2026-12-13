@@ -15,26 +15,28 @@ export default function ScaleQuestion({
   onChange: (v: number) => void;
 }) {
   return (
-    <fieldset className="flex flex-col gap-2">
+    <fieldset className="min-w-0">
       <legend id={id} className="pb-2 text-sm font-medium text-ink">
         {question}
       </legend>
-      <div role="group" aria-labelledby={id} className="grid grid-cols-5 gap-2">
-        {[1, 2, 3, 4, 5].map((n) => (
-          <button
-            key={n}
-            type="button"
-            aria-pressed={value === n}
-            onClick={() => onChange(n)}
-            className={`btn tabular ${value === n ? "border border-ink bg-active text-ink" : "btn-secondary"}`}
-          >
-            {n}
-          </button>
-        ))}
-      </div>
-      <div className="flex justify-between text-xs text-muted">
-        <span>{low}</span>
-        <span>{high}</span>
+      <div className="flex flex-col gap-2">
+        <div role="group" aria-labelledby={id} className="grid grid-cols-5 gap-2">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button
+              key={n}
+              type="button"
+              aria-pressed={value === n}
+              onClick={() => onChange(n)}
+              className={`btn tabular ${value === n ? "border border-ink bg-active text-ink" : "btn-secondary"}`}
+            >
+              {n}
+            </button>
+          ))}
+        </div>
+        <div className="flex justify-between text-xs text-muted">
+          <span>{low}</span>
+          <span>{high}</span>
+        </div>
       </div>
     </fieldset>
   );

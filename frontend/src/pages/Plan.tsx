@@ -9,6 +9,7 @@ import RestartConfirm from "../components/layout/RestartConfirm";
 import Icon from "../components/ui/icons";
 import MomchiMark from "../components/ui/MomchiMark";
 import Money from "../components/ui/Money";
+import { useMoneyInput } from "../components/ui/useMoneyInput";
 import {
   ApproveFailureNote,
   PrimaryButton,
@@ -37,13 +38,18 @@ import {
   incomeSplit,
   loadDraft,
   MAX_FUND_NAME,
+  monthlyAmount,
+  monthlyEditKind,
+  monthlyEditNote,
   newDraft,
+  parseMoney,
   removalImpact,
   removeFund,
   renameFund,
   replaceRule,
   rulesForFund,
   saveDraft,
+  setMonthlyAmount,
   unallocatedShare,
 } from "../lib/planDraft";
 import type { PlanDraft } from "../lib/planDraft";
@@ -135,6 +141,7 @@ function PlanEditor({
   const [draft, setDraft] = useState<PlanDraft>(initial);
   const [ruleEdit, setRuleEdit] = useState<RuleEdit>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
+  const [amountEdit, setAmountEdit] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   const [openCards, setOpenCards] = useState<string[]>([]);
   const [goal, setGoal] = useState(initial.goal ?? "");
@@ -180,6 +187,7 @@ function PlanEditor({
       setGoal(goalInputFor(g));
       setRuleEdit(null);
       setRenaming(null);
+      setAmountEdit(null);
       setConfirmRemove(null);
       setRegen(quiet ? REGEN_IDLE : regenDone(g));
     } catch (e) {
@@ -197,6 +205,7 @@ function PlanEditor({
       update(newDraft(p, g));
       setRuleEdit(null);
       setRenaming(null);
+      setAmountEdit(null);
       setConfirmRemove(null);
       setIncomeRegen(INCOME_IDLE);
     } catch (e) {
@@ -433,6 +442,22 @@ function PlanEditor({
                 splitLine={cardLine(item.fund.id, split.preview)}
                 splitPending={!approved && splitPending}
                 rules={rulesForFund(plan, item.fund.id).map(ruleBlock)}
+                monthly={monthlyEditKind(plan, item.fund.id) ? monthlyAmount(plan, item.fund.id) : null}
+                monthlyNote={monthlyEditNote(plan, item.fund.id)}
+                editingMonthly={amountEdit === item.fund.id}
+                onMonthlyEdit={() => {
+                  setAmountEdit(item.fund.id);
+                  setRenaming(null);
+                  setConfirmRemove(null);
+                }}
+                onMonthlySave={(amount) => {
+                  const res = setMonthlyAmount(plan, item.fund.id, amount);
+                  if ("error" in res) return res.error;
+                  editPlan(res.plan);
+                  setAmountEdit(null);
+                  return null;
+                }}
+                onMonthlyCancel={() => setAmountEdit(null)}
                 onToggleOpen={() => setOpenCards((o) => toggle(o, item.fund.id))}
                 onKeep={() =>
                   update({
@@ -444,6 +469,7 @@ function PlanEditor({
                 }
                 onRename={() => {
                   setRenaming(item.fund.id);
+                  setAmountEdit(null);
                   setConfirmRemove(null);
                 }}
                 onRenameSave={(name) => {
@@ -457,6 +483,7 @@ function PlanEditor({
                 onRemove={() => {
                   setConfirmRemove(item.fund.id);
                   setRenaming(null);
+                  setAmountEdit(null);
                 }}
                 onRemoveConfirm={() => {
                   setRuleEdit(null);
@@ -724,6 +751,14 @@ interface PlanFundCardProps {
   removable: boolean;
   impact: { categories: string[]; floatMovesTo: Fund | null };
   rules: ReactNode[];
+  /** Số tiền ước tính mỗi tháng sửa được; null = Quỹ không có số để sửa (VD góp dần). */
+  monthly: number | null;
+  monthlyNote: string;
+  editingMonthly: boolean;
+  onMonthlyEdit: () => void;
+  /** Trả câu lỗi hoặc null nếu đã lưu. */
+  onMonthlySave: (amount: number) => string | null;
+  onMonthlyCancel: () => void;
   onToggleOpen: () => void;
   onKeep: () => void;
   onRename: () => void;
@@ -760,6 +795,32 @@ function PlanFundCard(p: PlanFundCardProps) {
       onToggleOpen={p.onToggleOpen}
       detailId={`fund-detail-${fund.id}`}
     >
+      {p.monthly != null && (
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <p className="text-xs font-semibold text-muted">Mỗi tháng vào Quỹ này</p>
+            <button
+              type="button"
+              aria-expanded={p.editingMonthly}
+              aria-label={`Sửa số tiền mỗi tháng của ${fund.name}`}
+              onClick={p.editingMonthly ? p.onMonthlyCancel : p.onMonthlyEdit}
+              className="tabular rounded-md bg-blush-100 px-1.5 py-0.5 text-sm font-semibold text-ink underline decoration-brand-text decoration-2 underline-offset-2 hover:bg-active focus-visible:outline-2 focus-visible:outline-brand-text"
+            >
+              ~<Money amount={p.monthly} format="short" />
+            </button>
+          </div>
+          {p.editingMonthly && (
+            <MonthlyForm
+              fundId={fund.id}
+              initial={p.monthly}
+              note={p.monthlyNote}
+              onSave={p.onMonthlySave}
+              onCancel={p.onMonthlyCancel}
+            />
+          )}
+        </div>
+      )}
+
       <div className="flex flex-col gap-1">
         <p className="text-xs font-semibold text-muted">Vì sao có Quỹ này</p>
         <p className="text-sm leading-6 text-ink">{reason}</p>
@@ -838,6 +899,70 @@ function PlanFundCard(p: PlanFundCardProps) {
   );
 }
 
+/** Sửa số tiền mỗi tháng vào một Quỹ (đổi ra tỉ lệ chia trong `setMonthlyAmount`). */
+function MonthlyForm({
+  fundId,
+  initial,
+  note,
+  onSave,
+  onCancel,
+}: {
+  fundId: string;
+  initial: number;
+  note: string;
+  onSave: (amount: number) => string | null;
+  onCancel: () => void;
+}) {
+  const [value, setValue] = useState(new Intl.NumberFormat("vi-VN").format(initial));
+  const [error, setError] = useState<string | null>(null);
+  const money = useMoneyInput((t) => {
+    setValue(t);
+    setError(null);
+  });
+  const id = `monthly-${fundId}`;
+  return (
+    <form
+      className="well flex flex-col gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const n = parseMoney(value);
+        setError(n == null ? "Bạn nhập số tiền giúp Momchi nha (VD 2.000.000 hoặc 2000k)." : onSave(n));
+      }}
+    >
+      <label htmlFor={id} className="text-xs font-medium text-muted">
+        Số tiền mỗi tháng (đồng)
+      </label>
+      <input
+        id={id}
+        autoFocus
+        inputMode="numeric"
+        value={value}
+        onChange={money.onChange}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={`${id}-note`}
+        className="tabular min-h-11 rounded-xl border border-control bg-surface px-3 text-base text-ink sm:text-sm"
+      />
+      {money.hint}
+      {error && (
+        <p role="alert" className="text-xs font-medium text-coral-text">
+          {error}
+        </p>
+      )}
+      <p id={`${id}-note`} className="text-xs text-muted">
+        {note}
+      </p>
+      <div className="flex items-center gap-2">
+        <button type="submit" className="btn btn-secondary min-h-11 lg:min-h-9">
+          Lưu
+        </button>
+        <button type="button" onClick={onCancel} className={action}>
+          Thôi
+        </button>
+      </div>
+    </form>
+  );
+}
+
 /** Mỗi lần mở form là một lần mount mới nên ô nhập luôn bắt đầu từ tên Quỹ hiện tại. */
 function RenameForm({
   fundId,
@@ -879,7 +1004,7 @@ function RenameForm({
           {error}
         </p>
       )}
-      <p className="text-xs text-muted">Muốn sửa số liệu thì chạm vào phần gạch chân của quy tắc.</p>
+      <p className="text-xs text-muted">Muốn sửa số tiền thì chạm vào số gạch chân ở trên.</p>
       <div className="flex items-center gap-2">
         <button type="submit" className="btn btn-secondary min-h-11 lg:min-h-9">
           Lưu

@@ -1,5 +1,6 @@
 // Nháp kế hoạch Quỹ trong onboarding (design.md §7A bước 3). Thuần, dễ test.
 // Quy tắc tiền: sửa/xóa chỉ đổi cách chia tiền giữa các Quỹ, không tạo ra hay làm mất tiền.
+import { formatShortVND } from "./format";
 import { ruleFundId } from "./ruleSentence";
 import type { KeyValueStorage } from "./session";
 import type { Fund, Plan, Rule } from "./types";
@@ -371,4 +372,88 @@ export function unallocatedShare(plan: Plan): number {
   if (!split) return 0;
   const total = Object.values(split.allocations).reduce((s, x) => s + x, 0);
   return Math.max(0, Math.round((1 - total) * 100) / 100);
+}
+
+// ---------- Sửa số tiền mỗi tháng của một Quỹ (thẻ Quỹ ở màn Kế hoạch) ----------
+
+/** Quỹ này sửa số tiền mỗi tháng kiểu gì: "share" = theo % mỗi khoản tiền về, "fill" = mức bù
+ *  trước (Quỹ hóa đơn), null = không có số để sửa (VD Quỹ Mục tiêu góp dần). */
+export function monthlyEditKind(plan: Plan, fundId: string): "share" | "fill" | null {
+  const split = incomeSplit(plan);
+  if (!split || plan.expected_monthly_income <= 0) return null;
+  if ((split.allocations[fundId] ?? 0) > 0) return "share";
+  if (fillAmount(plan, fundId) != null) return "fill";
+  return null;
+}
+
+function bufferId(plan: Plan): string | null {
+  return plan.funds.find((i) => i.fund.type === "buffer")?.fund.id ?? null;
+}
+
+const SHARE_STEP = 10_000; // làm tròn tỉ lệ tới 1/10.000 (10tr/tháng → 1.000đ)
+
+/** Câu giải thích phần chênh lệch khi sửa số tiền mỗi tháng của Quỹ `fundId`. */
+export function monthlyEditNote(plan: Plan, fundId: string): string {
+  const kind = monthlyEditKind(plan, fundId);
+  if (kind === "fill") return "Mỗi lần tiền về, Momchi bù Quỹ này đủ số này trước rồi mới chia cho các Quỹ khác.";
+  const buf = bufferId(plan);
+  if (kind === "share" && buf && buf !== fundId) {
+    const name = plan.funds.find((i) => i.fund.id === buf)!.fund.name;
+    return `Tăng thì Momchi lấy phần chưa chia trước, rồi bớt ở ${name}. Giảm thì phần dư vào ${name}.`;
+  }
+  return "Tăng thì Momchi lấy phần chưa chia trong ví. Giảm thì phần dư ở lại ví.";
+}
+
+/** Đặt số tiền ước tính mỗi tháng vào Quỹ, đổi ra tỉ lệ chia (hoặc mức bù trước với Quỹ hóa
+ *  đơn). Tổng tỉ lệ không vượt 100%: phần tăng lấy từ phần chưa chia rồi tới Quỹ Dự phòng; phần
+ *  giảm trả về Quỹ Dự phòng (không có thì ở lại ví). Chỉ đổi bản nháp, không di chuyển tiền. */
+export function setMonthlyAmount(plan: Plan, fundId: string, amount: number): { plan: Plan } | { error: string } {
+  const split = incomeSplit(plan);
+  const kind = monthlyEditKind(plan, fundId);
+  if (!split || !kind) return { error: "Quỹ này chưa sửa được số tiền mỗi tháng." };
+  if (!Number.isFinite(amount) || amount <= 0)
+    return { error: "Số tiền cần lớn hơn 0 nha. Muốn bỏ Quỹ này thì bạn bấm Xóa." };
+  const income = plan.expected_monthly_income;
+  const ids = new Set(plan.funds.map((i) => i.fund.id));
+  const fills = Object.entries(split.fill_to ?? {}).filter(([fid]) => ids.has(fid));
+  const fillTotal = fills.reduce((s, [, v]) => s + v, 0);
+  const withSplit = (next: Extract<Rule, { type: "on_income_split" }>): Plan =>
+    ({ ...plan, rules: plan.rules.map((r) => (r === split ? next : r)) });
+
+  if (kind === "fill") {
+    const bills = plan.rules
+      .filter((r): r is Extract<Rule, { type: "bill_reserve" }> => r.type === "bill_reserve" && r.fund_id === fundId)
+      .reduce((s, r) => s + r.amount, 0);
+    if (amount < bills)
+      return { error: `Các hóa đơn của Quỹ này cần khoảng ${formatShortVND(bills)} mỗi tháng, bạn đặt từ mức đó trở lên nha.` };
+    const others = fillTotal - (split.fill_to?.[fundId] ?? 0);
+    if (others + amount > income)
+      return { error: `Thu nhập mỗi tháng khoảng ${formatShortVND(income)}, Quỹ này nhận tối đa ${formatShortVND(Math.max(0, income - others))} nha.` };
+    return { plan: withSplit({ ...split, fill_to: { ...split.fill_to, [fundId]: amount } }) };
+  }
+
+  const base = income - fillTotal;
+  if (base <= 0) return { error: "Thu nhập đã dành hết cho tiền nhà, hóa đơn nên chưa chia thêm được." };
+  const fill = split.fill_to?.[fundId] ?? 0;
+  const old = split.allocations[fundId] ?? 0;
+  const want = Math.round((Math.max(0, amount - fill) / base) * SHARE_STEP) / SHARE_STEP;
+  if (want <= 0) return { error: "Số tiền cần lớn hơn 0 nha. Muốn bỏ Quỹ này thì bạn bấm Xóa." };
+  const total = Object.values(split.allocations).reduce((s, x) => s + x, 0);
+  const free = Math.max(0, 1 - total);
+  const buf = bufferId(plan);
+  const bufShare = buf && buf !== fundId ? (split.allocations[buf] ?? 0) : 0;
+  const delta = want - old;
+  if (delta > free + bufShare + 1e-9) {
+    const max = Math.round((fill + (old + free + bufShare) * base) / 1000) * 1000;
+    return { error: `Quỹ này nhận tối đa khoảng ${formatShortVND(max)} mỗi tháng. Muốn hơn thì bạn bớt ở Quỹ khác trước nha.` };
+  }
+  const allocations = { ...split.allocations, [fundId]: want };
+  if (buf && buf !== fundId && buf in allocations) {
+    // Tăng: lấy phần chưa chia trước, thiếu mới bớt Dự phòng. Giảm: trả về Dự phòng.
+    const fromBuf = delta > 0 ? Math.max(0, delta - free) : delta;
+    allocations[buf] = Math.max(0, Math.round((bufShare - fromBuf) * SHARE_STEP) / SHARE_STEP);
+  }
+  const sum = Object.values(allocations).reduce((s, x) => s + x, 0);
+  if (sum > 1 + 1e-9) return { error: "Tổng các phần chia vượt 100%. Bạn bớt ở Quỹ khác trước nha." };
+  return { plan: withSplit({ ...split, allocations }) };
 }

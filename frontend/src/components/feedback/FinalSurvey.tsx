@@ -73,7 +73,7 @@ export default function FinalSurvey() {
         onChange={setControl}
       />
 
-      <fieldset className="flex flex-col gap-2">
+      <fieldset className="min-w-0">
         <legend className="pb-2 text-sm font-medium text-ink">
           Momchi tự nhận là "chi tiêu thông minh như mẹ". Dùng rồi, bạn thấy giống…
         </legend>

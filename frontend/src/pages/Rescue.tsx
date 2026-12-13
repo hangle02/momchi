@@ -325,21 +325,23 @@ function RescueFlow({ user, state }: { user: string; state: UserState }) {
                 className={FIELD}
               />
             </label>
-            <fieldset className="flex flex-col gap-2">
+            <fieldset className="min-w-0">
               <legend className="mb-2 text-sm font-medium text-ink">Đây là khoản</legend>
-              <div className="grid w-full grid-cols-2 gap-1 rounded-full bg-active p-1 sm:w-fit">
-                <Segment active={isNeed} onClick={() => setIsNeed(true)}>
-                  Cần
-                </Segment>
-                <Segment active={!isNeed} onClick={() => setIsNeed(false)}>
-                  Muốn
-                </Segment>
+              <div className="flex flex-col gap-2">
+                <div className="grid w-full grid-cols-2 gap-1 rounded-full bg-active p-1 sm:w-fit">
+                  <Segment active={isNeed} onClick={() => setIsNeed(true)}>
+                    Cần
+                  </Segment>
+                  <Segment active={!isNeed} onClick={() => setIsNeed(false)}>
+                    Muốn
+                  </Segment>
+                </div>
+                <p className="text-xs text-muted">
+                  {isNeed
+                    ? "Hỏng máy, ốm đau…"
+                    : "Đi chơi, mua sắm… Không ứng từ Quỹ Nhà hay Dự phòng."}
+                </p>
               </div>
-              <p className="text-xs text-muted">
-                {isNeed
-                  ? "Hỏng máy, ốm đau…"
-                  : "Đi chơi, mua sắm… Không ứng từ Quỹ Nhà hay Dự phòng."}
-              </p>
             </fieldset>
 
             {message && !planned && <Alert>{message}</Alert>}

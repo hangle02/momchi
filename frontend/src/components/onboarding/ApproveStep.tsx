@@ -51,37 +51,39 @@ export default function ApproveStep({
       title="Bước cuối: Momchi được làm gì?"
       sub="Đổi lại được bất cứ lúc nào ở mục Quyền."
     >
-      <fieldset className="grid gap-2 sm:grid-cols-3">
+      <fieldset className="min-w-0">
         <legend className="sr-only">Mức tự động</legend>
-        {AUTONOMY_OPTIONS.map((o) => {
-          const checked = o.level === level;
-          return (
-            <label
-              key={o.level}
-              className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors ${
-                checked ? "border-transparent bg-active" : "border-line hover:border-control"
-              }`}
-            >
-              <input
-                type="radio"
-                name={name}
-                value={o.level}
-                checked={checked}
-                onChange={() => setLevel(o.level)}
-                className="mt-0.5 size-4 shrink-0 accent-ink"
-              />
-              <span className="flex flex-col gap-0.5">
-                <span className="text-sm font-semibold text-ink">
-                  {o.title}
-                  {o.level === DEFAULT_LEVEL && (
-                    <span className="ml-1 text-xs font-medium text-muted">(mặc định)</span>
-                  )}
+        <div className="grid gap-2 sm:grid-cols-3">
+          {AUTONOMY_OPTIONS.map((o) => {
+            const checked = o.level === level;
+            return (
+              <label
+                key={o.level}
+                className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors ${
+                  checked ? "border-transparent bg-active" : "border-line hover:border-control"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name={name}
+                  value={o.level}
+                  checked={checked}
+                  onChange={() => setLevel(o.level)}
+                  className="mt-0.5 size-4 shrink-0 accent-ink"
+                />
+                <span className="flex flex-col gap-0.5">
+                  <span className="text-sm font-semibold text-ink">
+                    {o.title}
+                    {o.level === DEFAULT_LEVEL && (
+                      <span className="ml-1 text-xs font-medium text-muted">(mặc định)</span>
+                    )}
+                  </span>
+                  <span className="text-sm text-muted">{o.desc}</span>
                 </span>
-                <span className="text-sm text-muted">{o.desc}</span>
-              </span>
-            </label>
-          );
-        })}
+              </label>
+            );
+          })}
+        </div>
       </fieldset>
 
       <div className="well flex items-start justify-between gap-4">

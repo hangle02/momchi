@@ -173,32 +173,34 @@ export function PermissionsView({
       )}
 
       <SettingsRow title="Momchi được làm gì" desc="Chọn một mức, đổi lại lúc nào cũng được.">
-        <fieldset className="grid gap-2">
+        <fieldset className="min-w-0">
           <legend className="sr-only">Mức tự động</legend>
-          {AUTONOMY_OPTIONS.map((o) => {
-            const checked = o.level === current.default_level;
-            return (
-              <label
-                key={o.level}
-                className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors ${
-                  checked ? "border-transparent bg-active" : "border-line bg-surface hover:border-control"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name={presetName}
-                  value={o.level}
-                  checked={checked}
-                  onChange={() => edit(applyPreset(current, o.level))}
-                  className="mt-0.5 size-4 shrink-0 accent-ink"
-                />
-                <span className="flex flex-col gap-0.5">
-                  <span className="text-sm font-semibold text-ink">{o.title}</span>
-                  <span className="text-sm text-muted">{presetDesc(o.level, current.max_auto_amount)}</span>
-                </span>
-              </label>
-            );
-          })}
+          <div className="grid gap-2">
+            {AUTONOMY_OPTIONS.map((o) => {
+              const checked = o.level === current.default_level;
+              return (
+                <label
+                  key={o.level}
+                  className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors ${
+                    checked ? "border-transparent bg-active" : "border-line bg-surface hover:border-control"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name={presetName}
+                    value={o.level}
+                    checked={checked}
+                    onChange={() => edit(applyPreset(current, o.level))}
+                    className="mt-0.5 size-4 shrink-0 accent-ink"
+                  />
+                  <span className="flex flex-col gap-0.5">
+                    <span className="text-sm font-semibold text-ink">{o.title}</span>
+                    <span className="text-sm text-muted">{presetDesc(o.level, current.max_auto_amount)}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
         </fieldset>
 
         <div className="mt-4 flex items-center justify-between gap-4 border-t border-line pt-4">

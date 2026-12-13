@@ -742,7 +742,7 @@ export default function CreateProfile({
         {title}
       </h2>
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-        <fieldset className="flex flex-col gap-2">
+        <fieldset className="min-w-0">
           <legend className="mb-2 text-sm font-medium text-ink">Nguồn thu chính</legend>
           <div className="grid gap-2 sm:grid-cols-3">
             {KINDS.map((k) => (
@@ -805,8 +805,9 @@ export default function CreateProfile({
           )}
         </div>
 
-        <fieldset className="flex flex-col gap-2">
+        <fieldset className="min-w-0">
           <legend className="sr-only">Nguồn thu thêm</legend>
+          <div className="flex flex-col gap-2">
           {form.extras.length > 0 && (
             <ul className="flex flex-col" aria-label="Nguồn thu thêm của bạn">
               {form.extras.map((r, i) => {
@@ -890,10 +891,12 @@ export default function CreateProfile({
               Tổng thu mỗi tháng khoảng <span className="tabular">{formatVND(total)}</span>
             </p>
           )}
+          </div>
         </fieldset>
 
-        <fieldset className="flex flex-col gap-3">
-          <legend className="text-sm font-medium text-ink">Về bạn</legend>
+        <fieldset className="min-w-0">
+          <legend className="mb-1 text-sm font-medium text-ink">Về bạn</legend>
+          <div className="flex flex-col gap-3">
           <p className="text-xs text-muted">Không bắt buộc. Momchi dùng để gợi ý mức chi theo số liệu Cục Thống kê.</p>
           {(
             [
@@ -921,6 +924,7 @@ export default function CreateProfile({
               </div>
             </div>
           ))}
+          </div>
         </fieldset>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -966,8 +970,9 @@ export default function CreateProfile({
           />
         </div>
 
-        <fieldset className="flex flex-col gap-2">
-          <legend className="text-sm font-medium text-ink">Khoản trả hằng tháng</legend>
+        <fieldset className="min-w-0">
+          <legend className="mb-1 text-sm font-medium text-ink">Khoản trả hằng tháng</legend>
+          <div className="flex flex-col gap-2">
           <p className="text-xs text-muted">Tick khoản bạn đang trả, bấm Sửa để chỉnh giá và ngày.</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {SUBS.map(({ id, item }) => (
@@ -1034,6 +1039,7 @@ export default function CreateProfile({
                   Thêm khoản khác
                 </button>
               )}
+          </div>
         </fieldset>
 
         <label className="flex min-h-11 items-center gap-2 text-sm font-medium text-ink">

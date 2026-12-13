@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { formatShortDate } from "../../lib/format";
 import {
+  coverFadeBackground,
   coverStyleVars,
   coverThemeFor,
   FUND_COVER_LIST,
@@ -49,7 +50,7 @@ export default function MomoFundCard({
     <div className="flex flex-col gap-2">
       <article
         style={style}
-        className="relative flex min-h-[144px] flex-col justify-between overflow-hidden rounded-[20px] border p-4 shadow-[0_2px_10px_rgba(43,33,38,0.05)] transition-transform duration-150 hover:-translate-y-0.5"
+        className="relative isolate flex min-h-[144px] flex-col justify-between overflow-hidden rounded-[20px] border p-4 shadow-[0_2px_10px_rgba(43,33,38,0.05)] [transform:translateZ(0)] transition-transform duration-150 hover:-translate-y-0.5"
       >
         <FundCoverArt coverId={theme.id} />
 
@@ -57,9 +58,7 @@ export default function MomoFundCard({
         <div
           aria-hidden
           className="pointer-events-none absolute inset-y-0 left-0 w-[68%]"
-          style={{
-            background: `linear-gradient(90deg, light-dark(${theme.bgFrom}, ${theme.darkFrom}) 36%, transparent 100%)`,
-          }}
+          style={{ background: coverFadeBackground(theme, "36%") }}
         />
 
         {/* Top row: Fund name + lock + rule (left) | StatusBadge + ★ Chủ quỹ (right) */}

@@ -17,7 +17,7 @@ import { fundCoverageInfo, NO_NEED_COVERAGE } from "../lib/coverage";
 import { categoryLabel } from "../lib/categories";
 import { friendlyError } from "../lib/errors";
 import { formatShortDate, formatShortVND, getCurrentUser, spokenVND } from "../lib/format";
-import { coverStyleVars, coverThemeFor } from "../lib/fundCovers";
+import { coverFadeBackground, coverStyleVars, coverThemeFor } from "../lib/fundCovers";
 import { CATEGORY_GLYPH, fundTone, toneLine } from "../lib/fundStyle";
 import { needBreakdown, openAdvances, rulesOfFund, statusSentence } from "../lib/fundView";
 import type { NeedRow } from "../lib/fundView";
@@ -133,15 +133,13 @@ function Detail({ user, state, fund }: { user: string; state: UserState; fund: F
       <section
         aria-labelledby="fund-name"
         style={coverStyleVars(cover)}
-        className="relative grid grid-cols-1 gap-4 overflow-hidden rounded-[20px] border p-5 md:grid-cols-2 md:gap-8"
+        className="relative isolate grid grid-cols-1 gap-4 overflow-hidden rounded-[20px] border p-5 [transform:translateZ(0)] md:grid-cols-2 md:gap-8"
       >
         <FundCoverArt coverId={cover.id} />
         <div
           aria-hidden
           className="pointer-events-none absolute inset-y-0 left-0 w-[65%]"
-          style={{
-            background: `linear-gradient(90deg, light-dark(${cover.bgFrom}, ${cover.darkFrom}) 35%, transparent 100%)`,
-          }}
+          style={{ background: coverFadeBackground(cover, "35%") }}
         />
         <div className="relative z-10 flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-3">

@@ -147,10 +147,15 @@ export function coverThemeFor(
 
 export function coverStyleVars(theme: FundCoverTheme) {
   return {
-    background: `linear-gradient(135deg, light-dark(${theme.bgFrom}, ${theme.darkFrom}) 0%, light-dark(${theme.bgTo}, ${theme.darkTo}) 100%)`,
-    color: `light-dark(${theme.ink}, ${theme.inkDark})`,
-    borderColor: `light-dark(${theme.border}, ${theme.borderDark})`,
+    background: `linear-gradient(135deg, var(--cover-${theme.id}-from, ${theme.bgFrom}) 0%, var(--cover-${theme.id}-to, ${theme.bgTo}) 100%)`,
+    color: `var(--cover-${theme.id}-ink, ${theme.ink})`,
+    borderColor: `var(--cover-${theme.id}-border, ${theme.border})`,
   };
+}
+
+/** Dải mờ phía trái thẻ Quỹ giúp chữ nổi rõ trên hình minh họa (tương thích mọi bản Safari). */
+export function coverFadeBackground(theme: FundCoverTheme, stop = "36%"): string {
+  return `linear-gradient(90deg, var(--cover-${theme.id}-from, ${theme.bgFrom}) ${stop}, transparent 100%)`;
 }
 
 export type FundSortMode = "default" | "balance_desc" | "attention_first";
