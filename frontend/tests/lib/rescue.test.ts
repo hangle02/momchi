@@ -6,6 +6,7 @@ import {
   checkpointSentence,
   clampValues,
   conclusion,
+  fundTakeRows,
   confirmLabel,
   confirmMode,
   gathered,
@@ -368,5 +369,27 @@ describe("confirmLabel / confirmMode / rescueFromNav", () => {
   it("rescueRequestBody mang theo payment", () => {
     expect(rescueRequestBody({ amount: 5, reason: "x", payment }, false).payment).toEqual(payment);
     expect(rescueRequestBody({ amount: 5, reason: "x" }, false)).not.toHaveProperty("payment");
+  });
+});
+
+describe("fundTakeRows", () => {
+  it("mỗi Quỹ bị lấy một hàng: trước, lấy, còn lại, hạn hoàn của khoản ứng", () => {
+    const rows = fundTakeRows(plan, initialValues(plan), state);
+    expect(rows.map((r) => r.fundId)).toEqual(["sinh-loi", "nha"]);
+    const nha = rows[1];
+    expect(nha).toMatchObject({ before: 2_000_000, take: 500_000, after: 1_500_000, repayBy: "2026-11-02" });
+    expect(rows[0]).toMatchObject({ before: 800_000, take: 800_000, after: 0, repayBy: null });
+    for (const r of rows) expect(r.before - r.take).toBe(r.after);
+  });
+
+  it("theo số trên thanh kéo, bỏ Quỹ kéo về 0, không vượt số dư", () => {
+    const rows = fundTakeRows(plan, { "sinh-loi": 0, nha: 9_000_000 }, state);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ fundId: "nha", take: 2_000_000, after: 0 });
+  });
+
+  it("Quỹ bị khóa không hiện thanh", () => {
+    const locked: RescuePlan = { ...plan, sources: [src({ fund_id: "hoc-phi", amount: 300_000 })] };
+    expect(fundTakeRows(locked, initialValues(locked), state)).toEqual([]);
   });
 });

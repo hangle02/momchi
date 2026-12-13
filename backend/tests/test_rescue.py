@@ -23,6 +23,7 @@ from app.models import (
     Receivable,
     RescueConfirmResult,
     RescuePlan,
+    RescueSource,
     UserState,
 )
 from app.rules import rescue as R
@@ -370,6 +371,53 @@ def test_llm_retry_then_fallback():
     llm = MockLLM([_tool(GOOD)])
     assert R.write_texts(plan, state, llm, max_calls=0) == (plan, 0)  # hết lượt/ngày
     assert llm.calls == []
+
+
+def _buffer_plan(is_need: bool = True) -> tuple[RescuePlan, UserState]:
+    """Phương án lấy 1tr từ Quỹ Dự phòng (ảnh người dùng gửi 13/12/2026: "Xem phim", chọn Cần)."""
+    plan, state, _ = make_plan("sinhvien")
+    src = RescueSource(kind="fund", label="Quỹ Dự phòng", amount=1_000_000,
+                         available_on=date(2026, 11, 2),
+                         certainty=1.0, fund_id="du-phong")
+    upd = {"sources": [src], "is_need": is_need, "reason": "Xem phim"}
+    return plan.model_copy(update=upd), state
+
+
+SAID_SPARED = ("Momchi đã tính được phương án lấy 1tr từ Quỹ Dự phòng để bạn đi xem phim. "
+               "Vì đây là khoản chi theo sở thích nên Momchi sẽ không đụng vào Quỹ Dự phòng "
+               "hay Quỹ Nhà đâu nè. Bạn xem lại rồi quyết định nhé!")
+
+
+def test_summary_must_not_deny_a_fund_the_plan_uses():
+    plan, _ = _buffer_plan()
+    bad = R.RescueTexts(question="Chọn suất chiếu rẻ hơn được không?", summary=SAID_SPARED)
+    errors = R.texts_errors(bad, plan)
+    assert any("không đụng Quỹ Dự phòng" in e for e in errors)
+    assert any("khoản \"cần\"" in e for e in errors)  # người dùng chọn Cần, không gọi là sở thích
+    ok = R.RescueTexts(question="Chọn suất chiếu rẻ hơn được không?",
+                       summary="Momchi lấy 1tr từ Quỹ Dự phòng cho khoản này, không đụng Quỹ Nhà "
+                               "nè. Bạn xem rồi quyết nhé!")
+    assert R.texts_errors(ok, plan) == []
+
+
+def test_want_plan_may_say_it_spares_funds_it_does_not_use():
+    plan, _ = _buffer_plan(is_need=False)
+    plan = plan.model_copy(update={"sources": [s.model_copy(update={
+        "label": "Quỹ Vui chơi", "fund_id": "vui-choi"}) for s in plan.sources]})
+    t = R.RescueTexts(question="Đổi sang suất chiếu sáng nhé?",
+                      summary="Đây là khoản muốn nên Momchi không đụng Quỹ Dự phòng và Quỹ Nhà. "
+                              "Bạn xem rồi quyết nhé!")
+    assert R.texts_errors(t, plan) == []
+
+
+def test_contradicting_summary_retries_then_keeps_template():
+    plan, state = _buffer_plan()
+    bad = {**GOOD, "summary": SAID_SPARED}
+    llm = MockLLM([_tool(bad), _tool(bad)])
+    out, calls = R.write_texts(plan, state, llm)
+    assert calls == 2 and out.summary == plan.summary  # sai cả 2 lần → câu mẫu của code
+    feedback = llm.calls[1]["messages"][-1]["content"][0]["toolResult"]["content"][0]["text"]
+    assert "Quỹ Dự phòng" in feedback
 
 
 # ---------- API ----------

@@ -123,7 +123,7 @@ export function ChatView({
   return (
     <div className="flex flex-col gap-4">
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="flex w-full max-w-[760px] flex-col gap-4 xl:min-h-[min(640px,calc(100dvh-260px))]">
+        <div className="flex w-full min-w-0 max-w-[760px] flex-col gap-4 xl:min-h-[min(640px,calc(100dvh-260px))]">
           <div className="flex flex-col gap-1">
             <div className="flex flex-wrap items-center gap-x-4">
               <button
@@ -215,14 +215,19 @@ export function ChatView({
 
           {!viewing && (
             <div className="flex flex-col gap-3 bg-ground pt-2 lg:sticky lg:bottom-0 lg:pb-6">
-              <div role="group" aria-label="Gợi ý câu hỏi" className="flex flex-wrap gap-2">
+              {/* Một hàng vuốt ngang, không xuống dòng: gợi ý không chiếm chỗ của cuộc trò chuyện. */}
+              <div
+                role="group"
+                aria-label="Gợi ý câu hỏi"
+                className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:px-0"
+              >
                 {CHAT_SUGGESTIONS.map((s) => (
                   <button
                     key={s}
                     type="button"
                     disabled={sending}
                     onClick={() => void thread.send(s)}
-                    className="min-h-11 rounded-full border border-control bg-surface px-4 text-left text-sm text-ink hover:border-muted disabled:opacity-60 lg:min-h-9"
+                    className="h-9 shrink-0 whitespace-nowrap rounded-full border border-control bg-surface px-3.5 text-[13px] text-ink hover:border-muted disabled:opacity-60 lg:text-sm"
                   >
                     {s}
                   </button>

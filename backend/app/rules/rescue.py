@@ -1118,6 +1118,39 @@ def name_button(text: str, plan: RescuePlan) -> str:
     return text.replace("Gom & thanh toán", confirm_button(plan))
 
 
+# "không đụng / không lấy / chưa động tới … Quỹ X": câu nói Momchi chừa một Quỹ ra.
+_SPARE_RE = re.compile(r"(không|chẳng|chưa)\s+(?:\S+\s+){0,2}?(đụng|động|lấy|chạm|dùng|rút)", re.I)
+_SENTENCE_RE = re.compile(r"[^.!?]+[.!?]?")
+
+
+def _fund_aliases(label: str) -> list[str]:
+    """Tên Quỹ trong nhãn nguồn ("Quỹ Nhà & Hóa đơn (ứng tạm)") và cách gọi tắt ("Quỹ Nhà")."""
+    name = re.sub(r"\s*\(.*\)\s*$", "", label).strip()
+    short = name.split(" & ")[0].strip()
+    return [n.lower() for n in dict.fromkeys([name, short]) if n]
+
+
+def _source_contradictions(summary: str, plan: RescuePlan) -> list[str]:
+    """Câu chữ AI viết phải khớp phương án code đã tính (rà soát 13/12/2026: người dùng chọn "Cần"
+    cho vé xem phim, code lấy Quỹ Dự phòng, AI lại viết "Momchi sẽ không đụng vào Quỹ Dự phòng")."""
+    errors = []
+    used = [s for s in plan.sources if s.kind == "fund" and s.fund_id not in (None, WALLET_ID)]
+    for sentence in _SENTENCE_RE.findall(summary):
+        m = _SPARE_RE.search(sentence)
+        if not m:
+            continue
+        low = sentence[m.start():].lower()  # chỉ các Quỹ nói SAU "không đụng" mới là Quỹ được chừa
+        for s in used:
+            if any(a in low for a in _fund_aliases(s.label)):
+                errors.append(f"summary nói không đụng {s.label} nhưng phương án lấy "
+                              f"{money(s.amount)} từ Quỹ này; chỉ mô tả đúng các nguồn trong "
+                              "'nguon'.")
+    if plan.is_need and re.search(r"sở thích|khoản\s+[\"“]?muốn", summary, re.I):
+        errors.append("Người dùng chọn đây là khoản \"cần\" (loai=cần): không gọi là khoản muốn / "
+                      "sở thích.")
+    return list(dict.fromkeys(errors))
+
+
 def texts_errors(texts: RescueTexts, plan: RescuePlan) -> list[str]:
     errors = []
     kinds = {s.kind for s in plan.sources}
@@ -1127,6 +1160,7 @@ def texts_errors(texts: RescueTexts, plan: RescuePlan) -> list[str]:
         errors.append("summary không được gợi ý vay / trả sau.")
     if "hũ" in texts.summary.lower():
         errors.append("Dùng chữ \"Quỹ\", không dùng \"Hũ\".")
+    errors += _source_contradictions(texts.summary, plan)
     if "group_fund" in kinds and not texts.family_message.strip():
         errors.append("Thiếu family_message cho Quỹ nhóm tạm.")
     allowed = {money(v).replace(" ", "") for v in _family_amounts(plan).values()}

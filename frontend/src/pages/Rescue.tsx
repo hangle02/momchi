@@ -12,6 +12,7 @@ import { RescueConfirmSheet, RescueReceipt } from "../components/pay/RescueConfi
 import CopyMessage from "../components/ui/CopyMessage";
 import { StartOnboarding } from "../components/funds/FundGrid";
 import FundMark from "../components/funds/FundMark";
+import RescueFundBars from "../components/rescue/RescueFundBars";
 import Icon from "../components/ui/icons";
 import type { IconName } from "../components/ui/icons";
 import MomchiBubble from "../components/ui/MomchiBubble";
@@ -32,6 +33,7 @@ import {
   conclusion,
   confirmLabel,
   confirmMode,
+  fundTakeRows,
   gathered,
   isPlanAlreadyDone,
   loadRescuePlan,
@@ -540,6 +542,7 @@ export function PlanView({
 }: PlanViewProps) {
   const [open, setOpen] = useState(defaultOpen);
   const g = gathered(plan, values);
+  const takeRows = fundTakeRows(plan, values, state);
   const l2 = layer2Sources(plan);
   const nothing = g.total <= 0 && l2.length === 0;
   // Thanh kéo thấp hơn khoản cần chi thì Momchi không thể trả ngay, dù phương án ban đầu trả được.
@@ -584,12 +587,48 @@ export function PlanView({
       )}
 
       <section aria-label="Kết luận của Momchi" className="card flex flex-col gap-3">
-        <p className="text-xs font-medium text-muted">
-          {plan.layer === 1 ? "Xoay từ các Quỹ" : "Cần gom thêm"} ·{" "}
-          {plan.is_need ? "Khoản cần" : "Khoản muốn"} · {plan.reason}{" "}
-          (<Money amount={plan.need} format="short" className="font-semibold text-ink" />)
-        </p>
-        <p className="text-xl font-semibold leading-7 text-ink">{stripEmoji(conclusion(plan))}</p>
+        <div className="flex flex-col gap-1">
+          <h2 className="text-xl font-semibold leading-7 text-ink">
+            Gom <Money amount={g.target} format="short" /> cho {stripEmoji(plan.reason)}
+          </h2>
+          <p className="text-xs font-medium text-muted">
+            {plan.is_need ? "Khoản cần" : "Khoản muốn"} ·{" "}
+            {plan.layer === 1 ? "Xoay từ các Quỹ" : "Cần gom thêm"}
+          </p>
+        </div>
+
+        <RescueFundBars rows={takeRows} />
+
+        {g.total > 0 && (
+          <p
+            className={`flex items-center gap-1.5 text-sm font-medium ${g.shortfall > 0 ? "text-amber-text" : "text-mint-text"}`}
+          >
+            <Icon name={g.shortfall > 0 ? "alert" : "check"} size={16} />
+            {g.shortfall > 0 ? (
+              <span>
+                Gom được <Money amount={g.total} format="short" />, còn thiếu{" "}
+                <Money amount={g.shortfall} format="short" />
+              </span>
+            ) : (
+              <span>
+                Đủ <Money amount={g.target} format="short" /> rồi
+              </span>
+            )}
+          </p>
+        )}
+
+        {takeRows.length > 0 ? (
+          // Thanh đã nói tiền đi từ đâu, còn bao nhiêu: lời Momchi gập lại, ai muốn đọc thì mở.
+          <details className="group text-sm">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 font-semibold text-brand-text">
+              Momchi giải thích
+              <Icon name="chevron-down" size={16} className="group-open:rotate-180" />
+            </summary>
+            <p className="pb-1 leading-6 text-muted">{stripEmoji(conclusion(plan))}</p>
+          </details>
+        ) : (
+          <p className="text-sm leading-6 text-muted">{stripEmoji(conclusion(plan))}</p>
+        )}
         <p className="text-sm text-muted">
           {payNow
             ? plan.payment

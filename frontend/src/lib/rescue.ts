@@ -291,3 +291,48 @@ export async function loadRescuePlan(
   const values = initialValues(plan);
   return { plan, values: fresh ? clampValues(plan, values, fresh) : values };
 }
+
+export interface FundTakeRow {
+  fundId: string;
+  name: string;
+  fund: Fund | null;
+  /** Số dư trước khi lấy (ví: số dư ví). */
+  before: number;
+  /** Số lấy theo thanh kéo (không quá mức tối đa được lấy). */
+  take: number;
+  /** Còn lại sau khi lấy. */
+  after: number;
+  /** Khoản ứng có hạn hoàn (Quỹ Nhà, Quỹ Mục tiêu); null = dùng luôn, không tự hoàn. */
+  repayBy: string | null;
+}
+
+/** Mỗi Quỹ (và ví) bị lấy tiền: trước, lấy, còn lại; để vẽ thanh thay cho đoạn chữ dài. Cùng số
+ *  với thanh kéo ở "Xem chi tiết" (`values`, `sliderMax`). Thứ tự như phương án. */
+export function fundTakeRows(
+  plan: RescuePlan,
+  values: Record<string, number>,
+  state: Pick<UserState, "funds" | "wallet_balance"> & Partial<Pick<UserState, "holds">>,
+): FundTakeRow[] {
+  const seen = new Set<string>();
+  const rows: FundTakeRow[] = [];
+  for (const s of layer1Sources(plan)) {
+    const fid = s.fund_id!;
+    if (seen.has(fid)) continue;
+    seen.add(fid);
+    const fund = state.funds.find((f) => f.id === fid) ?? null;
+    const before = Math.max(0, fid === WALLET_ID ? state.wallet_balance : (fund?.balance ?? 0));
+    const max = sliderMax(fid, state, plan.is_need, s.max_amount);
+    const take = Math.max(0, Math.min(values[fid] ?? s.amount, max, before));
+    const adv = plan.advances.find((a) => a.from_fund === fid);
+    rows.push({
+      fundId: fid,
+      name: fid === WALLET_ID ? "Ví MoMo" : (fund?.name ?? s.label.replace(/\s*\(.*\)$/, "")),
+      fund,
+      before,
+      take,
+      after: before - take,
+      repayBy: adv ? adv.repay_by : null,
+    });
+  }
+  return rows.filter((r) => r.take > 0);
+}
