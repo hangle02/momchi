@@ -1,7 +1,7 @@
 """Gộp Quỹ Sinh lời (type saving) vào Quỹ Dự phòng (type buffer) cho mọi kế hoạch.
 
 Người dùng không phân biệt được hai Quỹ: Dự phòng vốn đã bật Sinh lời (`interest.py`), còn Quỹ
-Sinh lời chỉ nhận tiền thừa cuối ngày + vài % thu nhập. Code (không phải LLM) gộp lại sau validator
+Sinh lời chỉ nhận tiền thừa trong ví + vài % thu nhập. Code (không phải LLM) gộp lại sau validator
 và `apply_interest_policy`, cho kế hoạch LLM, bản mẫu lẫn plan_cache (không phải ghi lại cache):
 
 - bỏ các Quỹ saving; phần % thu nhập và mức bù (`fill_to`) của chúng cộng vào Dự phòng;
@@ -31,7 +31,7 @@ FUND_ID_FIELDS = ("fund_id", "from_fund", "to_fund", "top_up_from")
 MERGE_MARK = "Momchi lấy phần vượt mức dự phòng trước"
 _USE_NOTE = (f"Khi bạn bấm \"Cần tiền gấp\", {MERGE_MARK}, dùng được cả cho việc muốn; phần "
              "trong mức chỉ dùng cho việc cần.")
-SWEEP_NOTE = f"Tiền thừa cuối ngày cũng vào đây và vẫn sinh lời. {_USE_NOTE}"
+SWEEP_NOTE = f"Tiền thừa trong ví cuối tháng cũng vào đây và vẫn sinh lời. {_USE_NOTE}"
 PLAIN_NOTE = f"Tiền trong Quỹ vẫn sinh lời. {_USE_NOTE}"
 # Câu cũ (bản mẫu / plan_cache) nói Quỹ chỉ dùng cho việc cần: câu gộp đã nói lại cho đúng.
 _ONLY_NEED_RE = re.compile(r"\s*Quỹ này chỉ dùng khi bạn bấm \"Cần tiền gấp\"[^.]*\.")

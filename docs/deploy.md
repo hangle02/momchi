@@ -1,5 +1,8 @@
 # Deploy Momchi lên AWS
 
+> **Không còn dùng (từ 10/12/2026).** Bản demo hiện chạy bằng Docker trên server tự host, AI là model tự host
+> (`LLM_PROVIDER=local`), không gọi Bedrock: xem `docs/docker.md`. Tài liệu này giữ lại cho cách deploy AWS cũ.
+
 Kiến trúc: React (S3 + CloudFront) → API Gateway HTTP API → Lambda (FastAPI + Mangum, Python 3.12, arm64)
 → DynamoDB; AI gọi Bedrock qua Converse API; AWS Budgets cảnh báo chi phí. Template: `infra/template.yaml`.
 

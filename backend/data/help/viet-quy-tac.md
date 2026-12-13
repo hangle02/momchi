@@ -17,7 +17,7 @@ keywords: from_fund, amount, expires_on
 
 ## JSON rule: sweep_leftover
 keywords: to_fund, period, keep_in_wallet
-{"type": "sweep_leftover", "to_fund": "du-phong", "period": "daily", "keep_in_wallet": 100000}. period là "daily", "weekly" (tối chủ nhật) hoặc "monthly" (tối ngày cuối tháng). to_fund phải là Quỹ Dự phòng, Tiết kiệm hoặc Mục tiêu. keep_in_wallet phải bằng target của quy tắc wallet_float.
+{"type": "sweep_leftover", "to_fund": "du-phong", "period": "monthly", "keep_in_wallet": 100000}. period là "monthly" (tối ngày cuối tháng, mặc định), "weekly" (tối chủ nhật) hoặc "daily" (mỗi tối). to_fund phải là Quỹ Dự phòng, Tiết kiệm hoặc Mục tiêu. keep_in_wallet phải bằng target của quy tắc wallet_float.
 
 ## JSON rule: sweep_surplus
 keywords: to_fund, min_income, gom phần vượt mức, ngày nhận lương

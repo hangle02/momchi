@@ -275,7 +275,7 @@ def test_goal_weekly_monday_partial_and_target_cap():
 def test_sweep_keeps_wallet_float():
     funds = [FOOD, fund("sl", FundType.SAVING)]
     rules = [WalletFloat(target=200_000, top_up_from="an-uong"),
-             SweepLeftover(to_fund="sl", keep_in_wallet=0)]
+             SweepLeftover(to_fund="sl", period="daily", keep_in_wallet=0)]
     r = run_day(mkstate(funds, rules, wallet=350_000), MON, phase="evening")
     assert bal(r.state, "sl") == 150_000 and r.state.wallet_balance == 200_000
     assert r.set_aside == 150_000
@@ -287,7 +287,7 @@ def test_sweep_wording_executed_is_statement_proposal_is_question():
     from app.agent.proposals import apply_proposal
 
     funds = [FOOD, fund("sl", FundType.SAVING)]
-    rules = [SweepLeftover(to_fund="sl", keep_in_wallet=0)]
+    rules = [SweepLeftover(to_fund="sl", period="daily", keep_in_wallet=0)]
     done = run_day(mkstate(funds, rules, wallet=150_000), MON, phase="evening")
     [a] = done.actions
     assert a.description == "Đã cất 150k tiền thừa trong ví sang Quỹ sl."
@@ -398,7 +398,7 @@ def test_simulate_small_case_hand_computed():
         FundPlanItem(fund=fund("sl", FundType.SAVING), reason="")],
         rules=[WalletFloat(target=100_000, top_up_from="an-uong"),
                OnIncomeSplit(min_income=500_000, allocations={"an-uong": 0.5, "dp": 0.3}),
-               SweepLeftover(to_fund="sl", keep_in_wallet=100_000)])
+               SweepLeftover(to_fund="sl", period="daily", keep_in_wallet=100_000)])
     txs = [tx("a", 50_000, day=d1), tx("b", 1_000_000, "in", "Cty", "Lương", day=d1 + timedelta(1)),
            tx("c", 700_000, day=d1 + timedelta(2))]
     res = simulate(plan, txs, d1, d1 + timedelta(days=2), 300_000)
@@ -439,7 +439,7 @@ def _plan_for(persona: str) -> Plan:
                                       expected_amount=539_000, next_date=date(2026, 12, 8),
                                       interval_days=50),
                        WalletFloat(target=150_000, top_up_from="chi-tieu"),
-                       SweepLeftover(to_fund="sinh-loi", keep_in_wallet=150_000)])
+                       SweepLeftover(to_fund="sinh-loi", period="daily", keep_in_wallet=150_000)])
 
 
 @pytest.mark.parametrize("persona", ["sinhvien", "vanphong", "freelancer"])

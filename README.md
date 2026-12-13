@@ -9,8 +9,8 @@ the user approves.
 
 | | |
 |---|---|
-| **Live demo** | <https://ds6tf6pztawun.cloudfront.net/> |
-| **AI model** | Amazon Nova Pro on Amazon Bedrock |
+| **Live demo** | <https://momchi.everus.pro> |
+| **AI model** | Gemma 4 26B-A4B, self-hosted (llama.cpp on an NVIDIA Jetson AGX Orin); no paid AI API |
 | **Demo accounts** | `demo_an`, `demo_binh`, `demo_chi` (shared password: `momchi2026`) |
 | **One-page guide** | [docs/nop-bai/huong-dan-su-dung.pdf](docs/nop-bai/huong-dan-su-dung.pdf) |
 
@@ -56,11 +56,11 @@ Sign in as `demo_an` (password `momchi2026`):
 - **No sign-in needed:** the first screen offers the same three profiles as cards.
 - **Create your own account:** answer a few questions about income, rent and spending. Momchi builds a Fund plan from
   your answers without inventing transaction history. New accounts run on real Vietnam time; you log your own
-  spending, income and cash, and Momchi runs your rules every night at 21:00. Momchi does not connect to a real MoMo
-  wallet: balances and Funds are a ledger you maintain.
+  spending, income and cash, and Momchi runs your rules every night at 21:00. Momchi does not connect to a real MoMo wallet: balances and Funds are a ledger you maintain.
 - **Nhà Mình (family Funds, prototype):** sign in → **Quỹ** (Funds) → **Quỹ Nhà Mình** card → add a child to get an
-  invite code (`NM-…`). Open `/con` in the **same browser** and enter the code to see the child's screen. The prototype
-  stores family data in the browser, so the invite code only works in the browser that created it.
+  invite code (`NM-…`) or invite link. The child signs in with **another account** (on their own phone, or in a private
+  window), opens Nhà Mình, chooses **Mình là con** ("I'm the child") and enters the code. A second parent can join with
+  the parent code to co-manage. Family data is stored on the server.
 
 ---
 
@@ -169,7 +169,7 @@ that system and takes over the manual work.
 | What B does by hand | Why | What Momchi does instead |
 |---|---|---|
 | Withdraws exactly **280k** each morning | Self-imposed daily budget | Optional daily limit (`daily_allowance`) or a small **wallet buffer** refilled from the right Fund after each payment |
-| Moves the leftover to an interest Fund each evening | Never leave money idle | End-of-day sweep (`sweep_leftover`) into the Emergency Fund, which earns interest |
+| Moves the leftover to an interest Fund each evening | Never leave money idle | Month-end sweep of wallet leftovers (`sweep_leftover`, user can switch to weekly or daily) into the Emergency Fund, which earns interest |
 | Logs IOUs in **Apple Notes** | Not forget what friends owe | Detects paid-on-behalf items and drafts reminder messages for B to send |
 | Pays Netflix and iCloud by hand | Fear of forgetting to cancel trials | Detects recurring charges and reserves money ahead; reminds before auto-renewal (roadmap) |
 | Keeps tuition and savings at the bank | A barrier against overspending | **Savings lock**: money goes in, not out, until a set date; early unlock requires a 24-hour wait |
@@ -236,7 +236,7 @@ the [user research report](docs/research/bao-cao-nguoi-dung.md)):
 | **Fixed costs** | Rent **2.8M on the 5th**, electricity ~350k, Netflix + iCloud + Spotify ~186k |
 | **Spending rhythm** | Food ~58k/day with a Saturday grocery run (~166k); little transport (~10k/day); Hasaki every ~42 days (~306k) |
 | **Unexpected costs** | Motorbike repair 650k (Sep 2026). Friends owe 320k (movie tickets, group hotpot) |
-| **Proposed Funds** | 5 Funds: Housing & Bills, Spending (food + transport combined), Fun, Personal Care, Emergency (also receives end-of-day leftovers, earns interest) |
+| **Proposed Funds** | 5 Funds: Housing & Bills, Spending (food + transport combined), Fun, Personal Care, Emergency (also receives month-end wallet leftovers, earns interest) |
 | **Pain** | Mom's money arrives and must be held for rent three days later; one small incident at month-end breaks the whole plan |
 | **Momchi's moment** | Oct 28: a 1.5M broken screen. Momchi draws from Emergency, Personal Care and Fun, **advances 747k from the Housing Fund**, and repays it automatically on Nov 3 from mom's Nov 2 transfer. Rent on Nov 5 is still covered |
 | **To validate** | Do students trust an advance from the Housing Fund? Does "like mom" feel caring or controlling? |
@@ -415,7 +415,7 @@ money waits, and records the reason in each Fund's "Why?":
 | Fund | How long money waits | Interest |
 |---|---|---|
 | Housing & Bills | From arrival to due date, days to weeks | On |
-| Emergency (also receives end-of-day leftovers), Goals | Weeks to months | On |
+| Emergency (also receives month-end leftovers), Goals | Weeks to months | On |
 | Personal Care (saves toward the next purchase cycle) | Builds up over weeks | On |
 | Food, Transport, Fun | Money moves daily | Off, as interest withdrawal conditions are unclear |
 
@@ -431,7 +431,7 @@ conditions".
   | When the money is needed | Where it lives | What Momchi does |
   |---|---|---|
   | Within a month (food, transport, rent) | Spending Funds, Housing & Bills | Keeps enough, charges the right Fund, reminds before due dates; Housing earns interest while waiting |
-  | Idle money within the month | Emergency Fund (interest on) | Sweeps end-of-day leftovers here; anything above the emergency target can be withdrawn anytime |
+  | Idle money within the month | Emergency Fund (interest on) | Sweeps month-end wallet leftovers here; anything above the emergency target can be withdrawn anytime |
   | Several months or more (large goals, emergency target met) | User's choice, including term deposits elsewhere | Mentions the option, gives no investment advice, does not trap money in MoMo |
 
 - **Honesty is an advantage.** Momchi does not hold long-term money in MoMo at all costs. Users trust it more, and the
@@ -520,8 +520,8 @@ GrabFood → Food Fund, GrabBike → Transport Fund.
 |---|---|---|
 | Create Funds with goals and deadlines | Yes | AI **proposes a set of 3–6 Funds** from spending history, each with a "why" based on the user's own numbers; always includes an Emergency Fund |
 | Recurring contribution reminders | Yes | **8 rule types** written as editable sentences: split on income, sweep leftovers, reserve for bills, goal contributions, personal-care savings, wallet buffer, advance repayment, optional daily limit |
-| Interest | Yes | **Auto-enables interest** for Funds where money waits (Housing, Emergency, Goals, Personal Care); sweeps end-of-day leftovers into Emergency (no separate interest Fund to confuse users) |
-| Funds as a payment source | Yes | **Right-Fund charging** by spending type; **Gather & pay** from several Funds with one tap |
+| Interest | Yes | **Auto-enables interest** for Funds where money waits (Housing, Emergency, Goals, Personal Care); sweeps month-end wallet leftovers into Emergency (no separate interest Fund to confuse users) |
+| Funds as a payment source | Yes | **Right-Fund charging** by spending type; **gather from several Funds** with one tap |
 | Linked-wallet payments | Yes (debits the wallet) | **Wallet buffer** refilled from the right Fund |
 | Group Funds, QR, invite links | Yes | **Temporary group Fund** for emergencies |
 | Transfers between Funds | Yes | **Internal advance** with a repayment schedule and countdown |
@@ -543,8 +543,24 @@ GrabFood → Food Fund, GrabBike → Transport Fund.
 
 ### Nhà Mình (prototype): parents and children sharing Funds
 
-**Why we built it.** We have not interviewed parents yet (a parent survey is running); current evidence comes from the
-child's side (5/13 interviewees receive or used to receive money from their parents):
+**Why we built it.** Evidence comes from both sides. From the child's side, 5/13 interviewees receive or used to
+receive money from their parents. From the parents' side, a survey of 13 parents (Dec 10–13, 2026; small convenience
+sample, details in `docs/research/bao-cao-nguoi-dung.md` §4.1) found:
+
+- 8/13 have no idea how much money their child has left mid-month, and 8/13 learned too late at least once that the
+  child had run out (5 of the 6 parents whose child lives away). One child "had already asked mom once, so was too
+  embarrassed to ask again".
+- 8/13 want to see spending **by category** (only 2 want every transaction), and 11/13 want **at most 3 notifications a
+  week**: this matches Nhà Mình's sharing levels and its cap of two routine notifications a week.
+- 8/13 want the child to message them directly **with the amount**; only 1 wants the app to alert them automatically.
+  Parents want the child to take the first step, as Nhà Mình does, but they also want the number.
+- Letting the child choose the sharing level averages 3.15/5, and 3/13 strongly disagree: the child-controlled privacy
+  default needs explaining to parents.
+- Only 3/13 give money on a fixed schedule; 7/13 use cash and only 2 use MoMo.
+- The most common difficulty in teaching saving is that the child "doesn't earn the money yet" and "just asks when they
+  need it" (8/13 named a concrete difficulty), which is what chore rewards and parent-approved goals address.
+
+What the child's side said:
 
 - Ngọc, recalling university: running out before the next allowance was "just normal"; when she asked for more, her
   parents asked *"What are you spending on that it runs out so fast?"*, and "honestly, I didn't know either". After she
@@ -609,7 +625,7 @@ Scenarios:
 AI is the core of the product: it understands the user's situation to design the plan, categorizes unfamiliar
 transactions, asks follow-up questions, explains and converses. But **AI never makes up numbers**.
 
-| Code computes (deterministic, tested) | AI interprets (Amazon Bedrock) |
+| Code computes (deterministic, tested) | AI interprets (self-hosted model) |
 |---|---|
 | Transaction analysis, income forecasts with certainty | Fund structure and rules tailored to the situation |
 | Spending rhythm, purchase cycles, Fund coverage | Batch categorization of unfamiliar transactions (cached per merchant) |
@@ -645,21 +661,26 @@ emergency cover uses template messages.
 
 ### Does the AI get it right? Measured results
 
-A custom eval suite ([backend/evals/](backend/evals/)) runs the three personas' scenarios against real Amazon Bedrock,
-and code grades every response. The live demo runs **Amazon Nova Pro**. Chat has been fully evaluated on Nova Pro; Fund
-planning and emergency messages have not yet run the full suite on Nova Pro. Whatever the model returns, plans always
-pass the code validator or fall back to the code plan.
+A custom eval suite ([backend/evals/](backend/evals/)) runs the three personas' scenarios against the model, and code
+grades every response. The live demo runs **Gemma 4 26B-A4B, self-hosted** on a Jetson AGX Orin, so each AI call costs
+nothing beyond the hardware. Whatever the model returns, plans always pass the code validator or fall back to the code
+plan.
 
-| AI task | Model | Result |
-|---|---|---|
-| Ask Momchi (34 scenarios: figures, concepts, actions, multi-turn, out of scope) | Nova Pro, Nov 29 ([report](docs/eval/2026-11-29-nova-pro-v1-chat.md)) | **34/34 passed**, including a "pay a fee to claim a prize" scam, loan requests and investment pitches; p95 **2.9 s** per turn |
-| Cost | Nova Pro, Nov 29 | **~0.016 USD per session** (estimated from evals: 1 plan + 1 emergency + 5 chat messages) |
+| AI task | Result (self-hosted model, Dec 9, [report](docs/eval/2026-12-09-momchi-local.md)) |
+|---|---|
+| Ask Momchi (54 scenarios: figures, concepts, actions, real office-worker questions, out of scope) | **47/54 passed (87%)**; p95 **10.7 s** per turn |
+| Categorizing 150 deliberately hard transaction descriptions | Keywords alone 7%; with AI **77%** |
+| Emergency messages (9 runs) | 9/9 written by AI; **0** suggesting loans, **0** made-up numbers |
+| Fund planning (12 runs) | 9 runs reused AI plans saved in the plan cache; the **3 live calls all passed** the validator after 1–2 attempts (37–78 s); **0** fell back to the code plan |
+
+Earlier, on Amazon Nova Pro (Amazon Bedrock, Nov 29), chat passed 34/34 scenarios at about 0.016 USD per session
+([report](docs/eval/2026-11-29-nova-pro-v1-chat.md)). Since Dec 10, 2026 the team runs only the self-hosted model.
 
 A "made-up number" is any figure in a response that cannot be found in the data computed by code; the eval checks every
 number.
 
-Beyond AI evals, the money logic is covered by **over 1,000 backend tests** and **over 400 frontend tests**, including
-money-conservation tests (total before equals total after) for every rule.
+Beyond AI evals, the money logic is covered by **1,625 backend tests** and **872 frontend tests** (Dec 13, 2026),
+including money-conservation tests (total before equals total after) for every rule.
 
 ## 6. Safety when money is urgent
 
@@ -718,7 +739,7 @@ reason to keep and use money in the app.*
 |---|---|
 | **Money stays in MoMo longer** | Income is split into Funds on arrival; rent, goals and emergency money stay in Funds instead of moving to a bank |
 | **More payments through MoMo** | When payments are charged to the right Fund and updated instantly, paying with MoMo is the only way the plan stays accurate: one more reason to choose MoMo at every checkout |
-| **Larger interest-earning balances** | Momchi enables interest for waiting money in Housing, Emergency, Goals and Personal Care; the end-of-day sweep moves idle money into Emergency |
+| **Larger interest-earning balances** | Momchi enables interest for waiting money in Housing, Emergency, Goals and Personal Care; the month-end sweep moves idle wallet money into Emergency |
 | **New users through group Funds** | Temporary group Funds and invite links in emergencies bring family and friends into MoMo |
 | **Retention and app frequency** | Notes, bill reminders, running-low reminders and the money calendar create weekly reasons to return |
 | **Leverage of existing data** | Payment history only MoMo has; outside competitors cannot charge the right Fund without partner integrations |
@@ -727,8 +748,9 @@ reason to keep and use money in the app.*
 data. This is the condition for users to trust it with automation. Losing trust means losing the model.
 
 **Low AI operating cost:** code does most of the work; AI runs only for planning, chat or unfamiliar transactions
-(cached). Measured on Bedrock ([docs/eval/](docs/eval/)): about **0.016 USD per session** on Amazon Nova Pro (one session
-= 1 plan + 1 emergency + 5 chat messages). Hard caps: 30 AI calls per user per day and 300 per day system-wide.
+(cached). The demo runs on a self-hosted open model, so AI calls cost nothing beyond the hardware. On a paid API
+(Amazon Nova Pro, Nov 29 eval) a session cost about **0.016 USD** (1 plan + 1 emergency + 5 chat messages). Each user
+is capped at 30 AI calls per day.
 
 **Proposed platform capability for MoMo:** *instant top-up from the right Fund just before a linked wallet is charged*,
 for orders larger than the wallet buffer. MoMo already knows the merchant and order at payment time, so this is a small
@@ -744,8 +766,8 @@ change on MoMo's side that helps every multi-Fund user, with or without Momchi. 
 | **Customer relationships** | An assistant that asks before acting; Notes awaiting approval; 24-hour undo; Pause; monthly review |
 | **Key activities** | Fund planning from history; running rules daily and at checkout; emergency cover; safety layer (transfer checkpoint) |
 | **Key resources** | Payment and merchant history only MoMo has; money-conserving rule engine (tested); AI with a code fallback for everything |
-| **Key partners** | MoMo Funds and Expense Manager (AI categories reusable at launch); merchants and linked wallets (Grab, Shopee); Amazon Bedrock |
-| **Cost structure** | Measured AI cost **~0.016 USD per session** on Nova Pro (Nov 29, 2026 eval), capped at 30 calls/user/day; most work done by code; serverless infrastructure (Lambda, DynamoDB) |
+| **Key partners** | MoMo Funds and Expense Manager (AI categories reusable at launch); merchants and linked wallets (Grab, Shopee); an LLM provider (self-hosted open model today) |
+| **Cost structure** | AI on a self-hosted open model (hardware cost only; ~0.016 USD per session measured on a paid API, Nova Pro, Nov 29), capped at 30 calls/user/day; most work done by code; one small server running Docker |
 | **Revenue streams** | Free for users. MoMo benefits **indirectly**: money stays in Funds and earns interest longer, more payments through MoMo, new users via temporary group Funds and Nhà Mình, retention. No revenue from loan promotion or data sales |
 
 **Why we do not project scale numbers.** Extra balances or transactions depend on activation rates and behavior we have
@@ -772,9 +794,9 @@ incremental; the real value is money that would otherwise sit in a bank and now 
 
 | Phase | Scope | Why now |
 |---|---|---|
-| **0 · MVP** (done) | Analysis, Fund plan, 8 rule types, simulation, right-Fund charging + wallet buffer, spending rhythm + purchase cycles, two-layer emergency cover, Ask Momchi chat, safety layer (transfer checkpoint, verification line in family requests, "check first, trust later" in chat), permissions + log + undo, money calendar; **Nhà Mình prototype** (parents and children, browser-based) | Validate the core assumption: will users trust an AI with permissions over their own money? |
+| **0 · MVP** (done) | Analysis, Fund plan, 8 rule types, simulation, right-Fund charging + wallet buffer, spending rhythm + purchase cycles, two-layer emergency cover, Ask Momchi chat, safety layer (transfer checkpoint, verification line in family requests, "check first, trust later" in chat), permissions + log + undo, money calendar; **Nhà Mình prototype** (parents and children on separate accounts, data on the server) | Validate the core assumption: will users trust an AI with permissions over their own money? |
 | **1 · Pilot with multi-Fund owners** | Connect real MoMo Funds; weekly review (monthly review exists); **instant top-up** on MoMo's side; **reminders before free trials auto-renew** (why B pays Netflix by hand); item-level tracking via chat or receipt photos; **safety layer**: waiting periods for unlocked Funds, key holders, checkpoint connected to recipient warning labels | Remove the simulation; directly address why users still work by hand |
-| **2 · Shared Funds with rules** | Move **Nhà Mình** to the backend: children sign in on their own devices, real parent **Nhà Mình Funds** with monthly top-up rules; rules for **couple Funds**; deputies with rule-based limits | Bring personal value back to shared Funds, where Funds are strongest |
+| **2 · Shared Funds with rules** | Move Nhà Mình's money logic to the backend: real parent **Nhà Mình Funds** with monthly top-up rules deducted from the parent's Fund; rules for **couple Funds**; deputies with rule-based limits | Bring personal value back to shared Funds, where Funds are strongest |
 | **3 · New segments** | Daily-income earners (ride-hailing drivers, small sellers): income smoothing, separating working capital from living money | Same rules and rhythm core, different income source |
 
 **Key assumptions to validate:**
@@ -829,8 +851,8 @@ restarts it.
 3. Tap **Thanh toán** (Pay) in the center of the navigation bar → **Linked-wallet orders**: GrabFood 85k and GrabBike
    45k are charged to the right Funds. GrabMart 156k: Momchi asks once; choose "Same next time". Or **Scan QR** (Phở Thìn
    60k) → choose a Fund → Pay.
-4. On the Pay screen, tap **Cần tiền gấp** (Urgent money) → **Use sample scenario** (1.5M broken screen) → Build plan →
-   **Gather & pay**.
+4. On the Pay screen, tap **Cần tiền gấp** (Urgent money) → **Use sample scenario** (1.5M broken screen) → **Momchi tìm cách giúp** (Find a way) →
+   **Gom về Ví MoMo** (Gather into the wallet); when paying a failed order, the button reads **Gom & trả …** (Gather & pay).
 
 **An (office worker)**
 5. The Food Fund is low on Monday but still "OK" (weekly grocery rhythm). A Note says personal-care items from Watsons
@@ -853,9 +875,9 @@ restarts it.
     the Fun Fund after three months over budget → **Send as Note** → approve in Notes.
 
 **Nhà Mình (An, after approving the plan)**
-12. **Funds → Quỹ Nhà Mình card → Add child → Studying away**, enter a name (e.g., Lan, 19) → **Create and invite**.
-    Tap **Open child's screen (new tab)** → the child chooses what parents can see → **Accept invite**: the child sees
-    "You can spend 65k today".
+12. **Funds → Quỹ Nhà Mình card → Add child → Studying away**, enter a name (e.g., Lan, 19) → **Create and invite**
+    and copy the code. In a private window, sign in with another account (e.g., `demo_binh`) → Nhà Mình → **Mình là
+    con** → enter the code → the child chooses what parents can see: the child sees "You can spend 65k today".
 13. Back in the parent tab → **Settings → Rent → 2,200,000 → Update rent**. The child's tab shows "Your wallet may be
     short for rent, about 400k short" (visible only to the child) → choose "I'm a bit short this month" → **Message
     parents**.
@@ -873,7 +895,6 @@ Requirements: [uv](https://docs.astral.sh/uv/) (installs Python 3.12) and Node.j
 
 ```bash
 ./scripts/bringup.sh            # backend :8000 + frontend :5173, mock LLM
-./scripts/bringup.sh --bedrock  # real AI on Bedrock (costs money, needs AWS credentials)
 ```
 
 On first run, the script runs `uv sync`, `npm install` and creates `backend/.env` from `.env.example`. When ready, it
@@ -892,8 +913,10 @@ cd frontend && npm install && npm run dev
 </details>
 
 `bringup.sh` sets `STORE_BACKEND=file`: data is stored in `backend/.local/store.json`, so restarting the server keeps
-sessions. The default `.env` sets `LLM_PROVIDER=mock`, which needs no AWS access. To use real AI, set
-`LLM_PROVIDER=bedrock`, configure AWS credentials and choose `BEDROCK_MODEL_ID` (see `backend/.env.example`).
+sessions. The default `.env` sets `LLM_PROVIDER=mock`, which needs no AI access. To use real AI, point Momchi at any
+OpenAI-compatible server (the team uses llama.cpp's `llama-server --jinja` with Gemma 4 26B-A4B): set
+`LLM_PROVIDER=local`, `LOCAL_LLM_BASE_URL` and `LOCAL_LLM_API_KEY` (see `backend/.env.example`). Bedrock and Gemini
+adapters remain in the code but the team no longer uses them.
 
 Tests:
 
@@ -911,27 +934,36 @@ Open `/qr-demo` on a laptop (no sign-in needed). On a phone, go to **Thanh toán
 - Browsers only open the camera over **https or localhost**. A phone reaching a local build over LAN (`http://192.168...`) has its camera blocked: use the https deployment, tap **Chọn ảnh có mã QR** (Pick a QR image) to use a photo or screenshot of the code, or tap **Chạm một mã mẫu** (Tap a sample code) below the scan frame.
 - The "Tiệm bánh mì" (bakery) code carries no amount (a static code), so the payer types it in. The "Bách hóa XANH" 486k code is for trying **Chia hóa đơn** (Split the bill).
 
-## Deploy to AWS
+## Deploy (self-hosted server)
 
-Full guide (CloudShell, first deploy, redeploys, common errors): [docs/deploy.md](docs/deploy.md).
-In short: on first deploy, create `infra/samconfig.toml` (stack `momchi`, budget alert email, an existing Lambda role if
-the account cannot create roles); afterwards run `git pull && ./scripts/deploy.sh`. The script handles Python 3.12,
-exports `requirements.txt`, builds and deploys the backend, builds the frontend with the API URL, uploads to S3,
-invalidates CloudFront and calls `/api/health`.
+The live demo runs with Docker Compose on one small Linux server ([docs/docker.md](docs/docker.md)):
 
-Architecture: React (S3 + CloudFront) → API Gateway HTTP API → Lambda (FastAPI + Mangum) → DynamoDB.
-Scheduler: EventBridge at 21:00 Vietnam time → Lambda `app.jobs.handler` runs rules for every real account (no AI
-calls; run locally with `cd backend && STORE_BACKEND=file uv run python -m app.jobs`).
-AI calls Amazon Bedrock via the Converse API. Spending is monitored with AWS Budgets.
+- `web` (nginx) serves the React build and proxies `/api/*` to `api` (FastAPI + uvicorn). Data lives in
+  `/data/store.json` on the `momchi-data` volume, so rebuilds keep accounts and plans.
+- `tunnel` (Cloudflare Tunnel, `docker compose --profile tunnel up -d`) publishes the site over HTTPS at
+  <https://momchi.everus.pro> without opening router ports.
+- `stats`: a tracking dashboard for the team, bound to a private network address only.
+- AI: the `api` container calls the self-hosted model (`LLM_PROVIDER=local`) on a Jetson AGX Orin over a private
+  network.
+
+Redeploy: copy `backend/`, `frontend/`, `scripts/` and `docker-compose.yml` to the server, then
+`docker compose --profile tunnel up -d --build`. Server secrets (`backend/.env`, `.env.tunnel`) stay on the server.
+
+Nightly rules (`app.jobs`, 21:00 Vietnam time): a cron entry on the server (`0 14 * * *`, the server runs on UTC) calls
+`docker compose exec -T api python -m app.jobs` and appends to `jobs.log`. If a night is missed, real accounts catch up
+on up to 7 days when the job next runs or the user opens the app.
+
+The earlier AWS setup (S3 + CloudFront → API Gateway → Lambda → DynamoDB, EventBridge for the nightly job, template in
+`infra/`) still works but is no longer used: [docs/deploy.md](docs/deploy.md).
 
 ## Tech stack
 
 | Layer | Technology |
 |---|---|
 | Frontend | React 18, TypeScript, Vite 5, Tailwind CSS 4, React Router 6, Recharts, Be Vietnam Pro font (Google Fonts) |
-| Backend | Python 3.12, FastAPI, Pydantic 2, pydantic-settings, Mangum, boto3 |
-| AI | Amazon Bedrock Converse API: **Amazon Nova Pro** (`apac.amazon.nova-pro-v1:0`, including receipt image reading) |
-| Infrastructure | AWS Lambda, API Gateway, DynamoDB, S3, CloudFront, AWS Budgets, AWS SAM |
+| Backend | Python 3.12, FastAPI, Pydantic 2, pydantic-settings, uvicorn (Mangum and boto3 for the AWS setup) |
+| AI | **Gemma 4 26B-A4B** (Q4, with vision for receipt photos), self-hosted with llama.cpp `llama-server` on an NVIDIA Jetson AGX Orin, OpenAI-compatible API |
+| Infrastructure | Docker Compose (nginx + FastAPI), file store on a Docker volume, Cloudflare Tunnel (HTTPS); earlier: AWS Lambda, API Gateway, DynamoDB, S3, CloudFront, AWS SAM |
 | Dev tools | uv, ruff, pytest, httpx, moto (DynamoDB mocking in tests), vitest, Playwright (UI screenshots) |
 
 ## Third-party assets and open-source libraries
@@ -947,16 +979,18 @@ AI calls Amazon Bedrock via the Converse API. Spending is monitored with AWS Bud
 ## AI tools used
 
 In the product:
-- **Amazon Bedrock, Amazon Nova Pro**: Fund and rule planning, categorizing unfamiliar transactions, drafting emergency
-  messages, "Ask Momchi" chat (tool use), reading cash receipt photos. Every output passes a schema and a code validator.
+- **Gemma 4 26B-A4B, self-hosted**: Fund and rule planning, categorizing unfamiliar transactions, drafting emergency
+  and Nhà Mình messages, "Ask Momchi" chat (tool use), reading cash receipt photos. Every output passes a schema and a
+  code validator. Until Dec 10, 2026 the demo used Amazon Nova Pro on Amazon Bedrock.
 
 While building the product:
 - **Kiro** (AWS, IDE and Kiro CLI): spec-driven coding (`.kiro/specs/`) and steering (`.kiro/steering/`).
 - **Claude Code** (Anthropic): planning, writing and reviewing code, UI refinement from a user's perspective, tests and
   documentation. Agent conventions live in `CLAUDE.md` / `AGENTS.md`; mechanical tasks go to cheaper subagents
   (`.claude/agents/`).
-- **Custom LLM eval suite** (`backend/evals/`): runs planning, emergency cover and chat on real Bedrock, measuring
-  validator pass rate, made-up numbers, latency and cost. Results in [docs/eval/](docs/eval/).
+- **Custom LLM eval suite** (`backend/evals/`): runs planning, emergency cover and chat on the model in use (earlier
+  Bedrock, now the self-hosted model), measuring validator pass rate, made-up numbers, latency and cost. Results in
+  [docs/eval/](docs/eval/).
 
 ## Repository structure
 
@@ -970,20 +1004,25 @@ live in [docs/](docs/) (in Vietnamese):
 
 | Real | Simulated |
 |---|---|
-| Transaction analysis, AI-proposed Funds and rules, validator, rule engine and simulation, right-Fund charging (keywords + AI + user-taught rules), spending rhythm and purchase cycles, two-layer emergency cover, chat agent, permissions + log + undo | Funds, balances, payments, transfers, group Funds and messaging (no MoMo connection); the "instant top-up before a linked-wallet charge" capability; synthetic transaction data; the sale calendar is indicative only |
+| Transaction analysis, AI-proposed Funds and rules, validator, rule engine and simulation, right-Fund charging (keywords + AI + user-taught rules), spending rhythm and purchase cycles, two-layer emergency cover, chat agent, permissions + log + undo, safety layer (transfer checkpoint, savings lock, scam signals in chat), in-app usage tracking and survey (self-hosted, `docs/tracking-plan.md`) | Funds, balances, payments, transfers, group Funds and messaging (no MoMo connection); the "instant top-up before a linked-wallet charge" capability; synthetic transaction data; the sale calendar is indicative only |
 
 **Limitations:** payment history contains only merchant name and amount, not line items, so personal-care purchase
 cycles are predicted per merchant. In `mock` mode, chat uses fallback replies (cash logging still works) and receipt
 reading returns a sample receipt labelled as a demo; proposing new Funds and reading real photos require real AI. Cash is
-tracked only and does not take part in the Fund plan. Planning with real AI takes about 10–16 seconds.
+tracked only and does not take part in the Fund plan. On the self-hosted model, a chat turn takes up to about 10 seconds
+and a live planning call can take over a minute; plans already in the plan cache load instantly (see [measured results](#does-the-ai-get-it-right-measured-results)).
+The demo server is small and suits a few dozen testers at a time.
 
-**Nhà Mình is a frontend prototype.** The money logic (pockets, lucky-money split, month close, "I'm a bit short") is
-computed by code with money-conservation tests; money parents send goes through Momchi's real payment path, so it is
-actually deducted from the parent's Fund. The child's data is stored in the browser, so the child must open `/con` in
-the **same browser** as the parent. Separate devices, real backend Nhà Mình Funds and automatic monthly top-ups from the
-parent's Fund are next (`docs/kiro-prompts.md`, NM-1 to NM-5).
+**Nhà Mình is a prototype.** Family data is stored on the server; the child and a second parent join from their own
+accounts with an invite code. The money logic (pockets, lucky-money split, month close, "I'm a bit short", chores and
+goals for children under 15) runs in the frontend with money-conservation tests, and the backend checks it: each
+child's ledger must balance, history is append-only, and a child cannot add money or approve on their own. Money
+parents send (a little money, chore rewards, goal top-ups) goes through one backend request that deducts the parent's
+Fund and credits the child together. **Still open:** automatic monthly or weekly allowance and the first amount when
+adding a child are not yet deducted from a real parent Fund; star-to-money exchange and the switch at age 15 are not
+built (`docs/proposal/05-nha-minh-con-nho.md`).
 
-**Unfamiliar transaction categorization is still weak.** On a set of 150 **deliberately hard** descriptions (e.g.,
-`SPay*BUNCHAHN`, `ck cho Ba Chieu - rau cu`), keywords alone recognize 7% and AI raises it to 53%. So Momchi does not
+**Unfamiliar transaction categorization is not 100% certain.** On a set of 150 **deliberately hard** descriptions (e.g.,
+`SPay*BUNCHAHN`, `ck cho Ba Chieu - rau cu`), keywords alone recognize 7% and AI raises it to 77%. So Momchi does not
 guess blindly: uncertain items are **asked once and remembered** ("GrabMart the same next time"), and users can always
 change the Fund. With real MoMo data, merchant category codes could replace most of this guessing.

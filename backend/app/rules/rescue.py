@@ -6,7 +6,7 @@ Code tính mọi con số (deterministic, có test); LLM chỉ viết câu hỏi
 1. Khoảng thiếu = cần chi + chi thiết yếu (Ăn uống, Di chuyển, theo nhịp chi thật) đến lần có tiền
    CHẮC CHẮN kế tiếp − tiền đang có (ví + Quỹ chi tiêu thiết yếu). Khoản thu không đều (certainty
    < 0.9) chỉ tính 50% khi xét khả năng hoàn trả.
-2. Lớp 1 (ứng nội bộ): phần Quỹ Dự phòng vượt mức dự phòng trước nhất (tiền thừa cuối ngày dồn
+2. Lớp 1 (ứng nội bộ): phần Quỹ Dự phòng vượt mức dự phòng trước nhất (tiền thừa trong ví dồn
    vào, rút lúc nào cũng được) → Quỹ có `needed_by` xa nhất → phần dư ví / Quỹ thiết yếu (giữ
    tiền ăn tối thiểu) → Quỹ Nhà sau cùng, chỉ khi tiền về trước `needed_by − 2 ngày` ≥ số ứng.
    Quỹ Nhà / Mục tiêu có hạn → `InternalAdvance` + rule `repay_first`; `checkpoint` = D-3 trước
@@ -276,7 +276,7 @@ def _bills_allowance(fund: Fund, state: UserState, analysis: Analysis, day: date
 
 
 def buffer_surplus(f: Fund) -> int:
-    """Phần Quỹ Dự phòng vượt mức dự phòng (`target`): tiền thừa cuối ngày dồn vào (Quỹ Sinh lời
+    """Phần Quỹ Dự phòng vượt mức dự phòng (`target`): tiền thừa trong ví dồn vào (Quỹ Sinh lời
     đã gộp vào Dự phòng), rút lúc nào cũng được. Không có mục tiêu thì 0."""
     if f.type != FundType.BUFFER or not f.target:
         return 0
@@ -1292,7 +1292,7 @@ def _execute(state: UserState, plan: RescuePlan, amounts: dict[str, int],
                 direction=Direction.OUT, merchant=plan.reason[:80], raw_desc="Cần tiền gấp",
                 channel=PaymentChannel.CONFIRM, is_unexpected=True,
                 category=Category.REPAIR if plan.is_need else Category.ENTERTAINMENT)
-    # Phần gom thêm cho tiền ăn: vào Quỹ thiết yếu để không bị quét sang Quỹ khác cuối ngày.
+    # Phần gom thêm cho tiền ăn: vào Quỹ thiết yếu để không bị quét sang Quỹ khác lúc cất tiền thừa.
     extra = min(total - plan.need, max(0, plan.gap - plan.need), max(0, free))
     ess = essential_fund(state)
     if ess is not None and extra > 0:

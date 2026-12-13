@@ -13,7 +13,7 @@ Khi có tiền về ví (từ mức tối thiểu bạn đặt), Momchi chia và
 Mỗi sáng Momchi chuyển một khoản cố định từ Quỹ chi tiêu về ví, kiểu "mỗi ngày tiêu 150k". Đây chỉ là phong cách tùy chọn cho người thích tự giới hạn, không phải mặc định. Momchi mặc định tính theo nhịp chi thật của từng danh mục chứ không chia đều theo ngày. Có thể đặt ngày hết hạn để dùng làm chế độ tằn tiện tạm thời.
 
 ## Quét phần dư (sweep_leftover) là gì, chạy lúc nào?
-Momchi chuyển phần dư trong ví sang một Quỹ, thường là Quỹ Dự phòng. Bạn chọn nhịp: mỗi tối, tối chủ nhật hằng tuần, hoặc tối ngày cuối tháng. Muốn đổi nhịp thì nhắn Momchi, ví dụ "cuối tháng mới cất tiền thừa thôi". Ví luôn giữ lại đúng mức tiền lẻ trong ví nên Grab, Shopee vẫn tự trừ được. Nếu chưa đủ quyền tự làm, việc này hiện thành Lời dặn chờ bạn duyệt.
+Momchi chuyển phần dư trong ví sang một Quỹ, thường là Quỹ Dự phòng. Kế hoạch mới mặc định cất vào tối ngày cuối tháng, vì hôm chi nhiều hôm chi ít, tiền chưa tiêu hôm nay vẫn còn cho hôm sau. Bạn đổi được sang tối chủ nhật hằng tuần hoặc mỗi tối: chạm vào chữ "tháng" trong câu quy tắc ở màn Kế hoạch, hoặc nhắn Momchi, ví dụ "cất tiền thừa mỗi tuần thôi". Ví luôn giữ lại đúng mức tiền lẻ trong ví nên Grab, Shopee vẫn tự trừ được. Nếu chưa đủ quyền tự làm, việc này hiện thành Lời dặn chờ bạn duyệt.
 
 ## Gom phần vượt mức (sweep_surplus) là gì?
 Mỗi khi có tiền về, trước khi chia vào các Quỹ, Momchi xem từng Quỹ chi tiêu cần bao nhiêu tới lần tiền về sau (theo nhịp chi thật và quy tắc đồ dùng). Phần dư vượt mức cần được gom vào Quỹ bạn chọn, thường là Dự phòng hoặc Tiết kiệm. Momchi chỉ gom phần vượt, không đụng tiền cần dùng, không đụng Quỹ đang khóa; chưa đủ dữ liệu để biết mức cần thì không gom. Bạn có thể đặt mức tiền về tối thiểu, ví dụ chỉ gom vào ngày nhận lương. Việc này dùng chung quyền với cất tiền thừa: chưa đủ quyền thì hiện thành Lời dặn chờ bạn duyệt. Nhắn Momchi kiểu "ngày nhận lương thì gom tiền thừa trong các Quỹ vào Tiết kiệm rồi mới chia" để lập.
@@ -36,7 +36,7 @@ Khi bạn từng ứng tiền từ một Quỹ qua "Cần tiền gấp", quy t�
 
 ## Momchi chạy quy tắc vào lúc nào?
 keywords: lúc nào, giờ chạy, lịch chạy, buổi sáng, buổi tối, thứ 2, chủ nhật, ngày 1, mỗi tuần, mỗi ngày
-Một ngày có 3 lúc. Buổi sáng: nạp lại tiền lẻ trong ví, chuyển hạn mức ngày, nhắc đồ dùng sắp hết. Khi có tiền về: hoàn khoản ứng rồi chia vào các Quỹ. Buổi tối: giữ tiền hóa đơn, góp Quỹ Mục tiêu (tối thứ 2 hoặc ngày 1), để dành đồ dùng (tối thứ 2), quét phần dư (mỗi tối, hoặc tối chủ nhật nếu theo tuần). Tài khoản thật mở lại sau vài ngày thì Momchi bù tối đa 7 ngày.
+Một ngày có 3 lúc. Buổi sáng: nạp lại tiền lẻ trong ví, chuyển hạn mức ngày, nhắc đồ dùng sắp hết. Khi có tiền về: hoàn khoản ứng rồi chia vào các Quỹ. Buổi tối: giữ tiền hóa đơn, góp Quỹ Mục tiêu (tối thứ 2 hoặc ngày 1), để dành đồ dùng (tối thứ 2), quét phần dư (tối ngày cuối tháng; tối chủ nhật nếu theo tuần, mỗi tối nếu theo ngày). Tài khoản thật mở lại sau vài ngày thì Momchi bù tối đa 7 ngày.
 
 ## Làm sao xem, sửa hoặc bỏ một quy tắc?
 Bạn mở một Quỹ ở mục "Quỹ", phần "Quy tắc của Quỹ" cho thấy mỗi quy tắc bằng một câu. Chạm vào phần gạch chân sẽ sửa được câu, nhưng hiện bản sửa chỉ lưu trên máy bạn và chưa áp dụng. Muốn đổi thật, bạn vào "Hỏi Momchi" và nói điều muốn đổi, ví dụ "bỏ quy tắc quét phần dư". Momchi soạn một Lời dặn, bạn bấm "Duyệt" thì quy tắc mới đổi.

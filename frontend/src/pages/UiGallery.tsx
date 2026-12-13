@@ -24,7 +24,7 @@ const f = (id: string, name: string, emoji: string, type: Fund["type"], balance:
 const FUNDS: Fund[] = [
   f("an-uong", "Quỹ Ăn uống", "", "spending", 400_000),
   f("nha", "Quỹ Nhà & Hóa đơn", "", "bills", 1_200_000),
-  // Dự phòng gộp Sinh lời: nhận tiền thừa cuối ngày, vượt mức thì hiện dòng "phần dư".
+  // Dự phòng gộp Sinh lời: nhận tiền thừa trong ví, vượt mức thì hiện dòng "phần dư".
   { ...f("du-phong", "Quỹ Dự phòng", "", "buffer", 2_350_000), target: 2_000_000 },
   f("do-dung", "Quỹ Đồ dùng cá nhân", "", "spending", 130_000),
   f("da_lat", "Quỹ Đà Lạt", "", "goal", 900_000),

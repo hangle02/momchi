@@ -32,7 +32,7 @@ export const ACTION_ROWS: ActionRow[] = [
   {
     id: "sweep_leftover",
     label: "Cất tiền thừa",
-    hint: "Tiền thừa trong ví (cuối ngày, tuần hoặc tháng) và phần vượt mức cần của Quỹ chi tiêu lúc có tiền về được cất sang Quỹ Dự phòng, vẫn sinh lời.",
+    hint: "Tiền thừa trong ví (cuối tháng, hoặc tuần, ngày tùy bạn chọn) và phần vượt mức cần của Quỹ chi tiêu lúc có tiền về được cất sang Quỹ Dự phòng, vẫn sinh lời.",
   },
   {
     id: "income_split",

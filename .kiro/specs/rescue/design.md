@@ -27,7 +27,7 @@ nên không tạo khoản ứng).
 2. Áp `adjustments` lên nguồn lớp 1: 422 nếu âm, Quỹ không tồn tại / khóa, vượt số dư, "muốn" mà dùng
    Dự phòng / Quỹ Nhà. Tính lại khoản ứng, `shortfall`, `layer`, `checkpoint`.
 3. Lớp 1 ≥ cần chi (`pay_now`): rút về ví → ví trả khoản cần chi (giao dịch `rescue-pay-<id>`) →
-   phần tiền ăn gom thêm vào Quỹ thiết yếu (không để ở ví, tránh bị quét cuối ngày) → thêm khoản ứng
+   phần tiền ăn gom thêm vào Quỹ thiết yếu (không để ở ví, tránh bị cất tiền thừa sang Quỹ khác) → thêm khoản ứng
    + `repay_first` đầu danh sách. Assert tổng sau = tổng trước − cần chi, không Quỹ / ví âm.
    Chưa đủ: không rút tiền khỏi Quỹ (tránh tiền nằm ở ví bị quét), chỉ tạo Lời dặn lớp 2.
 4. Lời dặn lớp 2: frugal_mode → `add_rule` (duyệt là thêm quy tắc); pause / nhắc nợ / Quỹ nhóm /

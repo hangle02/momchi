@@ -32,6 +32,7 @@ gắn cho mỗi Quỹ một **quy tắc** dễ hiểu, **trừ đúng Quỹ** kh
 2. **Kế hoạch Quỹ**: 3–6 Quỹ + quy tắc + "vì sao" (trích số liệu của chính người dùng). Luôn có **Quỹ Dự phòng**.
 3. **Quy tắc Quỹ** (8 loại): `on_income_split`, `daily_allowance` (tùy chọn, phong cách B), `sweep_leftover`,
    `bill_reserve`, `goal_contribution`, `restock_reserve`, `wallet_float` (ví đệm), `repay_first`. Hiển thị bằng câu dễ hiểu, sửa được.
+   Cất tiền thừa (`sweep_leftover`) mặc định **cuối tháng**, không quét ví mỗi tối (hôm chi nhiều hôm chi ít); người dùng đổi được sang tuần/ngày.
    **Không mặc định chia đều theo ngày**: nhu cầu tính theo **nhịp chi thật** của từng danh mục (VD người nấu ăn
    đi siêu thị mỗi chủ nhật ~600k, trong tuần chi rất ít).
 4. **Mô phỏng**: "nếu áp dụng từ tháng trước".

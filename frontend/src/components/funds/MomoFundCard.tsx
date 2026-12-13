@@ -117,7 +117,7 @@ export default function MomoFundCard({
           </button>
         </div>
 
-        {/* Dự phòng vượt mức (nhận cả tiền thừa cuối ngày): phần dư vẫn rút được */}
+        {/* Dự phòng vượt mức (nhận cả tiền thừa trong ví): phần dư vẫn rút được */}
         {surplus && (
           <p className="relative z-10 mt-2.5 rounded-xl bg-surface/88 px-2.5 py-1.5 text-xs font-medium text-ink backdrop-blur-[2px]">
             {surplus}

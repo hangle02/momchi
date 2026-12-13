@@ -55,6 +55,7 @@ spending/bills; tháng ít tiền thì Dự phòng chỉ nhận phần dư. Logi
     LINKED + ví thiếu → `topup_before` (**tính năng đề xuất MoMo**, MVP mô phỏng).
   - Còn thiếu thì `shortfall` > 0: báo trước + gợi ý "Cần tiền gấp".
   - `sweep_leftover.keep_in_wallet` phải bằng `wallet_float.target`.
+  - `sweep_leftover.period`: kế hoạch mới luôn `monthly` (code đặt sau validator, `planner/sweep_period.py`); người dùng tự đổi sang weekly/daily.
 - Phần Quỹ không đủ thì ví đệm chịu. **Không bao giờ** tự lấy từ Quỹ `bills`/`goal`/`buffer`. Bỏ qua Quỹ `ai_locked`.
 
 ## Nhịp chi & chu kỳ mua (`analyzer/patterns.py` ✅)

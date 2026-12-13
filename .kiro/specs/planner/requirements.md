@@ -21,6 +21,7 @@ Kế hoạch Quỹ (design.md §7A bước 3): từ `Analysis` (analyzer ✅) + 
 - R2.4 Quỹ `bills` đủ trả các khoản định kỳ (allocation × thu nhập/tháng ≥ tổng khoản định kỳ của Quỹ);
   khoản định kỳ nào cũng thuộc một Quỹ.
 - R2.5 Đúng 1 `wallet_float` với `target` = mức ví đệm code tính; `sweep_leftover.keep_in_wallet` = target.
+  Sau validator, code đặt `sweep_leftover.period = "monthly"` cho mọi nguồn kế hoạch (`sweep_period.py`).
 - R2.6 Có `restock_cycles` → Quỹ chứa danh mục đó + `restock_reserve` đúng số của analyzer.
 - R2.7 Không có `daily_allowance` trừ khi mục tiêu của user nói thích hạn mức ngày; khi có thì
   `amount × 30` ≤ phần thu chia cho Quỹ nguồn.

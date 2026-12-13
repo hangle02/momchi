@@ -93,7 +93,8 @@ def _compact(node, defs: dict, owner: str = ""):
 
 
 # Quy tắc/tùy chọn chỉ người dùng tự lập qua chat, planner không đề xuất (giữ schema planner
-# như cũ, nên plan cache và cassette eval vẫn hợp lệ).
+# như cũ, nên plan cache và cassette eval vẫn hợp lệ). Chu kỳ cất tiền thừa do code đặt sau
+# validator (`sweep_period.py`, mặc định cuối tháng), nên LLM chọn gì cũng được.
 CHAT_ONLY_RULES = ("sweep_surplus",)
 CHAT_ONLY_PERIODS = ("monthly",)
 

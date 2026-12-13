@@ -74,7 +74,7 @@ Bỏ hoặc chuyển chỗ:
 |---|---|
 | Lời dặn | Cần bạn duyệt |
 | Ví đệm / tiền lẻ trong ví | Tiền sẵn trong ví |
-| Quét phần dư cuối ngày | Cất tiền thừa cuối ngày |
+| Quét phần dư (sweep_leftover) | Cất tiền thừa (mặc định cuối tháng) |
 | Hoàn khoản ứng | Trả lại Quỹ đã mượn |
 | Chuyển hạn mức ngày về ví | Nạp tiền tiêu hôm nay |
 | Nhật ký vun vén | Momchi đã làm gì |

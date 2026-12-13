@@ -41,6 +41,19 @@ LLM_TIME_BUDGET_S=120   # model nhà chậm hơn API; giữ dưới 300 (timeout
 - Sau khi bật, `curl http://localhost:8080/api/health` báo `"llm_provider":"local"`. Mục `ai`
   chuyển sang `ok` sau lượt chat đầu tiên.
 
+## Lịch chạy quy tắc 21:00
+
+Trên AWS, EventBridge gọi `app.jobs`. Trên server tự host thì dùng crontab của user chạy app
+(`crontab -e`, không cần sudo). Server chạy giờ UTC nên 21:00 giờ VN là 14:00 UTC:
+
+```cron
+0 14 * * * cd /home/pd26t2/momchi && /usr/bin/docker compose exec -T api python -m app.jobs >> /home/pd26t2/momchi/jobs.log 2>&1
+```
+
+Mỗi lần chạy in một dòng tóm tắt (`accounts`, `ran`, `actions`, `proposals`, `errors`) vào `jobs.log`.
+Chạy lại trong ngày không làm trùng việc, nhưng job chạy cả quy tắc buổi tối (cất tiền thừa), nên
+đừng chạy tay giữa ngày trên dữ liệu thật.
+
 ## Việc thường làm
 
 | Việc | Lệnh |

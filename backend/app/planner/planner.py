@@ -29,6 +29,7 @@ from app.planner.income_change import apply_income_change, effective_choice
 from app.planner.interest import apply_interest_policy
 from app.planner.merge_saving import merge_saving_into_buffer
 from app.planner.prompt import SYSTEM_PROMPT, TOOL_NAME, plan_tool, retry_message, user_message
+from app.planner.sweep_period import apply_sweep_period
 from app.planner.validator import validate_plan
 
 log = logging.getLogger(__name__)
@@ -44,9 +45,9 @@ OUT_OF_TIME = "Hết thời gian chờ LLM, dùng kế hoạch mẫu."
 
 def post_policies(plan: Plan) -> Plan:
     """Chính sách do code quyết, áp sau validator cho mọi nguồn kế hoạch (LLM, bản mẫu,
-    plan_cache): bật Sinh lời cho tiền đang chờ, rồi gộp Quỹ Sinh lời vào Quỹ Dự phòng.
-    Idempotent."""
-    return merge_saving_into_buffer(apply_interest_policy(plan))
+    plan_cache): bật Sinh lời cho tiền đang chờ, gộp Quỹ Sinh lời vào Quỹ Dự phòng, rồi đặt cất
+    tiền thừa vào cuối tháng. Idempotent."""
+    return apply_sweep_period(merge_saving_into_buffer(apply_interest_policy(plan)))
 
 
 def _now() -> float:

@@ -35,7 +35,7 @@
 |---|---|---|
 | Tạo Quỹ, số dư, tên, mục tiêu + thời hạn | ✅ | AI **đề xuất bộ Quỹ** từ lịch sử chi tiêu, kèm lý do |
 | Lời nhắc góp định kỳ | ✅ | **Quy tắc Quỹ** chạy theo mức tự động người dùng chọn |
-| Sinh lời | ✅ | Quy tắc **cất tiền thừa** cuối ngày vào Quỹ Dự phòng; code tự bật Sinh lời cho **mọi Quỹ** (màn Kế hoạch nói một lần: "Mọi Quỹ đều bật Sinh lời"), người dùng tắt được từng Quỹ |
+| Sinh lời | ✅ | Quy tắc **cất tiền thừa** trong ví vào Quỹ Dự phòng (mặc định cuối tháng, người dùng đổi được sang tuần/ngày); code tự bật Sinh lời cho **mọi Quỹ** (màn Kế hoạch nói một lần: "Mọi Quỹ đều bật Sinh lời"), người dùng tắt được từng Quỹ |
 | Quỹ làm nguồn thanh toán (QR, hóa đơn) | ✅ | **Trừ đúng Quỹ**: chọn sẵn Quỹ theo loại chi tiêu; **Cần tiền gấp**: gom từ nhiều Quỹ rồi thanh toán bằng 1 nút |
 | Thanh toán ví liên kết (Grab, Shopee…) | ✅ (trừ từ ví) | **Tiền sẵn trong ví**: giữ sẵn một khoản nhỏ trong ví, sau mỗi giao dịch **nạp lại từ đúng Quỹ** (GrabFood → Quỹ Ăn uống, GrabBike → Quỹ Di chuyển) |
 | *(chưa có)* | — | *Đề xuất MoMo bổ sung:* **nạp tức thì từ đúng Quỹ** ngay trước khi ví liên kết bị trừ, khi đơn lớn hơn tiền sẵn trong ví |
@@ -108,7 +108,7 @@ sắc **fill** cho thanh, icon, nền và sắc **text** cho chữ, đạt WCAG 
 | `spending` | Quỹ Đồ dùng cá nhân | 🧴 | `cham_soc_ca_nhan` | **Để dành dần cho đợt mua sắp tới** (`restock_reserve`) + nhắc trước khi hết | Đã đủ tiền cho đợt mua dự kiến chưa |
 | `bills` | Quỹ Nhà & Hóa đơn | 🏠 | `nha_o`, `hoa_don`, `dang_ky` | Giữ đủ tiền trước hạn N ngày | Đã đủ tiền cho các hóa đơn sắp đến hạn chưa |
 | `goal` | Quỹ Mục tiêu (VD "Đà Lạt") | 🎯 | — | Góp định kỳ, tự tính theo hạn | Tiến độ so với lịch góp |
-| `buffer` | Quỹ Dự phòng | 🛟 | — (chỉ dùng qua "Cần tiền gấp") | Góp theo % mỗi khoản thu; tháng thu cao góp nhiều hơn; **nhận cả tiền thừa cuối ngày**; bật Sinh lời | Số dư ÷ mục tiêu dự phòng. Vượt mức thì thêm dòng "Đủ mức dự phòng 6tr · phần dư 1,2tr vẫn sinh lời, rút lúc nào cũng được" |
+| `buffer` | Quỹ Dự phòng | 🛟 | — (chỉ dùng qua "Cần tiền gấp") | Góp theo % mỗi khoản thu; tháng thu cao góp nhiều hơn; **nhận cả tiền thừa trong ví (mặc định cuối tháng)**; bật Sinh lời | Số dư ÷ mục tiêu dự phòng. Vượt mức thì thêm dòng "Đủ mức dự phòng 6tr · phần dư 1,2tr vẫn sinh lời, rút lúc nào cũng được" |
 | `saving` | Quỹ Sinh lời *(chỉ còn ở kế hoạch cũ)* | 🌱 | — | Kế hoạch mới không tạo Quỹ này: code gộp vào Dự phòng (`planner/merge_saving.py`). Kế hoạch đã duyệt từ trước vẫn chạy bình thường | Luôn mint (càng nhiều càng tốt) |
 
 - Số lượng Quỹ chi tiêu do kế hoạch quyết định. Người ít Quỹ có thể gộp Ăn uống + Di chuyển thành một
@@ -151,7 +151,7 @@ Mỗi quy tắc hiện trên UI dưới dạng **một câu**. Người dùng ch
 |---|---|
 | `on_income_split` | "Khi có tiền về **từ 500k trở lên**, chia **60%** vào Chi tiêu, **20%** vào Dự phòng, **20%** vào Đà Lạt" |
 | `daily_allowance` | *(tùy chọn, phong cách persona B)* "Mỗi sáng **7h**, chuyển **150k** từ Quỹ Chi tiêu về ví" |
-| `sweep_leftover` | "Cuối **ngày**, tiền thừa trong ví (giữ lại **20k**) cất sang Quỹ Dự phòng" |
+| `sweep_leftover` | "Cuối **tháng**, tiền thừa trong ví (giữ lại **20k**) cất sang Quỹ Dự phòng" |
 | `bill_reserve` | "Giữ đủ **2tr tiền trọ** trước **ngày 5** hằng tháng, nhắc trước **3 ngày**" |
 | `goal_contribution` | "Mỗi **tuần** góp **200k** cho Quỹ Đà Lạt" |
 | `restock_reserve` | "Đồ dùng ở **Watsons** thường hết sau **~31 ngày** (lần tới ~**7/11**, ~**513k**): mỗi tuần để dành **130k**, nhắc trước **5 ngày**" |
@@ -199,7 +199,8 @@ Momchi chỉ viết **nháp** quy tắc, người dùng là người **ký duy�
    - Chỉ ứng từ Quỹ Nhà khi **tiền chắc chắn sẽ về trước hạn trừ 2 ngày** đủ để hoàn lại.
      Khoản thu không đều chỉ được tính một phần.
    - Hiện từng nguồn kèm thanh kéo để chỉnh, lịch hoàn trả, và cảnh báo rủi ro nếu có.
-   - Người dùng bấm **"Gom & thanh toán"** một lần. Quỹ là nguồn thanh toán (capability có sẵn).
+   - Người dùng bấm nút gom một lần: **"Gom về Ví MoMo"** (giữ riêng trong ví cho khoản này), hoặc **"Gom & trả …"** khi
+     đang trả dở một khoản. Quỹ là nguồn thanh toán (capability có sẵn).
 3. **Hoàn trả tự động**: có tiền về thì trả khoản ứng có hạn gần nhất trước. Thẻ đếm ngược
    "Quỹ Nhà: đã hoàn 800k/800k · hạn 19/12".
 4. **Điểm kiểm tra D-3**: đến 3 ngày trước hạn mà chưa hoàn đủ, mở **Lớp 2: gom từ bên ngoài**:
@@ -240,7 +241,7 @@ Cách chọn mức tiền sẵn trong ví:
 - Mức nhỏ: tiền nằm trong Quỹ nhiều hơn, nhưng phụ thuộc tính năng nạp tức thì.
 
 Analyzer đề xuất mức tiền sẵn theo mức chi qua ví liên kết của khoảng 75% số ngày. Người dùng sửa được.
-Quy tắc cất tiền thừa cuối ngày luôn giữ lại đúng mức tiền sẵn trong ví (`keep_in_wallet`).
+Quy tắc cất tiền thừa luôn giữ lại đúng mức tiền sẵn trong ví (`keep_in_wallet`).
 
 **Phân loại**: dựa vào merchant + mô tả giao dịch ("GrabFood - đơn đồ ăn" → Ăn uống, "GrabBike - chuyến xe" → Di chuyển).
 - Thứ tự: quy tắc người dùng đã dạy → từ khóa (code, tức thì) → AI phân loại các giao dịch lạ.
@@ -316,7 +317,7 @@ Mỗi đề xuất có 3 phần: **làm gì · vì sao (kèm số liệu) · n�
 |---|---|
 | Lời dặn | Việc cần duyệt (nhãn, tiêu đề) · Cần duyệt (thanh điều hướng) · "Momchi soạn 1 việc cần bạn duyệt" (trong câu) |
 | Ví đệm / tiền lẻ trong ví | Tiền sẵn trong ví · Mức tiền sẵn trong ví |
-| Quét phần dư cuối ngày | Cất tiền thừa cuối ngày |
+| Quét phần dư (sweep_leftover) | Cất tiền thừa |
 | Hoàn khoản ứng | Trả lại Quỹ đã mượn |
 | Chuyển hạn mức ngày về ví | Nạp tiền tiêu hôm nay (tiền tiêu mỗi ngày) |
 | Nhật ký vun vén | Momchi đã làm gì |

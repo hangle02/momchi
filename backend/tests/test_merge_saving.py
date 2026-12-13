@@ -157,8 +157,8 @@ def test_every_fund_field_retargeted_and_duplicates_dropped():
     rules = [
         OnIncomeSplit(allocations={"an": 0.5, "sl": 0.1, "dp": 0.2, "sl2": 0.1},
                       fill_to={"an": 100_000, "sl": 50_000}),
-        SweepLeftover(to_fund="sl", keep_in_wallet=0),
-        SweepLeftover(to_fund="dp", keep_in_wallet=0),  # trùng sau khi đổi → bỏ
+        SweepLeftover(to_fund="sl", period="daily", keep_in_wallet=0),
+        SweepLeftover(to_fund="dp", period="daily", keep_in_wallet=0),  # trùng sau khi đổi → bỏ
         SweepLeftover(to_fund="sl2", period="weekly"),  # khác period → giữ
         GoalContribution(fund_id="sl", amount=10_000),
         BillReserve(fund_id="sl2", name="x", amount=1_000, day_of_month=5),

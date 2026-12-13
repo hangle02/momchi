@@ -20,7 +20,7 @@ Quỹ Mục tiêu là Quỹ có số tiền cần đạt và thời hạn, ví d
 
 ## Quỹ Tiết kiệm hay Sinh lời là gì?
 keywords: sinh lời, lãi, lãi suất, tiết kiệm, tiền dư
-Quỹ Sinh lời nhận phần tiền dư cuối ngày hoặc cuối tuần được quét sang, và có bật tính năng Sinh lời của Quỹ. Tiền để đây càng nhiều càng tốt. Trong "Cần tiền gấp", đây là nơi Momchi ưu tiên ứng trước vì tiền ở đây lâu nữa mới cần.
+Quỹ Sinh lời nhận phần tiền dư trong ví được quét sang (mặc định cuối tháng, bạn đổi được sang cuối tuần hoặc cuối ngày), và có bật tính năng Sinh lời của Quỹ. Tiền để đây càng nhiều càng tốt. Trong "Cần tiền gấp", đây là nơi Momchi ưu tiên ứng trước vì tiền ở đây lâu nữa mới cần.
 
 ## Quỹ Dự phòng là gì, bao nhiêu thì đủ?
 keywords: qdp, quỹ dự phòng, dự phòng, quỹ khẩn cấp, emergency

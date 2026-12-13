@@ -13,7 +13,7 @@ simulator "nếu áp dụng từ tháng trước" (§7A bước 4). Ví là `WAL
 - R1.3 Khoản chi: luôn đi qua `route_payment` để trừ đúng Quỹ; Quỹ thiếu thì ví chịu phần còn lại
   (event `low_balance`); ví âm thì event `shortfall` (tối đa 1 lần/ngày). Không bỏ qua khoản chi nào.
 - R1.4 `sweep_leftover` luôn chừa lại `max(keep_in_wallet, wallet_float.target)`; `weekly` chạy tối
-  chủ nhật.
+  chủ nhật, `monthly` tối ngày cuối tháng, `daily` mỗi tối. Mặc định (model + kế hoạch mới) là `monthly`.
 - R1.5 `bill_reserve`: từ `hạn − remind_days_before` đến trước hạn, Quỹ phải có đủ tổng các hóa đơn
   sắp đến hạn của Quỹ đó; thiếu thì nạp từ tiền rảnh trong ví, còn thiếu thì event `low_balance` +
   Lời dặn (`transfer`, chưa có nguồn — user chọn).

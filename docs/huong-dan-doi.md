@@ -114,7 +114,7 @@ Ngày demo mặc định là **thứ 2, 2/11/2026**. Mỗi giám khảo có phi�
 1. Chọn hồ sơ Bình. Xem "Momchi hiểu bạn": thu nhập biến động (mẹ chuyển ngày 2, gia sư, freelance), nhịp đi chợ thứ 7,
    chu kỳ Hasaki ~42 ngày, khoản sửa xe bất ngờ, 2 khoản bạn bè còn nợ.
 2. Xem Kế hoạch Quỹ: **5 Quỹ**. Với Bình, ăn uống + di chuyển gộp chung **Quỹ Chi tiêu** (chi di chuyển ít), cùng Quỹ Nhà & Hóa đơn,
-   Vui chơi, Đồ dùng, Dự phòng. Không có Quỹ Sinh lời riêng: tiền thừa cuối ngày vào thẳng Quỹ Dự phòng (đã bật Sinh lời,
+   Vui chơi, Đồ dùng, Dự phòng. Không có Quỹ Sinh lời riêng: tiền thừa trong ví cuối tháng vào thẳng Quỹ Dự phòng (đã bật Sinh lời,
    phần vượt mức rút lúc nào cũng được). Bấm Mô phỏng (thẻ "đã để riêng được…"), rồi Duyệt kế hoạch.
 3. Ở Tổng quan → **Thử thanh toán**: GrabFood 85k và GrabBike 45k đều trừ Quỹ Chi tiêu (ví đệm trả trước, Momchi nạp lại).
    GrabMart 156k: Momchi hỏi 1 chạm "tính vào Quỹ nào?" → chọn Quỹ, tick "Lần sau cũng vậy". Bấm GrabMart lần nữa: không hỏi lại.
@@ -123,7 +123,7 @@ Ngày demo mặc định là **thứ 2, 2/11/2026**. Mỗi giám khảo có phi�
    kèm chia tạm 48% cho Quỹ Nhà để đủ tiền trọ 5/11. Bấm **Gom & thanh toán** → thẻ kết thúc. Bấm **Về ngày demo**.
 
 **An (văn phòng)** (Đặt lại demo → chọn An)
-5. Xem "Momchi hiểu bạn": đi siêu thị mỗi chủ nhật ~600k. Duyệt kế hoạch: 6 Quỹ (An có Quỹ Ăn uống và Quỹ Di chuyển riêng; tiền thừa cuối ngày vào Quỹ Dự phòng).
+5. Xem "Momchi hiểu bạn": đi siêu thị mỗi chủ nhật ~600k. Duyệt kế hoạch: 6 Quỹ (An có Quỹ Ăn uống và Quỹ Di chuyển riêng; tiền thừa trong ví cuối tháng vào Quỹ Dự phòng).
    Ở Tổng quan, Quỹ Ăn uống thấp vào thứ 2 vẫn "Ổn" (nhu cầu tính theo nhịp tuần). Lời dặn: đồ dùng ở Watsons sắp hết
    (~7/11, ~513k), Quỹ Đồ dùng đã để dành đủ, gợi ý chờ Sale 11.11.
 6. Thử thanh toán GrabFood 85k (để có một việc Momchi tự làm). Vào **Hỏi Momchi**: "Tháng sau mình đi Đà Lạt 3 triệu"

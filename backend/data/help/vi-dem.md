@@ -20,7 +20,7 @@ Momchi trừ hết phần còn lại trong Quỹ đó, phần thiếu do tiền 
 Đệm lớn thì ít khi phải nạp tức thì, nhưng nhiều tiền nằm ngoài Quỹ và không được Sinh lời. Đệm nhỏ thì tiền ở trong Quỹ nhiều hơn. Momchi gợi ý mức theo chi tiêu qua ví liên kết của bạn. Muốn đổi, vào "Quyền của Momchi", phần "Mức tiền lẻ trong ví", chọn mức mới. Momchi soạn Lời dặn, bạn duyệt mới đổi.
 
 ## Tiền lẻ trong ví có liên quan gì tới quét phần dư?
-Quy tắc quét phần dư cuối ngày luôn giữ lại đúng mức tiền lẻ trong ví trong ví, nên chỉ phần dư trên mức đó mới được chuyển sang Quỹ. Nhờ vậy ví không bị quét sạch rồi Grab, Shopee lại bị lỗi.
+Quy tắc quét phần dư luôn giữ lại đúng mức tiền lẻ trong ví, nên chỉ phần dư trên mức đó mới được chuyển sang Quỹ. Nhờ vậy ví không bị quét sạch rồi Grab, Shopee lại bị lỗi.
 
 ## Tiền lẻ trong ví có tự nạp không, hoàn tác được không?
 Mặc định, "Nạp lại tiền lẻ trong ví" và "Trừ đúng Quỹ khi thanh toán" ở mức "Tự làm, báo sau" vì đây là chuyển nội bộ giữa các Quỹ của chính bạn. Mỗi lần làm đều có trong "Nhật ký vun vén" và bạn bấm "Hoàn tác" được trong 24 giờ. Bạn có thể đổi sang "Hỏi trước" hoặc bấm "Tạm dừng Momchi".

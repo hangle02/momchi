@@ -21,10 +21,13 @@
 
 **Câu chuyện:** quản lý tiền là kỹ năng phải rèn ở mọi độ tuổi. Người lớn trong phỏng vấn có quy tắc nhưng không giữ được; với con nhỏ, Momchi tập kỹ năng đó từ sớm: học để dành từ nhỏ, lớn lên giữ được quy tắc.
 
-**Khảo sát phụ huynh** ("Anh/chị thấy việc dạy con để dành tiền hiện nay khó ở đâu?", 6 phản hồi): 3 người nêu khó khăn cụ thể, 2 thấy không khó, 1 trả lời chưa rõ ý. Ba khó khăn chung một gốc, tiền đến với con không cần công sức và không cần chờ:
-- "các bạn không quý giá trị tiền";
+**Khảo sát phụ huynh** (13 phản hồi, 10–13/12/2026; phân tích đầy đủ ở `docs/research/bao-cao-nguoi-dung.md` mục 4.1). Câu "Anh/chị thấy việc dạy con để dành tiền hiện nay khó ở đâu?": 8 người nêu khó khăn cụ thể, 2 thấy không khó, 3 bỏ trống hoặc chưa rõ ý. Phần lớn chung một gốc, tiền đến với con không cần công sức và không cần chờ:
+- "các bạn ko quý giá trị tiền", "con không biết tiết kiệm";
 - "con chưa tự kiếm ra tiền";
-- "con chưa nhận thấy tầm quan trọng của việc để dành tiền, vì khi con cần sẽ hỏi xin và ba mẹ ít khi từ chối".
+- "con chưa nhận thấy tầm quan trọng của việc để dành tiền, vì khi con cần sẽ hỏi xin và ba mẹ ít khi từ chối";
+- "nhu cầu giới trẻ bây giờ cao về mọi mặt", "khó nói chuyện với cháu".
+
+Các câu khác của khảo sát liên quan đến vòng con nhỏ: 10/13 đã để dành một phần tiền lì xì (ba mẹ giữ 4, gửi tiết kiệm 3, chia phần 3); chỉ 3/13 cho tiền định kỳ, 7/13 đưa tiền mặt; 11/13 muốn tối đa 3 thông báo mỗi tuần. Khảo sát chưa hỏi về thưởng tiền cho việc nhà (câu hỏi mở số 1 ở cuối file vẫn còn).
 
 Vòng dưới đây trả lời đúng ba ý đó: việc thêm có thưởng (con tự kiếm), mục tiêu ba mẹ đồng ý một lần rồi con tự mua (không còn "cần là xin"), thanh tiến độ và tủ đồ con tự mua (thấy giá trị của tiền đã để dành).
 

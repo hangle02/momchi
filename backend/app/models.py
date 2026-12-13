@@ -169,11 +169,12 @@ class DailyAllowance(BaseModel):
 
 class SweepLeftover(BaseModel):
     """Cuối ngày / tuần (tối chủ nhật) / tháng (tối ngày cuối tháng) chuyển phần dư trong ví sang
-    một Quỹ để dành (Dự phòng, Sinh lời, Mục tiêu). Người dùng chọn chu kỳ."""
+    một Quỹ để dành (Dự phòng, Sinh lời, Mục tiêu). Người dùng chọn chu kỳ; kế hoạch mới mặc định
+    cuối tháng (`planner/sweep_period.py`) vì người dùng không chi đều theo ngày."""
 
     type: Literal["sweep_leftover"] = "sweep_leftover"
     to_fund: str
-    period: Literal["daily", "weekly", "monthly"] = "daily"
+    period: Literal["daily", "weekly", "monthly"] = "monthly"
     keep_in_wallet: VND = 0
 
 
@@ -482,7 +483,7 @@ class GroupWithdrawRequest(BaseModel):
 
 class WalletHold(BaseModel):
     """Tiền đã gom về Ví MoMo cho một khoản sắp chi ("Gom về ví" ở Cần tiền gấp), CHƯA trả cho ai.
-    Phần đang giữ (`remaining`) không bị cất về Quỹ cuối ngày, không bị nạp/ứng/chuyển đi; chỉ dùng
+    Phần đang giữ (`remaining`) không bị cất sang Quỹ, không bị nạp/ứng/chuyển đi; chỉ dùng
     khi user chọn "Trả bằng tiền đã gom" lúc thanh toán. Dùng ít hơn thì user báo (màn chính hoặc
     chat "chỉ hết 300k") và phần thừa về lại đúng Quỹ đã lấy."""
 

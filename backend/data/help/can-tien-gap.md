@@ -31,7 +31,7 @@ Khi cả Quỹ chịu khoản đó lẫn ví đều không đủ, thanh toán kh
 
 ## "Gom về Ví MoMo" là gì, tiền đã gom dùng thế nào?
 keywords: gom về ví, tiền đã gom, giữ tiền, trả bằng tiền đã gom, nguồn tiền, khoản giữ
-Khi bạn biết sắp phải chi mà chưa có mã để quét (ví dụ mai đi hàn răng), "Gom về Ví MoMo" gom tiền từ các Quỹ về ví và giữ riêng cho khoản đó, chưa trả cho ai. Tiền đang giữ không bị cất về Quỹ cuối ngày, không bị thanh toán khác hay "Chuyển quỹ" lấy mất. Trang Tổng quan có thẻ "Đang giữ … cho …". Lúc trả, bạn quét mã như thường, ở "Nguồn tiền" chọn "Tiền đã gom cho …": ví trả từ khoản đó, các Quỹ giữ nguyên. Hóa đơn lớn hơn số đã gom thì phần còn lại trừ Quỹ như thường.
+Khi bạn biết sắp phải chi mà chưa có mã để quét (ví dụ mai đi hàn răng), "Gom về Ví MoMo" gom tiền từ các Quỹ về ví và giữ riêng cho khoản đó, chưa trả cho ai. Tiền đang giữ không bị quét phần dư cất sang Quỹ, không bị thanh toán khác hay "Chuyển quỹ" lấy mất. Trang Tổng quan có thẻ "Đang giữ … cho …". Lúc trả, bạn quét mã như thường, ở "Nguồn tiền" chọn "Tiền đã gom cho …": ví trả từ khoản đó, các Quỹ giữ nguyên. Hóa đơn lớn hơn số đã gom thì phần còn lại trừ Quỹ như thường.
 
 ## Hết ít hơn số đã gom thì phần thừa đi đâu?
 keywords: hết ít hơn, chỉ hết, phần thừa, trả phần thừa, không dùng nữa, tiền thừa sau khi gom

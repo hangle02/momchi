@@ -54,7 +54,7 @@ export default function FundCard({
 }: FundCardProps) {
   const status = statusOf(fund, coverage);
   const gap = status && status !== "ok" && need ? needLine(need, fund.balance) : null;
-  // Dự phòng nhận cả tiền thừa cuối ngày nên có thể vượt mức: nói rõ phần dư vẫn rút được.
+  // Dự phòng nhận cả tiền thừa trong ví nên có thể vượt mức: nói rõ phần dư vẫn rút được.
   const surplus = amountLabel ? null : bufferSurplusLine(fund);
   const open = advances.filter((a) => a.from_fund === fund.id && a.repaid < a.amount);
 

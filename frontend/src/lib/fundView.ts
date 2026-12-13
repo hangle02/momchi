@@ -42,7 +42,7 @@ export function statusSentence(fund: Fund, coverage: number, info: NeedInfo): st
 }
 
 /** Phần Quỹ Dự phòng vượt mức dự phòng (0 nếu không phải Dự phòng, chưa đặt mức, hoặc chưa đủ).
- *  Tiền thừa cuối ngày cũng vào Dự phòng (backend `planner/merge_saving.py`), nên số dư có thể vượt mức. */
+ *  Tiền thừa trong ví cũng vào Dự phòng (backend `planner/merge_saving.py`), nên số dư có thể vượt mức. */
 export function bufferSurplus(fund: Pick<Fund, "type" | "balance" | "target">): number {
   if (fund.type !== "buffer" || !fund.target || fund.target <= 0) return 0;
   return Math.max(0, fund.balance - fund.target);

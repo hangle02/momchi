@@ -7,7 +7,7 @@
   (4) những chỗ README/slide đang nói lệch với dữ liệu.
 - **Giới hạn phải nói rõ khi trình bày:** mẫu nhỏ, phần lớn là bạn bè và người quen của đội (sinh viên, người mới đi làm).
   Câu hỏi giữa các buổi không giống hệt nhau, nên "x/13" là số người *có nhắc tới* ý đó, không phải tỷ lệ khảo sát.
-  Chưa phỏng vấn phụ huynh nào.
+  Chưa phỏng vấn phụ huynh nào; tiếng nói của ba mẹ đến từ khảo sát 13 phản hồi ở mục 4.1.
 
 ---
 
@@ -157,8 +157,65 @@ Ngọc, Linh, Minh, Mai, Phong) và **góc nhìn của người giữ tiền chu
 | Chủ quỹ chuyển tiền cho thành viên đi mua rồi "không track được ai mua cái gì" | Minh | Ba mẹ gửi từ Quỹ của mình, con tiêu trong phần được giao, ba mẹ chỉ nhận vài thông báo một tuần |
 | Ba mẹ chuyển thẳng ngân hàng, không hỏi tiền đi đâu | Linh | Không phải nhà nào cũng muốn theo dõi: Nhà Mình mặc định riêng tư cho con |
 
-**Cần bổ sung:** khảo sát phụ huynh (bộ 17 câu đã soạn) để có tiếng nói của ba mẹ. Trước khi có số liệu đó, slide Nhà Mình
-nên nói rõ: "từ góc nhìn người con trong 13 buổi phỏng vấn".
+### 4.1 Khảo sát phụ huynh (13 phản hồi, 10–13/12/2026)
+
+Dữ liệu gốc: `interview/Momchi_Khảo sát Phụ Huynh (Câu trả lời) - Câu trả lời biểu mẫu 1.csv` (Google Form, 16 câu).
+Mẫu thuận tiện, chủ yếu người quen của đội; con số dưới đây là tín hiệu, không phải tỉ lệ đại diện. Câu độ tuổi cho chọn
+nhiều đáp án (một phụ huynh có thể có nhiều con): 18–22 tuổi 6, 12–14 tuổi 4, dưới 12 tuổi 3, 15–17 tuổi 2, trên 22 tuổi 2.
+
+**Bối cảnh tiền của con**
+
+| Câu hỏi | Trả lời (n=13) |
+|---|---|
+| Đưa tiền định kỳ? | Khi con cần 6; không 4; hằng tháng 2; hằng tuần 1 |
+| Con học hoặc sống xa nhà? | Không 7; khác tỉnh 5; cùng tỉnh nhưng ở riêng 1 |
+| Đưa tiền bằng cách nào? (chọn nhiều) | Chuyển khoản ngân hàng 7; tiền mặt 7; MoMo 2; khác 2 |
+| Tiền lì xì đi đâu? | Ba mẹ giữ 4; gửi tiết kiệm 3; chia phần tiêu, phần để dành 3; con tiêu hết 2; không rõ 1 |
+
+**Ba mẹ biết gì về tiền của con**
+
+| Câu hỏi | Trả lời (n=13) |
+|---|---|
+| Biết con còn bao nhiêu giữa tháng (1–5) | **1 điểm: 8 người**; trung bình 1,77 |
+| Muốn biết con tiêu thế nào thì làm gì? (chọn nhiều) | Hỏi thẳng 7; chờ con kể 6; không hỏi 2 |
+| Con phản ứng thế nào khi được hỏi? | Kể sơ qua 5; kể thoải mái 5; chưa hỏi bao giờ 2; né tránh 1 |
+| Con hết tiền mà ba mẹ biết muộn? | 1–2 lần 7; nhiều lần 1; không rõ 3; chưa bao giờ 2. Con sống xa nhà: 5/6 từng gặp |
+| Con thiếu tiền thì làm gì? (chọn nhiều) | Nói thẳng với ba mẹ 9; nói vòng vo 2; tự xoay, ba mẹ không biết 2; không rõ 2 |
+
+**Ba mẹ muốn gì**
+
+| Câu hỏi | Trả lời (n=13) |
+|---|---|
+| Muốn con báo khi thiếu tiền thế nào? | **Con nhắn ngay, kèm số tiền 8**; nhắn không kèm số, ba mẹ gọi lại 2; app tự báo ba mẹ 1; không cần 1; bỏ trống 1 |
+| Muốn thấy chi tiêu của con đến mức nào? | **Theo nhóm chi tiêu 8**; chỉ tổng 3; từng giao dịch 2 |
+| "Sẵn sàng để con tự chọn mức chia sẻ" (1–5) | 5 điểm 3; 4 điểm 2; 3 điểm 5; 1 điểm 3. Trung bình 3,15 |
+| Tối đa bao nhiêu thông báo mỗi tuần? | 0–1: 5; 2–3: 6; theo từng giao dịch 2. **11/13 muốn tối đa 3** |
+
+**Câu trả lời mở**
+
+- Lần gần nhất con kẹt tiền: *"cháu thiếu tiền nhà mà trước đó có xin mẹ rồi nên ngại ko dám xin thêm. con tự gọi rồi mẹ
+  chuyển"*; *"Xin tiền mua vé xem concert"*; *"Tự dự đoán, nhắn hỏi con để kiểm chứng"*; *"Con tự nói và giải thích rõ đã
+  dùng vào việc gì"*.
+- Dạy con để dành khó ở đâu: 8/13 nêu một khó khăn cụ thể, 2 thấy không khó, 3 bỏ trống hoặc chưa rõ ý. Các khó khăn:
+  *"các bạn ko quý giá trị tiền"*; *"Con chưa tự kiếm ra tiền"*; *"khi con cần sẽ hỏi xin và ba mẹ ít khi từ chối"*;
+  *"Con không biết tiết kiệm"*; *"Con nhỏ chưa biết"*; *"nhu cầu giới trẻ bây giờ cao về mọi mặt"*; *"Nhu cầu chi phí
+  vào khó tiết kiệm"*; *"khó nói chuyện với cháu"*.
+
+**Đối chiếu với thiết kế Nhà Mình**
+
+| Phát hiện | Nhà Mình hiện tại | Kết luận |
+|---|---|---|
+| 8/13 không biết số dư của con; 8/13 từng biết muộn khi con hết tiền (5/6 nhà có con ở xa) | Ba mẹ thấy con có đang ổn không; "Con hơi kẹt" | Ủng hộ |
+| Con thường có kể khi được hỏi (10/13), nhưng ngại xin thêm | Nút "Con hơi kẹt" gửi câu nhắn đã soạn sẵn | Ủng hộ |
+| 8/13 muốn xem theo nhóm chi tiêu, chỉ 2 muốn từng giao dịch | Con chọn tổng, theo danh mục hay chi tiết | Ủng hộ; nên gợi ý mức "theo danh mục" |
+| 11/13 muốn tối đa 3 thông báo mỗi tuần | Tối đa 2 thông báo thường lệ mỗi tuần | Ủng hộ |
+| 8/13 muốn con nhắn kèm số tiền; chỉ 1 muốn app tự báo | Số tiền thiếu chỉ gửi khi con bật | Lệch một phần: ba mẹ muốn con chủ động (khớp), nhưng muốn biết số tiền. Gợi ý: khi con bấm nhờ ba mẹ, mặc định kèm số tiền, con vẫn bỏ được |
+| Cho con tự chọn mức chia sẻ: trung bình 3,15; 3/13 hoàn toàn không đồng ý | Mặc định riêng tư, con quyết | Rủi ro chấp nhận: cần câu chữ giải thích cho ba mẹ vì sao con giữ quyền |
+| Chỉ 3/13 cho tiền định kỳ; tiền mặt 7/13, MoMo 2/13 | Tiền tuần / tiền tháng tự nạp; ghi khoản tiền mặt | Lệch: nên có luồng "gửi khi con cần" ngang hàng với lịch định kỳ |
+| 10/13 đã để dành một phần tiền lì xì (giữ hộ, gửi tiết kiệm, chia phần) | Quỹ Lì xì chia phần giữ và phần con tiêu; sổ lì xì | Ủng hộ |
+| Khó khăn chính: con chưa tự kiếm ra tiền, cần là xin được | Việc thêm có thưởng; mục tiêu ba mẹ đồng ý một lần | Ủng hộ |
+
+Slide Nhà Mình nay nói được cả hai phía: "từ góc nhìn người con trong 13 buổi phỏng vấn và 13 phụ huynh trả lời khảo sát".
 
 ---
 

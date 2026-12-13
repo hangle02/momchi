@@ -6,7 +6,7 @@ Khoản cố định thường đã chiếm gần nửa thu nhập nên 50/30/20
   Ăn uống/Di chuyển = chi thật;
 - "muốn" (Vui chơi tự do) tối đa 30%; Dự phòng tối thiểu max(5%, chi bất thường TB/tháng);
 - thiếu chỗ thì cắt "muốn" trước, rồi chi tiêu, rồi Mục tiêu; còn dư thì vào Dự phòng / Mục tiêu
-  (Dự phòng đã bật Sinh lời, nhận cả tiền thừa cuối ngày; không có Quỹ Sinh lời riêng).
+  (Dự phòng đã bật Sinh lời, nhận cả tiền thừa trong ví cuối tháng; không có Quỹ Sinh lời riêng).
 Số liệu trong `reason` lấy từ PlanContext (do analyzer tính), không bịa.
 """
 
@@ -149,7 +149,7 @@ def layout(ctx: PlanContext) -> dict[str, list[Category]]:
     funds["du-phong"] = []
     if ctx.goal_fund:
         funds["muc-tieu"] = []
-    # Không có Quỹ Sinh lời riêng: tiền thừa cuối ngày vào Dự phòng (đã bật Sinh lời).
+    # Không có Quỹ Sinh lời riêng: tiền thừa trong ví vào Dự phòng (đã bật Sinh lời).
 
     if len(funds) > MAX_FUNDS and split:
         funds = _merge_daily(funds)
@@ -475,7 +475,8 @@ def fallback_plan(ctx: PlanContext) -> Plan:
         if amount > 0:
             rules.append(DailyAllowance(from_fund=daily_fund, amount=amount))
     rules.append(WalletFloat(target=ctx.wallet_float, top_up_from=daily_fund))
-    rules.append(SweepLeftover(to_fund="du-phong", keep_in_wallet=ctx.wallet_float))
+    rules.append(SweepLeftover(to_fund="du-phong", period="monthly",
+                              keep_in_wallet=ctx.wallet_float))
 
     items = [FundPlanItem(fund=_fund(fid, cats, ctx), reason=_reason(fid, cats, pct, ctx))
              for fid, cats in funds.items()]

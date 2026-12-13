@@ -526,7 +526,7 @@ class _Run:
             return
         idx, split = chosen
         base = min(left, max(0, self.wallet - self.reserved))
-        # Làm tròn xuống bội 1.000đ; phần lẻ ở lại ví (cuối ngày sweep xử lý).
+        # Làm tròn xuống bội 1.000đ; phần lẻ ở lại ví (sweep_leftover xử lý).
         shares = split_income(base, split, self.bal, self.usable)
         moves = [(WALLET_ID, fid, a) for fid, a in shares.items()]
         parts = ", ".join(f"{vnd(a)} vào {self.name(d)}" for _, d, a in moves if a > 0)
@@ -535,7 +535,7 @@ class _Run:
         self.gate(day, f"{tx.id}-{idx}-{split.type}", split.type, moves,
                   f"Chia {vnd(base)} từ {tx.merchant} vào các Quỹ",
                   f"Theo kế hoạch: {lead}{parts}.",
-                  "Nếu không chia, tiền nằm ở ví và cuối ngày có thể bị cất sang Quỹ khác.")
+                  "Nếu không chia, tiền nằm ở ví và có thể bị cất sang Quỹ khác lúc cất tiền thừa.")
 
     def need_until_next_income(self, fund: Fund, day: date) -> int | None:
         """Mức cần của Quỹ chi tiêu tới lần có tiền kế tiếp, đúng như độ phủ (`fund_need`). None =
