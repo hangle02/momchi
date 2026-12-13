@@ -3,7 +3,7 @@ import { api } from "../../lib/api";
 import { isRealUser } from "../../lib/auth";
 import { addDays } from "../../lib/coverage";
 import { apiDetailLines } from "../../lib/errors";
-import { formatFullDate, formatShortVND } from "../../lib/format";
+import { formatFullDate, formatShortDate, formatShortVND } from "../../lib/format";
 import {
   canLock,
   costLine,
@@ -32,6 +32,9 @@ export default function SavingLockCard({ user, state, fund }: { user: string; st
   const today = state.today;
   const lock = fund.saving_lock ?? null;
   const active = lockedOn(fund, today);
+  const req = lock?.unlock ?? null;
+  // Mặc định thu gọn 1 dòng để không chiếm đầu trang Chi tiết Quỹ; tự mở nếu đang có yêu cầu mở khóa.
+  const [open, setOpen] = useState(Boolean(req));
 
   const run = async (call: () => Promise<UserState>, after?: () => void) => {
     setBusy(true);
@@ -46,50 +49,72 @@ export default function SavingLockCard({ user, state, fund }: { user: string; st
     }
   };
 
-  const req = lock?.unlock ?? null;
+  const statusSummary = req
+    ? "Đang chờ mở khóa"
+    : active && lock
+      ? `Khóa để dành tới ${formatShortDate(lock.until)}`
+      : fund.ai_locked
+        ? "Khóa với Momchi"
+        : "Đang mở";
 
   return (
-    <section aria-labelledby="saving-lock" className="card flex flex-col gap-3">
-      <h2 id="saving-lock" className="card-title flex items-center gap-2">
-        <Icon name="lock" size={18} className="text-muted" />
-        Khóa Quỹ
-      </h2>
+    <section aria-labelledby="saving-lock" className="card flex flex-col gap-3 !p-4">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="saving-lock-body"
+        onClick={() => setOpen((v) => !v)}
+        className="flex min-h-11 w-full items-center gap-2.5 text-left"
+      >
+        <Icon name="lock" size={18} className="shrink-0 text-muted" />
+        <span id="saving-lock" className="card-title min-w-0 flex-1">
+          Khóa Quỹ
+        </span>
+        <span className="shrink-0 text-xs font-medium text-muted">{statusSummary}</span>
+        <Icon
+          name="chevron-down"
+          size={16}
+          className={`shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`}
+        />
+      </button>
 
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-ink">Mức 1 · Khóa với Momchi</p>
-          <p className="text-xs leading-5 text-muted">
-            Momchi không tự chuyển tiền vào hay ra Quỹ này. Bạn vẫn dùng bình thường.
-          </p>
-        </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={fund.ai_locked}
-          aria-label="Khóa với Momchi"
-          disabled={busy}
-          onClick={() => run(() => api.setAiLock(user, fund.id, !fund.ai_locked))}
-          className={`relative mt-1 h-6 w-11 shrink-0 rounded-full transition-colors ${
-            fund.ai_locked ? "bg-ink" : "bg-control"
-          }`}
-        >
-          <span
-            className={`absolute top-0.5 size-5 rounded-full bg-surface transition-all ${
-              fund.ai_locked ? "left-[22px]" : "left-0.5"
-            }`}
-          />
-        </button>
-      </div>
+      {open && (
+        <div id="saving-lock-body" className="flex flex-col gap-3 border-t border-rule pt-3">
+          <div className="flex items-start gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-ink">Mức 1 · Khóa với Momchi</p>
+              <p className="text-xs leading-5 text-muted">
+                Momchi không tự chuyển vào/ra Quỹ này.
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={fund.ai_locked}
+              aria-label="Khóa với Momchi"
+              disabled={busy}
+              onClick={() => run(() => api.setAiLock(user, fund.id, !fund.ai_locked))}
+              className={`relative mt-1 h-6 w-11 shrink-0 rounded-full transition-colors ${
+                fund.ai_locked ? "bg-ink" : "bg-control"
+              }`}
+            >
+              <span
+                className={`absolute top-0.5 size-5 rounded-full bg-surface transition-all ${
+                  fund.ai_locked ? "left-[22px]" : "left-0.5"
+                }`}
+              />
+            </button>
+          </div>
 
-      <div className="border-t border-line" />
-      <div>
-        <p className="text-sm font-semibold text-ink">Mức 2 · Khóa để dành</p>
-        <p className="text-xs leading-5 text-muted">
-          {lockable
-            ? `Cả bạn cũng không lấy ra được tới ngày hẹn. Muốn dùng sớm phải nêu lý do và chờ ${UNLOCK_WAIT_HOURS} giờ.`
-            : "Quỹ này không khóa để dành được vì phải luôn sẵn tiền cho hóa đơn hoặc lúc cần gấp."}
-        </p>
-      </div>
+          <div className="border-t border-line" />
+          <div>
+            <p className="text-sm font-semibold text-ink">Mức 2 · Khóa để dành</p>
+            <p className="text-xs leading-5 text-muted">
+              {lockable
+                ? `Khóa rút tới ngày hẹn. Mở sớm cần chờ ${UNLOCK_WAIT_HOURS} giờ.`
+                : "Không khóa được vì cần sẵn cho hóa đơn hoặc việc gấp."}
+            </p>
+          </div>
 
       {lockable && !active && (
         <>
@@ -219,6 +244,8 @@ export default function SavingLockCard({ user, state, fund }: { user: string; st
         <p role="alert" className="text-sm text-coral-text">
           {error}
         </p>
+      )}
+        </div>
       )}
     </section>
   );

@@ -19,7 +19,7 @@ import { friendlyError } from "../lib/errors";
 import { formatShortDate, formatShortVND, getCurrentUser, spokenVND } from "../lib/format";
 import { coverStyleVars, coverThemeFor } from "../lib/fundCovers";
 import { CATEGORY_GLYPH, fundTone, toneLine } from "../lib/fundStyle";
-import { bufferSurplusLine, needBreakdown, openAdvances, rulesOfFund, statusSentence } from "../lib/fundView";
+import { needBreakdown, openAdvances, rulesOfFund, statusSentence } from "../lib/fundView";
 import type { NeedRow } from "../lib/fundView";
 import { fundTransactions, matchKeyFor, spendingCandidates, txLabel } from "../lib/payments";
 import type { Category, Fund, Rule, UserState } from "../lib/types";
@@ -83,7 +83,6 @@ function Detail({ user, state, fund }: { user: string; state: UserState; fund: F
   const info = cov?.info ?? null;
   const coverage = fund.type === "saving" ? NO_NEED_COVERAGE : (cov?.coverage ?? null);
   const status = coverage == null ? null : fundStatus(coverage);
-  const surplusLine = bufferSurplusLine(fund);
   const sweepsHere = rules.some(
     (r) => (r.type === "sweep_leftover" || r.type === "sweep_surplus") && r.to_fund === fund.id,
   );
@@ -102,9 +101,7 @@ function Detail({ user, state, fund }: { user: string; state: UserState; fund: F
     saveActivity(user, nextAct);
     setAct(nextAct);
     setEditing(null);
-    setRuleNote(
-      "Đã lưu câu mới trên máy này. Momchi chưa gửi quy tắc đã sửa lên máy chủ, nên các lượt chạy quy tắc vẫn theo bản đã duyệt.",
-    );
+    setRuleNote("Đã lưu nháp trên máy này (bản chạy tự động vẫn theo kế hoạch đã duyệt).");
   };
 
   const tone = fundTone(fund);
@@ -178,31 +175,34 @@ function Detail({ user, state, fund }: { user: string; state: UserState; fund: F
               ))}
             </ul>
           )}
-          {surplusLine && <p className="text-sm font-medium text-mint-text">{surplusLine}</p>}
           {fund.type === "buffer" && (
             <p className="text-xs leading-5 text-muted">
-              {surplusLine
-                ? 'Khi bạn bấm "Cần tiền gấp" cho việc cần, Momchi lấy phần dư trước.'
-                : `Quỹ Dự phòng chỉ dùng qua "Cần tiền gấp", cho việc cần.${sweepsHere ? " Tiền thừa cũng được cất vào đây." : ""}`}
+              Chỉ dùng qua &quot;Cần tiền gấp&quot; cho việc cần.{sweepsHere ? " Nhận cả tiền thừa." : ""}
             </p>
           )}
-          {fund.interest_on && (
-            <p className="flex items-center gap-1.5 text-xs font-medium text-mint-text">
-              <Icon name="sprout" size={14} />
-              Đang bật Sinh lời
-            </p>
-          )}
-          {fund.saving_lock && fund.saving_lock.until > state.today && (
-            <p className="flex items-center gap-1.5 text-xs font-medium text-ink">
-              <Icon name="lock" size={14} />
-              Khóa để dành tới {formatShortDate(fund.saving_lock.until)}: tiền chỉ vào, không ra.
-            </p>
-          )}
-          {fund.ai_locked && (
-            <p className="flex items-center gap-1.5 text-xs font-medium text-muted">
-              <Icon name="lock" size={14} />
-              Khóa với Momchi: Momchi không chạm vào Quỹ này.
-            </p>
+          {(fund.interest_on ||
+            (fund.saving_lock && fund.saving_lock.until > state.today) ||
+            fund.ai_locked) && (
+            <div className="flex flex-wrap gap-1.5">
+              {fund.interest_on && (
+                <span className="inline-flex h-6 items-center gap-1 rounded-full bg-mint-soft px-2.5 text-xs font-medium text-mint-text">
+                  <Icon name="sprout" size={12} />
+                  Sinh lời
+                </span>
+              )}
+              {fund.saving_lock && fund.saving_lock.until > state.today && (
+                <span className="inline-flex h-6 items-center gap-1 rounded-full bg-raised px-2.5 text-xs font-medium text-ink">
+                  <Icon name="lock" size={12} />
+                  Khóa tới {formatShortDate(fund.saving_lock.until)}
+                </span>
+              )}
+              {fund.ai_locked && (
+                <span className="inline-flex h-6 items-center gap-1 rounded-full bg-raised px-2.5 text-xs font-medium text-muted">
+                  <Icon name="lock" size={12} />
+                  Khóa với Momchi
+                </span>
+              )}
+            </div>
           )}
           <Link
             to={`/transfer?from=${encodeURIComponent(fund.id)}`}
@@ -217,11 +217,15 @@ function Detail({ user, state, fund }: { user: string; state: UserState; fund: F
       {/* Desktop: 12 cols of the 1120px canvas, gap 16 → left 8 cols (741px) + right 4 cols (363px). */}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-8">
-          <SavingLockCard user={user} state={state} fund={fund} />
           <section aria-labelledby="fund-rules" className="card flex flex-col gap-2">
-            <h2 id="fund-rules" className="card-title">
-              Quy tắc của Quỹ
-            </h2>
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 id="fund-rules" className="card-title">
+                Quy tắc của Quỹ
+              </h2>
+              <Link to="/rules" className="btn-text shrink-0 text-sm">
+                Xem tất cả
+              </Link>
+            </div>
             {fundRules.length === 0 ? (
               <p className="text-sm text-muted">Quỹ này chưa có quy tắc riêng.</p>
             ) : (
@@ -238,7 +242,7 @@ function Detail({ user, state, fund }: { user: string; state: UserState; fund: F
                     {isEdited(index) && (
                       <p className="flex items-start gap-1.5 text-xs font-medium text-amber-text">
                         <Icon name="alert" size={12} className="mt-0.5 shrink-0" />
-                        Chưa áp dụng: câu này mới lưu trên máy bạn, Momchi vẫn chạy theo quy tắc đã duyệt.
+                        Nháp trên máy này (chưa áp dụng).
                       </p>
                     )}
                     {editing?.index === index && (
@@ -259,11 +263,8 @@ function Detail({ user, state, fund }: { user: string; state: UserState; fund: F
               </ul>
             )}
             {!fund.ai_locked && fundRules.length > 0 && (
-              <p className="text-xs text-muted">Chạm vào phần gạch chân để sửa.</p>
+              <p className="text-xs text-muted">Chạm số gạch chân để sửa.</p>
             )}
-            <Link to="/rules" className="btn-text self-start text-sm">
-              Xem mọi quy tắc
-            </Link>
             {ruleNote && (
               <p role="status" className="flex items-start gap-2 rounded-xl bg-mint-soft px-3 py-2.5 text-sm text-mint-text">
                 <Icon name="check" size={16} className="mt-0.5 shrink-0" />
@@ -301,10 +302,7 @@ function Detail({ user, state, fund }: { user: string; state: UserState; fund: F
                         <span className="truncate text-sm font-medium leading-5 text-ink">{txLabel(tx)}</span>
                         <span className="truncate text-xs leading-5 text-muted">
                           <span className="tabular">{formatShortDate(tx.date)}</span>
-                          {" · "}
-                          {routed
-                            ? `Momchi trừ vào Quỹ${relabeled ? " · bạn đã đổi" : ""}`
-                            : "Theo danh mục, trước khi có Quỹ"}
+                          {routed ? (relabeled ? " · Đã đổi Quỹ" : "") : " · Trước khi có Quỹ"}
                         </span>
                       </span>
                       <Money amount={-tx.amount} format="short" className="text-sm font-semibold text-ink" />
@@ -386,6 +384,8 @@ function Detail({ user, state, fund }: { user: string; state: UserState; fund: F
               <p className="text-sm text-muted">{statusSentence(fund, coverage ?? 0, info)}</p>
             )}
           </section>
+
+          <SavingLockCard user={user} state={state} fund={fund} />
 
           <section aria-labelledby="fund-adv" className="card flex flex-col gap-3">
             <h2 id="fund-adv" className="card-title">

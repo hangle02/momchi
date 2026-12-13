@@ -94,46 +94,39 @@ function SafeLine({ state, analysis }: { state: UserState; analysis: Analysis })
       <p className="flex items-center gap-1.5 text-sm font-medium text-mint-text">
         <Icon name="check" size={16} className="shrink-0" />
         {s.nextIncomeCertain
-          ? `An tâm đến ngày ${formatShortDate(s.nextIncome)}, lúc có tiền về.`
-          : `An tâm đến ngày ${formatShortDate(s.nextIncome)}, nếu khoản thu dự kiến về đúng hẹn.`}
+          ? `An tâm đến ${formatShortDate(s.nextIncome)} (có tiền về).`
+          : `An tâm đến ${formatShortDate(s.nextIncome)} (theo khoản thu dự kiến).`}
       </p>
     );
   }
   if (!s.date) {
     return (
-      <div className="flex flex-col gap-1 text-sm">
+      <div className="flex flex-col gap-0.5 text-sm">
         <p className="flex items-center gap-1.5 font-medium text-coral-text">
           <Icon name="heart" size={16} className="shrink-0" />
-          Quỹ chi tiêu hôm nay đang cần vun vén.
+          Quỹ chi tiêu đang cần vun vén.
         </p>
         <p className="text-muted">
-          Tới {formatShortDate(s.nextIncome)} còn thiếu khoảng <Money amount={s.missing} format="short" />
-          . Momchi có cách ở{" "}
+          Thiếu ~<Money amount={s.missing} format="short" /> tới {formatShortDate(s.nextIncome)} ·{" "}
           <Link to="/rescue" className={HERO_LINK}>
             Cần tiền gấp
           </Link>
-          , bạn xem thử?
         </p>
       </div>
     );
   }
   return (
-    <div className="flex flex-col gap-1 text-sm">
+    <div className="flex flex-col gap-0.5 text-sm">
       <p className="flex items-center gap-1.5 font-medium text-amber-text">
         <Icon name="alert" size={16} className="shrink-0" />
-        An tâm đến ngày {formatShortDate(s.date)}.
+        An tâm đến {formatShortDate(s.date)} · thiếu ~<Money amount={s.missing} format="short" /> tới{" "}
+        {formatShortDate(s.nextIncome)}.
       </p>
-      <p className="text-muted">
-        Tới lần có tiền chắc chắn tiếp theo ({formatShortDate(s.nextIncome)}) còn thiếu khoảng{" "}
-        <Money amount={s.missing} format="short" />.
-        {s.uncertainBefore > 0 && (
-          <>
-            {" "}
-            Trước đó có thể về thêm ~<Money amount={s.uncertainBefore} format="short" /> từ các
-            khoản chưa chắc chắn.
-          </>
-        )}
-      </p>
+      {s.uncertainBefore > 0 && (
+        <p className="text-xs text-muted">
+          Có thể về thêm ~<Money amount={s.uncertainBefore} format="short" /> trước đó.
+        </p>
+      )}
     </div>
   );
 }

@@ -122,12 +122,12 @@ describe("MomoFundCard Quỹ Dự phòng (gộp Sinh lời)", () => {
       </StaticRouter>,
     );
 
-  it("vượt mức thì nói phần dư vẫn sinh lời, rút lúc nào cũng được", () => {
-    expect(render(buffer)).toContain("Đủ mức dự phòng 6tr · phần dư 1,2tr vẫn sinh lời, rút lúc nào cũng được");
-  });
-
-  it("chưa vượt mức thì không có dòng phần dư", () => {
-    expect(render({ ...buffer, balance: 5_000_000 })).not.toContain("phần dư");
+  it("không hiện dòng ghi chú phần dư dài dòng trên thẻ Quỹ Dự phòng", () => {
+    const out = render(buffer);
+    expect(out).toContain("Quỹ Dự phòng");
+    expect(out).toContain("7.200.000 đ");
+    expect(out).not.toContain("phần dư");
+    expect(out).not.toContain("Đủ mức dự phòng");
   });
 });
 

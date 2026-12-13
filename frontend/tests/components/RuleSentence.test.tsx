@@ -61,12 +61,12 @@ const CASES: { rule: Rule; text: string; fields: string[] }[] = [
       min_income: 500_000,
       allocations: { chi_tieu: 0.6, du_phong: 0.2, da_lat: 0.2 },
     },
-    text: "Khi có tiền về từ 500k trở lên, chia 60% vào Chi tiêu, 20% vào Dự phòng, 20% vào Đà Lạt",
+    text: "Tiền về từ 500k: chia 60% Chi tiêu, 20% Dự phòng, 20% Đà Lạt",
     fields: ["min_income", "allocations.chi_tieu", "allocations.du_phong", "allocations.da_lat"],
   },
   {
     rule: { type: "daily_allowance", from_fund: "chi_tieu", amount: 150_000 },
-    text: "Mỗi sáng, chuyển 150k từ Quỹ Chi tiêu về ví",
+    text: "Mỗi sáng chuyển 150k từ Chi tiêu về ví",
     fields: ["amount"],
   },
   {
@@ -76,7 +76,7 @@ const CASES: { rule: Rule; text: string; fields: string[] }[] = [
       period: "daily",
       keep_in_wallet: 20_000,
     },
-    text: "Cuối ngày, tiền thừa trong ví (giữ lại 20k, theo mức tiền sẵn trong ví) cất sang Quỹ Sinh lời",
+    text: "Cuối ngày, cất tiền thừa ví (chừa 20k) vào Sinh lời",
     fields: ["period"],
   },
   {
@@ -88,7 +88,7 @@ const CASES: { rule: Rule; text: string; fields: string[] }[] = [
       day_of_month: 5,
       remind_days_before: 3,
     },
-    text: "Giữ đủ 2tr tiền trọ trước ngày 5 hằng tháng, nhắc trước 3 ngày",
+    text: "Giữ 2tr tiền trọ trước ngày 5 · nhắc trước 3 ngày",
     fields: ["amount", "day_of_month", "remind_days_before"],
   },
   {
@@ -98,7 +98,7 @@ const CASES: { rule: Rule; text: string; fields: string[] }[] = [
       amount: 200_000,
       period: "weekly",
     },
-    text: "Mỗi tuần góp 200k cho Quỹ Đà Lạt",
+    text: "Mỗi tuần góp 200k vào Đà Lạt",
     fields: ["period", "amount"],
   },
   {
@@ -111,9 +111,7 @@ const CASES: { rule: Rule; text: string; fields: string[] }[] = [
       interval_days: 31,
       remind_days_before: 5,
     },
-    text:
-      "Đồ dùng ở Watsons thường hết sau ~31 ngày (lần tới ~7/11, ~513k): " +
-      "mỗi tuần để dành 130k, nhắc trước 5 ngày",
+    text: "Đồ dùng ở Watsons (~31 ngày · ~7/11 · ~513k): góp 130k/tuần, nhắc trước 5 ngày",
     fields: ["interval_days", "next_date", "expected_amount", "remind_days_before"],
   },
   {
@@ -123,17 +121,17 @@ const CASES: { rule: Rule; text: string; fields: string[] }[] = [
       top_up_from: "chi_tieu",
       instant_topup: true,
     },
-    text: "Luôn giữ 200k trong ví cho Grab, Shopee… Mỗi lần bị trừ, Momchi nạp lại từ đúng Quỹ",
+    text: "Giữ sẵn 200k trong ví · trừ xong nạp lại từ đúng Quỹ",
     fields: ["target"],
   },
   {
     rule: { type: "repay_first" },
-    text: "Có tiền về thì trả lại Quỹ Nhà & Hóa đơn đã mượn trước (còn 800k, hạn 19/12)",
+    text: "Ưu tiên hoàn Quỹ Nhà & Hóa đơn (còn 800k · hạn 19/12)",
     fields: [],
   },
   {
     rule: { type: "sweep_surplus", to_fund: "du_phong", min_income: 5_000_000 },
-    text: "Mỗi khi có tiền về từ 5tr trở lên, trước khi chia: gom phần vượt mức cần của các Quỹ chi tiêu sang Quỹ Dự phòng",
+    text: "Tiền về từ 5tr: gom phần dư Quỹ chi tiêu vào Dự phòng",
     fields: ["min_income"],
   },
 ];
@@ -148,7 +146,7 @@ describe("RuleSentence (design.md §6)", () => {
 
   it("cất tiền thừa theo tháng", () => {
     const monthly: Rule = { type: "sweep_leftover", to_fund: "du_phong", period: "monthly", keep_in_wallet: 0 };
-    expect(ruleText(monthly, CTX)).toMatch(/^Cuối tháng, tiền thừa/);
+    expect(ruleText(monthly, CTX)).toMatch(/^Cuối tháng, cất tiền thừa/);
   });
 
   for (const c of CASES) {
@@ -178,8 +176,21 @@ describe("RuleSentence (design.md §6)", () => {
     const rule = CASES[3].rule;
     const el = RuleSentence({ rule, onEdit: (f, r) => calls.push([f, r]) });
     // Duyệt cây React (không cần DOM): tìm nút day_of_month rồi gọi onClick.
-    const kids = (el.props as { children: { props: Record<string, unknown> }[] }).children;
-    const btn = kids.find((k) => k.props["data-field"] === "day_of_month")!;
+    const find = (node: unknown): { props: Record<string, unknown> } | null => {
+      if (!node || typeof node !== "object") return null;
+      if (Array.isArray(node)) {
+        for (const item of node) {
+          const hit = find(item);
+          if (hit) return hit;
+        }
+        return null;
+      }
+      const n = node as { type?: unknown; props?: Record<string, unknown> };
+      if (n.props?.["data-field"] === "day_of_month") return n as { props: Record<string, unknown> };
+      if (typeof n.type === "function") return find((n.type as (p: unknown) => unknown)(n.props));
+      return find(n.props?.children);
+    };
+    const btn = find(el)!;
     (btn.props.onClick as () => void)();
     expect(calls).toEqual([["day_of_month", rule]]);
   });
@@ -194,7 +205,7 @@ describe("RuleSentence (design.md §6)", () => {
         },
         CTX,
       ),
-    ).toBe("Khi có tiền về bất kể bao nhiêu, chia 10% vào Dự phòng");
+    ).toBe("Tiền về bất kể số: chia 10% Dự phòng");
     expect(
       ruleText(
         {
@@ -205,7 +216,7 @@ describe("RuleSentence (design.md §6)", () => {
         },
         CTX,
       ),
-    ).toBe("Khi có tiền về bất kể bao nhiêu, bù trước cho Chi tiêu đủ 1tr, phần còn lại chia 10% vào Dự phòng");
+    ).toBe("Tiền về bất kể số: bù Chi tiêu đủ 1tr · chia 10% Dự phòng");
     expect(
       ruleText(
         {
@@ -216,7 +227,7 @@ describe("RuleSentence (design.md §6)", () => {
         },
         CTX,
       ),
-    ).toBe("Mỗi sáng, chuyển 100k từ Quỹ Chi tiêu về ví (đến hết 20/12)");
+    ).toBe("Mỗi sáng chuyển 100k từ Chi tiêu về ví (đến hết 20/12)");
     expect(
       ruleText(
         {
@@ -227,7 +238,7 @@ describe("RuleSentence (design.md §6)", () => {
         },
         CTX,
       ),
-    ).toBe("Cuối tuần, tiền thừa trong ví (giữ lại 0đ, theo mức tiền sẵn trong ví) cất sang Quỹ Sinh lời");
+    ).toBe("Cuối tuần, cất tiền thừa ví (chừa 0đ) vào Sinh lời");
     expect(
       ruleText(
         {
@@ -238,11 +249,11 @@ describe("RuleSentence (design.md §6)", () => {
         },
         CTX,
       ),
-    ).toBe("Mỗi tháng góp 1,5tr cho Quỹ Đà Lạt");
+    ).toBe("Mỗi tháng góp 1,5tr vào Đà Lạt");
     const none = { ...CASES[5].rule, expected_amount: 0 } as Rule;
-    expect(ruleText(none, CTX)).toContain("~0đ): đã để dành đủ, nhắc trước 5 ngày");
+    expect(ruleText(none, CTX)).toContain("~0đ): đã đủ, nhắc trước 5 ngày");
     expect(ruleText({ type: "repay_first" })).toBe(
-      "Có tiền về thì trả lại các Quỹ đã mượn trước, hạn gần nhất trả trước",
+      "Có tiền về, ưu tiên hoàn Quỹ đã mượn trước",
     );
   });
 
@@ -267,7 +278,7 @@ describe("RuleSentence (design.md §6)", () => {
   it("tên hoá đơn viết thường chữ cái đầu khi nằm giữa câu", () => {
     const rule = CASES[3].rule as Extract<Rule, { type: "bill_reserve" }>;
     expect(ruleText(rule, CTX)).toBe(
-      "Giữ đủ 2tr tiền trọ trước ngày 5 hằng tháng, nhắc trước 3 ngày",
+      "Giữ 2tr tiền trọ trước ngày 5 · nhắc trước 3 ngày",
     );
     expect(ruleText({ ...rule, name: "Tiền Điện" }, CTX)).toContain("2tr tiền Điện");
   });
@@ -315,7 +326,7 @@ describe("RuleSentence (design.md §6)", () => {
       />,
     );
     expect(html).toContain(
-      'mỗi tuần để dành </span><strong class="tabular font-semibold">130k</strong>',
+      'góp <strong class="tabular font-semibold text-ink">130k</strong>/tuần',
     );
     const rp = renderToStaticMarkup(
       <ProposalCard
@@ -333,7 +344,7 @@ describe("RuleSentence (design.md §6)", () => {
         advances={ADVANCES}
       />,
     );
-    expect(rp).toContain('<strong class="tabular font-semibold">800k</strong>');
+    expect(rp).toContain('<strong class="tabular font-semibold text-ink">800k</strong>');
     expect(rp).toContain("19/12");
   });
 

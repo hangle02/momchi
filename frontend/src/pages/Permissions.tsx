@@ -367,7 +367,7 @@ export function PermissionsView({
 
       <SettingsRow
         title="Momchi đã làm gì"
-        desc="Việc Momchi đã làm cho bạn. Mỗi việc hoàn tác được trong 24 giờ."
+        desc="Hoàn tác được trong 24 giờ."
       >
         <ActionLogList
           user={user}
@@ -611,11 +611,10 @@ function WalletFloat({ user, state }: { user: string; state: UserState }) {
           <p className="text-sm text-ink">
             {target > 0 ? (
               <>
-                Momchi đang giữ sẵn <Money amount={target} className="font-semibold" /> trong ví cho Grab,
-                Shopee… Mỗi lần ví bị trừ, Momchi nạp lại từ đúng Quỹ.
+                Momchi đang giữ sẵn <Money amount={target} className="font-semibold" /> cho Grab, Shopee…
               </>
             ) : (
-              "Chưa có quy tắc tiền sẵn trong ví nào."
+              "Chưa bật tiền sẵn trong ví."
             )}
           </p>
         </div>
@@ -639,7 +638,7 @@ function WalletFloat({ user, state }: { user: string; state: UserState }) {
   return (
     <SettingsRow
       title="Mức tiền sẵn trong ví"
-      desc="Momchi không tự đổi quy tắc: bạn chọn mức, Momchi soạn sẵn, bạn duyệt mới đổi."
+      desc="Chọn mức mới, bạn duyệt mới đổi."
     >
       <div className="flex flex-col gap-3">
         {body}

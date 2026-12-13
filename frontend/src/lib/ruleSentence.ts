@@ -74,9 +74,9 @@ export function ruleSegments(rule: Rule, ctx: RuleContext = {}): RuleSegment[] {
   switch (rule.type) {
     case "on_income_split": {
       const segs: RuleSegment[] = [
-        { text: "Khi có tiền về " },
+        { text: "Tiền về " },
         {
-          text: rule.min_income > 0 ? `từ ${money(rule.min_income)} trở lên` : "bất kể bao nhiêu",
+          text: rule.min_income > 0 ? `từ ${money(rule.min_income)}` : "bất kể số",
           field: "min_income",
           ...(rule.min_income > 0 ? moneyField(rule.min_income) : {}),
         },
@@ -84,9 +84,9 @@ export function ruleSegments(rule: Rule, ctx: RuleContext = {}): RuleSegment[] {
       const fill = Object.entries(rule.fill_to ?? {}).filter(([, v]) => v > 0);
       if (fill.length > 0) {
         const parts = fill.map(([fid, v]) => `${fundName(fid, ctx, true)} đủ ${money(v)}`);
-        segs.push({ text: `, bù trước cho ${parts.join(", ")}, phần còn lại chia ` });
+        segs.push({ text: `: bù ${parts.join(", ")} · chia ` });
       } else {
-        segs.push({ text: ", chia " });
+        segs.push({ text: ": chia " });
       }
       Object.entries(rule.allocations).forEach(([fid, ratio], i) => {
         if (i > 0) segs.push({ text: ", " });
@@ -96,43 +96,43 @@ export function ruleSegments(rule: Rule, ctx: RuleContext = {}): RuleSegment[] {
           field: `allocations.${fid}`,
           label: `Sửa tỉ lệ ${pct} vào ${fundName(fid, ctx)}`,
         });
-        segs.push({ text: ` vào ${fundName(fid, ctx, true)}` });
+        segs.push({ text: ` ${fundName(fid, ctx, true)}` });
       });
       return [...segs, ...expires(rule.expires_on)];
     }
     case "daily_allowance":
       return [
-        { text: "Mỗi sáng, chuyển " },
+        { text: "Mỗi sáng chuyển " },
         {
           text: money(rule.amount),
           field: "amount",
           ...moneyField(rule.amount),
         },
-        { text: ` từ ${fundName(rule.from_fund, ctx)} về ví` },
+        { text: ` từ ${fundName(rule.from_fund, ctx, true)} về ví` },
         ...expires(rule.expires_on),
       ];
     case "sweep_leftover":
       return [
         { text: "Cuối " },
         { text: PERIOD_WORD[rule.period], field: "period" },
-        { text: ", tiền thừa trong ví (giữ lại " },
+        { text: ", cất tiền thừa ví (chừa " },
         // Chỉ đọc: luôn bằng mức ví đệm (wallet_float.target), sửa ở quy tắc ví đệm.
         { text: money(rule.keep_in_wallet), strong: true },
-        { text: `, theo mức tiền sẵn trong ví) cất sang ${fundName(rule.to_fund, ctx)}` },
+        { text: `) vào ${fundName(rule.to_fund, ctx, true)}` },
       ];
     case "sweep_surplus":
       return [
-        { text: "Mỗi khi có tiền về " },
+        { text: "Tiền về " },
         {
-          text: rule.min_income > 0 ? `từ ${money(rule.min_income)} trở lên` : "bất kể bao nhiêu",
+          text: rule.min_income > 0 ? `từ ${money(rule.min_income)}` : "bất kể số",
           field: "min_income",
           ...(rule.min_income > 0 ? moneyField(rule.min_income) : {}),
         },
-        { text: `, trước khi chia: gom phần vượt mức cần của các Quỹ chi tiêu sang ${fundName(rule.to_fund, ctx)}` },
+        { text: `: gom phần dư Quỹ chi tiêu vào ${fundName(rule.to_fund, ctx, true)}` },
       ];
     case "bill_reserve":
       return [
-        { text: "Giữ đủ " },
+        { text: "Giữ " },
         {
           text: `${money(rule.amount)} ${lowerFirst(rule.name)}`,
           field: "amount",
@@ -140,7 +140,7 @@ export function ruleSegments(rule: Rule, ctx: RuleContext = {}): RuleSegment[] {
         },
         { text: " trước " },
         { text: `ngày ${rule.day_of_month}`, field: "day_of_month" },
-        { text: " hằng tháng, nhắc trước " },
+        { text: " · nhắc trước " },
         {
           text: `${rule.remind_days_before} ngày`,
           field: "remind_days_before",
@@ -156,20 +156,20 @@ export function ruleSegments(rule: Rule, ctx: RuleContext = {}): RuleSegment[] {
           field: "amount",
           ...moneyField(rule.amount),
         },
-        { text: ` cho ${fundName(rule.fund_id, ctx)}` },
+        { text: ` vào ${fundName(rule.fund_id, ctx, true)}` },
       ];
     case "restock_reserve": {
       const weekly = restockWeekly(rule, ctx);
       return [
-        { text: `${rule.name} thường hết sau ` },
+        { text: `${rule.name} (` },
         { text: `~${rule.interval_days} ngày`, field: "interval_days" },
-        { text: " (lần tới ~" },
+        { text: " · ~" },
         {
           text: formatShortDate(rule.next_date),
           field: "next_date",
           ...dateField(rule.next_date),
         },
-        { text: ", ~" },
+        { text: " · ~" },
         {
           text: money(rule.expected_amount),
           field: "expected_amount",
@@ -177,13 +177,14 @@ export function ruleSegments(rule: Rule, ctx: RuleContext = {}): RuleSegment[] {
         },
         ...(weekly > 0
           ? [
-              { text: "): mỗi tuần để dành " },
+              { text: "): góp " },
               {
                 text: money(Math.ceil(weekly / 10_000) * 10_000),
                 strong: true,
               },
+              { text: "/tuần" },
             ]
-          : [{ text: "): đã để dành đủ" }]),
+          : [{ text: "): đã đủ" }]),
         { text: ", nhắc trước " },
         {
           text: `${rule.remind_days_before} ngày`,
@@ -193,13 +194,13 @@ export function ruleSegments(rule: Rule, ctx: RuleContext = {}): RuleSegment[] {
     }
     case "wallet_float":
       return [
-        { text: "Luôn giữ " },
+        { text: "Giữ sẵn " },
         {
           text: money(rule.target),
           field: "target",
           ...moneyField(rule.target),
         },
-        { text: " trong ví cho Grab, Shopee… Mỗi lần bị trừ, Momchi " },
+        { text: " trong ví · trừ xong " },
         { text: "nạp lại từ đúng Quỹ", strong: true },
       ];
     case "repay_first": {
@@ -209,16 +210,16 @@ export function ruleSegments(rule: Rule, ctx: RuleContext = {}): RuleSegment[] {
       const next = open[0];
       if (!next)
         return [
-          { text: "Có tiền về thì " },
-          { text: "trả lại các Quỹ đã mượn", strong: true },
-          { text: " trước, hạn gần nhất trả trước" },
+          { text: "Có tiền về, " },
+          { text: "ưu tiên hoàn Quỹ đã mượn", strong: true },
+          { text: " trước" },
         ];
       return [
-        { text: "Có tiền về thì " },
-        { text: `trả lại ${fundName(next.from_fund, ctx)} đã mượn`, strong: true },
-        { text: " trước (còn " },
+        { text: "Ưu tiên " },
+        { text: `hoàn ${fundName(next.from_fund, ctx)}`, strong: true },
+        { text: " (còn " },
         { text: money(next.amount - next.repaid), strong: true },
-        { text: ", hạn " },
+        { text: " · hạn " },
         { text: formatShortDate(next.repay_by), strong: true },
         { text: ")" },
       ];

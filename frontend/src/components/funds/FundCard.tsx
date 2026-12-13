@@ -8,7 +8,6 @@ import Icon from "../ui/icons";
 import Money from "../ui/Money";
 import RuleSentence from "../rules/RuleSentence";
 import { lockedOn } from "../../lib/savingLock";
-import { bufferSurplusLine } from "../../lib/fundView";
 import StatusBadge from "../ui/StatusBadge";
 
 interface FundCardProps {
@@ -54,8 +53,6 @@ export default function FundCard({
 }: FundCardProps) {
   const status = statusOf(fund, coverage);
   const gap = status && status !== "ok" && need ? needLine(need, fund.balance) : null;
-  // Dự phòng nhận cả tiền thừa trong ví nên có thể vượt mức: nói rõ phần dư vẫn rút được.
-  const surplus = amountLabel ? null : bufferSurplusLine(fund);
   const open = advances.filter((a) => a.from_fund === fund.id && a.repaid < a.amount);
 
   return (
@@ -88,7 +85,6 @@ export default function FundCard({
       </div>
 
       {gap && <p className="text-sm font-medium text-ink">{gap}</p>}
-      {surplus && <p className="text-sm font-medium text-mint-text">{surplus}</p>}
 
       {lockedOn(fund, today) ? (
         <p className="flex items-center gap-1.5 text-xs font-medium text-ink">
@@ -110,7 +106,8 @@ export default function FundCard({
           funds={funds}
           advances={advances}
           today={today}
-          className={compactRule ? "line-clamp-1 !text-xs !leading-5 text-muted" : "text-muted"}
+          compact={compactRule}
+          className={compactRule ? "line-clamp-1" : ""}
         />
       )}
 

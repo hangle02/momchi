@@ -17,27 +17,27 @@ export const ACTION_ROWS: ActionRow[] = [
   {
     id: "payment_routing",
     label: "Trừ đúng Quỹ khi thanh toán",
-    hint: "Chuyển giữa các Quỹ của bạn để khoản chi do đúng Quỹ chịu.",
+    hint: "Tự trừ khoản chi vào đúng Quỹ tương ứng.",
   },
   {
     id: "wallet_float",
     label: "Nạp lại tiền sẵn trong ví",
-    hint: "Giữ sẵn một khoản nhỏ trong ví cho Grab, Shopee… rồi nạp lại từ đúng Quỹ.",
+    hint: "Giữ sẵn tiền trong ví cho Grab, Shopee… rồi nạp lại.",
   },
   {
     id: "daily_allowance",
     label: "Nạp tiền tiêu hôm nay",
-    hint: "Mỗi sáng chuyển một khoản từ Quỹ chi tiêu về ví (nếu bạn bật quy tắc này).",
+    hint: "Mỗi sáng chuyển hạn mức ngày về ví.",
   },
   {
     id: "sweep_leftover",
     label: "Cất tiền thừa",
-    hint: "Tiền thừa trong ví (cuối tháng, hoặc tuần, ngày tùy bạn chọn) và phần vượt mức cần của Quỹ chi tiêu lúc có tiền về được cất sang Quỹ Dự phòng, vẫn sinh lời.",
+    hint: "Chuyển tiền thừa sang Quỹ Dự phòng để sinh lời.",
   },
   {
     id: "income_split",
     label: "Chia tiền khi có tiền về",
-    hint: "Chia khoản thu vào các Quỹ theo tỉ lệ bạn đã duyệt. Khi để Tự làm, việc này không bị hạn mức mỗi lần chặn (tiền chỉ đi giữa các Quỹ của bạn).",
+    hint: "Chia khoản thu vào các Quỹ theo tỉ lệ đã duyệt.",
   },
   {
     id: "goal_contribution",
@@ -47,7 +47,7 @@ export const ACTION_ROWS: ActionRow[] = [
   {
     id: "bill_reserve",
     label: "Giữ đủ tiền hóa đơn",
-    hint: "Giữ đủ tiền trước hạn tiền nhà, hóa đơn.",
+    hint: "Giữ đủ tiền trước hạn nhà và hóa đơn.",
   },
   {
     id: "restock_reserve",
@@ -57,7 +57,7 @@ export const ACTION_ROWS: ActionRow[] = [
   {
     id: "repay_advance",
     label: "Trả lại Quỹ đã mượn",
-    hint: "Có tiền về thì trả lại khoản đã mượn từ Quỹ khác.",
+    hint: "Có tiền về thì trả khoản đã mượn trước.",
   },
 ];
 

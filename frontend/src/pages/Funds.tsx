@@ -211,50 +211,52 @@ function FundList({ user, state }: { user: string; state: UserState }) {
             </div>
           )}
 
-          {/* Ví MoMo + mức ví đệm (R2.1) */}
-          <div className="flex items-center gap-3 rounded-[20px] border border-line bg-surface px-4 py-3 shadow-[0_1px_4px_rgba(43,33,38,0.03)]">
-            <FundMark tone={toneForId("vi")} size={40} />
-            <span className="min-w-0 flex-1 truncate text-sm font-bold text-ink">Ví MoMo</span>
-            <Money amount={state.wallet_balance} className="text-base font-bold text-ink" />
-          </div>
+          {/* Ví MoMo + Tiền mặt xếp 1 hàng 2 cột cho gọn, thấy lưới Quỹ sớm hơn */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1.5 rounded-[20px] border border-line bg-surface p-3.5 shadow-[0_1px_4px_rgba(43,33,38,0.03)]">
+              <div className="flex items-center gap-2">
+                <FundMark tone={toneForId("vi")} size={32} />
+                <span className="min-w-0 truncate text-xs font-semibold text-muted">Ví MoMo</span>
+              </div>
+              <Money amount={state.wallet_balance} className="text-base font-bold text-ink" />
+            </div>
 
-          {/* Tiền mặt: chỉ theo dõi, mở ví tiền mặt */}
-          <Link
-            to="/cash"
-            className="flex items-center gap-3 rounded-[20px] border border-line bg-surface px-4 py-3 shadow-[0_1px_4px_rgba(43,33,38,0.03)] hover:border-control"
-          >
-            <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-mint-soft text-mint-text">
-              <Icon name="cash" size={20} />
-            </span>
-            <span className="min-w-0 flex-1 truncate text-sm font-bold text-ink">Tiền mặt</span>
-            {cash.data && cashSummary(cash.data).tracked ? (
-              cashSummary(cash.data).balance < 0 ? (
-                // Âm = có khoản chi tiền mặt mà chưa đếm số tiền đang cầm: mời đếm lại, không hiện số âm.
-                <span className="text-sm font-semibold text-amber-text">Đếm lại</span>
+            <Link
+              to="/cash"
+              className="flex flex-col gap-1.5 rounded-[20px] border border-line bg-surface p-3.5 shadow-[0_1px_4px_rgba(43,33,38,0.03)] hover:border-control"
+            >
+              <div className="flex items-center gap-2">
+                <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-mint-soft text-mint-text">
+                  <Icon name="cash" size={16} />
+                </span>
+                <span className="min-w-0 truncate text-xs font-semibold text-muted">Tiền mặt</span>
+              </div>
+              {cash.data && cashSummary(cash.data).tracked ? (
+                cashSummary(cash.data).balance < 0 ? (
+                  <span className="text-sm font-semibold text-amber-text">Đếm lại</span>
+                ) : (
+                  <Money amount={cashSummary(cash.data).balance} className="text-base font-bold text-ink" />
+                )
               ) : (
-                <Money amount={cashSummary(cash.data).balance} className="text-base font-bold text-ink" />
-              )
-            ) : (
-              <span className="text-sm font-semibold text-brand-text">Bắt đầu</span>
-            )}
-          </Link>
+                <span className="text-sm font-semibold text-brand-text">Bắt đầu</span>
+              )}
+            </Link>
+          </div>
 
           {/* Nhà Mình: tiền các con đang giữ, mở trang gia đình */}
           <FamilyFundRow user={user} />
 
-          {/* Quy tắc: lối vào rõ ràng (người thử không tìm ra chỗ sửa quy tắc) */}
+          {/* Quy tắc: lối vào rõ ràng */}
           <Link
             to="/rules"
             className="flex items-center gap-3 rounded-[20px] border border-line bg-surface px-4 py-3 shadow-[0_1px_4px_rgba(43,33,38,0.03)] hover:border-control"
           >
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand/10 text-brand-text">
-              <Icon name="sliders" size={20} />
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand/10 text-brand-text">
+              <Icon name="sliders" size={18} />
             </span>
-            <span className="flex min-w-0 flex-1 flex-col">
+            <span className="flex min-w-0 flex-1 items-baseline justify-between gap-2">
               <span className="truncate text-sm font-bold text-ink">Quy tắc tự động</span>
-              <span className="truncate text-xs text-muted">
-                {state.rules.length} quy tắc Momchi đang chạy giúp bạn · xem và sửa
-              </span>
+              <span className="shrink-0 text-xs text-muted">{state.rules.length} quy tắc</span>
             </span>
             <Icon name="chevron-right" size={16} className="shrink-0 text-muted" />
           </Link>
@@ -296,8 +298,7 @@ function FundList({ user, state }: { user: string; state: UserState }) {
             ) : (
               <>
                 <p className="text-sm text-muted">
-                  Chưa có Quỹ nhóm nào. Khi cần tiền gấp, bạn có thể tạo Quỹ nhóm tạm để gia đình,
-                  bạn bè cùng góp.
+                  Chưa có Quỹ nhóm. Tạo Quỹ nhóm tạm ở Cần tiền gấp khi cần người thân góp.
                 </p>
                 <Link to="/rescue" className="btn btn-secondary self-start">
                   <Icon name="siren" size={16} />

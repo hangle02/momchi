@@ -469,17 +469,17 @@ function SpendEntry({
         <Link to="/pay?mode=qr" className={METHOD}>
           <Icon name="qr" size={20} className="text-brand-text" />
           <span className="text-sm font-semibold text-ink">Quét QR</span>
-          <span className="text-[11px] leading-4 text-muted">Trả qua MoMo, khỏi ghi tay</span>
+          <span className="text-[11px] leading-4 text-muted">Trả qua MoMo</span>
         </Link>
         <button type="button" disabled={reading} onClick={() => fileRef.current?.click()} className={METHOD}>
           <Icon name="image" size={20} className="text-brand-text" />
           <span className="text-sm font-semibold text-ink">{reading ? "Đang đọc…" : "Chụp hóa đơn"}</span>
-          <span className="text-[11px] leading-4 text-muted">Momchi đọc, điền sẵn</span>
+          <span className="text-[11px] leading-4 text-muted">Tự điền sẵn</span>
         </button>
         <button type="button" onClick={() => { setRead(null); setFormKey((k) => k + 1); }} className={METHOD}>
           <Icon name="receipt" size={20} className="text-brand-text" />
           <span className="text-sm font-semibold text-ink">Tự nhập</span>
-          <span className="text-[11px] leading-4 text-muted">Gõ số tiền bên dưới</span>
+          <span className="text-[11px] leading-4 text-muted">Gõ bên dưới</span>
         </button>
       </div>
       <input
@@ -571,8 +571,7 @@ function CountForm({ user, balance, onSaved }: { user: string; balance: number; 
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted">
-        Tiền mặt hay lệch vì quên ghi. Đếm ví thật rồi nhập vào, Momchi sửa cho khớp. Khoản điều chỉnh không
-        tính vào chi tiêu theo danh mục.
+        Nhập số tiền thật đang có trong ví để Momchi chỉnh cho khớp (không tính vào chi tiêu).
       </p>
       <label className={FIELD_LABEL}>
         Trong ví thật đang có

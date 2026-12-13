@@ -21,14 +21,21 @@ describe("AppGuide", () => {
     vi.unstubAllGlobals();
   });
 
-  it("người mới: liệt kê mỗi chỗ làm gì, có Quy tắc và Cần duyệt", () => {
-    const html = render(<AppGuide user="u1" />);
-    expect(html).toContain("Mới dùng Momchi?");
-    for (const s of GUIDE_STEPS) expect(html).toContain(`href="${s.to}"`);
-    expect(html).toContain("Quy tắc");
-    expect(html).toContain("tiền chỉ đi khi bạn bấm Duyệt");
-    expect(html).toContain("Mình biết rồi");
-    expect(html).not.toContain("btn-primary");
+  it("mặc định thu gọn 1 dòng để không đẩy Các Quỹ xuống; mở ra có đủ mục và không dùng từ nội bộ", () => {
+    const collapsed = render(<AppGuide user="u1" />);
+    expect(collapsed).toContain("Mới dùng Momchi?");
+    expect(collapsed).toContain('aria-expanded="false"');
+    expect(collapsed).not.toContain('href="/rules"');
+    expect(collapsed).not.toContain("btn-primary");
+
+    const open = render(<AppGuide user="u1" defaultOpen />);
+    expect(open).toContain('aria-expanded="true"');
+    for (const s of GUIDE_STEPS) expect(open).toContain(`href="${s.to}"`);
+    expect(open).toContain("Quy tắc");
+    expect(open).toContain("Tiền chỉ đi khi bạn bấm Duyệt");
+    expect(open).toContain("Mình biết rồi");
+    expect(open).not.toContain("Lời dặn");
+    expect(open).not.toContain("btn-primary");
   });
 
   it("đã bấm Mình biết rồi thì không hiện nữa", () => {

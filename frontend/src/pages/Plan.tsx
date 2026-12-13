@@ -770,7 +770,7 @@ function PlanFundCard(p: PlanFundCardProps) {
 
       {p.rules.length > 0 && (
         <div className="flex flex-col gap-1 border-t border-rule pt-3">
-          <p className="text-xs font-semibold text-muted">Quy tắc (chạm phần gạch chân để sửa)</p>
+          <p className="text-xs font-semibold text-muted">Quy tắc · chạm số để sửa</p>
           {p.rules}
         </div>
       )}

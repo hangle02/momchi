@@ -13,8 +13,7 @@ import { ruleFundId } from "../lib/ruleSentence";
 import type { Rule, UserState } from "../lib/types";
 import { useUserState } from "../lib/userState";
 
-const SAVED_NOTE =
-  "Đã lưu câu mới trên máy này. Momchi chưa gửi quy tắc đã sửa lên máy chủ, nên các lượt chạy quy tắc vẫn theo bản đã duyệt.";
+const SAVED_NOTE = "Đã lưu nháp trên máy này (bản chạy tự động vẫn theo kế hoạch đã duyệt).";
 
 /** Quy tắc: mọi quy tắc tự động của các Quỹ ở một chỗ, sửa được như trong Chi tiết Quỹ. */
 export default function Rules() {
@@ -86,7 +85,7 @@ export function RulesView({ user, state }: { user: string; state: UserState }) {
           {isEdited(index) && (
             <p className="flex items-start gap-1.5 text-xs font-medium text-amber-text">
               <Icon name="alert" size={12} className="mt-0.5 shrink-0" />
-              Chưa áp dụng: câu này mới lưu trên máy bạn, Momchi vẫn chạy theo quy tắc đã duyệt.
+              Nháp trên máy này (chưa áp dụng).
             </p>
           )}
           {editing?.index === index && (
@@ -112,23 +111,17 @@ export function RulesView({ user, state }: { user: string; state: UserState }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <section aria-labelledby="rules-intro" className="card flex flex-col gap-3">
-        <h2 id="rules-intro" className="card-title">
-          Momchi tự làm giúp bạn
-        </h2>
-        <p className="text-sm text-muted">
-          Quy tắc là những việc Momchi tự làm giúp bạn mỗi ngày: chia tiền khi có lương, giữ hạn mức
-          tiêu, cất tiền thừa. Chạm vào phần gạch chân để sửa số.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted">Chạm vào phần gạch chân để sửa số.</p>
         <Link
           to="/chat"
           state={{ draft: "Mình muốn thêm một quy tắc: " }}
-          className="btn btn-secondary self-start"
+          className="btn btn-secondary min-h-10 text-sm"
         >
           <Icon name="chat" size={16} />
           Nhờ Momchi thêm quy tắc
         </Link>
-      </section>
+      </div>
 
       {ruleNote && (
         <p role="status" className="flex items-start gap-2 rounded-xl bg-mint-soft px-3 py-2.5 text-sm text-mint-text">
@@ -168,7 +161,7 @@ export function RulesView({ user, state }: { user: string; state: UserState }) {
               {f.ai_locked && (
                 <p className="flex items-center gap-1.5 text-xs font-medium text-muted">
                   <Icon name="lock" size={12} />
-                  Khóa với Momchi: quy tắc của Quỹ này không sửa ở đây.
+                  Khóa với Momchi
                 </p>
               )}
             </section>

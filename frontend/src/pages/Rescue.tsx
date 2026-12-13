@@ -337,8 +337,8 @@ function RescueFlow({ user, state }: { user: string; state: UserState }) {
               </div>
               <p className="text-xs text-muted">
                 {isNeed
-                  ? "Khoản cần: hỏng máy, ốm đau…"
-                  : "Khoản muốn: đi chơi, mua sắm… Momchi chỉ dùng phần Quỹ Dự phòng vượt mức, không ứng từ Quỹ Nhà nha."}
+                  ? "Hỏng máy, ốm đau…"
+                  : "Đi chơi, mua sắm… Không ứng từ Quỹ Nhà hay Dự phòng."}
               </p>
             </fieldset>
 
@@ -584,22 +584,18 @@ export function PlanView({
       <section aria-label="Kết luận của Momchi" className="card flex flex-col gap-3">
         <p className="text-xs font-medium text-muted">
           {plan.layer === 1 ? "Xoay từ các Quỹ" : "Cần gom thêm"} ·{" "}
-          {plan.is_need ? "khoản cần" : "khoản muốn"}
+          {plan.is_need ? "Khoản cần" : "Khoản muốn"} · {plan.reason}{" "}
+          (<Money amount={plan.need} format="short" className="font-semibold text-ink" />)
         </p>
         <p className="text-xl font-semibold leading-7 text-ink">{stripEmoji(conclusion(plan))}</p>
         <p className="text-sm text-muted">
-          {plan.reason}: <Money amount={plan.need} className="font-semibold text-ink" />
-        </p>
-        <p className="text-sm text-muted">
           {payNow
             ? plan.payment
-              ? `Momchi gom đủ từ các Quỹ rồi trả ${plan.payment.merchant} luôn. Mọi khoản ứng đều có lịch hoàn trả.`
-              : "Momchi gom từ các Quỹ về Ví MoMo và giữ riêng cho khoản này. Lúc trả, bạn quét mã, ở Nguồn tiền chọn \"Tiền đã gom\". Mọi khoản ứng đều có lịch hoàn trả."
+              ? `Gom từ các Quỹ rồi trả ${plan.payment.merchant} luôn, có lịch hoàn trả.`
+              : "Gom về Ví MoMo, giữ riêng cho khoản này và tự có lịch hoàn trả."
             : blocked && !draftOnly
-              ? "Bạn kéo thêm các nguồn trong phần chi tiết cho đủ khoản cần chi thì Momchi mới trả được. Momchi chưa rút tiền nào."
-              : `Các Quỹ chưa đủ để trả ngay nên Momchi chưa rút tiền nào. Bấm ${
-                  confirmLabel(plan, draftOnly)
-                } để Momchi lưu các cách gom thêm vào mục Cần duyệt, bạn tự quyết (Momchi không tự gửi tin hay vay giúp bạn).`}
+              ? "Kéo thêm nguồn bên dưới cho đủ. Momchi chưa rút tiền nào."
+              : "Các Quỹ chưa đủ nên Momchi chưa rút tiền nào. Các cách gom thêm sẽ lưu ở mục Cần duyệt."}
         </p>
         {blocked && (
           <p
@@ -608,10 +604,8 @@ export function PlanView({
           >
             <Icon name="alert" size={16} className="mt-0.5" />
             <span>
-              Kéo thêm <Money amount={missingToPay} format="short" /> để đủ trả ngay.
-              {draftOnly
-                ? " Còn thiếu thì Momchi chỉ lưu các cách gom thêm vào mục Cần duyệt, chưa rút tiền nào."
-                : ""}
+              Kéo thêm <Money amount={missingToPay} format="short" /> để đủ trả ngay
+              {draftOnly ? " (hoặc lưu cách gom thêm ở Cần duyệt)." : "."}
             </span>
           </p>
         )}
@@ -819,7 +813,7 @@ function SourceSlider({
           ) : (
             <span>
               Tối đa <Money amount={max} format="short" />
-              {fund && max < fund.balance ? ", phần còn lại Momchi giữ cho tiền ăn và hóa đơn" : ""}
+              {fund && max < fund.balance ? " (đã chừa tiền ăn & hóa đơn)" : ""}
             </span>
           )}
         </p>
@@ -866,7 +860,7 @@ function ScheduleSection({
         </ul>
       )}
       <p className="text-xs text-muted">
-        Có tiền về thì Momchi hoàn khoản có hạn gần nhất trước, ghi vào Nhật ký, hoàn tác được.
+        Có tiền về, Momchi hoàn hạn gần nhất trước (hoàn tác được).
       </p>
     </Part>
   );
@@ -881,7 +875,7 @@ function CheckpointSection({ plan, state }: { plan: RescuePlan; state: UserState
         <span className="tabular">{checkpointSentence(plan.checkpoint, state.today)}</span>
       </p>
       <p className="text-xs text-muted">
-        Chưa đủ thì Momchi gợi ý cách gom thêm từ bên ngoài. Quyết định luôn là của bạn.
+        Chưa đủ thì gợi ý gom thêm từ bên ngoài, bạn tự quyết.
       </p>
     </Part>
   );
@@ -895,8 +889,7 @@ function Layer2Section({ sources, shortfall }: { sources: RescueSource[]; shortf
       </h2>
       {shortfall > 0 && (
         <p className="text-sm text-muted">
-          Còn thiếu khoảng <Money amount={shortfall} className="font-semibold text-ink" /> sau khi gom từ các Quỹ. Momchi
-          gợi ý vài cách, bạn chọn cách hợp với mình nha.
+          Còn thiếu ~<Money amount={shortfall} className="font-semibold text-ink" />. Chọn cách hợp với bạn:
         </p>
       )}
       <ul className="flex flex-col">
@@ -975,8 +968,8 @@ export function GroupFundAction({ user, proposal }: { user: string; proposal: Pr
           </p>
           <p className="text-xs text-muted">
             {status === "done"
-              ? "Gửi lời nhờ bên dưới cho cả nhà. Ai góp bao nhiêu, bạn ghi lại ở trang Quỹ nha."
-              : `Momchi tạo một Quỹ nhóm${src?.amount ? ` mục tiêu ${formatShortVND(src.amount)}` : ""} để cả nhà góp vào, tiền góp nằm riêng tới khi bạn rút về ví.`}
+              ? "Gửi lời nhờ bên dưới cho cả nhà, rồi ghi khoản góp ở trang Quỹ."
+              : `Tạo Quỹ nhóm${src?.amount ? ` mục tiêu ${formatShortVND(src.amount)}` : ""} để cả nhà cùng góp.`}
           </p>
         </div>
       </div>
@@ -1074,6 +1067,11 @@ export function DoneCard({
         </div>
         )}
         <p className={receipt ? "well text-sm leading-6 text-ink" : "text-base leading-6 text-ink"}>{text}</p>
+        {moved && !plan.payment && !alreadyDone && (
+          <p className="text-xs text-muted">
+            Lúc thanh toán, quét mã và chọn nguồn &quot;Tiền đã gom&quot;.
+          </p>
+        )}
         {result.transaction && !receipt && (
           <p className="text-sm text-muted">
             Đã thanh toán <Money amount={result.transaction.amount} className="font-semibold text-ink" /> cho{" "}
