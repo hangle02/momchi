@@ -338,7 +338,7 @@ Splitting money into envelopes is not new. Momchi differs in **what keeps the ru
 | **MoneyOi** | Budgeting app | Six-jar method, freemium | Real money does not live in the app | Momchi runs on **real MoMo Funds** |
 | **Money Lover, MISA MoneyKeeper** | Expense trackers | Logging, budgets, reports; some reviews report bank linking for Money Lover | Moving real money between pockets | Momchi **acts** on Funds (with user approval), not just logs and reports |
 | **MoMo Expense Manager** (with Moni) | Feature inside MoMo | Records and **categorizes transactions with AI**; adds off-MoMo spending via chat or receipt photos; monthly and category budgets with **alerts**; weekly and monthly reports; AI assistant | Money stays pooled in the wallet: no splitting into pockets, no right-pocket charging, no planning around paydays and bills, no emergency cover | Expense Manager **records and alerts**; Momchi **moves money according to rules** within Funds (split on arrival, charge the right Fund, sweep leftovers, emergency cover). At launch, Momchi could reuse Expense Manager's AI categories as input |
-| **MoMo Funds** (shared, family) | Feature inside MoMo | Free to open, contribute, withdraw and spend; up to 10 Funds per person, ~100M; up to 3 deputies, each spending ≤ 5M/month; member withdrawals need owner approval | Self-running rules per Fund; a way for parents and children to work together beyond limits and approvals | Momchi adds rules on top of existing Funds (limits unchanged); **Nhà Mình** replaces control with partnership: the child sees first, chooses their privacy level, and can say "I'm a bit short" |
+| **MoMo Funds** (shared, family) | Feature inside MoMo | Free to open, contribute, withdraw and spend; up to 10 Funds as owner with 100M total balance; up to 3 deputies per Fund; member withdrawals need owner approval | Self-running rules per Fund; a way for parents and children to work together beyond limits and approvals | Momchi adds rules on top of existing Funds (limits unchanged); **Nhà Mình** replaces control with partnership: the child sees first, chooses their privacy level, and can say "I'm a bit short" |
 
 **Where Momchi wins:**
 
@@ -679,7 +679,7 @@ Earlier, on Amazon Nova Pro (Amazon Bedrock, Nov 29), chat passed 34/34 scenario
 A "made-up number" is any figure in a response that cannot be found in the data computed by code; the eval checks every
 number.
 
-Beyond AI evals, the money logic is covered by **1,625 backend tests** and **872 frontend tests** (Dec 13, 2026),
+Beyond AI evals, the money logic is covered by **1,635 backend tests** and **872 frontend tests** (Dec 13, 2026),
 including money-conservation tests (total before equals total after) for every rule.
 
 ## 6. Safety when money is urgent

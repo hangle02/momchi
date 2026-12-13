@@ -149,7 +149,7 @@ cứu dùng câu soạn sẵn, chat báo tạm gián đoạn.
 | Phân loại 150 mô tả giao dịch khó (VD `SPay*BUNCHAHN`) | Từ khóa nhận đúng 7%, thêm AI lên 77% |
 | Lập kế hoạch Quỹ (12 lượt) | 9 lượt dùng kế hoạch AI đã lưu sẵn (plan cache); 3 lượt gọi model trực tiếp đều qua validator sau 1–2 lần thử, mất 37–78 giây; 0 lượt phải rơi về kế hoạch do code lập |
 
-Logic tiền có 1.625 test backend và 872 test frontend (13/12/2026), gồm test bảo toàn tiền cho mọi quy tắc.
+Logic tiền có 1.635 kiểm thử backend và 872 kiểm thử frontend (13/12/2026), gồm kiểm thử bảo toàn tiền cho mọi quy tắc.
 
 ### 3.3 Giới hạn của phiên bản
 
