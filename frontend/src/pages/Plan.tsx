@@ -648,7 +648,7 @@ function PlanLead({
           {plan.expected_monthly_income > 0 ? (
             <>
               ~<Money amount={plan.expected_monthly_income} format="short" />
-              <span className="text-xs font-medium text-muted">/th</span>
+              <span className="text-xs font-medium text-muted">/tháng</span>
             </>
           ) : (
             "Chưa rõ"
@@ -793,6 +793,14 @@ function PlanFundCard(p: PlanFundCardProps) {
       open={p.open}
       kept={p.kept}
       onToggleOpen={p.onToggleOpen}
+      onEditAmount={
+        p.monthly != null
+          ? () => {
+              if (!p.open) p.onToggleOpen();
+              p.onMonthlyEdit();
+            }
+          : undefined
+      }
       detailId={`fund-detail-${fund.id}`}
     >
       {p.monthly != null && (

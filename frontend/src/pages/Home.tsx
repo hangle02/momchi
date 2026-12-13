@@ -286,26 +286,8 @@ export function HomeApproved({ user, state }: { user: string; state: UserState }
 
           <QuickActions className="lg:hidden" />
 
-          <AppGuide user={user} />
-
-          {splitDone && (
-            <p
-              role="status"
-              className="flex items-center gap-3 rounded-2xl border border-mint/30 bg-mint-soft px-4 py-3 text-sm text-ink"
-            >
-              <Icon name="check" size={18} className="shrink-0 text-mint-text" />
-              {splitDone}
-            </p>
-          )}
-
-          <TodayBanner user={user} today={state.today} actions={actions} onUndone={refreshAll} />
-
-          <HoldCards user={user} state={state} onChanged={refreshAll} />
-
-          <FinalSurvey />
-
-          {proposalsOnTop && proposalsBlock}
-
+          {/* Các Quỹ ngay dưới số dư: thông báo, Lời dặn, khảo sát xếp sau để Quỹ luôn ở màn đầu trên
+              điện thoại (rà soát UI 13/12/2026). */}
           <section aria-labelledby="funds-grid" className="flex flex-col gap-3">
             <div className="flex min-h-10 items-center justify-between gap-3">
               <h2 id="funds-grid" className="card-title">
@@ -327,6 +309,27 @@ export function HomeApproved({ user, state }: { user: string; state: UserState }
               </ul>
             </div>
           </section>
+
+          <AppGuide user={user} />
+
+          {splitDone && (
+            <p
+              role="status"
+              className="flex items-center gap-3 rounded-2xl border border-mint/30 bg-mint-soft px-4 py-3 text-sm text-ink"
+            >
+              <Icon name="check" size={18} className="shrink-0 text-mint-text" />
+              {splitDone}
+            </p>
+          )}
+
+          <TodayBanner user={user} today={state.today} actions={actions} onUndone={refreshAll} />
+
+          <HoldCards user={user} state={state} onChanged={refreshAll} />
+
+          <FinalSurvey />
+
+          {proposalsOnTop && proposalsBlock}
+
 
           <div id="home-upcoming" className="contents">
             {sideLoading ? (

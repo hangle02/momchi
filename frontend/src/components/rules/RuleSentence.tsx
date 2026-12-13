@@ -50,7 +50,7 @@ function FundChip({
 }) {
   if (id === WALLET_ID) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-lg bg-raised px-2 py-0.5 text-xs font-semibold text-ink">
+      <span className="inline-flex items-center gap-1 rounded-lg bg-raised px-2 py-0.5 text-xs max-lg:text-[13px] font-semibold text-ink">
         <Icon name="wallet" size={12} className="shrink-0 text-muted" />
         <span>Ví MoMo</span>
         {extra}
@@ -59,7 +59,7 @@ function FundChip({
   }
   const glyph = toneForId(id, funds).glyph;
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-lg bg-raised px-2 py-0.5 text-xs font-semibold text-ink">
+    <span className="inline-flex items-center gap-1.5 rounded-lg bg-raised px-2 py-0.5 text-xs max-lg:text-[13px] font-semibold text-ink">
       <Icon name={glyph} size={12} className="shrink-0 text-muted" />
       <span>{shortFundName(id, funds)}</span>
       {extra}
@@ -69,7 +69,7 @@ function FundChip({
 
 function WalletChip({ label = "Ví MoMo" }: { label?: string }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-lg bg-raised px-2 py-0.5 text-xs font-semibold text-ink">
+    <span className="inline-flex items-center gap-1 rounded-lg bg-raised px-2 py-0.5 text-xs max-lg:text-[13px] font-semibold text-ink">
       <Icon name="wallet" size={12} className="shrink-0 text-muted" />
       <span>{label}</span>
     </span>
@@ -101,8 +101,8 @@ function Value({
         onClick={() => onEdit(field, rule)}
         className={`tabular relative rounded-md font-semibold text-ink underline decoration-brand-text decoration-2 underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-[''] focus-visible:outline-2 focus-visible:outline-brand-text ${
           embedded
-            ? "bg-surface px-1.5 py-0.5 text-xs hover:bg-blush-100"
-            : "bg-blush-100 px-1.5 py-0.5 text-xs hover:bg-active"
+            ? "bg-surface px-1.5 py-0.5 text-xs max-lg:text-[13px] hover:bg-blush-100"
+            : "bg-blush-100 px-1.5 py-0.5 text-xs max-lg:text-[13px] hover:bg-active"
         }`}
       >
         {text}
@@ -124,7 +124,7 @@ function ExpiryChip({
   if (!on) return null;
   const text = formatShortDate(on);
   return (
-    <span className="inline-flex items-center gap-1 text-xs text-muted">
+    <span className="inline-flex items-center gap-1 text-xs max-lg:text-[13px] text-muted">
       <span>đến</span>
       <Value
         text={text}
@@ -169,7 +169,7 @@ export default function RuleSentence({
           data-rule={rule.type}
         >
           <div className={flow}>
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-muted">
+            <span className="inline-flex items-center gap-1 text-xs max-lg:text-[13px] font-medium text-muted">
               <Icon name="coins" size={14} className="shrink-0" />
               Tiền về
             </span>
@@ -183,19 +183,19 @@ export default function RuleSentence({
             <Arrow />
             {fill.length > 0 && (
               <>
-                <span className="text-xs text-muted">bù</span>
+                <span className="text-xs max-lg:text-[13px] text-muted">bù</span>
                 {fill.map(([fid, v]) => (
                   <FundChip
                     key={fid}
                     id={fid}
                     funds={funds}
-                    extra={<strong className="tabular text-xs font-semibold text-ink">{money(v)}</strong>}
+                    extra={<strong className="tabular text-xs max-lg:text-[13px] font-semibold text-ink">{money(v)}</strong>}
                   />
                 ))}
                 <Arrow />
               </>
             )}
-            <span className="text-xs text-muted">chia</span>
+            <span className="text-xs max-lg:text-[13px] text-muted">chia</span>
             <ExpiryChip on={rule.expires_on} rule={rule} onEdit={onEdit} />
           </div>
           {allocs.length > 0 && (
@@ -229,7 +229,7 @@ export default function RuleSentence({
     case "daily_allowance":
       return (
         <div className={`${flow} ${className}`} data-rule={rule.type}>
-          <span className="text-xs font-medium text-muted">Mỗi sáng</span>
+          <span className="text-xs max-lg:text-[13px] font-medium text-muted">Mỗi sáng</span>
           <FundChip id={rule.from_fund} funds={funds} />
           <Arrow />
           <Value
@@ -248,12 +248,12 @@ export default function RuleSentence({
     case "sweep_leftover":
       return (
         <div className={`${flow} ${className}`} data-rule={rule.type}>
-          <span className="text-xs font-medium text-muted">Cuối</span>
+          <span className="text-xs max-lg:text-[13px] font-medium text-muted">Cuối</span>
           <Value text={PERIOD_WORD[rule.period]} field="period" rule={rule} onEdit={onEdit} />
           <WalletChip label="Tiền thừa ví" />
           <Arrow />
           <FundChip id={rule.to_fund} funds={funds} />
-          <span className="text-xs text-muted">
+          <span className="text-xs max-lg:text-[13px] text-muted">
             (chừa <strong className="tabular font-semibold text-ink">{money(rule.keep_in_wallet)}</strong>)
           </span>
         </div>
@@ -262,7 +262,7 @@ export default function RuleSentence({
     case "sweep_surplus":
       return (
         <div className={`${flow} ${className}`} data-rule={rule.type}>
-          <span className="inline-flex items-center gap-1 text-xs font-medium text-muted">
+          <span className="inline-flex items-center gap-1 text-xs max-lg:text-[13px] font-medium text-muted">
             <Icon name="coins" size={14} className="shrink-0" />
             Tiền về
           </span>
@@ -273,7 +273,7 @@ export default function RuleSentence({
             rule={rule}
             onEdit={onEdit}
           />
-          <span className="rounded-lg bg-raised px-2 py-0.5 text-xs font-medium text-ink">
+          <span className="rounded-lg bg-raised px-2 py-0.5 text-xs max-lg:text-[13px] font-medium text-ink">
             Dư Quỹ chi tiêu
           </span>
           <Arrow />
@@ -284,7 +284,7 @@ export default function RuleSentence({
     case "bill_reserve":
       return (
         <div className={`${flow} ${className}`} data-rule={rule.type}>
-          <span className="inline-flex items-center gap-1 rounded-lg bg-raised px-2 py-0.5 text-xs font-semibold text-ink">
+          <span className="inline-flex items-center gap-1 rounded-lg bg-raised px-2 py-0.5 text-xs max-lg:text-[13px] font-semibold text-ink">
             <Icon name="bill" size={12} className="shrink-0 text-muted" />
             {rule.name}
           </span>
@@ -296,14 +296,14 @@ export default function RuleSentence({
             onEdit={onEdit}
           />
           <Arrow />
-          <span className="text-xs text-muted">trước</span>
+          <span className="text-xs max-lg:text-[13px] text-muted">trước</span>
           <Value
             text={`ngày ${rule.day_of_month}`}
             field="day_of_month"
             rule={rule}
             onEdit={onEdit}
           />
-          <span className="inline-flex items-center gap-1 text-xs text-muted">
+          <span className="inline-flex items-center gap-1 text-xs max-lg:text-[13px] text-muted">
             <Icon name="clock" size={12} className="shrink-0" />
             nhắc trước
           </span>
@@ -319,7 +319,7 @@ export default function RuleSentence({
     case "goal_contribution":
       return (
         <div className={`${flow} ${className}`} data-rule={rule.type}>
-          <span className="text-xs font-medium text-muted">Mỗi</span>
+          <span className="text-xs max-lg:text-[13px] font-medium text-muted">Mỗi</span>
           <Value
             text={rule.period === "weekly" ? "tuần" : "tháng"}
             field="period"
@@ -347,7 +347,7 @@ export default function RuleSentence({
           data-rule={rule.type}
         >
           <div className={flow}>
-            <span className="rounded-lg bg-raised px-2 py-0.5 text-xs font-semibold text-ink">
+            <span className="rounded-lg bg-raised px-2 py-0.5 text-xs max-lg:text-[13px] font-semibold text-ink">
               {rule.name}
             </span>
             <Value
@@ -375,13 +375,13 @@ export default function RuleSentence({
           <div className={flow}>
             <Arrow />
             {weekly > 0 ? (
-              <span className="text-xs text-muted">
+              <span className="text-xs max-lg:text-[13px] text-muted">
                 góp <strong className="tabular font-semibold text-ink">{money(roundedWeekly)}</strong>/tuần
               </span>
             ) : (
-              <span className="text-xs font-medium text-mint-text">đã đủ</span>
+              <span className="text-xs max-lg:text-[13px] font-medium text-mint-text">đã đủ</span>
             )}
-            <span className="inline-flex items-center gap-1 text-xs text-muted">
+            <span className="inline-flex items-center gap-1 text-xs max-lg:text-[13px] text-muted">
               <Icon name="clock" size={12} className="shrink-0" />
               nhắc trước
             </span>
@@ -408,7 +408,7 @@ export default function RuleSentence({
             onEdit={onEdit}
           />
           <Arrow />
-          <span className="text-xs text-muted">
+          <span className="text-xs max-lg:text-[13px] text-muted">
             trừ xong <strong className="font-semibold text-ink">nạp lại từ đúng Quỹ</strong>
           </span>
         </div>
@@ -421,22 +421,22 @@ export default function RuleSentence({
       const next = open[0];
       return (
         <div className={`${flow} ${className}`} data-rule={rule.type}>
-          <span className="inline-flex items-center gap-1 text-xs font-medium text-muted">
+          <span className="inline-flex items-center gap-1 text-xs max-lg:text-[13px] font-medium text-muted">
             <Icon name="coins" size={14} className="shrink-0" />
             Tiền về
           </span>
           <Arrow />
           {next ? (
             <>
-              <span className="text-xs font-medium text-muted">hoàn trước</span>
+              <span className="text-xs max-lg:text-[13px] font-medium text-muted">hoàn trước</span>
               <FundChip id={next.from_fund} funds={funds} />
-              <span className="tabular text-xs text-muted">
+              <span className="tabular text-xs max-lg:text-[13px] text-muted">
                 còn <strong className="tabular font-semibold text-ink">{money(next.amount - next.repaid)}</strong> · hạn{" "}
                 <strong className="tabular font-semibold text-ink">{formatShortDate(next.repay_by)}</strong>
               </span>
             </>
           ) : (
-            <span className="rounded-lg bg-raised px-2 py-0.5 text-xs font-semibold text-ink">
+            <span className="rounded-lg bg-raised px-2 py-0.5 text-xs max-lg:text-[13px] font-semibold text-ink">
               Ưu tiên hoàn Quỹ đã mượn
             </span>
           )}

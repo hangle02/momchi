@@ -113,7 +113,7 @@ describe("Quỹ nguồn khi ba mẹ gửi con", () => {
 });
 
 describe("Lối vào Nhà Mình ở trang Quỹ và Tổng quan", () => {
-  it("chưa có con: dòng Quỹ có nhãn MỚI + Bắt đầu, dải giới thiệu hiện; có con: hiện tổng, dải ẩn", async () => {
+  it("chưa có con: một dòng gọn có nút ẩn + Thêm con, dải giới thiệu hiện; có con: hiện tổng, dải ẩn", async () => {
     const { MemoryRouter } = await import("react-router-dom");
     const { FamilyFundRow, FamilyAnnouncement } = await import("../../src/components/family/FamilyEntry");
     const html = (f: FamilyState) =>
@@ -124,12 +124,14 @@ describe("Lối vào Nhà Mình ở trang Quỹ và Tổng quan", () => {
         </MemoryRouter>,
       );
     const empty = html(emptyFamily("2026-11-02"));
-    expect(empty).toContain("MỚI");
     expect(empty).toContain("Thêm con");
+    expect(empty).toContain('aria-label="Ẩn Quỹ Nhà Mình khỏi trang Quỹ"');
+    expect(empty).not.toContain("min-h-[132px]"); // không còn thẻ lớn khi chưa dùng
     expect(empty).toContain("Khám phá");
     const withKid = html(study());
     expect(withKid).toContain("Tiền các con đang giữ");
     expect(withKid).toContain("4.000.000");
     expect(withKid).not.toContain("Khám phá");
+    expect(withKid).not.toContain("Ẩn Quỹ Nhà Mình");
   });
 });

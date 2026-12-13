@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { childStatus, totalBalance } from "../../lib/family";
 import type { FamilyState } from "../../lib/family";
 import { loadFamily, loadFamilyMeta } from "../../lib/familyStore";
+import { dismiss, isDismissed } from "../../lib/homeDismiss";
 import Icon from "../ui/icons";
 import Money from "../ui/Money";
 import { Avatar } from "./parts";
@@ -10,13 +11,45 @@ import { Avatar } from "./parts";
 /* Lối vào Nhà Mình ở các màn chính: một dòng trong trang Quỹ (cạnh Ví MoMo, Tiền mặt)
  * và một dải giới thiệu "Mới" trên Tổng quan cho người chưa dùng. */
 
-/** Thẻ lớn "Quỹ Nhà Mình" trong trang Quỹ: cùng cỡ với thẻ Quỹ, màu hồng thương hiệu, hình nhà có trái tim.
- *  Hiện tổng tiền các con đang giữ và ảnh đại diện từng con; chưa có con thì mời bắt đầu. */
+export const familyRowKey = (user: string | null) => `momchi:family-row-hidden:${user ?? "guest"}`;
+
+/** Lối vào Nhà Mình trong trang Quỹ. Chưa có con: một dòng gọn như "Quy tắc tự động", có nút ẩn
+ *  (người không cần thì tắt được; vẫn vào được từ nút "Nhà Mình" ở Tổng quan). Đã có con: thẻ
+ *  "Quỹ Nhà Mình" cùng cỡ thẻ Quỹ, hiện tổng tiền các con đang giữ và ảnh đại diện từng con. */
 export function FamilyFundRow({ user, family }: { user: string | null; family?: FamilyState }) {
   const [state] = useState(() => family ?? loadFamily(user));
   const [meta] = useState(() => (family ? null : loadFamilyMeta(user)));
+  const [hidden, setHidden] = useState(() => isDismissed(familyRowKey(user)));
   // Ở vai con: chỉ thấy tiền của mình.
   const kids = meta?.role === "child" ? state.children.filter((c) => c.id === meta.child_id) : state.children;
+  if (kids.length === 0 && meta?.role !== "child") {
+    if (hidden) return null;
+    return (
+      <div className="flex items-center gap-1 rounded-[16px] border border-line bg-surface py-1 pr-1 pl-3.5 shadow-[0_1px_4px_rgba(43,33,38,0.03)]">
+        <Link to="/family" className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5">
+          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand/10 text-brand-text">
+            <Icon name="family" size={16} />
+          </span>
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate text-sm font-bold text-ink">Quỹ Nhà Mình</span>
+            <span className="truncate text-xs text-muted">Cùng con dùng Quỹ, lì xì</span>
+          </span>
+          <span className="ml-auto shrink-0 text-sm font-semibold text-brand-text">Thêm con</span>
+        </Link>
+        <button
+          type="button"
+          aria-label="Ẩn Quỹ Nhà Mình khỏi trang Quỹ"
+          onClick={() => {
+            dismiss(familyRowKey(user));
+            setHidden(true);
+          }}
+          className="grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-raised hover:text-ink"
+        >
+          <Icon name="close" size={16} />
+        </button>
+      </div>
+    );
+  }
   const total = kids.reduce((s, c) => s + totalBalance(c), 0);
   const attention =
     meta?.role === "child" ? 0 : kids.filter((c) => childStatus(state, c).tone === "attention").length;
@@ -24,9 +57,9 @@ export function FamilyFundRow({ user, family }: { user: string | null; family?: 
     <Link
       to="/family"
       aria-label="Quỹ Nhà Mình"
-      className="relative flex min-h-[160px] flex-col justify-between overflow-hidden rounded-[20px] border border-[#f6c6dc] bg-gradient-to-br from-[#ffd9e8] via-[#ffeaf2] to-[#fff6f9] p-4 text-[#8c1d43] shadow-[0_2px_10px_rgba(216,45,139,0.10)] transition-transform duration-150 hover:-translate-y-0.5"
+      className="relative flex min-h-[132px] flex-col justify-between overflow-hidden rounded-[20px] border border-[#f6c6dc] bg-gradient-to-br from-[#ffd9e8] via-[#ffeaf2] to-[#fff6f9] p-4 text-[#8c1d43] shadow-[0_2px_10px_rgba(216,45,139,0.10)] transition-transform duration-150 hover:-translate-y-0.5"
     >
-      <FamilyArt className="pointer-events-none absolute right-0 bottom-0 h-[150px] w-auto" />
+      <FamilyArt className="pointer-events-none absolute right-0 bottom-0 h-[120px] w-auto" />
       <div className="relative z-10 flex flex-col gap-1 pr-24">
         <span className="flex flex-wrap items-center gap-2">
           <span className="text-base font-bold tracking-tight">Quỹ Nhà Mình</span>

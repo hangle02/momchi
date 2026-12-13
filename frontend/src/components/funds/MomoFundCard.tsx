@@ -50,24 +50,24 @@ export default function MomoFundCard({
     <div className="flex flex-col gap-2">
       <article
         style={style}
-        className="relative isolate flex min-h-[144px] flex-col justify-between overflow-hidden rounded-[20px] border p-4 shadow-[0_2px_10px_rgba(43,33,38,0.05)] [transform:translateZ(0)] transition-transform duration-150 hover:-translate-y-0.5"
+        className="relative isolate flex min-h-[92px] flex-col justify-between overflow-hidden rounded-[16px] border px-3.5 py-2.5 shadow-[0_2px_8px_rgba(43,33,38,0.04)] [transform:translateZ(0)] transition-transform duration-150 hover:-translate-y-0.5"
       >
-        <FundCoverArt coverId={theme.id} />
+        <FundCoverArt coverId={theme.id} className="inset-y-0 right-0 w-[46%]" />
 
         {/* Left soft fade so fund name, rule and balance stay crisp over the artwork */}
         <div
           aria-hidden
           className="pointer-events-none absolute inset-y-0 left-0 w-[68%]"
-          style={{ background: coverFadeBackground(theme, "36%") }}
+          style={{ background: coverFadeBackground(theme, "42%") }}
         />
 
         {/* Top row: Fund name + lock + rule (left) | StatusBadge + ★ Chủ quỹ (right) */}
-        <div className="relative z-10 flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1 pr-2">
+        <div className="relative z-10 flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1 pr-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <Link
                 to={`/funds/${encodeURIComponent(fund.id)}`}
-                className="text-base font-bold leading-6 tracking-tight text-current after:absolute after:inset-0 after:rounded-[20px] after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand-text"
+                className="text-[15px] font-bold leading-5 tracking-tight text-current after:absolute after:inset-0 after:rounded-[16px] after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand-text"
               >
                 {fund.name}
               </Link>
@@ -87,7 +87,7 @@ export default function MomoFundCard({
             {status ? (
               <StatusBadge status={status} className="shadow-[0_1px_2px_rgba(0,0,0,0.08)]" />
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#2b2126]/65 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-[2px]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#2b2126]/65 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-[2px]">
                 <Icon name="star" size={11} className="fill-current" />
                 Chủ quỹ
               </span>
@@ -96,10 +96,10 @@ export default function MomoFundCard({
         </div>
 
         {/* Bottom row: MoMo badge + Balance (left) | Đổi hình pill (right) */}
-        <div className="relative z-10 mt-5 flex items-end justify-between gap-2">
+        <div className="relative z-10 mt-2.5 flex items-end justify-between gap-2">
           <div className="flex min-w-0 items-center gap-1.5">
-            <MoMoMiniBadge size={20} />
-            <Money amount={fund.balance} className="text-lg font-bold tracking-tight text-current" />
+            <MoMoMiniBadge size={18} />
+            <Money amount={fund.balance} className="text-base font-bold tracking-tight text-current" />
           </div>
 
           <button
@@ -108,19 +108,19 @@ export default function MomoFundCard({
             aria-expanded={pickerOpen}
             aria-label={`Đổi hình nền cho ${fund.name}`}
             title="Đổi hình"
-            className="relative z-20 inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-surface/95 text-ink shadow-[0_1px_3px_rgba(0,0,0,0.1)] ring-1 ring-black/10 transition-colors hover:bg-surface dark:ring-white/15"
+            className="relative z-20 inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-surface/95 text-ink shadow-[0_1px_3px_rgba(0,0,0,0.1)] ring-1 ring-black/10 transition-colors hover:bg-surface dark:ring-white/15"
           >
-            <Icon name="image" size={16} />
+            <Icon name="image" size={14} />
           </button>
         </div>
 
         {/* Open internal advances (if any) */}
         {open.length > 0 && (
-          <div className="relative z-10 mt-2.5 flex flex-col gap-1">
+          <div className="relative z-10 mt-2 flex flex-col gap-1">
             {open.map((a) => (
               <p
                 key={a.id}
-                className="flex items-center gap-1.5 rounded-xl bg-surface/88 px-2.5 py-1.5 text-xs font-medium text-ink backdrop-blur-[2px]"
+                className="flex items-center gap-1.5 rounded-lg bg-surface/88 px-2 py-1 text-xs font-medium text-ink backdrop-blur-[2px]"
               >
                 <Icon name="undo" size={13} className="shrink-0 text-muted" />
                 <span className="truncate">

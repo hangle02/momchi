@@ -1,0 +1,28 @@
+TASTESKILL · INSPECT   http://localhost:5173/home?as=vanphong&session=phone-an
+
+MEASURED (first viewport listed)
+  hero headline   "Tổng quan"  2 words · 1 line(s) · 16px (4.1vw) · Be Vietnam Pro 700 · tracking 0em · leading 1.5
+  typefaces       Be Vietnam Pro 100%
+  sizes in use    11 / 12 / 14 / 16 / 18 / 20 / 32 px   body 14px / 1.43
+  colour          page #fbf6f8 · sections #fbf6f8 #ffffff · button #2b2126
+  page            2.1 screens · 291 words · 0 images · hero media none
+  headings        1 · longest 1 line(s) · median - words
+
+FAIL — fix every one of these
+  [gradient] @390px  7 gradient fill(s): section.flex.flex-col → radial-gradient(130% 140% at 100% 0%, rgb(244, 189, 213) 0%, rgb(249, 214, 229) 30%, rgb(253, 233, 242) 62%, r | a.relative.isolate → linear-gradient(135deg, rgb(220, 235, 255) 0%, rgb(243, 248, 255) 100%) | a.relative.isolate → linear-gradient(135deg, rgb(255, 232, 214) 0%, rgb(255, 248, 242) 100%)
+      → Use a flat colour or a real image. The only gradient allowed by default is a neutral scrim over a photo for legibility.
+  [edge-text] @390px  2 text block(s) sit within 12px of the screen edge: "Quỹ Ăn uống" (8px from the right); "1.784.000 đ" (0px from the right)
+      → Keep text inside the page margin (16–20px). Only display type deliberately bled past the edge may touch it.
+  [icon-chips] @390px  6 icons sit in tinted squares or circles in 3 different colours.
+      → This is the commonest tell of a generated dashboard. Drop the tinted square: a KPI is a label and a number; an icon, if it helps, is plain and in the text colour.
+
+WARN — fix, or be able to defend
+  [dev-server] @390px  This page is served by a development server (Vite, webpack or Next in dev mode).
+      → Run the last gate on the production build too (vite build && vite preview, next build && next start, or the built index.html): minifiers and bundlers change the CSS a visitor receives.
+
+LOOK AT THE RENDER — open these with your image viewer / Read tool before saying anything about quality:
+  mobile 390px    .taste-skill/phone/home/mobile-fold.jpg
+                  .taste-skill/phone/home/mobile-page-01.jpg
+
+report: .taste-skill/phone/home/report.json
+RESULT: 3 FAIL, 1 WARN — not done.

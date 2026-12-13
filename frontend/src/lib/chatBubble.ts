@@ -5,8 +5,6 @@ import { useSyncExternalStore } from "react";
 const ONBOARDING_PATHS = new Set(["/insights", "/plan", "/simulate"]);
 /** Màn không có khung ứng dụng (công khai / dev) hoặc đã là chat toàn màn hình. */
 const NEVER_PATHS = new Set(["/", "/signup", "/con", "/qr-demo", "/start", "/chat", "/ui", "/ai-lab"]);
-/** Màn có thanh hành động dính đáy (điện thoại): bong bóng ẩn ở điện thoại để không che nút chính. */
-const MOBILE_STICKY_PATHS = new Set(["/insights", "/plan", "/simulate", "/transfer", "/pay"]);
 
 export interface BubbleContext {
   /** Đã chọn hồ sơ / đăng nhập. */
@@ -28,9 +26,11 @@ export function shouldShowBubble(pathname: string, ctx: BubbleContext): boolean 
   return true;
 }
 
-/** Điện thoại: màn có thanh hành động dính đáy thì ẩn bong bóng (desktop vẫn hiện). */
-export function bubbleHiddenOnMobile(pathname: string): boolean {
-  return MOBILE_STICKY_PATHS.has(clean(pathname));
+/** Điện thoại: luôn ẩn bong bóng (desktop vẫn hiện). Thanh điều hướng đáy đã có "Hỏi Momchi", còn
+ *  nút tròn nổi đè lên số liệu ở góc phải (rà soát UI điện thoại 13/12/2026) và là thêm một nút
+ *  hồng cạnh nút chính của màn. */
+export function bubbleHiddenOnMobile(_pathname: string): boolean {
+  return true;
 }
 
 // ---- Trạng thái mở / đóng: ở mức module để sống qua việc đổi route (mỗi route dựng lại khung). ----

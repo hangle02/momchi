@@ -28,6 +28,7 @@ export default function PlanFundCover({
   open,
   kept,
   onToggleOpen,
+  onEditAmount,
   detailId,
   children,
 }: {
@@ -39,6 +40,8 @@ export default function PlanFundCover({
   open: boolean;
   kept?: boolean;
   onToggleOpen: () => void;
+  /** Có thì số tiền mỗi tháng là nút: chạm để sửa ngay (mở phần Sửa với ô số tiền). */
+  onEditAmount?: () => void;
   detailId: string;
   /** Phần "Sửa" (quy tắc, vì sao, đổi tên, xóa), hiện dưới thẻ khi mở. */
   children?: ReactNode;
@@ -77,7 +80,20 @@ export default function PlanFundCover({
         <div className="relative z-10 mt-4 flex items-end justify-between gap-2">
           <p className="flex min-w-0 items-center gap-1.5">
             <MoMoMiniBadge size={20} />
-            {amt ? (
+            {amt && onEditAmount ? (
+              <button
+                type="button"
+                onClick={onEditAmount}
+                aria-label={`Sửa số tiền mỗi tháng của ${fund.name}`}
+                className="relative -mx-1 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1 underline decoration-current/40 decoration-2 underline-offset-4 hover:bg-surface/60 focus-visible:outline-2 focus-visible:outline-brand-text lg:min-h-9"
+              >
+                <span className="text-lg font-bold tracking-tight">
+                  {amt.label === "/tháng" && "~"}
+                  <Money amount={amt.amount} format="short" />
+                </span>
+                <span className="text-xs font-medium opacity-80">{amt.label}</span>
+              </button>
+            ) : amt ? (
               <>
                 <span className="text-lg font-bold tracking-tight">
                   {amt.label === "/tháng" && "~"}

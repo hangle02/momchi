@@ -94,7 +94,7 @@ function FundList({ user, state }: { user: string; state: UserState }) {
 
       {/* Desktop: 12 cols of the 1120px canvas, gap 16 → list 8 cols + side 4 cols */}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
-        <section aria-labelledby="my-funds" className="flex flex-col gap-3.5 lg:col-span-8">
+        <section aria-labelledby="my-funds" className="flex flex-col gap-2.5 lg:col-span-8">
           {/* Header row: "Danh sách quỹ" + pill [Quản lý | Tạo quỹ] */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="my-funds" className="text-base font-bold text-ink sm:text-lg">
@@ -212,10 +212,10 @@ function FundList({ user, state }: { user: string; state: UserState }) {
           )}
 
           {/* Ví MoMo + Tiền mặt xếp 1 hàng 2 cột cho gọn, thấy lưới Quỹ sớm hơn */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5 rounded-[20px] border border-line bg-surface p-3.5 shadow-[0_1px_4px_rgba(43,33,38,0.03)]">
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className="flex flex-col gap-1 rounded-[16px] border border-line bg-surface px-3.5 py-2.5 shadow-[0_1px_4px_rgba(43,33,38,0.03)]">
               <div className="flex items-center gap-2">
-                <FundMark tone={toneForId("vi")} size={32} />
+                <FundMark tone={toneForId("vi")} size={24} />
                 <span className="min-w-0 truncate text-xs font-semibold text-muted">Ví MoMo</span>
               </div>
               <Money amount={state.wallet_balance} className="text-base font-bold text-ink" />
@@ -223,11 +223,11 @@ function FundList({ user, state }: { user: string; state: UserState }) {
 
             <Link
               to="/cash"
-              className="flex flex-col gap-1.5 rounded-[20px] border border-line bg-surface p-3.5 shadow-[0_1px_4px_rgba(43,33,38,0.03)] hover:border-control"
+              className="flex flex-col gap-1 rounded-[16px] border border-line bg-surface px-3.5 py-2.5 shadow-[0_1px_4px_rgba(43,33,38,0.03)] hover:border-control"
             >
               <div className="flex items-center gap-2">
-                <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-mint-soft text-mint-text">
-                  <Icon name="cash" size={16} />
+                <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-mint-soft text-mint-text">
+                  <Icon name="cash" size={14} />
                 </span>
                 <span className="min-w-0 truncate text-xs font-semibold text-muted">Tiền mặt</span>
               </div>
@@ -249,10 +249,10 @@ function FundList({ user, state }: { user: string; state: UserState }) {
           {/* Quy tắc: lối vào rõ ràng */}
           <Link
             to="/rules"
-            className="flex items-center gap-3 rounded-[20px] border border-line bg-surface px-4 py-3 shadow-[0_1px_4px_rgba(43,33,38,0.03)] hover:border-control"
+            className="flex items-center gap-2.5 rounded-[16px] border border-line bg-surface px-3.5 py-2.5 shadow-[0_1px_4px_rgba(43,33,38,0.03)] hover:border-control"
           >
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand/10 text-brand-text">
-              <Icon name="sliders" size={18} />
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand/10 text-brand-text">
+              <Icon name="sliders" size={16} />
             </span>
             <span className="flex min-w-0 flex-1 items-baseline justify-between gap-2">
               <span className="truncate text-sm font-bold text-ink">Quy tắc tự động</span>
@@ -261,8 +261,8 @@ function FundList({ user, state }: { user: string; state: UserState }) {
             <Icon name="chevron-right" size={16} className="shrink-0 text-muted" />
           </Link>
 
-          {/* MoMo-style illustrated fund banner cards (2-column grid per row on sm+) */}
-          <ul className="grid grid-cols-1 items-start gap-3.5 sm:grid-cols-2">
+          {/* MoMo-style illustrated fund banner cards (compact, 2-column grid on sm+) */}
+          <ul className="grid grid-cols-1 items-start gap-2.5 sm:grid-cols-2">
             {sortedFunds.map((f) => (
               <li key={f.id}>
                 <MomoFundCard

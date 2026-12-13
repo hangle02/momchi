@@ -44,4 +44,17 @@ describe("thẻ Quỹ ở màn Kế hoạch", () => {
     expect(html).toContain(">Xong");
     expect(html).toContain('aria-expanded="true"');
   });
+
+  it("có onEditAmount thì số tiền mỗi tháng là nút sửa; không có thì chỉ là chữ", () => {
+    const f = fund("vui-choi");
+    const label = `aria-label="Sửa số tiền mỗi tháng của ${esc(f.name)}"`;
+    const withEdit = renderToStaticMarkup(
+      <PlanFundCover plan={plan} fund={f} note={null} open={false} onToggleOpen={() => {}} onEditAmount={() => {}} detailId="d3" />,
+    );
+    expect(withEdit).toContain(label);
+    const plain = renderToStaticMarkup(
+      <PlanFundCover plan={plan} fund={f} note={null} open={false} onToggleOpen={() => {}} detailId="d3" />,
+    );
+    expect(plain).not.toContain(label);
+  });
 });

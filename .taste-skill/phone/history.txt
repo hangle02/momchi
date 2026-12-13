@@ -1,0 +1,24 @@
+TASTESKILL · INSPECT   http://localhost:5173/history?as=vanphong&session=phone-an
+
+MEASURED (first viewport listed)
+  hero headline   "Lịch sử giao dịch"  4 words · 1 line(s) · 16px (4.1vw) · Be Vietnam Pro 700 · tracking 0em · leading 1.5
+  typefaces       Be Vietnam Pro 100%
+  sizes in use    11 / 12 / 14 / 16 / 24 px
+  colour          page #fbf6f8 · sections #fbf6f8 #ffffff · button #ffffff
+  page            4.7 screens · 590 words · 0 images · hero media none
+  headings        1 · longest 1 line(s) · median - words
+
+FAIL — fix every one of these
+  [icon-chips] @390px  12 icons sit in tinted squares or circles in 5 different colours.
+      → This is the commonest tell of a generated dashboard. Drop the tinted square: a KPI is a label and a number; an icon, if it helps, is plain and in the text colour.
+
+WARN — fix, or be able to defend
+  [dev-server] @390px  This page is served by a development server (Vite, webpack or Next in dev mode).
+      → Run the last gate on the production build too (vite build && vite preview, next build && next start, or the built index.html): minifiers and bundlers change the CSS a visitor receives.
+
+LOOK AT THE RENDER — open these with your image viewer / Read tool before saying anything about quality:
+  mobile 390px    .taste-skill/phone/history/mobile-fold.jpg
+                  .taste-skill/phone/history/mobile-page-01.jpg
+
+report: .taste-skill/phone/history/report.json
+RESULT: 1 FAIL, 1 WARN — not done.

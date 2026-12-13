@@ -1,0 +1,24 @@
+TASTESKILL · INSPECT   http://localhost:5173/funds/an-uong?as=vanphong&session=phone-an
+
+MEASURED (first viewport listed)
+  hero headline   "Chi tiết Quỹ"  3 words · 1 line(s) · 16px (4.1vw) · Be Vietnam Pro 700 · tracking 0em · leading 1.5
+  typefaces       Be Vietnam Pro 100%
+  sizes in use    11 / 12 / 13 / 14 / 16 / 20 / 32 px
+  colour          page #fbf6f8 · sections #fbf6f8 #ffffff
+  page            1.8 screens · 170 words · 0 images · hero media 23% svg
+  headings        1 · longest 1 line(s) · median - words
+
+FAIL — fix every one of these
+  [gradient] @390px  2 gradient fill(s): section.relative.isolate → linear-gradient(135deg, rgb(255, 232, 214) 0%, rgb(255, 248, 242) 100%) | div.pointer-events-none.absolute → linear-gradient(90deg, rgb(255, 232, 214) 35%, rgba(0, 0, 0, 0) 100%)
+      → Use a flat colour or a real image. The only gradient allowed by default is a neutral scrim over a photo for legibility.
+
+WARN — fix, or be able to defend
+  [dev-server] @390px  This page is served by a development server (Vite, webpack or Next in dev mode).
+      → Run the last gate on the production build too (vite build && vite preview, next build && next start, or the built index.html): minifiers and bundlers change the CSS a visitor receives.
+
+LOOK AT THE RENDER — open these with your image viewer / Read tool before saying anything about quality:
+  mobile 390px    .taste-skill/phone-after/fund-detail/mobile-fold.jpg
+                  .taste-skill/phone-after/fund-detail/mobile-page-01.jpg
+
+report: .taste-skill/phone-after/fund-detail/report.json
+RESULT: 1 FAIL, 1 WARN — not done.

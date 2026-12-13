@@ -75,7 +75,7 @@ export function FundTile({
         <span className="line-clamp-2 text-base leading-6 font-bold tracking-tight break-words">{fund.name}</span>
         {line && (
           <span
-            className={`inline-flex items-center gap-1 rounded-full bg-surface/90 px-2 py-0.5 text-[11px] leading-4 font-semibold ${TEXT[line.status]}`}
+            className={`inline-flex items-center gap-1 rounded-full bg-surface/90 px-2 py-0.5 text-xs leading-4 font-semibold ${TEXT[line.status]}`}
           >
             <Icon name={STATUS_META[line.status].icon} size={11} />
             {line.text}
@@ -110,7 +110,7 @@ export default function FundCarousel({
       className={`-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`}
     >
       {funds.map((f) => (
-        <li key={f.id} className="w-60 shrink-0 snap-start">
+        <li key={f.id} className="w-[calc((100%-0.75rem)/2)] shrink-0 snap-start">
           <FundTile fund={f} coverage={coverage[f.id]} need={needs?.[f.id]} customCovers={customCovers} />
         </li>
       ))}

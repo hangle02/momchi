@@ -137,9 +137,8 @@ describe("shouldShowBubble", () => {
     // chưa duyệt kế hoạch vẫn chat được ở các màn thường
     expect(shouldShowBubble("/home", { loggedIn: true, planApproved: false })).toBe(true);
   });
-  it("điện thoại: ẩn ở màn có thanh hành động dính đáy", () => {
-    for (const p of ["/plan", "/insights", "/simulate", "/transfer", "/pay"]) expect(bubbleHiddenOnMobile(p)).toBe(true);
-    expect(bubbleHiddenOnMobile("/home")).toBe(false);
+  it("điện thoại: luôn ẩn (đã có tab Hỏi Momchi ở thanh đáy)", () => {
+    for (const p of ["/home", "/funds", "/rules", "/plan", "/transfer"]) expect(bubbleHiddenOnMobile(p)).toBe(true);
   });
   it("trạng thái mở / đóng giữ ở mức module", () => {
     expect(isBubbleOpen()).toBe(false);
