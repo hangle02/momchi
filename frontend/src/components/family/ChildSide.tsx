@@ -25,12 +25,19 @@ import { api } from "../../lib/api";
 import { formatShortDate } from "../../lib/format";
 import Icon from "../ui/icons";
 import Money from "../ui/Money";
-import LixiPanel from "./LixiPanel";
+import { BoughtShelf, KidChores, KidGoalCard, KidHero } from "./KidSide";
+import LixiPanel, { LixiBook } from "./LixiPanel";
 import { Avatar, ChoiceCard, MessageFeed, MoneyField, Section, SettingRow, Switch, walletNote } from "./parts";
 
 type Apply = (fn: (s: FamilyState) => FamilyState) => void;
 
-const TRY_SPEND: Record<"study" | "allowance" | "lixi", SpendInput[]> = {
+const TRY_SPEND: Record<Child["scenario"], SpendInput[]> = {
+  kid: [
+    { merchant: "Kem", category: "food", amount: 10_000 },
+    { merchant: "Truyện tranh", category: "fun", amount: 25_000 },
+    { merchant: "Bút màu", category: "study", amount: 60_000 },
+    { merchant: "Nạp game", category: "game", amount: 20_000 },
+  ],
   study: [
     { merchant: "Cơm tấm", category: "food", amount: 40_000 },
     { merchant: "Grab Bike", category: "transport", amount: 25_000 },
@@ -80,13 +87,29 @@ export default function ChildSide({
         </p>
       )}
 
-      {child.scenario === "lixi" ? (
+      {child.scenario === "kid" ? (
+        <>
+          <KidHero child={child} />
+          {child.lixi && child.lixi.stage !== "done" && (
+            <LixiPanel child={child} viewer="child" today={state.today} apply={apply} />
+          )}
+          <KidGoalCard
+            child={child}
+            today={state.today}
+            apply={apply}
+            primary={!(child.lixi && child.lixi.stage === "splitting")}
+          />
+          <KidChores child={child} today={state.today} apply={apply} />
+          <BoughtShelf child={child} />
+          <LixiBook child={child} viewer="child" apply={apply} />
+        </>
+      ) : child.scenario === "lixi" ? (
         <LixiPanel child={child} viewer="child" today={state.today} apply={apply} />
       ) : (
         <Hero child={child} today={state.today} />
       )}
 
-      {child.scenario !== "lixi" && !stuck && (
+      {child.scenario !== "lixi" && child.scenario !== "kid" && !stuck && (
         <button
           type="button"
           onClick={() => apply((s) => startStuck(s, child.id, "child"))}
@@ -109,7 +132,9 @@ export default function ChildSide({
             {waiting.map((a) => (
               <li key={a.id} className="flex items-center gap-3 py-2 text-sm">
                 <Icon name="clock" size={16} className="text-muted" />
-                <span className="flex-1 text-ink">{a.kind === "withdraw" ? "Rút từ Để dành" : a.merchant}</span>
+                <span className="flex-1 text-ink">
+                  {a.kind === "withdraw" ? `Rút từ ${pocket(child, a.merchant ?? "")?.name ?? "Để dành"}` : a.merchant}
+                </span>
                 <Money amount={a.amount} format="short" className="text-muted" />
               </li>
             ))}
@@ -123,7 +148,7 @@ export default function ChildSide({
         </Section>
       )}
 
-      {(child.scenario !== "lixi" || child.lixi?.stage === "done") && (
+      {(child.scenario === "kid" ? spendableTotal(child) > 0 : child.scenario !== "lixi" || !!pocket(child, "lx-0")) && (
         <TrySpend child={child} apply={apply} today={state.today} />
       )}
 

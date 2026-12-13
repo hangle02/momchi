@@ -24,6 +24,7 @@ The current idea (AI reads payment history → proposes Quỹ + rules → simula
 | [02-improvements.md](02-improvements.md) | 8 proposed improvements: the problem each solves, what it changes, rough cost |
 | [03-scope-and-next-steps.md](03-scope-and-next-steps.md) | Priorities, what to cut, how to gather evidence, decisions the team needs to make |
 | [04-cohort-prior-and-blending.md](04-cohort-prior-and-blending.md) | New accounts: starting estimate from people like you (GSO 2024 living-standards survey), then blend in the user's own records (steps 1–2 implemented, step 3 open) |
+| [05-nha-minh-con-nho.md](05-nha-minh-con-nho.md) | Nhà Mình for children under 15: chores and rewards (money or stars), a savings goal, a yearly lì xì book, and the switch at age 15 (mostly implemented 12/12/2026; status table at the top) |
 
 ## The short version
 

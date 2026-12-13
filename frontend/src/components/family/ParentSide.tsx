@@ -2,9 +2,22 @@ import { useState } from "react";
 import {
   CATEGORY_TEXT,
   PRIVACY_TEXT,
+  REDO_NOTES,
   SCENARIO_TEXT,
   WEEKLY_NOTICE_CAP,
+  activeGoal,
+  addChore,
+  approveChore,
   changeRent,
+  choresWaiting,
+  decideGoal,
+  goalLeft,
+  goalSaved,
+  matchGoal,
+  redoChore,
+  rewardPaidThisWeek,
+  rewardRoom,
+  setChorePaused,
   closeStuckNotices,
   decideAsk,
   markNotice,
@@ -16,8 +29,8 @@ import {
   shortVnd,
   updateChild,
 } from "../../lib/family";
-import type { Category, Child, FamilyState, Notice, Sticker } from "../../lib/family";
-import { payChild, sourceFunds } from "../../lib/familyMoney";
+import type { Category, Child, ChoreRepeat, ChoreRun, Chore, FamilyState, Notice, Sticker } from "../../lib/family";
+import { sourceFunds } from "../../lib/familyMoney";
 import { getCurrentUser } from "../../lib/format";
 import { useUserState } from "../../lib/userState";
 import FundMark from "../funds/FundMark";
@@ -25,8 +38,11 @@ import { formatShortDate } from "../../lib/format";
 import CopyMessage from "../ui/CopyMessage";
 import Icon from "../ui/icons";
 import Money from "../ui/Money";
-import LixiPanel from "./LixiPanel";
-import { Avatar, MoneyField, Section, SendForm, SettingRow, walletNote } from "./parts";
+import { BoughtShelf, goalIcon, rewardText } from "./KidSide";
+import LixiPanel, { LixiBook } from "./LixiPanel";
+import { Avatar, MoneyField, Section, Segmented, SendForm, SettingRow, Switch, walletNote } from "./parts";
+import { FIELD, FIELD_LABEL } from "../ui/fields";
+import { useFamilyPay } from "./payContext";
 
 type Apply = (fn: (s: FamilyState) => FamilyState) => void;
 
@@ -52,7 +68,8 @@ export default function ParentSide({
 }) {
   if (!child.privacy) return <InviteCard child={child} index={index} linked={linked} />;
   const open = state.notices.filter((n) => n.childId === child.id && !n.done).reverse();
-  const pushed = open.filter((n) => n.pushed);
+  // Việc nhà con báo xong được gom vào khung "Chờ ba mẹ xem", không hiện thành từng thẻ thông báo.
+  const pushed = open.filter((n) => n.pushed && n.kind !== "chore");
   const digest = open.filter((n) => !n.pushed);
 
   return (
@@ -67,6 +84,17 @@ export default function ParentSide({
         </section>
       )}
 
+      {child.scenario === "kid" && (
+        <>
+          <ChoreReview child={child} today={state.today} apply={apply} />
+          {child.lixi && child.lixi.stage !== "done" && (
+            <LixiPanel child={child} viewer="parent" today={state.today} apply={apply} />
+          )}
+          <GoalParent child={child} apply={apply} />
+          <BoughtShelf child={child} />
+          <LixiBook child={child} viewer="parent" apply={apply} />
+        </>
+      )}
       {child.scenario === "lixi" && <LixiPanel child={child} viewer="parent" today={state.today} apply={apply} />}
       {(child.scenario !== "lixi" || child.lixi?.stage === "done") && <Overview child={child} />}
       {child.scenario !== "lixi" && <GiveRow child={child} apply={apply} />}
@@ -81,7 +109,7 @@ export default function ParentSide({
         </Section>
       )}
 
-      {child.scenario !== "lixi" && <Settings child={child} apply={apply} />}
+      {child.scenario !== "lixi" && <Settings child={child} apply={apply} today={state.today} />}
 
       <p className="px-1 text-xs text-muted">
         Tuần này Momchi đã gửi ba mẹ {Math.min(pushedThisWeek(state), WEEKLY_NOTICE_CAP)}/{WEEKLY_NOTICE_CAP} thông báo
@@ -106,11 +134,18 @@ function ChildHeader({
 }) {
   const stuck = notices.some((n) => n.kind === "stuck" || n.kind === "stuck_generic");
   const asks = notices.filter((n) => n.kind === "ask").length;
+  const goal = child.goals?.find((g) => g.status === "proposed");
+  const chores = choresWaiting(child).length;
   const status = stuck
     ? `${child.name} vừa nhắn cho ba mẹ.`
     : asks > 0
       ? `${child.name} đang chờ ba mẹ duyệt ${asks} khoản.`
-      : `${child.name} đang ổn. Không có gì cần ba mẹ lo.`;
+      : goal
+        ? `${child.name} muốn để dành mua ${goal.title}.`
+        : chores > 0
+          ? `${child.name} làm xong ${chores} việc, chờ ba mẹ xem.`
+          : `${child.name} đang ổn. Không có gì cần ba mẹ lo.`;
+  const attention = stuck || asks > 0 || !!goal || chores > 0;
   return (
     <section aria-label={child.name} className="card flex flex-col gap-3">
       <div className="flex items-center gap-4">
@@ -130,10 +165,10 @@ function ChildHeader({
       </div>
       <p
         className={`flex items-center gap-2 rounded-tile px-3 py-2 text-sm ${
-          stuck || asks ? "bg-coral-soft text-coral-text" : "bg-mint-soft text-mint-text"
+          attention ? "bg-coral-soft text-coral-text" : "bg-mint-soft text-mint-text"
         }`}
       >
-        <Icon name={stuck || asks ? "heart" : "check"} size={16} />
+        <Icon name={attention ? "heart" : "check"} size={16} />
         {status}
       </p>
       <p className="text-xs text-muted">
@@ -218,7 +253,7 @@ function NoticeCard({ n, child, apply, flat = false }: { n: Notice; child: Child
       </>
     );
   } else {
-    const icon = n.kind === "ask" ? "inbox" : n.kind === "praise" ? "star" : "heart";
+    const icon = n.kind === "ask" || n.kind === "goal" ? "inbox" : n.kind === "praise" ? "star" : "heart";
     body = (
       <>
         <Head icon={icon} title={n.text} date={n.date} />
@@ -238,6 +273,18 @@ function NoticeCard({ n, child, apply, flat = false }: { n: Notice; child: Child
           </button>
           <button type="button" onClick={() => apply((s) => decideAsk(s, child.id, n.askId!, false))} className="btn-text">
             Để sau nói chuyện
+          </button>
+        </div>
+      )}
+
+      {n.kind === "goal" && n.goalId && (
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" onClick={() => apply((s) => decideGoal(s, child.id, n.goalId!, true))} className="btn btn-secondary">
+            <Icon name="check" size={16} />
+            Đồng ý
+          </button>
+          <button type="button" onClick={() => apply((s) => decideGoal(s, child.id, n.goalId!, false))} className="btn-text">
+            Mình bàn thêm nha
           </button>
         </div>
       )}
@@ -430,6 +477,7 @@ function ParentSendForm({
   child,
   apply,
   toSaving = false,
+  creditTo,
   noticeId,
   onDone,
   ...form
@@ -437,6 +485,8 @@ function ParentSendForm({
   child: Child;
   apply: Apply;
   toSaving?: boolean;
+  /** Ghi phía con theo cách riêng (VD góp vào mục tiêu); mặc định như "Gửi chút tiền". */
+  creditTo?: (s: FamilyState, amount: number, message: string, sticker: Sticker) => FamilyState;
   noticeId?: string;
   onDone?: () => void;
   title?: string;
@@ -451,20 +501,27 @@ function ParentSendForm({
   const [fundId, setFundId] = useState<string | null>(null);
   const chosen = funds.find((f) => f.id === fundId) ?? funds[0];
 
-  const credit = (amount: number, message: string, sticker: Sticker) =>
-    apply((s) => {
-      const next = toSaving
+  const pay = useFamilyPay();
+
+  const credit = (amount: number, message: string, sticker: Sticker) => (s: FamilyState) => {
+    const next = creditTo
+      ? creditTo(s, amount, message, sticker)
+      : toSaving
         ? receive(s, child.id, "saving", { from: "Ba mẹ", amount, message, sticker })
         : parentSend(s, child.id, amount, message, sticker);
-      return noticeId ? markNotice(next, noticeId) : next;
-    });
+    return noticeId ? markNotice(next, noticeId) : next;
+  };
 
   const onSend = async (amount: number, message: string, sticker: Sticker) => {
-    if (user && chosen) {
-      const r = await payChild(user, child.name, amount, chosen.id);
-      if (!r.ok) return r.message || "Momchi chưa chuyển được khoản này, bạn thử Quỹ khác nha.";
+    const fn = credit(amount, message, sticker);
+    if (user && chosen && pay) {
+      // Trừ Quỹ của ba mẹ và cộng cho con trong một request: lỗi thì không bên nào đổi.
+      const err = await pay(fn, { childId: child.id, fundId: chosen.id });
+      if (err) return err;
+    } else {
+      // Ba mẹ chưa có Quỹ (chưa duyệt kế hoạch): bản thử, cộng thẳng cho con.
+      apply(fn);
     }
-    credit(amount, message, sticker);
     onDone?.();
     return null;
   };
@@ -500,13 +557,14 @@ function ParentSendForm({
   return <SendForm {...form} source={source} maxAmount={chosen?.balance} onSend={onSend} />;
 }
 
-function Settings({ child, apply }: { child: Child; apply: Apply }) {
+function Settings({ child, apply, today }: { child: Child; apply: Apply; today: string }) {
   return (
     <section aria-label="Thiết lập" className="card flex flex-col py-2">
       <h2 className="card-title pt-3">Thiết lập</h2>
       <ul className="flex flex-col divide-y divide-rule">
         {child.study && <StudyRows child={child} apply={apply} />}
         {child.allowance && <AllowanceRows child={child} apply={apply} />}
+        {child.kid && <KidRows child={child} apply={apply} today={today} />}
       </ul>
     </section>
   );
@@ -593,5 +651,314 @@ function AllowanceRows({ child, apply }: { child: Child; apply: Apply }) {
         <p className="text-xs text-muted">Con chi vào danh mục tắt sẽ thấy nút "Xin ba mẹ?" thay vì chỉ báo lỗi.</p>
       </SettingRow>
     </>
+  );
+}
+
+/* ---------- Con nhỏ: phía ba mẹ ---------- */
+
+/** Việc con báo xong, chờ ba mẹ xem. "Giỏi lắm": thưởng sao thì cộng ngay; thưởng tiền thì trừ Quỹ
+ *  của ba mẹ trước (như "Gửi chút tiền"), trừ được mới cộng cho con. Không có nút từ chối. */
+function ChoreReview({ child, today, apply }: { child: Child; today: string; apply: Apply }) {
+  const waiting = choresWaiting(child);
+  const user = getCurrentUser();
+  const { state: me } = useUserState(user);
+  const funds = me ? sourceFunds(me.funds, me.today) : [];
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [redoFor, setRedoFor] = useState<string | null>(null);
+  const pay = useFamilyPay();
+  if (waiting.length === 0) return null;
+  const room = rewardRoom(child, today);
+
+  const praise = async (run: ChoreRun, chore: Chore) => {
+    setError(null);
+    if (chore.reward.kind === "money") {
+      const amount = chore.reward.amount;
+      if (amount > room) {
+        setError(`Tuần này đã thưởng đủ mức bạn đặt (${shortVnd(child.kid?.weeklyCap ?? 0)}). Tăng mức trong Thiết lập nếu muốn.`);
+        return;
+      }
+      const fund = funds.find((f) => f.balance >= amount);
+      if (user && funds.length > 0) {
+        if (!fund) {
+          setError("Các Quỹ của bạn chưa đủ cho khoản thưởng này.");
+          return;
+        }
+        if (pay) {
+          // Thưởng tiền: trừ Quỹ ba mẹ, cộng cho con và đánh dấu "đã khen" trong cùng một request.
+          setBusy(run.id);
+          try {
+            const err = await pay((s) => approveChore(s, child.id, run.id), { childId: child.id, fundId: fund.id });
+            if (err) setError(err);
+          } finally {
+            setBusy(null);
+          }
+          return;
+        }
+      }
+    }
+    apply((s) => approveChore(s, child.id, run.id));
+  };
+
+  return (
+    <Section
+      title="Chờ ba mẹ xem"
+      aside={
+        <span className="text-xs text-muted">
+          Thưởng tuần này {shortVnd(rewardPaidThisWeek(child, today))}/{shortVnd(child.kid?.weeklyCap ?? 0)}
+        </span>
+      }
+    >
+      <ul className="flex flex-col divide-y divide-rule">
+        {waiting.map(({ run, chore }) => (
+          <li key={run.id} className="flex flex-col gap-2 py-3">
+            <div className="flex items-center gap-3">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-raised text-ink">
+                <Icon name={chore.reward.kind === "star" ? "star" : "coins"} size={18} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium text-ink">
+                  {child.name} làm xong: {chore.title}
+                </span>
+                <span className="block text-xs text-muted">
+                  Thưởng {rewardText(chore.reward)}
+                  {run.doneAt ? ` · ${formatShortDate(run.doneAt)}` : ""}
+                </span>
+              </span>
+            </div>
+            {redoFor === run.id ? (
+              <div className="flex flex-wrap items-center gap-2 pl-12">
+                {REDO_NOTES.map((note) => (
+                  <button
+                    key={note}
+                    type="button"
+                    onClick={() => {
+                      apply((s) => redoChore(s, child.id, run.id, note));
+                      setRedoFor(null);
+                    }}
+                    className="min-h-9 rounded-full border border-control px-3 text-sm text-ink hover:border-muted"
+                  >
+                    {note}
+                  </button>
+                ))}
+                <button type="button" onClick={() => setRedoFor(null)} className="btn-text text-sm">
+                  Thôi
+                </button>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-3 pl-12">
+                <button
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() => praise(run, chore)}
+                  className="btn btn-secondary"
+                >
+                  <Icon name="star" size={16} />
+                  {busy === run.id ? "Đang thưởng…" : "Giỏi lắm"}
+                </button>
+                <button type="button" onClick={() => setRedoFor(run.id)} className="btn-text">
+                  Làm lại chút nha
+                </button>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+      {error && (
+        <p role="alert" className="text-sm text-coral-text">
+          {error}
+        </p>
+      )}
+      {funds.length > 0 && (
+        <p className="text-xs text-muted">Thưởng bằng tiền được trừ từ Quỹ của bạn và hiện trong Lịch sử.</p>
+      )}
+    </Section>
+  );
+}
+
+/** Mục tiêu con đang để dành: tiến độ và "Góp thêm" (trừ Quỹ ba mẹ, tối đa tới khi đủ giá). */
+function GoalParent({ child, apply }: { child: Child; apply: Apply }) {
+  const goal = activeGoal(child);
+  const [open, setOpen] = useState(false);
+  if (!goal) return null;
+  const saved = goalSaved(child);
+  const left = goalLeft(child);
+  const pct = Math.min(100, Math.round((saved / goal.price) * 100));
+  return (
+    <Section title={`Mục tiêu của ${child.name}`}>
+      <div className="flex items-center gap-3">
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-tile bg-amber-soft text-amber-text">
+          <Icon name={goalIcon(goal)} size={24} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-base font-semibold text-ink">{goal.title}</p>
+          <p className="text-sm text-muted">
+            <Money amount={saved} format="short" /> / <Money amount={goal.price} format="short" />
+          </p>
+        </div>
+      </div>
+      <div className="h-2 rounded-full bg-raised">
+        <div className="h-2 rounded-full bg-ink" style={{ width: `${pct}%` }} />
+      </div>
+      <p className="text-sm text-muted">
+        {left > 0
+          ? `Bạn đã đồng ý, nên đủ tiền là ${child.name} tự mua, không phải xin lại.`
+          : `${child.name} đã để dành đủ và có thể tự mua.`}
+      </p>
+      {left > 0 &&
+        (open ? (
+          <ParentSendForm
+            child={child}
+            apply={apply}
+            title={`Góp thêm vào ${goal.title}`}
+            defaultAmount={Math.min(left, 20_000)}
+            defaultMessage="Con để dành giỏi quá, ba mẹ góp thêm nè"
+            submitLabel="Góp thêm"
+            creditTo={(s, amount, message, sticker) => matchGoal(s, child.id, amount, message, sticker)}
+            onCancel={() => setOpen(false)}
+            onDone={() => setOpen(false)}
+          />
+        ) : (
+          <div>
+            <button type="button" onClick={() => setOpen(true)} className="btn btn-secondary">
+              <Icon name="heart" size={16} />
+              Góp thêm
+            </button>
+          </div>
+        ))}
+    </Section>
+  );
+}
+
+const REPEAT_TEXT: Record<ChoreRepeat, string> = { daily: "Mỗi ngày", weekly: "Mỗi tuần", once: "Một lần" };
+
+function KidRows({ child, apply, today }: { child: Child; apply: Apply; today: string }) {
+  const k = child.kid!;
+  const [cap, setCap] = useState(k.weeklyCap);
+  const chores = child.chores ?? [];
+  return (
+    <>
+      <SettingRow icon="star" title="Nhiệm vụ" value={`${chores.filter((h) => !h.paused).length} việc đang giao`}>
+        {chores.length > 0 && (
+          <ul className="flex flex-col divide-y divide-rule">
+            {chores.map((h) => (
+              <li key={h.id} className="flex min-h-11 items-center gap-3 py-1 text-sm">
+                <span className="min-w-0 flex-1">
+                  <span className={`block ${h.paused ? "text-muted" : "text-ink"}`}>{h.title}</span>
+                  <span className="block text-xs text-muted">
+                    {REPEAT_TEXT[h.repeat]} · thưởng {rewardText(h.reward)}
+                    {h.extra ? " · việc thêm" : ""}
+                  </span>
+                </span>
+                <Switch
+                  checked={!h.paused}
+                  onChange={(on) => apply((s) => setChorePaused(s, child.id, h.id, !on))}
+                  label={`Giao việc ${h.title}`}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+        <AddChoreForm child={child} apply={apply} />
+      </SettingRow>
+      <SettingRow
+        icon="coins"
+        title="Thưởng bằng tiền mỗi tuần"
+        value={`Tối đa ${shortVnd(k.weeklyCap)}, tuần này đã thưởng ${shortVnd(rewardPaidThisWeek(child, today))}`}
+      >
+        <MoneyField label="Tối đa mỗi tuần" value={cap} onChange={setCap} quick={[20_000, 50_000, 100_000]} />
+        <div>
+          <button
+            type="button"
+            disabled={cap === k.weeklyCap}
+            onClick={() => apply((s) => updateChild(s, child.id, (c) => ({ ...c, kid: { ...k, weeklyCap: cap } })))}
+            className="btn btn-secondary"
+          >
+            Lưu mức thưởng
+          </button>
+        </div>
+        <p className="text-xs text-muted">
+          Việc thường ngày nên thưởng sao; tiền để dành cho việc thêm. Không bao giờ trừ tiền của con khi con chưa làm.
+        </p>
+      </SettingRow>
+    </>
+  );
+}
+
+function AddChoreForm({ child, apply }: { child: Child; apply: Apply }) {
+  const [title, setTitle] = useState("");
+  const [kind, setKind] = useState<"star" | "money">("star");
+  const [stars, setStars] = useState(1);
+  const [amount, setAmount] = useState(10_000);
+  const [repeat, setRepeat] = useState<ChoreRepeat>("daily");
+  const cap = child.kid?.weeklyCap ?? 0;
+  const moneyError = kind === "money" && (amount <= 0 || amount % 1000 !== 0 || amount > cap);
+  return (
+    <div className="flex flex-col gap-3 rounded-tile bg-raised p-4">
+      <p className="text-sm font-semibold text-ink">Thêm việc</p>
+      <label className={FIELD_LABEL}>
+        Việc gì
+        <input value={title} onChange={(e) => setTitle(e.target.value.slice(0, 40))} placeholder="VD: Tưới cây" className={FIELD} />
+      </label>
+      <div className="flex flex-wrap items-center gap-3">
+        <Segmented
+          label="Thưởng bằng"
+          value={kind}
+          onChange={setKind}
+          small
+          options={[
+            { value: "star", label: "Sao" },
+            { value: "money", label: "Tiền (việc thêm)" },
+          ]}
+        />
+        <Segmented
+          label="Lặp lại"
+          value={repeat}
+          onChange={setRepeat}
+          small
+          options={(Object.keys(REPEAT_TEXT) as ChoreRepeat[]).map((r) => ({ value: r, label: REPEAT_TEXT[r] }))}
+        />
+      </div>
+      {kind === "star" ? (
+        <label className={FIELD_LABEL}>
+          Số sao
+          <select value={stars} onChange={(e) => setStars(Number(e.target.value))} className={`${FIELD} tabular`}>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <option key={n} value={n}>
+                {n} sao
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : (
+        <MoneyField
+          label="Tiền thưởng"
+          value={amount}
+          onChange={setAmount}
+          quick={[5_000, 10_000, 20_000]}
+          note={moneyError ? `Bội số 1.000đ, tối đa ${shortVnd(cap)} (mức mỗi tuần).` : undefined}
+        />
+      )}
+      <div>
+        <button
+          type="button"
+          disabled={!title.trim() || moneyError}
+          onClick={() => {
+            apply((s) =>
+              addChore(s, child.id, {
+                title,
+                reward: kind === "star" ? { kind: "star", stars } : { kind: "money", amount },
+                repeat,
+              }),
+            );
+            setTitle("");
+          }}
+          className="btn btn-secondary"
+        >
+          <Icon name="plus" size={16} />
+          Giao việc
+        </button>
+      </div>
+    </div>
   );
 }

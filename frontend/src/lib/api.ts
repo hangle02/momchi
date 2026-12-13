@@ -237,6 +237,11 @@ export const api = {
   familyGet: (userId: string) => request<FamilyView>(`${u(userId)}/family`),
   familyPut: (userId: string, data: unknown, version: number) =>
     put<FamilyView>(`${u(userId)}/family`, { data, version }),
+  /** Ba mẹ chuyển tiền cho con: trừ Quỹ và lưu Nhà Mình (đã cộng cho con) trong một request. */
+  familyPay: (
+    userId: string,
+    body: { data: unknown; version: number; child_id: string; incoming_id: string; fund_id: string; amount: number },
+  ) => post<{ family: FamilyView; state: UserState }>(`${u(userId)}/family/pay`, body),
   familyJoin: (userId: string, code: string) => post<FamilyView>(`${u(userId)}/family/join`, { code }),
   familyLeave: (userId: string) => post<FamilyView>(`${u(userId)}/family/leave`),
   familyRemove: (userId: string, memberId: string) =>

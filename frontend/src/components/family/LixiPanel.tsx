@@ -6,12 +6,15 @@ import {
   askWithdraw,
   confirmLixiSplit,
   daysBetween,
+  lixiGiftsThisYear,
   lixiSuggestFrom,
   lixiTotal,
   pocket,
   receive,
+  savedSoFar,
   setLixiSplit,
   splitAmounts,
+  startLixiYear,
 } from "../../lib/family";
 import type { Child, FamilyState } from "../../lib/family";
 import { formatShortDate } from "../../lib/format";
@@ -104,7 +107,8 @@ export default function LixiPanel({
     );
   }
 
-  const next = RELATIVES[child.incoming.length % RELATIVES.length];
+  const gifts = lixiGiftsThisYear(child);
+  const next = RELATIVES[gifts.length % RELATIVES.length];
   const tetIn = daysBetween(today, TET_2027);
   return (
     <>
@@ -121,8 +125,8 @@ export default function LixiPanel({
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <Money amount={total} format="short" className="text-[40px] leading-[48px] font-semibold text-ink" />
             <p className="text-sm text-muted">
-              {child.incoming.length > 0
-                ? `${child.incoming.length} lời chúc đã vào Quỹ. ${viewer === "child" ? "Con đọc từng lời chúc bên dưới nha." : ""}`
+              {gifts.length > 0
+                ? `${gifts.length} lời chúc đã vào Quỹ. ${viewer === "child" ? "Con đọc từng lời chúc bên dưới nha." : ""}`
                 : `Họ hàng quét QR, nhập tiền kèm lời chúc. Momchi gợi ý bật từ ${formatShortDate(lixiSuggestFrom())} (khoảng 23 tháng Chạp).`}
             </p>
             <div className="flex flex-wrap gap-3">
@@ -147,7 +151,7 @@ export default function LixiPanel({
         </div>
       </section>
       <Section title="Lời chúc">
-        <MessageFeed items={child.incoming} empty="Chưa có lời chúc nào. Tết tới, Quỹ sẽ đầy dần ở đây." max={20} />
+        <MessageFeed items={gifts} empty="Chưa có lời chúc nào. Tết tới, Quỹ sẽ đầy dần ở đây." max={20} />
       </Section>
     </>
   );
@@ -191,6 +195,7 @@ function LixiDone({ child, viewer, apply }: { child: Child; viewer: Viewer; appl
         <Money amount={saved} format="short" />
         ".
       </p>
+      <LixiBook child={child} viewer={viewer} apply={apply} flat />
       {viewer === "child" && (
         <div className="well flex flex-col gap-3">
           <p className="text-sm font-semibold text-ink">Muốn dùng tiền Để dành?</p>
@@ -210,4 +215,59 @@ function LixiDone({ child, viewer, apply }: { child: Child; viewer: Viewer; appl
       )}
     </Section>
   );
+}
+
+/** Sổ lì xì: mỗi Tết một dòng (tổng, số người gửi, cách chia) và phần Để dành tích lũy tới hôm nay.
+ *  Số tiền từng người gửi không hiện (tránh so bì giữa họ hàng). Ba mẹ mở lại Quỹ Lì Xì khi tới Tết. */
+export function LixiBook({
+  child,
+  viewer,
+  apply,
+  flat = false,
+}: {
+  child: Child;
+  viewer: Viewer;
+  apply: Apply;
+  flat?: boolean;
+}) {
+  const years = [...(child.lixiYears ?? [])].reverse();
+  const collecting = child.lixi && child.lixi.stage !== "done";
+  if (years.length === 0 && (viewer === "child" || collecting)) return null;
+  const body = (
+    <>
+      {years.length > 0 ? (
+        <ul className="flex flex-col divide-y divide-rule">
+          {years.map((y) => (
+            <li key={y.date} className="flex flex-col gap-0.5 py-2 text-sm">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="font-medium text-ink">Tết {y.year}</span>
+                <Money amount={y.total} format="short" className="font-semibold text-ink" />
+              </div>
+              <span className="text-xs text-muted">
+                {y.givers} người gửi · chia {y.split[0]}/{y.split[1]}/{y.split[2]} (tiêu dần, để dành, mục tiêu)
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-muted">Chưa có năm nào. Tết tới, mở Quỹ Lì Xì để họ hàng gửi kèm lời chúc.</p>
+      )}
+      {years.length > 0 && (
+        <p className="flex items-center justify-between gap-3 rounded-tile bg-raised px-4 py-3 text-sm">
+          <span className="text-muted">Để dành tới hôm nay</span>
+          <Money amount={savedSoFar(child)} format="short" className="font-semibold text-ink" />
+        </p>
+      )}
+      {viewer === "parent" && !collecting && (
+        <div>
+          <button type="button" onClick={() => apply((s) => startLixiYear(s, child.id))} className="btn btn-secondary">
+            <Icon name="qr" size={16} />
+            Mở Quỹ Lì Xì Tết này
+          </button>
+        </div>
+      )}
+    </>
+  );
+  if (flat) return <div className="flex flex-col gap-3 border-t border-rule pt-3">{body}</div>;
+  return <Section title="Sổ lì xì">{body}</Section>;
 }

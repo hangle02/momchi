@@ -1459,8 +1459,8 @@ class FamilyMember(BaseModel):
 
 class FamilyRecord(BaseModel):
     """Nhà Mình của một chủ nhà (ba/mẹ tạo đầu tiên). `data` là nguyên JSON FamilyState của frontend
-    (logic Nhà Mình chạy ở frontend, frontend/src/lib/family.ts); backend chỉ lo mã mời, thành viên
-    và chống ghi đè (version tăng mỗi lần ghi)."""
+    (logic Nhà Mình chạy ở frontend, frontend/src/lib/family.ts); backend lo mã mời, thành viên,
+    chống ghi đè (version tăng mỗi lần ghi) và kiểm sổ tiền từng con (app/family_ledger.py)."""
 
     owner: str
     version: int = 0
@@ -1493,6 +1493,24 @@ class FamilyView(BaseModel):
 class FamilySaveRequest(BaseModel):
     data: dict[str, Any]
     version: int = Field(ge=0)
+
+
+class FamilyPayRequest(BaseModel):
+    """POST /users/{id}/family/pay: ba mẹ chuyển tiền cho con trong một request. `data` là bản Nhà
+    Mình đã cộng tiền cho con (frontend tính bằng hàm thuần), có khoản nhận mới `incoming_id`;
+    backend trừ `amount` từ Quỹ `fund_id` của ba mẹ rồi mới lưu, hỏng bước nào thì không đổi gì."""
+
+    data: dict[str, Any]
+    version: int = Field(ge=0)
+    child_id: str = Field(min_length=1, max_length=40)
+    incoming_id: str = Field(min_length=1, max_length=40)
+    fund_id: str = Field(min_length=1, max_length=60)
+    amount: VND = Field(gt=0)
+
+
+class FamilyPayResult(BaseModel):
+    family: FamilyView
+    state: UserState  # UserState của ba mẹ sau khi trừ Quỹ
 
 
 class FamilyJoinRequest(BaseModel):

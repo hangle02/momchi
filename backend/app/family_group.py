@@ -6,7 +6,8 @@
 - Tài khoản khác bấm "Mình là con" rồi nhập mã: mã của con → vai con (gắn với đúng con đó); mã ba mẹ
   → vai ba/mẹ cùng quản lý. Mỗi user ở tối đa một nhà; rời nhóm thì quay về nhà của mình.
 - `data` là nguyên FamilyState của frontend (logic tiền Nhà Mình ở frontend/src/lib/family.ts).
-  Backend không đọc số tiền, chỉ chống ghi đè: ghi kèm `version`, sai version thì 409.
+  Chống ghi đè: ghi kèm `version`, sai version thì 409. Số tiền do `family_ledger` kiểm (sổ của
+  từng con phải khớp, lịch sử chỉ thêm, vai con không tự cộng tiền / tự duyệt), sai thì 422.
 
 Không có đường nào cho thành viên đọc UserState, giao dịch hay Quỹ của chủ nhà: chỉ có Nhà Mình.
 """
@@ -19,7 +20,7 @@ import secrets
 from datetime import UTC, datetime
 from typing import Any
 
-from app import identity
+from app import family_ledger, identity
 from app.models import FamilyMember, FamilyMemberView, FamilyRecord, FamilyView
 from app.store.base import FamilyConflict, Store
 from app.store.personas import load_persona
@@ -46,6 +47,8 @@ MSG_REMOVE_PARENTS_ONLY = "Chỉ ba mẹ mới gỡ được thành viên khỏi
 MSG_REMOVE_OWNER_ONLY = "Chỉ người tạo Nhà Mình mới gỡ được ba/mẹ cùng quản lý."
 MSG_REMOVE_SELF = "Muốn rời nhà thì bạn bấm Rời Nhà Mình này nha."
 MSG_NO_MEMBER = "Thành viên này không còn trong nhà nữa."
+MSG_PAY_PARENTS_ONLY = "Chỉ ba mẹ mới chuyển tiền cho con được."
+MSG_PAY_MISMATCH = "Khoản chuyển cho con chưa khớp, bạn tải lại Nhà Mình rồi thử lại nha."
 
 
 class FamilyError(Exception):
@@ -177,9 +180,9 @@ def get_view(store: Store, uid: str) -> FamilyView:
     return _view(store, uid, record, member)
 
 
-def save(store: Store, uid: str, data: dict[str, Any], version: int) -> FamilyView:
-    """Ghi FamilyState vào nhà uid đang ở. Sai version → 409 (frontend tải bản mới rồi áp lại
-    thay đổi)."""
+def _prepare(store: Store, uid: str, data: dict[str, Any],
+             version: int) -> tuple[FamilyRecord, FamilyMember | None]:
+    """Mọi phép kiểm trước khi ghi (chưa ghi gì): dạng, cỡ, version, phạm vi con, sổ tiền."""
     if not isinstance(data.get("children"), list):
         raise FamilyError(422, MSG_BAD_DATA)
     if len(json.dumps(data)) > MAX_DATA_BYTES:
@@ -189,8 +192,18 @@ def save(store: Store, uid: str, data: dict[str, Any], version: int) -> FamilyVi
         record = _new_record(store, uid)
     if version != record.version:
         raise FamilyError(409, MSG_STALE)
-    if member and member.role == "child" and member.child_id:
-        _check_child_scope(record.data, data, member.child_id)
+    child_id = member.child_id if member and member.role == "child" else None
+    if child_id:
+        _check_child_scope(record.data, data, child_id)
+    try:
+        family_ledger.check(record.data, data, child_id=child_id)
+    except family_ledger.LedgerError as exc:
+        raise FamilyError(422, exc.message) from exc
+    return record, member
+
+
+def _commit(store: Store, uid: str, record: FamilyRecord, member: FamilyMember | None,
+            data: dict[str, Any]) -> FamilyView:
     expected = record.version
     record.data = _assign_codes(store, record, data)
     record.version += 1
@@ -202,6 +215,56 @@ def save(store: Store, uid: str, data: dict[str, Any], version: int) -> FamilyVi
     except FamilyConflict as exc:
         raise FamilyError(409, MSG_STALE) from exc
     return _view(store, uid, record, member if member in record.members else None)
+
+
+def save(store: Store, uid: str, data: dict[str, Any], version: int) -> FamilyView:
+    """Ghi FamilyState vào nhà uid đang ở. Sai version → 409 (frontend tải bản mới rồi áp lại
+    thay đổi)."""
+    record, member = _prepare(store, uid, data, version)
+    return _commit(store, uid, record, member, data)
+
+
+# ---------- ba mẹ chuyển tiền cho con (POST …/family/pay) ----------
+
+
+class PayDraft:
+    """Bản Nhà Mình đã kiểm, chờ khoản trừ Quỹ của ba mẹ được tính xong mới ghi."""
+
+    def __init__(self, record: FamilyRecord, member: FamilyMember | None, data: dict[str, Any],
+                 entry: dict[str, Any], child_name: str) -> None:
+        self.record = record
+        self.member = member
+        self.data = data
+        self.entry = entry
+        self.child_name = child_name
+
+
+def pay_prepare(store: Store, uid: str, data: dict[str, Any], version: int, child_id: str,
+                incoming_id: str, amount: int) -> PayDraft:
+    """Kiểm bản Nhà Mình đi kèm một khoản ba mẹ chuyển cho con: người gửi là ba/mẹ, bản mới có
+    đúng một khoản nhận mới `incoming_id` của con đó, từ "Ba mẹ", đúng số tiền. Chưa ghi gì."""
+    record, member = _prepare(store, uid, data, version)
+    if member is not None and member.role == "child":
+        raise FamilyError(403, MSG_PAY_PARENTS_ONLY)
+    data = json.loads(json.dumps(data))  # bản sao: sẽ gắn dấu đã trả vào khoản nhận
+    child = next((c for c in _children(data) if str(c.get("id")) == child_id), None)
+    if child is None:
+        raise FamilyError(422, MSG_PAY_MISMATCH)
+    before = next((c for c in _children(record.data) if str(c.get("id")) == child_id), {})
+    old_ids = {str(m.get("id")) for m in family_ledger.incoming(before)}
+    entry = next((m for m in family_ledger.incoming(child)
+                  if str(m.get("id")) == incoming_id), None)
+    if (entry is None or incoming_id in old_ids or entry.get("from") != family_ledger.PARENT_FROM
+            or entry.get("amount") != amount):
+        raise FamilyError(422, MSG_PAY_MISMATCH)
+    return PayDraft(record, member, data, entry, str(child.get("name") or "con"))
+
+
+def pay_commit(store: Store, uid: str, draft: PayDraft, payment_id: str) -> FamilyView:
+    """Ghi bản Nhà Mình, khoản nhận gắn `paid` = id giao dịch trừ Quỹ của ba mẹ. 409 nếu nhà vừa
+    được ghi ở máy khác (khi đó nơi gọi chưa ghi khoản trừ Quỹ, nên không mất tiền)."""
+    draft.entry["paid"] = payment_id
+    return _commit(store, uid, draft.record, draft.member, draft.data)
 
 
 def _count_failure(store: Store, uid: str) -> None:
