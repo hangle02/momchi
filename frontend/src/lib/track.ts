@@ -1,7 +1,8 @@
 /** Thu dữ liệu trải nghiệm (docs/tracking-plan.md). Gom sự kiện rồi gửi theo lô tới POST /api/events.
  *
  * Backend tự ghi mọi request API; ở đây chỉ ghi những gì backend không thấy: xem màn nào, bao lâu,
- * khảo sát cuối, góp ý, lỗi hiện ra cho người dùng. Gửi lỗi thì bỏ, không bao giờ làm phiền
+ * mọi cú bấm vào nút/link (`ui_click`, đặt tên rõ bằng `data-track="..."`, tắt bằng
+ * `data-track="off"`), khảo sát cuối, góp ý, lỗi hiện ra cho người dùng. Gửi lỗi thì bỏ, không bao giờ làm phiền
  * người dùng. Tên sự kiện phải có trong `CLIENT_EVENTS` của backend/app/tracking.py. */
 
 import { getDemoSession } from "./session";
@@ -15,7 +16,8 @@ export type TrackEvent =
   | "survey_answered"
   | "survey_dismissed"
   | "feedback_sent"
-  | "client_error";
+  | "client_error"
+  | "ui_click";
 
 type Props = Record<string, string | number | boolean | null | undefined>;
 
@@ -119,6 +121,55 @@ export function trackScreen(path: string): void {
   track("screen_view", { screen: path, from });
 }
 
+// ---------- Click ----------
+
+/** Phần tử bấm được. Ô nhập chữ không nằm trong danh sách: không bao giờ ghi nội dung người dùng gõ. */
+const CLICKABLE =
+  "[data-track], button, a[href], summary, label, [role=button], [role=tab], [role=switch], " +
+  "[role=menuitem], [role=option], [role=checkbox], [role=radio], [role=link], " +
+  "input[type=checkbox], input[type=radio], input[type=submit], input[type=button]";
+const MAX_LABEL = 60;
+
+/** Đủ dùng cho `clickInfo`: test truyền đối tượng giả vì vitest chạy không có DOM. */
+export interface ClickTarget {
+  tagName: string;
+  textContent: string | null;
+  getAttribute(name: string): string | null;
+  closest(selector: string): ClickTarget | null;
+}
+
+function clean(s: string | null | undefined): string {
+  return (s ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_LABEL);
+}
+
+/** Từ phần tử bị bấm, tìm nút gần nhất và tên của nó. `null`: không phải nút, hoặc `data-track="off"`. */
+export function clickInfo(target: ClickTarget | null): Props | null {
+  const el = target?.closest(CLICKABLE) ?? null;
+  if (!el) return null;
+  const tag = el.tagName.toLowerCase();
+  const named = el.getAttribute("data-track");
+  if (named === "off") return null;
+  const type = el.getAttribute("type");
+  const inputLabel = tag === "input" && (type === "submit" || type === "button") ? el.getAttribute("value") : null;
+  const label =
+    clean(named) ||
+    clean(el.getAttribute("aria-label")) ||
+    clean(inputLabel) ||
+    clean(el.textContent) ||
+    clean(el.getAttribute("title")) ||
+    clean(el.getAttribute("name")) ||
+    null;
+  const href = tag === "a" ? el.getAttribute("href") : null;
+  return {
+    label,
+    tag,
+    role: el.getAttribute("role"),
+    named: Boolean(named),
+    // Chỉ đường dẫn nội bộ, bỏ query (có thể chứa session).
+    href: href && href.startsWith("/") ? href.split(/[?#]/)[0] : href ? "external" : null,
+  };
+}
+
 let installed = false;
 
 /** Một lần khi app khởi động: đo thời gian thấy màn, gửi lô khi ẩn tab, ghi lỗi JS. */
@@ -138,6 +189,19 @@ export function installTracking(): void {
     }
   });
   window.addEventListener("pagehide", () => flush(true));
+  // Pha capture: vẫn thấy click dù component gọi stopPropagation.
+  document.addEventListener(
+    "click",
+    (e) => {
+      try {
+        const info = clickInfo(e.target instanceof Element ? e.target : null);
+        if (info) track("ui_click", { screen: screen?.path, ...info });
+      } catch {
+        /* bỏ qua: tracking không được làm hỏng app */
+      }
+    },
+    { capture: true },
+  );
   window.addEventListener("error", (e) => {
     track("client_error", { screen: screen?.path, message: String(e.message).slice(0, 200) });
   });

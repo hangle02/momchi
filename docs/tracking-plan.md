@@ -89,6 +89,10 @@ dòng `event: "api"`, báo cáo tự suy ra "duyệt kế hoạch", "thanh toán
 | `survey_answered` | gửi khảo sát cuối | `survey`, `control`, `feeling`, `activate`, `why_not` |
 | `feedback_sent` | nút Góp ý | `screen`, `rating`, `text` |
 | `client_error` | lỗi JS / API lỗi hiện ra cho người dùng | `screen`, `message` (cắt 200 ký tự) |
+| `ui_click` | mọi cú bấm vào nút, link, tab, công tắc, ô chọn (listener chung, pha capture) | `screen`, `label` (`data-track` → `aria-label` → chữ trên nút, cắt 60 ký tự), `tag`, `role`, `named` (có `data-track` không), `href` (đường dẫn nội bộ không kèm query, hoặc `external`) |
+
+`ui_click` ghi tự động, không cần sửa component. Nút cần tên ổn định để phân tích thì gắn
+`data-track="ten_su_kien"`; nút không muốn ghi thì `data-track="off"`. Ô nhập chữ không bao giờ bị ghi.
 
 Gửi theo lô (tối đa 20 sự kiện hoặc 10 giây), `navigator.sendBeacon` khi ẩn / đóng tab. Mọi
 request API gửi kèm header `X-Anon-Id` để nối với sự kiện backend.

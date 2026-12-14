@@ -119,8 +119,9 @@ Ngày demo mặc định là **thứ 2, 2/11/2026**. Mỗi giám khảo có phi�
 3. Ở Tổng quan → **Thử thanh toán**: GrabFood 85k và GrabBike 45k đều trừ Quỹ Chi tiêu (ví đệm trả trước, Momchi nạp lại).
    GrabMart 156k: Momchi hỏi 1 chạm "tính vào Quỹ nào?" → chọn Quỹ, tick "Lần sau cũng vậy". Bấm GrabMart lần nữa: không hỏi lại.
 4. Bấm **Cần tiền gấp** → **Dùng tình huống mẫu** (đồng hồ lùi về 28/10, vỡ màn hình 1,5tr) → Lập phương án.
-   Momchi gom từ Dự phòng, Đồ dùng, Vui chơi và **ứng tạm 747k từ Quỹ Nhà**, hoàn vào 3/11 bằng tiền mẹ chuyển 2/11,
-   kèm chia tạm 48% cho Quỹ Nhà để đủ tiền trọ 5/11. Bấm **Gom & thanh toán** → thẻ kết thúc. Bấm **Về ngày demo**.
+   Momchi gom đúng 1,5tr từ Dự phòng, Đồ dùng, Vui chơi và **ứng tạm 419k từ Quỹ Nhà**, hoàn vào 3/11 bằng tiền mẹ
+   chuyển 2/11, kịp tiền trọ 5/11. Mỗi Quỹ một thanh: lấy bao nhiêu, còn bao nhiêu; dòng dưới báo tiền ăn tới 2/11 có
+   thể hụt khoảng 328k (chỉ báo, không gom thêm). Bấm **Gom về Ví MoMo** → thẻ kết thúc. Bấm **Về ngày demo**.
 
 **An (văn phòng)** (Đặt lại demo → chọn An)
 5. Xem "Momchi hiểu bạn": đi siêu thị mỗi chủ nhật ~600k. Duyệt kế hoạch: 6 Quỹ (An có Quỹ Ăn uống và Quỹ Di chuyển riêng; tiền thừa trong ví cuối tháng vào Quỹ Dự phòng).

@@ -198,7 +198,13 @@ Momchi chỉ viết **nháp** quy tắc, người dùng là người **ký duy�
      (luôn giữ lại tiền ăn tối thiểu đến lần có tiền kế tiếp) → Quỹ Nhà (chỉ khi hạn trả còn xa).
    - Chỉ ứng từ Quỹ Nhà khi **tiền chắc chắn sẽ về trước hạn trừ 2 ngày** đủ để hoàn lại.
      Khoản thu không đều chỉ được tính một phần.
-   - Hiện từng nguồn kèm thanh kéo để chỉnh, lịch hoàn trả, và cảnh báo rủi ro nếu có.
+   - **Gom đúng số người dùng cần**, không cộng thêm tiền ăn (thấy gom nhiều hơn số mình nhập là khó hiểu). Tiền ăn
+     tới lần có tiền kế tiếp có thể hụt thì chỉ báo một dòng: "Tiền ăn tới 2/11 có thể hụt khoảng 328k, Momchi sẽ
+     nhắc trước."
+   - Thẻ phương án đọc bằng mắt, không bằng đoạn chữ: tiêu đề "Gom 1,5tr cho …", rồi **mỗi Quỹ một thanh** (màu của
+     Quỹ: phần đậm là số bị lấy, phần nhạt là phần còn lại; dưới thanh "Còn X / Y" và "Momchi tự hoàn trước dd/mm"
+     nếu là khoản ứng), dòng "Đủ X rồi" / "Gom được X, còn thiếu Y". Lời Momchi gập trong "Momchi giải thích".
+   - "Xem chi tiết" mở thanh kéo để chỉnh từng nguồn (thanh Quỹ đổi theo), lịch hoàn trả, và cảnh báo rủi ro nếu có.
    - Người dùng bấm nút gom một lần: **"Gom về Ví MoMo"** (giữ riêng trong ví cho khoản này), hoặc **"Gom & trả …"** khi
      đang trả dở một khoản. Quỹ là nguồn thanh toán (capability có sẵn).
 3. **Hoàn trả tự động**: có tiền về thì trả khoản ứng có hạn gần nhất trước. Thẻ đếm ngược
@@ -216,6 +222,8 @@ Momchi phải nói rõ tình huống đang là loại nào:
 
 ### E. Hỏi Momchi (chat)
 - Gợi ý câu hỏi: "Tháng sau mình đi Đà Lạt 3 triệu", "Sao quỹ ăn uống hết nhanh vậy?", "Cơm trưa 55k" (ghi khoản tiền mặt).
+  Trên điện thoại gợi ý nằm **một hàng vuốt ngang** ngay trên ô nhập (chip nhỏ, không xuống dòng) để không chiếm chỗ
+  của cuộc trò chuyện; máy tính thì xuống dòng như thường.
 - Mọi thay đổi Momchi muốn làm đều thành **thẻ đề xuất ngay trong chat** (Duyệt / Sửa / Bỏ qua), có liên kết tới Mô phỏng.
 
 ### F. Trừ đúng Quỹ khi thanh toán (payment routing)

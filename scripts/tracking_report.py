@@ -223,6 +223,13 @@ def report(events: list[dict]) -> list[str]:
                    for es in people.values())
     w(f"- Màn cuối cùng trước khi rời app: {dict(last.most_common(8))}")
 
+    clicks = Counter(((e.get("props") or {}).get("screen"), (e.get("props") or {}).get("label"))
+                     for e in events if e.get("event") == "ui_click")
+    w("")
+    w(f"## Nút bấm: {sum(clicks.values())} lượt")
+    for (screen, label), n in clicks.most_common(20):
+        w(f"- {screen} · {label or '(không tên)'}: {n}")
+
     fb = [e for e in events if e.get("event") == "feedback_sent"]
     w("")
     w(f"## Góp ý: {len(fb)}")

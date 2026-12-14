@@ -238,7 +238,7 @@ the [user research report](docs/research/bao-cao-nguoi-dung.md)):
 | **Unexpected costs** | Motorbike repair 650k (Sep 2026). Friends owe 320k (movie tickets, group hotpot) |
 | **Proposed Funds** | 5 Funds: Housing & Bills, Spending (food + transport combined), Fun, Personal Care, Emergency (also receives month-end wallet leftovers, earns interest) |
 | **Pain** | Mom's money arrives and must be held for rent three days later; one small incident at month-end breaks the whole plan |
-| **Momchi's moment** | Oct 28: a 1.5M broken screen. Momchi draws from Emergency, Personal Care and Fun, **advances 747k from the Housing Fund**, and repays it automatically on Nov 3 from mom's Nov 2 transfer. Rent on Nov 5 is still covered |
+| **Momchi's moment** | Oct 28: a 1.5M broken screen. Momchi draws from Emergency, Personal Care and Fun, **advances 419k from the Housing Fund**, and repays it automatically on Nov 3 from mom's Nov 2 transfer. Rent on Nov 5 is still covered. It gathers exactly the 1.5M she needs; food money until Nov 2 may run ~328k short, which Momchi only flags |
 | **To validate** | Do students trust an advance from the Housing Fund? Does "like mom" feel caring or controlling? |
 
 #### An, office worker: "Payday, then it's gone"
@@ -497,7 +497,9 @@ GrabFood → Food Fund, GrabBike → Transport Fund.
 
 - **Layer 1, internal advance** (a plan within seconds): draw first from Funds needed latest, including Housing if money
   is **certain** to arrive at least two days before the due date. Includes a repayment schedule and an auto-repay rule.
-  Example, Bình: a 747k advance from Housing, repaid Nov 3 from mom's Nov 2 transfer; rent on Nov 5 is still covered.
+  Example, Bình: a 419k advance from Housing, repaid Nov 3 from mom's Nov 2 transfer; rent on Nov 5 is still covered.
+  Momchi gathers exactly the amount needed, never more; if food money until the next income may run short, the plan
+  says so in one line instead of gathering extra.
 - **Layer 2, outside help** (opens at D-3 if not fully repaid): remind friends who owe money, a temporary group Fund for
   family, temporary belt-tightening, pausing subscriptions. Momchi drafts messages; **the user sends them**. Borrowing is
   a last resort and never promoted.

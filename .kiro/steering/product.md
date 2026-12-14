@@ -50,7 +50,8 @@ gắn cho mỗi Quỹ một **quy tắc** dễ hiểu, **trừ đúng Quỹ** kh
    không có từng món.
 7. **Cần tiền gấp, ứng cứu 2 lớp**:
    - Lớp 1 *ứng nội bộ*: lấy từ Quỹ lâu nữa mới cần, kể cả Quỹ Nhà nếu tiền **chắc chắn** về trước hạn
-     trừ 2 ngày; tự hoàn trả.
+     trừ 2 ngày; tự hoàn trả. Gom **đúng số người dùng cần**; tiền ăn tới lần có tiền kế tiếp có thể hụt thì
+     chỉ báo trước, không gom thêm.
    - Lớp 2 *gom từ bên ngoài* (mở ở D-3 nếu chưa hoàn đủ): giảm số tiền cần chi, tằn tiện tạm thời, dừng gói
      đăng ký, nhắc bạn bè trả nợ, **Quỹ nhóm tạm** nhờ gia đình. Vay chỉ là phương án cuối, không chủ động mời.
    - Phân biệt "cần" (hỏng máy) và "muốn" (du lịch tùy hứng). Không dùng Dự phòng cho "muốn".

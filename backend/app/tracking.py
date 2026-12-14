@@ -7,7 +7,7 @@ Hai nguồn:
 - `TrackingMiddleware`: mỗi request `/api/*` thành một sự kiện `api` (route, status, ms, body gửi
   lên trừ mật khẩu / ảnh, các lượt gọi LLM của request, và `trace.note(...)` route đã ghi: nguồn
   kế hoạch, Quỹ trừ, câu trả lời chat…). Dùng lại bộ ghi của AI Lab (`llm/trace.py`).
-- `POST /api/events` (frontend): xem màn nào, khảo sát cuối, góp ý (`CLIENT_EVENTS`).
+- `POST /api/events` (frontend): xem màn nào, bấm nút nào, khảo sát cuối, góp ý (`CLIENT_EVENTS`).
 
 Ghi sự kiện lỗi không bao giờ làm hỏng request chính: bắt hết, chỉ log cảnh báo.
 """
@@ -41,7 +41,7 @@ log = logging.getLogger(__name__)
 # Sự kiện frontend được nhận (tên khác bị bỏ, không báo lỗi để client cũ không vỡ).
 CLIENT_EVENTS = frozenset({
     "screen_view", "screen_time", "persona_chosen", "why_opened", "survey_shown",
-    "survey_answered", "survey_dismissed", "feedback_sent", "client_error",
+    "survey_answered", "survey_dismissed", "feedback_sent", "client_error", "ui_click",
 })
 MAX_CLIENT_BATCH = 50
 MAX_PROPS_CHARS = 4000  # mỗi sự kiện frontend (góp ý dài nhất ~2000 ký tự)

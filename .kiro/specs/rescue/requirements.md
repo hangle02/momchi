@@ -15,7 +15,9 @@ Nguồn: design.md §7D, §7G; `.kiro/steering/ai-guidelines.md` (mục Rescue);
 ## R2. Lớp 1: ứng nội bộ
 1. Lấy từ Quỹ có `needed_by` xa nhất trước (Sinh lời/Dự phòng → Mục tiêu → Quỹ chi tiêu "muốn" /
    Đồ dùng → phần dư Quỹ thiết yếu → Quỹ Nhà sau cùng). Bỏ qua Quỹ `ai_locked`.
-2. Luôn giữ lại tiền ăn/đi lại tối thiểu đến lần có tiền kế tiếp.
+2. Luôn giữ lại tiền ăn/đi lại tối thiểu đến lần có tiền kế tiếp (không lấy phần đó của ví / Quỹ thiết yếu).
+   Số cần gom = đúng khoản cần chi: phần tiền ăn còn thiếu (`gap − need`) không gom thêm, chỉ báo một câu;
+   ví âm trong mức đó khi mô phỏng không tính là rủi ro (không giảm ứng Quỹ Nhà, không chặn thanh kéo).
 3. Quỹ Nhà & Hóa đơn chỉ được ứng khi tiền về trước `needed_by − 2 ngày` (tính theo R1.5) ≥ số ứng,
    và không đụng tiền hóa đơn đến hạn trước khoản thu đó.
 4. Quỹ Nhà / Mục tiêu có hạn bị ứng → `InternalAdvance` (hạn hoàn = hạn − 2 ngày) + rule `repay_first`.
@@ -39,8 +41,8 @@ Nguồn: design.md §7D, §7G; `.kiro/steering/ai-guidelines.md` (mục Rescue);
 1. `POST /users/{id}/rescue` → RescuePlan (lưu nháp vào phiên).
 2. `POST /users/{id}/rescue/{plan_id}/confirm` {adjustments} → UserState (hợp đồng FE có sẵn) và
    `POST /users/{id}/rescue/confirm` {plan, adjustments} → RescueConfirmResult.
-3. Confirm: rút tiền lớp 1 vào ví, đủ thì trả khoản cần chi (ghi giao dịch), phần cho tiền ăn vào Quỹ
-   thiết yếu; tạo InternalAdvance + `repay_first`; Lời dặn cho các nguồn lớp 2; ActionLog kèm lý do
+3. Confirm: rút tiền lớp 1 vào ví, đủ thì trả khoản cần chi (ghi giao dịch), phần người dùng kéo thêm quá
+   khoản cần chi (tối đa phần tiền ăn còn thiếu) vào Quỹ thiết yếu; tạo InternalAdvance + `repay_first`; Lời dặn cho các nguồn lớp 2; ActionLog kèm lý do
    (user bấm "Gom & thanh toán" = đồng ý rõ ràng, kể cả ứng Quỹ Nhà).
 4. Bảo toàn tiền, không Quỹ âm; 422 nếu nguồn vượt số dư / Quỹ khóa / trái quy tắc "muốn";
    404 nếu không có phương án; 409 nếu đã xác nhận hoặc phương án đã cũ (khác ngày).

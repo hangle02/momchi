@@ -112,6 +112,18 @@ def test_client_events_whitelisted_and_capped(events_dir):
     assert fb["props"] == {"_omitted": True}
 
 
+def test_ui_click_accepted(events_dir):
+    r = client.post("/api/events", headers={"X-Demo-Session": "s1"}, json={
+        "anon_id": ANON, "user": "vanphong",
+        "events": [{"event": "ui_click", "ts": "2026-12-14T10:00:00",
+                    "props": {"screen": "/home", "label": "Cần tiền gấp", "tag": "button"}}],
+    })
+    assert r.status_code == 204
+    (click,) = _events(events_dir)
+    assert click["event"] == "ui_click"
+    assert click["props"] == {"screen": "/home", "label": "Cần tiền gấp", "tag": "button"}
+
+
 def test_client_events_bad_payload_still_204(events_dir):
     for body in (b"not json", b"[]", b'{"events": "x"}'):
         r = client.post("/api/events", content=body, headers={"Content-Type": "text/plain"})
