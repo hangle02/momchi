@@ -112,7 +112,10 @@ def test_sinhvien_advances_from_bills_repaid_by_mom_before_rent():
     assert srcs[0].fund_id == "du-phong"  # không có hạn (needed_by xa nhất) trước
     assert srcs[-1].fund_id == "nha"  # Quỹ Nhà sau cùng
     assert "chi-tieu" not in {s.fund_id for s in srcs}  # giữ tiền ăn tối thiểu
-    assert l1_total(plan) == plan.gap  # cần chi + tiền ăn còn thiếu đến 2/11
+    assert l1_total(plan) == plan.need  # gom đúng số cần chi, không gom thêm tiền ăn
+    # tiền ăn tới 2/11 còn thiếu: chỉ báo một câu
+    assert R.food_deficit(plan) == plan.gap - plan.need > 0
+    assert f"có thể hụt khoảng {R.money(R.food_deficit(plan))}" in plan.summary
     [adv] = plan.advances
     nha = next(s for s in srcs if s.fund_id == "nha")
     assert adv.from_fund == "nha" and adv.amount == nha.amount
@@ -140,14 +143,16 @@ def test_sinhvien_confirm_conserves_money_and_projection_repays_on_mom_day():
     assert "Bạn đã xác nhận \"Gom & thanh toán\"" in res.action.reason
     assert "đồng ý rõ ràng" not in res.action.reason
     assert res.proposals == []
-    # phần tiền ăn gom thêm vào Quỹ thiết yếu (không nằm ở ví để bị quét cuối ngày)
+    # không gom thêm tiền ăn: Quỹ thiết yếu giữ nguyên
     before = next(f for f in state.funds if f.id == "chi-tieu").balance
     after = next(f for f in res.state.funds if f.id == "chi-tieu").balance
-    assert after - before == plan.gap - plan.need
-    # Chạy tiếp rule engine: tiền mẹ 2/11 hoàn đủ khoản ứng, không Quỹ nào âm.
+    assert after == before
+    # Chạy tiếp rule engine: tiền mẹ 2/11 hoàn đủ khoản ứng; ngoài phần tiền ăn vốn đã thiếu
+    # (đã báo trước) không rủi ro nào khác.
     _, _, daily, day, _ = inputs("sinhvien")
-    risks = R.project(res.state, analysis, day, date(2026, 11, 6), daily)
-    assert risks == []
+    risks = R.project_detail(res.state, analysis, day, date(2026, 11, 6), daily)
+    assert not any(r.kind == "unrepaid" for r in risks)
+    assert R.beyond_food(risks, R.food_deficit(plan)) == []
 
 
 def test_confirm_twice_409_and_stale_409():
@@ -189,7 +194,8 @@ def test_adjustments_validated_and_recomputed():
                            now(st.today), analysis, daily)
     assert res.state.advances[0].amount == nha + 100_000
     assert total(res.state) == total(state) - plan.need
-    assert R.project(res.state, analysis, day, date(2026, 11, 6), daily) == []
+    risks = R.project_detail(res.state, analysis, day, date(2026, 11, 6), daily)
+    assert R.beyond_food(risks, R.food_deficit(plan)) == []
 
 
 # ---------- vanphong: "muốn" → không đụng Dự phòng / Quỹ Nhà ----------
@@ -235,14 +241,22 @@ def test_freelancer_uncertain_income_goes_to_layer2():
     for i in analysis.upcoming_income:
         by_source[i.source] = by_source.get(i.source, 0) + R.counted_amount(i)
     assert sum(s.amount for s in extra) == sum(by_source.values())  # chỉ tính 50%
-    group = next(s for s in plan.sources if s.kind == "group_fund")
+    assert l1_total(plan) + plan.shortfall == plan.need  # không gom thêm tiền ăn
+    assert f"có thể hụt khoảng {R.money(R.food_deficit(plan))}" in plan.summary
+    group = next(s for s in big_freelancer_plan().sources if s.kind == "group_fund")
     assert group.message  # tin nhờ gia đình, user tự gửi
     assert group.message.endswith(R.VERIFY_LINE)  # "Kiểm trước tin sau" cho người thân
-    assert l1_total(plan) + plan.shortfall == max(plan.need, plan.gap)
+
+
+def big_freelancer_plan() -> RescuePlan:
+    """Freelancer cần số lớn (các cách lớp 2 khác không đủ) → có nguồn nhờ gia đình."""
+    state, analysis, daily, day, sc = inputs("freelancer")
+    return R.plan_rescue(state, analysis, 9_000_000, sc["reason"], sc["is_need"], day,
+                         plan_id="rescue-freelancer", daily_by_category=daily)
 
 
 def test_verify_line_added_once_even_when_llm_rewrites_family_message():
-    plan, _, _ = make_plan("freelancer")
+    plan = big_freelancer_plan()
     rewritten = R.RescueTexts(question="Máy còn bảo hành không?", summary="x" * 30,
                               family_message="Cả nhà ơi, con cần nhà mình góp giúp nha.")
     group = next(s for s in R._with_texts(plan, rewritten).sources if s.kind == "group_fund")
@@ -257,7 +271,7 @@ def test_layer1_sources_never_exceed_balances_for_all_personas():
         bal = {f.id: f.balance for f in state.funds} | {WALLET_ID: state.wallet_balance}
         for s in fund_sources(plan):
             assert 0 < s.amount <= bal[s.fund_id], (persona, s)
-        assert l1_total(plan) + plan.shortfall == max(plan.need, plan.gap), persona
+        assert l1_total(plan) + plan.shortfall == plan.need, persona
 
 
 # ---------- Quỹ Nhà chỉ khi tiền chắc chắn về kịp; credit chỉ khi mọi cách khác không đủ ----
@@ -547,14 +561,16 @@ def test_bug1_bills_fund_covers_rent_after_repay_and_split():
     st = R.remember_plan(state, plan)
     res = R.confirm_rescue(st, plan.id, {}, now(st.today))
     assert any(r.type == "on_income_split" and r.expires_on for r in res.state.rules)
-    assert R.project(res.state, analysis, day, date(2026, 11, 6), daily) == []
+    risks = R.project_detail(res.state, analysis, day, date(2026, 11, 6), daily)
+    assert R.beyond_food(risks, R.food_deficit(plan)) == []
     nha = _nha_after_mom(res.state, analysis, daily, day, date(2026, 11, 6))
     assert nha[date(2026, 11, 5)] >= 2_800_000  # đủ tiền trọ trước khi trừ
     # Không có chia tạm thì Quỹ Nhà thiếu thật 112k → câu rủi ro đúng bản chất
     no_split = res.state.model_copy(update={"rules": [
         r for r in res.state.rules if not (r.type == "on_income_split" and r.expires_on)]})
     risks = R.project(no_split, analysis, day, date(2026, 11, 6), daily)
-    assert any("Quỹ Nhà & Hóa đơn thiếu 112k cho Tiền trọ 5/11" in r for r in risks), risks
+    assert any(r.startswith("Quỹ Nhà & Hóa đơn thiếu") and r.endswith("cho Tiền trọ 5/11.")
+               for r in risks), risks
 
 
 def test_bug1_without_split_room_reduces_bills_advance():
@@ -601,10 +617,10 @@ def test_bug3_max_amount_and_adjust_validation():
     with pytest.raises(R.RescueError) as e:  # Quỹ không có trong phương án
         R.confirm_rescue(st, plan.id, {"chi-tieu": 50_000}, now(day), analysis, daily)
     assert e.value.status == 422
-    # bớt Quỹ Nhà: vẫn đủ trả máy nhưng thiếu tiền ăn → mô phỏng thấy ngày âm → 422
-    with pytest.raises(R.RescueError) as e:
-        R.confirm_rescue(st, plan.id, {"nha": 500_000}, now(day), analysis, daily)
-    assert e.value.status == 422 and "ví" in e.value.message
+    # bớt Quỹ Nhà 100k: chưa đủ trả máy → không rút tiền, còn thiếu đúng 100k
+    nha = next(s.amount for s in fund_sources(plan) if s.fund_id == "nha")
+    res = R.confirm_rescue(st, plan.id, {"nha": nha - 100_000}, now(day), analysis, daily)
+    assert res.transaction is None and res.plan.shortfall == 100_000
     # essential fund cap = phần dư sau tiền ăn tối thiểu
     small = R.plan_rescue(state.model_copy(update={"funds": [
         f.model_copy(update={"balance": 2_000_000}) if f.id == "chi-tieu" else f
@@ -621,8 +637,9 @@ def test_api_adjust_negative_day_422():
     h = _session("sinhvien")
     plan = client.post("/api/users/sinhvien/rescue", headers=h,
                        json={"amount": 1_500_000, "reason": "Vỡ màn hình"}).json()
+    nha = next(s for s in plan["sources"] if s.get("fund_id") == "nha")
     r = client.post(f"/api/users/sinhvien/rescue/{plan['id']}/confirm", headers=h,
-                    json={"adjustments": {"nha": 500_000}})
+                    json={"adjustments": {"nha": nha["max_amount"] + 1_000}})
     assert r.status_code == 422
     r = client.post(f"/api/users/sinhvien/rescue/{plan['id']}/confirm", headers=h,
                     json={"adjustments": {"chi-tieu": 1_000}})
@@ -739,19 +756,21 @@ def test_bug7_no_certain_income_uses_30_days():
     assert any(s.kind == "extra_income" for s in plan.sources)
 
 
-def test_shortage_summary_explains_total_and_uncertain_income():
-    """Người dùng nhập 3,5tr mà màn hình báo cần 7,99tr: câu tóm tắt phải tách khoản cần chi +
-    tiền ăn, và nói khoản thu chưa chắc (Tổng quan vẫn tính "An tâm đến" ngày đó) chưa được tính."""
+def test_shortage_gathers_only_need_and_warns_food_and_uncertain_income():
+    """Người dùng nhập 3,5tr thì chỉ gom 3,5tr (trước đây báo cần 7,99tr vì cộng tiền ăn, khó
+    hiểu). Tiền ăn còn thiếu chỉ là một câu báo trước; khoản thu chưa chắc nói rõ là chưa tính."""
     plan, state, analysis = make_plan("freelancer")
     need, food, l1, short = R.family_numbers(plan)
-    assert food > 0 and need + food == l1 + short
-    assert f"Bạn cần {R.money(need)}" in plan.summary
-    assert f"{R.money(food)} tiền ăn tối thiểu tới {R._d(plan.next_income)}" in plan.summary
-    assert f"tổng {R.money(need + food)}" in plan.summary
+    assert need == 3_500_000 and food == 0 and l1 + short == need
+    assert "tiền ăn tối thiểu" not in plan.summary
+    assert (f"Tiền ăn tới {R._d(plan.next_income)} có thể hụt khoảng "
+            f"{R.money(R.food_deficit(plan))}") in plan.summary
     first = min(i.date for i in analysis.upcoming_income)
     assert f"dự kiến ngày {R._d(first)} chưa chắc chắn" in plan.summary
     facts = R._facts(plan, state)
-    assert facts["tach_so_can_gom"] and facts["khoan_thu_chua_tinh"]
+    assert facts["tach_so_can_gom"] is None and facts["khoan_thu_chua_tinh"]
+    assert facts["khoang_thieu"] == R.money(need)
+    assert facts["tien_an_co_the_thieu"] == R.money(R.food_deficit(plan))
 
 
 def test_breakdown_absent_when_no_food_money_needed():
@@ -787,7 +806,7 @@ def test_hospital_never_gets_repair_advice():
 def test_family_message_short_and_matches_card():
     """Demo 30/11: tin nhờ "Con cần 1,7tr, tổng 1,7tr", thẻ ghi 1,2tr mà tin ghi 1,22tr, 6 câu."""
     state, analysis, daily, day, _ = inputs("freelancer")
-    plan = R.plan_rescue(state, analysis, 1_700_000, "Sửa điện thoại", True, day,
+    plan = R.plan_rescue(state, analysis, 5_000_000, "Sửa điện thoại", True, day,
                          plan_id="rescue-family", daily_by_category=daily)
     group = next(s for s in plan.sources if s.kind == "group_fund")
     assert group.amount % 100_000 == 0  # thẻ (1 chữ số lẻ) và tin cùng một số

@@ -14,7 +14,7 @@
   - `sliderMax(source, state, isNeed)`: số dư Quỹ/ví; 0 nếu Quỹ khóa hoặc khoản "muốn" dùng Quỹ
     Dự phòng / Nhà.
   - `adjustmentsOf(plan, values)`: chỉ những nguồn đã đổi so với phương án.
-  - `gathered(plan, values)` → {total, target = max(need, gap), shortfall}.
+  - `gathered(plan, values)` → {total, target = need, shortfall}.
   - `repaySchedule(plan, values, funds, today)`: hạn hoàn từng khoản ứng, số tiền theo thanh kéo,
     còn N ngày.
   - `scenarioRequest(persona)`, `conclusion(plan)` (summary, không có thì câu mẫu theo layer).

@@ -205,7 +205,7 @@ class Gap:
     need: int
 
     @property
-    def deficit(self) -> int:  # tiền ăn còn thiếu, phải gom cùng khoản cần chi
+    def deficit(self) -> int:  # tiền ăn còn thiếu: chỉ cảnh báo, không gom thêm
         return max(0, self.essential - self.have)
 
     @property
@@ -217,8 +217,11 @@ class Gap:
         return self.need + self.essential - self.have
 
     @property
-    def target(self) -> int:  # tổng cần gom
-        return self.need + self.deficit
+    def target(self) -> int:
+        """Tổng cần gom: đúng số người dùng cần, không gom thêm tiền ăn (người dùng thấy gom nhiều
+        hơn số mình nhập là khó hiểu). Tiền ăn còn thiếu (`deficit`) thành rủi ro "ví có thể
+        thiếu" của mô phỏng, Momchi nhắc trước."""
+        return self.need
 
 
 def compute_gap(state: UserState, analysis: Analysis, need: int, day: date,
@@ -661,6 +664,24 @@ def project(state: UserState, analysis: Analysis, start: date, end: date,
     return [r.text for r in project_detail(state, analysis, start, end, daily_by_category)]
 
 
+def beyond_food(risks: list[Risk], food_short: int) -> list[Risk]:
+    """Bỏ phần ví âm do tiền ăn vốn đã thiếu: Momchi chỉ gom đúng khoản cần chi, nên chi tiêu dự
+    kiến có thể làm ví âm tối đa `food_short`. Phần đó báo bằng một câu (`_food_note`), không coi
+    là lỗi của phương án (không giảm ứng Quỹ Nhà, không chặn thanh kéo). Quỹ thiếu tiền hóa đơn
+    và khoản ứng hoàn không kịp vẫn là rủi ro thật, giữ nguyên."""
+    left = max(0, food_short)
+    out = []
+    for r in risks:
+        if r.kind == "negative" and left > 0:
+            absorbed = min(left, r.amount)
+            left -= absorbed
+            if r.amount - absorbed <= 0:
+                continue
+            r = Risk(r.kind, r.day, r.amount - absorbed, r.fund_id, r.text)
+        out.append(r)
+    return out
+
+
 def _bills_advance(advances: list[InternalAdvance], state: UserState) -> InternalAdvance | None:
     bills = {f.id for f in state.funds if f.type == FundType.BILLS}
     return next((a for a in advances if a.from_fund in bills), None)
@@ -799,15 +820,17 @@ def plan_rescue(
             continue
         if not (check and plan.pay_now):
             break
-        risks = project_detail(_after_state(state, plan), analysis, day,
-                               _project_end(plan, l1.dues, day), daily_by_category)
+        risks = beyond_food(project_detail(_after_state(state, plan), analysis, day,
+                                           _project_end(plan, l1.dues, day), daily_by_category),
+                            gap.deficit)
         plan.risks = [r.text for r in risks]
         projected = True
         if adv is None or not risks:
             break
         bill_short = sum(r.amount for r in risks if r.kind == "bill" and r.fund_id == adv.from_fund)
-        if bill_short > 0 and split is not None:
-            extra += bill_short  # chia tạm thêm cho đủ (làm tròn, ví đệm…)
+        if bill_short > 0 and (split is not None or extra == 0):
+            # chia tạm (thêm) cho đủ: làm tròn, ví đệm, tiền ăn vốn thiếu kéo theo khoản thu…
+            extra += bill_short
             continue
         if bill_short > 0:
             # Không chia tạm được (VD Quỹ Nhà bù tới mức, khoản thu không đủ): ứng Quỹ Nhà ít lại
@@ -829,8 +852,9 @@ def plan_rescue(
         bills_cap = adv.amount - cut
         extra = 0
     if check and plan.pay_now and not projected:
-        plan.risks = project(_after_state(state, plan), analysis, day,
-                             _project_end(plan, l1.dues, day), daily_by_category)
+        plan.risks = [r.text for r in beyond_food(
+            project_detail(_after_state(state, plan), analysis, day,
+                           _project_end(plan, l1.dues, day), daily_by_category), gap.deficit)]
     texts = fallback_texts(plan, state, gap, l1.repay_income, analysis)
     return _with_texts(plan, texts)
 
@@ -903,7 +927,9 @@ def _facts(plan: RescuePlan, state: UserState) -> dict[str, Any]:
         "loai": "cần" if plan.is_need else "muốn",
         "situation": "timing" if plan.layer == 1 and plan.advances else (
             "covered" if plan.layer == 1 else "shortage"),
-        "khoang_thieu": money(max(0, plan.gap)), "con_thieu_sau_lop_1": money(plan.shortfall),
+        "khoang_thieu": money(plan.need),
+        "tien_an_co_the_thieu": money(food_deficit(plan)) if food_deficit(plan) else None,
+        "con_thieu_sau_lop_1": money(plan.shortfall),
         "lan_co_tien_ke_tiep": _d(plan.next_income) if plan.next_income else None,
         "tach_so_can_gom": _need_breakdown(plan).strip() or None,
         "khoan_thu_chua_tinh": _uncertain_note(plan).strip() or None,
@@ -1008,23 +1034,25 @@ def fallback_texts(plan: RescuePlan, state: UserState, gap: Gap,
         gather = f"Momchi gom {money(l1 - adv.amount)} từ {from_txt}, rồi " if gathered else (
             "Momchi ")
         summary = (f"Bạn chỉ kẹt tiền {days} ngày thôi. {gather}ứng tạm {money(adv.amount)} từ "
-                   f"{names.get(adv.from_fund, adv.from_fund)} để lo {plan.reason.lower()} và đủ "
-                   f"tiền ăn tới {_d(repay_income.date)}. "
+                   f"{names.get(adv.from_fund, adv.from_fund)} để lo {plan.reason.lower()}. "
                    f"{repay_income.source or 'Tiền'} chuyển tiền ngày {_d(repay_income.date)} "
                    f"thì Momchi tự hoàn lại, kịp hạn {due} nhé. {_split_note(plan, state)}"
+                   f"{_food_note(plan)}"
                    f"Bạn xem lại rồi bấm \"{confirm_button(plan)}\" nha.")
     elif plan.layer == 1:
+        food = _food_note(plan) or f"Tiền ăn tới {nxt} vẫn đủ. "
         summary = (f"{want_note}Momchi gom đủ {money(l1)} từ {from_txt or 'các Quỹ'} để lo "
-                   f"{plan.reason.lower()}, vẫn giữ đủ tiền ăn tới {nxt}. "
+                   f"{plan.reason.lower()}. {food}"
                    f"Bạn chỉnh thanh kéo nếu muốn rồi bấm \"{confirm_button(plan)}\" nha.")
     elif plan.pay_now:
         summary = (f"Tháng này thật sự thiếu {money(plan.shortfall)}. {_need_breakdown(plan)}"
                    f"Momchi ứng trước {money(l1)} để bạn lo {plan.reason.lower()}, mình cần gom "
-                   f"thêm trước ngày {nxt}. {_uncertain_note(plan)}"
+                   f"thêm trước ngày {nxt}. {_uncertain_note(plan)}{_food_note(plan)}"
                    "Momchi có vài cách bên dưới, bạn chọn cách hợp nhất nhé?")
     elif plan.is_need:
         summary = (f"Tiếc quá! {_need_breakdown(plan)}Các Quỹ hiện gom được {money(l1)}, nên còn "
-                   f"thiếu {money(plan.shortfall)}. {_uncertain_note(plan)}Momchi có vài cách gom "
+                   f"thiếu {money(plan.shortfall)}. {_uncertain_note(plan)}{_food_note(plan)}"
+                   "Momchi có vài cách gom "
                    "thêm bên dưới, bạn xem thử?")
     else:
         summary = (f"{want_note}Gom từ {from_txt or 'các Quỹ'} được {money(l1)}, vẫn còn thiếu "
@@ -1041,6 +1069,20 @@ def fallback_texts(plan: RescuePlan, state: UserState, gap: Gap,
             if any(s.kind == "collect_receivable" for s in plan.sources)}
     return RescueTexts(question=question, summary=summary, family_message=family,
                        receivable_messages=recv)
+
+
+def food_deficit(plan: RescuePlan) -> int:
+    """Tiền ăn tới lần có tiền kế tiếp còn thiếu sau khoản cần chi (`gap − need`). Momchi không gom
+    thêm phần này, chỉ báo trước."""
+    return max(0, plan.gap - plan.need)
+
+
+def _food_note(plan: RescuePlan) -> str:
+    short = food_deficit(plan)
+    if not short or plan.next_income is None:
+        return ""
+    return (f"Tiền ăn tới {_d(plan.next_income)} có thể hụt khoảng {money(short)}, Momchi sẽ nhắc "
+            "trước để bạn xoay kịp. ")
 
 
 def family_numbers(plan: RescuePlan) -> tuple[int, int, int, int]:
@@ -1424,8 +1466,7 @@ def _adjusted(state: UserState, plan: RescuePlan, adjustments: dict[str, int],
         advances.append(InternalAdvance(id=f"adv-{plan.id}-{fid}", from_fund=fid, amount=amount,
                                         repay_by=max(repay_by, day), reason=plan.reason))
     total = sum(amounts.values())
-    target = max(plan.need, plan.gap)
-    shortfall = max(0, target - total)
+    shortfall = max(0, plan.need - total)
     dues = {a.from_fund: (fund_due(funds[a.from_fund], state, day)
                           or a.repay_by + timedelta(days=BILLS_MARGIN_DAYS)) for a in advances}
     if shortfall == 0:
@@ -1449,8 +1490,8 @@ def _adjusted(state: UserState, plan: RescuePlan, adjustments: dict[str, int],
         if not new.pay_now:
             return new, amounts
         after = _execute(state, new, amounts).state
-        risks = project_detail(after, analysis, day, _project_end(new, dues, day),
-                               daily_by_category)
+        risks = beyond_food(project_detail(after, analysis, day, _project_end(new, dues, day),
+                                           daily_by_category), food_deficit(plan))
         bill_short = sum(r.amount for r in risks if r.kind == "bill"
                          and adv is not None and r.fund_id == adv.from_fund)
         if bill_short > 0 and split is not None:
@@ -1573,7 +1614,8 @@ def confirm_rescue(state: UserState, plan_id: str, adjustments: dict[str, int], 
                    f"{names.get(a.from_fund, a.from_fund)} sẽ được hoàn {vnd(a.amount)} trước "
                    f"ngày {_d(a.repay_by)}.")
     elif ex.transaction:
-        message = f"Xong rồi! Momchi đã {paid_what(plan)}, các Quỹ vẫn giữ đủ tiền ăn."
+        message = f"Xong rồi! Momchi đã {paid_what(plan)}." + (
+            "" if food_deficit(plan) else " Các Quỹ vẫn giữ đủ tiền ăn.")
     else:
         message = (f"Momchi chưa rút tiền khỏi Quỹ vì còn thiếu {vnd(plan.shortfall)}. Bạn xem các "
                    "việc cần duyệt để gom thêm nhé, đủ rồi mình làm tiếp.")

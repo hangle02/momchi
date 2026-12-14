@@ -324,7 +324,7 @@ def test_buffer_surplus_is_first_source_and_only_source_when_enough():
                          plan_id="rescue-surplus", daily_by_category=daily)
     srcs = [s for s in plan.sources if s.kind == "fund"]
     assert srcs[0].fund_id == buf.id
-    assert srcs[0].amount == plan.gap  # vượt mức đủ lo: không đụng Quỹ khác
+    assert srcs[0].amount == plan.need == 500_000  # gom đúng số cần, vượt mức đủ lo
     assert srcs[0].amount <= 3_000_000 and srcs[0].max_amount == buf.balance
     assert len(srcs) == 1 and plan.advances == []
     st = R.remember_plan(state, plan)
@@ -343,7 +343,7 @@ def test_buffer_surplus_then_core_merges_into_one_source():
     assert srcs[0].fund_id == buf.id
     assert [s.fund_id for s in srcs].count(buf.id) == 1
     assert srcs[0].amount == buf.balance  # vượt mức trước, rồi phần trong mức (Quỹ không hạn)
-    assert sum(s.amount for s in srcs) == plan.gap
+    assert sum(s.amount for s in srcs) == plan.need
 
 
 def test_want_uses_only_buffer_surplus():

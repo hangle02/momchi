@@ -10,6 +10,8 @@ keywords: can tien gap, rescue, ung cuu, ung noi bo, ung tien, ung quy, gom tien
 keywords: ứng nội bộ, lớp 1, thứ tự ứng, lấy tiền từ quỹ nào, hoàn trả, lịch hoàn trả
 Đây là lớp 1. Momchi tạm lấy tiền từ các Quỹ lâu nữa mới cần: trước là Quỹ Sinh lời hay Tiết kiệm, rồi Quỹ Dự phòng (chỉ với khoản "Cần"), rồi Quỹ Mục tiêu, sau đó phần dư trong ví và phần dư của Quỹ chi tiêu (luôn giữ lại tiền ăn tối thiểu tới lần có tiền kế tiếp). Mỗi nguồn có thanh kéo để bạn chỉnh. Chỉ khoản ứng từ Quỹ Mục tiêu có hạn và từ Quỹ Nhà & Hóa đơn mới có lịch hoàn trả: khi có tiền về, Momchi hoàn khoản có hạn gần nhất trước. Tiền lấy từ Quỹ Sinh lời, Tiết kiệm, Dự phòng hay Quỹ chi tiêu là dùng luôn, Momchi không tự hoàn lại.
 
+Momchi chỉ gom đúng số bạn cần, không gom thêm. Nếu tiền ăn tới lần có tiền kế tiếp có thể hụt, phương án có một câu báo trước để bạn liệu chi tiêu.
+
 ## Momchi có lấy tiền từ Quỹ Nhà & Hóa đơn không?
 Chỉ khi chắc chắn hoàn lại kịp: tiền chắc chắn sẽ về trước hạn trả của Quỹ đó ít nhất 2 ngày và đủ để hoàn khoản ứng. Thu nhập không đều chỉ được tính một nửa khi xét khả năng hoàn trả. Momchi không bao giờ tự ứng từ Quỹ Nhà & Hóa đơn, chỉ khi bạn bấm nút gom ("Gom về Ví MoMo" hay "Gom & trả …") thì mới làm, và bạn thấy rõ trước.
 

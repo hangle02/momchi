@@ -8,7 +8,7 @@
 | `next_money(analysis, day)` | lần có tiền kế tiếp: certainty ≥ 0.9 đầu tiên → khoản thu đầu tiên → day+30 |
 | `counted_amount(income)` | đều 100%, không đều 50% (`IRREGULAR_FACTOR`) |
 | `essential_need(...)` | Ăn uống + Di chuyển theo `expected_spend` (nhịp chi), thiếu nhịp → `category_daily_average` |
-| `compute_gap(...)` → `Gap` | `have` = ví + Quỹ thiết yếu; `gap = need + essential − have`; `target = need + max(0, essential − have)` |
+| `compute_gap(...)` → `Gap` | `have` = ví + Quỹ thiết yếu; `gap = need + essential − have`; `target = need` (gom đúng khoản cần chi; tiền ăn còn thiếu `max(0, essential − have)` chỉ báo một câu, ví âm trong mức đó không tính là rủi ro: `beyond_food`) |
 | `layer1(...)` | thứ tự (tầng, needed_by giảm dần, loại): tầng 0 Sinh lời/Dự phòng/Mục tiêu/Quỹ "muốn" & Đồ dùng (hạn = restock `next_date`) → tầng 1 phần dư ví rồi Quỹ thiết yếu (chỉ phần `have − essential`) → tầng 2 Quỹ Nhà |
 | `_bills_allowance` | Quỹ Nhà: Σ counted_amount của khoản thu trong [day, hạn − 2] − khoản ứng đang mở; giữ tiền hóa đơn đến hạn trước khoản thu đầu tiên |
 | `layer2(...)` | reduce_need (30%, c=0.3) → frugal_mode (`DailyAllowance` 80% mức thường, `expires_on` = hôm trước lần có tiền) → pause_subscription (gói `dang_ky` đến hạn ≤ 30 ngày) → collect_receivable → group_fund (phần còn thiếu theo kỳ vọng, chỉ "cần") → extra_income (khoản thu không đều × 50%) → credit (chỉ "cần" và khi Σ số tiền × certainty < còn thiếu) |

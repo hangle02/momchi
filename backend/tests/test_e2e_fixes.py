@@ -292,7 +292,8 @@ def test_propose_fund_separate_adds_suffix():
 
 def test_family_message_numbers_are_consistent():
     st, analysis, daily, day, sc = _rescue_inputs("freelancer")
-    plan = R.plan_rescue(st, analysis, sc["amount"], sc["reason"], sc["is_need"], day,
+    # số đủ lớn để các cách lớp 2 khác không đủ → có nguồn nhờ gia đình
+    plan = R.plan_rescue(st, analysis, 5_000_000, sc["reason"], sc["is_need"], day,
                          daily_by_category=daily)
     group = next(s for s in plan.sources if s.kind == "group_fund")
     need, food, l1, short = R.family_numbers(plan)

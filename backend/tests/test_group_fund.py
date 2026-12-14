@@ -98,7 +98,7 @@ def test_api_flow_from_rescue_proposal():
     assert client.post(f"/api/users/{persona}/clock", headers=h,
                        json={"date": sc["date"]}).status_code == 200
     plan = client.post(f"/api/users/{persona}/rescue", headers=h,
-                       json={"amount": sc["amount"], "reason": sc["reason"],
+                       json={"amount": 5_000_000, "reason": sc["reason"],
                              "is_need": sc["is_need"]}).json()
     assert any(s["kind"] == "group_fund" for s in plan["sources"]), plan["sources"]
     r = client.post(f"/api/users/{persona}/rescue/{plan['id']}/confirm", headers=h,

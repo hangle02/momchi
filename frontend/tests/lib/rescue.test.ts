@@ -6,6 +6,7 @@ import {
   checkpointSentence,
   clampValues,
   conclusion,
+  foodShort,
   fundTakeRows,
   confirmLabel,
   confirmMode,
@@ -148,13 +149,13 @@ describe("adjustmentsOf / gathered", () => {
       "du-phong": 100_000,
     });
   });
-  it("tính lại phần thiếu theo thanh kéo, target = max(need, gap)", () => {
+  it("tính lại phần thiếu theo thanh kéo, chỉ gom đúng khoản cần chi (không cộng tiền ăn)", () => {
     expect(gathered(plan, initialValues(plan))).toEqual({
       total: 1_300_000,
-      target: 1_700_000,
-      shortfall: 400_000,
+      target: 1_500_000,
+      shortfall: 200_000,
     });
-    expect(gathered(plan, { "sinh-loi": 800_000, nha: 900_000 }).shortfall).toBe(0);
+    expect(gathered(plan, { "sinh-loi": 800_000, nha: 700_000 }).shortfall).toBe(0);
   });
   it("không có gap thì target = need", () => {
     expect(gathered({ ...plan, gap: undefined }, {}).target).toBe(1_500_000);
@@ -391,5 +392,13 @@ describe("fundTakeRows", () => {
   it("Quỹ bị khóa không hiện thanh", () => {
     const locked: RescuePlan = { ...plan, sources: [src({ fund_id: "hoc-phi", amount: 300_000 })] };
     expect(fundTakeRows(locked, initialValues(locked), state)).toEqual([]);
+  });
+});
+
+describe("foodShort", () => {
+  it("tiền ăn còn thiếu = gap − need, không âm, không gap thì 0", () => {
+    expect(foodShort({ need: 500_000, gap: 828_000 })).toBe(328_000);
+    expect(foodShort({ need: 500_000, gap: 300_000 })).toBe(0);
+    expect(foodShort({ need: 500_000, gap: undefined })).toBe(0);
   });
 });

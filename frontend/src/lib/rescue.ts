@@ -87,9 +87,15 @@ export function adjustmentsOf(
   return out;
 }
 
+/** Tiền ăn tới lần có tiền kế tiếp còn thiếu sau khoản cần chi (mirror `food_deficit`). Momchi
+ *  không gom thêm phần này, chỉ báo trước. */
+export function foodShort(plan: Pick<RescuePlan, "need" | "gap">): number {
+  return Math.max(0, (plan.gap ?? 0) - plan.need);
+}
+
 export interface Gathered {
   total: number;
-  /** Cần chi + phần tiền ăn còn thiếu đến lần có tiền kế tiếp (= max(need, gap)). */
+  /** Số cần gom = đúng khoản cần chi. Không gom thêm tiền ăn (gap − need): backend chỉ báo trước. */
   target: number;
   shortfall: number;
 }
@@ -97,7 +103,7 @@ export interface Gathered {
 /** Tổng đã gom theo thanh kéo và phần còn thiếu (mirror `_adjusted` của backend). */
 export function gathered(plan: RescuePlan, values: Record<string, number>): Gathered {
   const total = Object.values(values).reduce((s, v) => s + Math.max(0, v), 0);
-  const target = Math.max(plan.need, plan.gap ?? 0);
+  const target = plan.need;
   return { total, target, shortfall: Math.max(0, target - total) };
 }
 

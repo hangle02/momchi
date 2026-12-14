@@ -33,6 +33,7 @@ import {
   conclusion,
   confirmLabel,
   confirmMode,
+  foodShort,
   fundTakeRows,
   gathered,
   isPlanAlreadyDone,
@@ -616,6 +617,16 @@ export function PlanView({
             )}
           </p>
         )}
+        {foodShort(plan) > 0 && plan.next_income && (
+          <p className="flex items-start gap-1.5 text-sm text-muted">
+            <Icon name="bowl" size={16} className="mt-0.5 shrink-0" />
+            <span>
+              Tiền ăn tới <span className="tabular">{formatShortDate(plan.next_income)}</span> có thể
+              hụt khoảng <Money amount={foodShort(plan)} format="short" className="font-semibold text-ink" />
+              , Momchi sẽ nhắc trước.
+            </span>
+          </p>
+        )}
 
         {takeRows.length > 0 ? (
           // Thanh đã nói tiền đi từ đâu, còn bao nhiêu: lời Momchi gập lại, ai muốn đọc thì mở.
@@ -779,20 +790,6 @@ function SourcesSection({
           {g.shortfall > 0 ? <Money amount={g.shortfall} /> : null}
         </dd>
       </dl>
-      {plan.gap != null && plan.gap > plan.need && (
-        <p className="text-xs text-muted">
-          &quot;Cần&quot; gồm khoản <Money amount={plan.need} format="short" /> và{" "}
-          <Money amount={Math.max(0, g.target - plan.need)} format="short" /> tiền ăn tối thiểu đến
-          lần có tiền chắc chắn kế tiếp
-          {plan.next_income ? (
-            <>
-              {" "}
-              (<span className="tabular">{formatShortDate(plan.next_income)}</span>)
-            </>
-          ) : null}
-          .
-        </p>
-      )}
     </Part>
   );
 }
