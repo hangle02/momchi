@@ -126,7 +126,7 @@ Bảng ghi P1–P5 trong kịch bản test **chưa được điền**, vì vòng
 |---|---|---|
 | Kế hoạch tracking | Danh sách sự kiện, trường dữ liệu, cách nối từng sự kiện với H1–H7, những gì không ghi (tên, số điện thoại) | `docs/tracking-plan.md` |
 | Script tính chỉ số | Đọc file sự kiện, in số người, phễu, H1–H7, độ trễ AI, lỗi, góp ý; xuất CSV | `scripts/tracking_report.py` |
-| Dữ liệu thô | Sự kiện 10–13/12/2026, 4.832 bản ghi sự kiện, 42 trình duyệt. Có nội dung chat của người dùng nên giữ trên server, không đưa vào repo | Server demo, `/data/events/*.jsonl` |
+| Dữ liệu thô | Sự kiện 10–14/12/2026, 8.094 bản ghi sự kiện, 59 trình duyệt. Có nội dung chat của người dùng nên giữ trên server, không đưa vào repo | Server demo, `/data/events/*.jsonl` |
 
 Cách chạy lại: sao chép thư mục sự kiện về máy rồi chạy `uv run python scripts/tracking_report.py <thư mục> --out <thư mục ra>`.
 
@@ -203,8 +203,8 @@ Bảng trước và sau, từ phát hiện tới thay đổi kèm commit: `docs/
 |---|---|---|---|---|---|
 | Phỏng vấn | 13 người trẻ | 07–09/12/2026 | Bán cấu trúc, ghi âm | Gỡ băng, biên tập, mã hóa chủ đề, đếm số người có nhắc tới | Mẫu thuận tiện; câu hỏi không đồng nhất; không có chủ ≥ 2 Quỹ cá nhân |
 | Khảo sát phụ huynh | 13 phụ huynh | 10–13/12/2026 | Google Form 16 câu | Đếm tần suất, trung bình thang điểm, đọc câu mở | Mẫu thuận tiện, nhỏ |
-| Tracking beta | 42 trình duyệt, 4.832 sự kiện | 10–13/12/2026 | Sự kiện trong app, không định danh | `scripts/tracking_report.py` | Lẫn thành viên nhóm; đơn vị là trình duyệt; H1/H2 đếm thừa |
-| Khảo sát cuối trong app | 2/8 người được hỏi | 10–13/12/2026 | 4 câu trong app | Đếm | n = 2 |
-| Góp ý trong app | 3 lượt góp ý | 10–13/12/2026 | Nút góp ý, chấm sao | Đọc, nối với thay đổi | Số lượng ít (3 lượt góp ý), chưa đại diện rộng |
+| Tracking beta | 59 trình duyệt, 8.094 sự kiện | 10–14/12/2026 | Sự kiện trong app, không định danh | `scripts/tracking_report.py` | Lẫn thành viên nhóm; đơn vị là trình duyệt; H1/H2 đếm thừa |
+| Khảo sát cuối trong app | 6/11 người được hỏi | 10–14/12/2026 | 4 câu trong app | Đếm | n = 6 |
+| Góp ý trong app | 7 lượt góp ý | 10–14/12/2026 | Nút góp ý, chấm sao | Đọc, nối với thay đổi | Số lượng ít (7 lượt góp ý), chưa đại diện rộng |
 | Eval AI | 54 câu chat, 150 mô tả giao dịch, 12 kế hoạch, 9 ứng cứu | 27/11–09/12/2026 | Bộ kịch bản kiểm thử tự động | Chấm tự động theo luật, đọc tay các câu trượt | Bộ câu kiểm do nhóm tự viết |
 | Mô phỏng | 10 hồ sơ × 30 ngày | 03/12/2026 | Chạy bằng code | Đọc số liệu Quỹ, số ngày ví âm | Dữ liệu tổng hợp, không phải giao dịch thật |
