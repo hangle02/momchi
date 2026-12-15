@@ -94,7 +94,7 @@ Tracking không ghi tên hay số điện thoại. Mỗi trình duyệt có mộ
 | Kiểm trước khi chuyển | 5 | 8% |
 
 Phễu rơi mạnh ở hai chỗ:
-1. **Từ mở app tới có kế hoạch (56%).** Màn hình dừng lâu nhất là `/start` (trung vị 80 giây), rồi `/signup` (21 giây). Lý do chính có thể là thời gian chờ lập kế hoạch đầu tiên: AI chạy trên model tự host của nhóm nên mất khoảng một phút (mục 2.4). Nhiều người rời đi khi đang chờ.
+1. **Từ mở app tới có kế hoạch (56%).** Màn hình dừng lâu nhất là `/start` (trung vị 80 giây), rồi `/signup` (21 giây). Phần lớn người rời đi chưa từng bấm tạo kế hoạch: 21 trình duyệt mở app rồi không làm gì ở màn đầu (đa số ở lại khoảng 10 giây), vài người bỏ dở lúc đăng ký hoặc điền thông tin ở `/start` (80 giây ở đây là thời gian điền, không phải chờ AI). Thời gian chờ AI (trung vị 56 giây, mục 2.4) không phải chỗ rơi chính: 24/26 trình duyệt đã chờ AI vẫn ở lại đến khi có kế hoạch, và tỉ lệ duyệt giữa người phải chờ (16/26) và người có kế hoạch ngay (6/10) gần như nhau. Kiểm lại bằng log ngày 15/12.
 2. **Từ có kế hoạch tới duyệt (22/37).** Không biết chắc vì sao, vì vòng 2 không hỏi được người dùng. Hai khả năng: người xem thử không có ý định đi tiếp, hoặc kế hoạch không thuyết phục. Vòng 3 cần hỏi đúng câu này.
 
 Các bước sau duyệt (thanh toán, chuyển tiền) có rất ít người đi tới, nên con số ở đó chỉ mang tính minh họa.
@@ -122,7 +122,7 @@ Khảo sát cuối hiện cho 14 người, 7 người trả lời (50%). Câu tr
 | Câu hỏi gợi ý trong chat | — | Code trả lời ngay, không phải chờ AI |
 | Kế hoạch đến tay người dùng | 106 | Không request nào lỗi với người dùng: khi kế hoạch AI chưa qua kiểm tra, code dựng thay một kế hoạch hợp lệ |
 
-- Lập kế hoạch đầy đủ bằng AI mất khoảng một phút, vì model chạy trên phần cứng tự host của nhóm. Nhóm đã thêm thanh tiến trình và sẽ cho người dùng thấy ngay kế hoạch dựng bằng code (mục 4.2).
+- Lập kế hoạch đầy đủ bằng AI mất khoảng một phút, vì model chạy trên phần cứng tự host của nhóm (trung vị cả beta 56 giây). Cuối beta nhanh hơn: 13–15/12 trung vị 49 giây (17 lượt), khoảng 30 giây khi AI làm đúng ngay lần đầu (7 lượt); 10–12/12 là 57 giây và 39 giây. Nhóm đã thêm thanh tiến trình và sẽ cho người dùng thấy ngay kế hoạch dựng bằng code (mục 4.2).
 - Eval offline ngày 09/12 (`docs/eval/2026-12-09-momchi-local.md`):
   - Lập kế hoạch: cả 3 lượt gọi model trực tiếp đều qua kiểm tra sau 1–2 lần thử, 0 lượt phải rơi về bản dựng bằng code.
   - Chat đạt 47/54 câu mẫu (87%); các câu hỏi về con số đạt 8/8.
@@ -190,7 +190,7 @@ Thay đổi chia làm hai đợt: trước beta (từ phỏng vấn) và trong b
 | Góp ý (a2): câu gợi ý phải chờ AI | Câu hỏi gợi ý được code trả lời ngay, không gọi AI | Chờ 3–27 giây → trả lời tức thì | `backend/app/agent/suggested.py` |
 | Góp ý (a3): đổi link mất dữ liệu | Lưu nháp phần đang nhập | Mất khi đổi link → giữ lại | `startDraft` trong commit `f8e4ceb` |
 | Góp ý (b): thu nhập không đều | Cho nhập khoảng thu nhập (thấp nhất, cao nhất) | Một con số → khoảng | `income_min/income_max`, `backend/tests/test_income_range.py` |
-| Tracking: chờ kế hoạch khoảng một phút, gần một nửa rời đi trước khi có kế hoạch | Thanh tiến trình cho biết Momchi đang làm bước nào | Màn hình trắng chờ → các bước hiện dần | `PlanProgress`, commit `f8e4ceb` |
+| Tracking: chờ kế hoạch khoảng một phút (sau kiểm lại: 24/26 người chờ vẫn ở lại) | Thanh tiến trình cho biết Momchi đang làm bước nào | Màn hình trắng chờ → các bước hiện dần | `PlanProgress`, commit `f8e4ceb` |
 | Chat: người dùng bảo "tăng quỹ ăn uống thêm 300k" thì bị từ chối hoặc hỏi lại | Không nói nguồn thì Momchi tự lấy từ ví, rồi tới Quỹ Dự phòng. Thêm việc ghi khoản dự định chi vào Lịch tiền | Từ chối → soạn đề xuất ngay | `backend/app/agent/prompt.py`, `tools.py` (commit `f8e4ceb`) |
 | Góp ý (c): hình nền khó nhìn | Chưa sửa | — | Đưa vào backlog |
 | Góp ý (f) và khảo sát cuối: nhiều tính năng, hơi ngộp | Chưa sửa | — | Đưa vào backlog: hướng dẫn làm quen ở lần mở đầu |
@@ -208,14 +208,14 @@ Các thay đổi trong beta mới lên bản deploy từ tối 12/12, nên 3 ng�
 | **Có bằng chứng** | Người trẻ khó giữ quy tắc chi tiêu và bỏ việc ghi chép tay (phỏng vấn). Ba mẹ muốn biết con có ổn không mà không phải xem từng món (khảo sát). Quy tắc tiền chạy đúng và bảo toàn tiền (test, mô phỏng). Khi AI lỗi, code luôn đưa được kế hoạch về cho người dùng (beta) |
 | **Tín hiệu sớm, cần xác nhận** | Người dùng chịu dùng "Cần tiền gấp" (12/14) và khen phần gom tiền trong góp ý. 6/7 người trả lời khảo sát thấy "được chăm sóc", điểm kiểm soát trung bình 4,3/5. Người dùng dùng chat cho việc tiền thật. Người duyệt kế hoạch sửa tối đa 1 thẻ (H1 đạt sơ bộ, 9/9 lượt kiểm được) |
 | **Chưa biết** | H1 trên mẫu lớn hơn, và người duyệt có đọc kế hoạch hay chỉ bấm cho qua. Có chủ động muốn tự trừ đúng Quỹ không (H2). Có mất cảm giác làm chủ không (H4). Thẻ cảnh báo chuyển tiền có ích không (H6). Người đang có từ 2 Quỹ có phản ứng giống nhóm đã thử không |
-| **Có vấn đề cần sửa** | Chờ kế hoạch đầu tiên còn lâu (khoảng một phút trên model tự host). Người mới thấy nhiều tính năng, cần hướng dẫn làm quen. Kế hoạch mặc định vẫn để ví âm nhiều ngày với hồ sơ chi sát thu |
+| **Có vấn đề cần sửa** | Chờ kế hoạch đầu tiên còn lâu (trung vị 49 giây cuối beta trên model tự host). Người mới thấy nhiều tính năng, cần hướng dẫn làm quen. Kế hoạch mặc định vẫn để ví âm nhiều ngày với hồ sơ chi sát thu |
 
 ### 4.2 Quyết định
 
 **Đi tiếp với lõi hiện tại, điều chỉnh bốn điểm:**
 
 1. **Giữ** lõi lập kế hoạch rồi trừ đúng Quỹ, và luồng "Cần tiền gấp". Chưa có bằng chứng nào bác bỏ hai phần này, và các phát hiện về nhu cầu người dùng đều ủng hộ.
-2. **Rút ngắn thời gian tới kế hoạch đầu tiên:** cho người dùng thấy ngay kế hoạch dựng bằng code (nhanh, luôn qua kiểm tra), để AI tinh chỉnh sau. Không bắt người dùng chờ AI rồi mới thấy gì.
+2. **Sửa màn đầu và rút ngắn thời gian tới kế hoạch đầu tiên:** chỗ rơi chính là màn đầu (21 trình duyệt không bấm gì), nên màn đầu cần nói rõ Momchi làm gì và có một nút bắt đầu rõ ràng. Thời gian chờ AI không làm người dùng bỏ đi nhiều (24/26 vẫn ở lại) nhưng vẫn chậm: cho thấy ngay kế hoạch dựng bằng code (nhanh, luôn qua kiểm tra), để AI tinh chỉnh sau.
 3. **Sửa cách đo H1, H2 trước vòng sau:**
    - H1: đã xong ngày 15/12. Sự kiện giờ ghi cả quy tắc, bộ đếm tính theo thẻ Quỹ (gồm sửa quy tắc).
    - H2: thêm lựa chọn bật hay tắt tự trừ đúng Quỹ ở màn duyệt (hiện nút duyệt luôn gửi "bật"), và đo tỉ lệ tắt, bấm "Đổi Quỹ" sau khi duyệt.

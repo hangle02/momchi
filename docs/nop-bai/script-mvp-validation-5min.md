@@ -1,171 +1,170 @@
-# Script 5 phút: MVP và Validation
+# Script thuyết trình 5 phút: MVP và Validation
 
-Deck: `Momchi-proposal-EN-full.pptx`, trang 28–46 (19 trang).
+- **Bộ slide:** `Momchi-proposal-EN-full.pptx`, trang **28–46**, rồi kết ở trang **48–49** (bỏ qua 47). Nếu chiếu bản 20 phút (không có trang 48), nói đoạn tóm tắt ngay trên trang cảm ơn.
+- **Ý cần đọng lại (nói ở đầu, nhắc lại ở cuối):** ba khoảnh khắc (lương về, thanh toán, cần gấp) và ba điều từ kiểm chứng (Cần tiền gấp mạnh nhất, máy chạy đúng, H2 chưa đo được) dẫn tới quyết định GO có điều chỉnh.
+- **Nhịp nói:** chậm hơn bản cũ, khoảng 150 âm tiết mỗi phút, dừng một nhịp ở các chỗ ghi *(Dừng một nhịp)*. Các trang tham khảo (30, 36, 39, 41, 44, 45) không dừng riêng: bấm qua trong lúc nói câu nối, hoặc bấm qua không nói.
+- **Quy ước:** phần chữ dưới mỗi trang là lời nói trực tiếp; không đọc tiêu đề và các dòng chỉ dẫn trong ngoặc.
+- **Độ dài:** khoảng 680 từ, nói chừng 4 phút 45 giây, còn khoảng 15 giây dư cho bấm slide.
 
-Cách dùng:
-- 19 trang trong 5 phút, trung bình 16 giây một trang. Thời gian dồn vào 4 trang chính: **33** (Cần tiền gấp), **40** (kết quả nổi bật), **43** (bảng giả thuyết) và **46** (quyết định).
-- Trang ghi **Lướt** thì chỉ nói một câu rồi bấm qua, không giải thích bảng.
-- `(Bấm)` là lúc chuyển trang.
-- Script khoảng 770 chữ (đọc cả các con số thì khoảng 810 tiếng). Nói đều, khoảng 165 tiếng một phút, là vừa 5 phút. Tập bấm giờ ít nhất 2 lần: lố quá 5:15 thì bỏ trang 39 và câu cuối trang 33.
-- Lố giờ thì cắt các câu có ghi `Cắt được`.
-
-| Trang | Nội dung | Thời gian | Cộng dồn |
+| Cụm trang | Nội dung | Thời lượng | Cộng dồn |
 |---|---|---|---|
-| 28–30 | Phạm vi MVP, ưu tiên, RICE | 35s | 0:35 |
-| 31–32 | Ngày lương, thanh toán | 40s | 1:15 |
-| 33 | **Cần tiền gấp** | 40s | 1:55 |
-| 34–36 | Niềm tin, link demo, backlog | 25s | 2:20 |
-| 37–39 | Lộ trình, vòng lặp học, trước/sau | 35s | 2:55 |
-| 40 | **Kết quả nổi bật** | 25s | 3:20 |
-| 41–42 | Bốn vòng test, phễu beta | 25s | 3:45 |
-| 43 | **Bảng giả thuyết** | 20s | 4:05 |
-| 44–45 | Các bản sửa sau test | 10s | 4:15 |
-| 46 | **Quyết định** | 30s | 4:45 |
+| 28–30 | Mở phần, MVP trên Quỹ có sẵn, phạm vi thử | 34s | 0:34 |
+| 31–32 | Khoảnh khắc 1 (lương về) và 2 (thanh toán) | 40s | 1:14 |
+| 33 | **Khoảnh khắc 3: Cần tiền gấp** | 40s | 1:54 |
+| 34–35 | Lớp an toàn, link dùng thử | 20s | 2:14 |
+| 36–39 | Lộ trình có chốt, vòng lặp sửa nhanh | 28s | 2:42 |
+| 40 | **Ba điều từ kiểm chứng** | 32s | 3:14 |
+| 41–43 | Phễu beta, bảng giả thuyết | 35s | 3:49 |
+| 44–45 | Góp ý thành bản sửa | 6s | 3:55 |
+| 46 | **GO có điều chỉnh** | 28s | 4:23 |
+| 48–49 | **Tóm tắt và cảm ơn** | 22s | 4:45 |
 
-Còn dư khoảng 15 giây cho lúc chuyển người nói và các lần bấm.
+## PHẦN 1. MVP — SẢN PHẨM THỬ NGHIỆM (~2 phút 42 giây)
 
----
+### Trang 28 · MVP at a Glance (22s · Mở phần)
 
-## PHẦN MVP (khoảng 2 phút 55 giây)
+Phần của em trả lời hai câu hỏi: **Momchi làm được gì**, và **người dùng thật phản ứng ra sao**.
 
-### Trang 28 · MVP at a Glance (15s)
+*(Dừng một nhịp)*
 
-Giờ mình đi vào MVP. Momchi có ba tầng: dưới là Quỹ MoMo có sẵn, giữa là bộ máy Momchi nhóm đã xây, trên cùng là lớp an toàn. Ý chính: **MoMo không cần làm sản phẩm tài chính mới**, Momchi chỉ chuyển tiền giữa các Quỹ của chính người dùng.
+Bản MVP nằm ngay trên Quỹ MoMo có sẵn. Nghĩa là MoMo không cần mở sản phẩm tài chính mới: Momchi chỉ chuyển tiền giữa các Quỹ của chính người dùng.
 
-(Bấm)
+*(Bấm chuyển trang)*
 
-### Trang 29 · What the MVP Tests First (12s)
+### Trang 29 → 30 · What the MVP Tests First + RICE (12s)
 
-MVP chỉ làm những gì cần để kiểm chứng giả thuyết: kế hoạch Quỹ, trừ đúng Quỹ, Cần tiền gấp và lớp an toàn. Mỗi phần đo một giả thuyết.
+MVP chỉ thử bốn thứ: lập kế hoạch Quỹ, trừ đúng Quỹ, Cần tiền gấp và lớp an toàn.
 
-(Bấm)
+*(Bấm sang trang 30 trong lúc nói câu sau)*
 
-### Trang 30 · RICE (8s) · Lướt
+Bốn thứ này được chọn bằng điểm RICE, và Cần tiền gấp đứng đầu.
 
-Thứ tự này nhóm chấm bằng RICE. Cần tiền gấp đứng đầu, vì có tín hiệu hành vi thật.
+*(Bấm chuyển trang)*
 
-(Bấm)
+### Trang 31 · Payday: Plan Once, Kept All Month (22s)
 
-### Trang 31 · Payday (20s)
+Em sẽ đi qua **ba khoảnh khắc** trong một tháng tiền.
 
-Khoảnh khắc thứ nhất là ngày lương. An có sáu Quỹ nhưng chưa có kế hoạch. Momchi đã đọc sẵn 6 tháng chi tiêu và đề xuất sáu Quỹ, mỗi Quỹ một quy tắc. An chỉ bấm một lần, và tiền nhà 8,2 triệu được để riêng trước. Màn này đo H1: người dùng có tin kế hoạch không.
+Khoảnh khắc thứ nhất: **ngày lương về**. An có sáu Quỹ, nhưng vẫn tự chia tiền bằng tay. Momchi đọc 6 tháng chi tiêu và đề xuất một kế hoạch: **8,2 triệu tiền nhà và hóa đơn được tách ra trước**. An chỉ bấm duyệt một lần.
 
-(Bấm)
+*(Bấm chuyển trang)*
 
-### Trang 32 · Checkout (20s)
+### Trang 32 · Checkout: The Right Fund Pays (18s)
 
-Khoảnh khắc thứ hai là lúc thanh toán. An trả GrabFood 85 nghìn như mọi ngày, Quỹ Ăn uống tự bị trừ. Ví được nạp trước nên không thiếu. Cửa hàng chưa rõ thuộc Quỹ nào thì Momchi hỏi một lần rồi nhớ. Đây là H2, cũng là North Star của sản phẩm.
+Khoảnh khắc thứ hai: **lúc thanh toán**. An đặt GrabFood 85 nghìn như mọi ngày, không phải chọn gì cả, tiền tự trừ từ Quỹ Ăn uống. Gặp cửa hàng lạ, Momchi hỏi một lần rồi nhớ.
 
-(Bấm)
+*(Bấm chuyển trang)*
 
-### Trang 33 · Running Short: Rescue in One Tap (40s) · trang quan trọng nhất
+### Trang 33 · Running Short: Rescue in One Tap (40s · Trang trọng tâm)
 
-Khoảnh khắc thứ ba là tính năng chủ lực: **Cần tiền gấp**.
+Và khoảnh khắc thứ ba, cũng là điểm khác biệt lớn nhất: **Cần tiền gấp**.
 
-Bình là sinh viên, làm vỡ màn hình điện thoại. Sửa hết 1,5 triệu, mà 4 ngày nữa mẹ mới gửi tiền.
+Bình là sinh viên. Điện thoại vỡ màn hình, cần 1,5 triệu, mà 4 ngày nữa mẹ mới gửi tiền.
 
-Bình chỉ cần nhập số tiền. Momchi gom đủ từ chính các Quỹ của Bình, mỗi Quỹ một thanh, thấy rõ lấy bao nhiêu. Quỹ Nhà chỉ được ứng 419 nghìn khi Bình tự bấm, và tự hoàn lại trước hạn đóng tiền nhà. Nếu vẫn thiếu, Momchi mở một Quỹ nhóm tạm để gia đình góp. **Momchi không bao giờ gợi ý vay.**
+*(Dừng một nhịp)*
 
-Trong sáu sản phẩm nhóm so sánh, chưa sản phẩm nào gom tiền một chạm được.
+Bình chỉ nhập số tiền. Momchi gom từ các Quỹ còn dư trước, Quỹ Nhà được động tới sau cùng và tự hoàn lại khi có tiền về. Vẫn thiếu thì nhờ gia đình qua Quỹ nhóm tạm. **Momchi không bao giờ gợi ý vay.**
 
-(Bấm)
+Trong sáu sản phẩm nhóm so sánh, chưa bên nào gom tiền một chạm như vậy.
+
+*(Bấm chuyển trang)*
 
 ### Trang 34 · Trust by Design (12s)
 
-Niềm tin được thiết kế sẵn. Mặc định là hỏi trước. Mọi việc đều hoàn tác được trong 24 giờ. Tin nhắn lừa đảo được trả lời bằng câu soạn sẵn trong code, không qua AI.
+Cả ba khoảnh khắc đều chung một nguyên tắc: Momchi hỏi trước khi chạy, mọi lần chuyển tiền đều hoàn tác được trong 24 giờ, và tin nhắn nghi lừa đảo do code xử lý, không qua AI.
 
-(Bấm)
+*(Bấm chuyển trang)*
 
-### Trang 35 · Prototype Access (8s)
+### Trang 35 · Interactive Prototype Access (8s)
 
-Bản demo đang chạy thật tại momchi.everus.pro. Nếu có thời gian, anh chị nên thử demo_binh, phần Cần tiền gấp, đầu tiên.
+Bản thử đang chạy thật tại **momchi.everus.pro**. Anh chị chọn Bình, bấm Dùng thử là vào được ngay.
 
-(Bấm)
+*(Bấm chuyển trang)*
 
-### Trang 36 · User Stories & Backlog (5s) · Lướt
+### Trang 36 → 37 · Backlog + Roadmap (14s)
 
-Năm user story cốt lõi đều đã xong. Việc tiếp theo nằm ở bảng bên phải.
+*(Trang 36 bấm qua, không nói)*
 
-(Bấm)
+Lộ trình đi qua từng chốt: chỉ khi các giả thuyết chính đạt ngưỡng, nhóm mới thí điểm 3 tháng trên Quỹ thật.
 
-### Trang 37 · Roadmap (15s)
+*(Bấm chuyển trang)*
 
-Lộ trình có cổng. Chỉ khi H1, H2 và H4 đạt thì mới thí điểm 3 tháng trên Quỹ thật. Phần cá nhân phải được tin trước, rồi mới tới Quỹ nhóm và nhóm người dùng mới.
+### Trang 38 → 39 · Learning Loop + Before → After (14s)
 
-(Bấm)
+Trong lúc làm, nhóm đưa sản phẩm ra, đo, rồi sửa ngay.
 
-### Trang 38 · Learning Loop (12s)
+*(Bấm sang trang 39)*
 
-MVP chạy theo vòng lặp bốn bước: phát hành, đo, học, sửa. Ngưỡng đạt nhóm chốt từ 29/11, trước khi có số liệu, và không sửa lại. Đã chạy xong hai vòng.
+Ví dụ: màn Tổng quan từ 60 nút còn 12.
 
-(Bấm)
-
-### Trang 39 · Before → After (8s)
-
-Hai ví dụ: màn Tổng quan giảm từ 60 nút xuống 12. Màn Cần tiền gấp đổi từ một đoạn văn dài thành bốn thanh.
-
-`Cắt được`: cả trang này. Trang 44 đã có số liệu tương tự.
-
-(Bấm, chuyển sang Validation)
+*(Bấm chuyển sang phần Validation)*
 
 ---
 
-## PHẦN VALIDATION (khoảng 1 phút 50 giây)
+## PHẦN 2. VALIDATION — KẾT QUẢ KIỂM CHỨNG VÀ KẾT BÀI (~2 phút 3 giây)
 
-### Trang 40 · Validation Highlights (25s) · trang quan trọng
+### Trang 40 · Validation Highlights (32s · Trang trọng tâm)
 
-Kết quả kiểm chứng thế nào? Tín hiệu mạnh nhất là Cần tiền gấp: **12 trên 14 người mở tính năng này đã thật sự bấm gom tiền.** Đây là hành vi, không phải ý kiến. Mô phỏng 10 hồ sơ: cả 10 đủ tiền gấp mà không đụng tiền nhà, 49 trên 50 lần thanh toán trừ đúng Quỹ.
+Vậy người dùng thật phản ứng ra sao? Em xin gói lại trong **ba điều**.
 
-Còn chỗ yếu thì nhóm nói thẳng: H1 mới đạt trên mẫu nhỏ, H2 chưa đo được.
+Thứ nhất, **Cần tiền gấp là tín hiệu mạnh nhất**: 12 trên 14 người mở tính năng này trong beta đã thật sự bấm gom tiền.
 
-(Bấm)
+Thứ hai, **phần máy chạy đúng**: 49 trên 50 giao dịch mô phỏng trừ đúng Quỹ.
 
-### Trang 41 · Four Rounds (10s)
+Thứ ba, **có chỗ nhóm chưa biết**: người dùng có thật sự muốn tự trừ Quỹ hay không, tức H2, thì chưa đo được.
 
-Bốn vòng test: phỏng vấn, mô phỏng 30 ngày, beta với 66 trình duyệt, và vòng ba sắp tới.
+*(Bấm chuyển trang)*
 
-(Bấm)
+### Trang 41 → 42 · Four Rounds + Open Beta Funnel (20s)
 
-### Trang 42 · Open Beta Funnel (15s)
+*(Trang 41 bấm qua, chỉ nói)* Số liệu đến từ bốn vòng, lớn nhất là beta mở với 66 lượt người mở, đếm theo trình duyệt nên có lẫn phiên của nhóm.
 
-Phễu beta: 66 người mở app, 56% có kế hoạch, 33% duyệt kế hoạch. Chỗ rơi nhiều nhất là lúc chờ AI lập kế hoạch, trung vị 56 giây. Không có lỗi AI nào lọt tới người dùng.
+*(Bấm sang trang 42)*
 
-(Bấm)
+Ở beta, chỗ rơi lớn nhất là ngay màn đầu: 21 lượt mở app rồi không bấm gì. Còn trong 26 lượt đã bấm tạo kế hoạch, 24 lượt chờ tới cuối. Màn đầu nhóm đã sửa xong.
 
-### Trang 43 · Hypothesis Scorecard (20s) · trang quan trọng
+*(Bấm chuyển trang)*
 
-Bảng giả thuyết: H3 có tín hiệu tích cực. H1 **đạt sơ bộ**: 9 trên 9 lượt duyệt kiểm được đều sửa tối đa một thẻ, vòng ba sẽ xác nhận. H2 chưa đo được, vì màn duyệt chưa có lựa chọn bật tắt. H4, H5 mới có 7 câu trả lời.
+### Trang 43 · Hypothesis Scorecard (15s)
 
-(Bấm)
+Trên bảng giả thuyết: H3, Cần tiền gấp, cho tín hiệu tích cực. H1 đạt sơ bộ. H2 chưa kết luận, vì màn duyệt đang bật sẵn tự trừ Quỹ.
 
-### Trang 44 · Post-Test Iterations (6s) · Lướt
+*(Bấm chuyển trang)*
 
-Sau test, số chữ phải đọc trước nút Duyệt giảm 71%, số nút giảm 82%.
+### Trang 44 → 45 · Iterations + Fix Log (6s)
 
-(Bấm)
+Mỗi góp ý đều thành một bản sửa: chữ trước nút Duyệt giảm 71%.
 
-### Trang 45 · Feedback → Fix Log (4s) · Lướt
+*(Bấm sang trang 45, rồi bấm tiếp)*
 
-Đây là nhật ký từng góp ý và bản sửa tương ứng.
+### Trang 46 · Decision, Pilot KPIs & Tracking (28s · Trang trọng tâm)
 
-(Bấm)
+Từ ba điều đó, nhóm quyết định: **GO, có điều chỉnh.**
 
-### Trang 46 · Decision (30s) · trang quan trọng
+*(Dừng một nhịp)*
 
-Kết luận của nhóm: **GO, có điều chỉnh.**
+Giữ phần lõi. Hiện kế hoạch ngay để bớt chờ. Tách riêng nút bật tự trừ Quỹ để đo H2 cho chuẩn, ở vòng ba với 5 đến 8 người dùng nhiều Quỹ.
 
-Nhóm giữ phần lõi, sửa thời gian chờ và tracking, chạy vòng ba với 5 đến 8 người dùng nhiều Quỹ, rồi thí điểm 3 tháng. Thí điểm chỉ đi tiếp khi H1 đến H4 đạt và North Star cao hơn nhóm đối chứng.
+Thí điểm 3 tháng chỉ mở rộng khi H1 đến H4 đều đạt, và chỉ số North Star cao hơn nhóm đối chứng.
 
-Với MoMo, chỉ số cuối cùng là tần suất thanh toán và tỉ lệ giữ chân, so với người chỉ dùng ví.
+*(Bấm chuyển trang)*
 
-(Bấm, chuyển phần tiếp theo)
+### Trang 48 · In Summary (15s · Kết bài)
+
+Tóm lại, ba khoảnh khắc: **chia tiền khi lương về, trừ đúng Quỹ khi thanh toán, gom tiền một chạm khi cần gấp.** Và điều đọng lại từ beta: 12 trên 14 người mở Cần tiền gấp đã bấm gom tiền.
+
+*(Bấm chuyển trang)*
+
+### Trang 49 · Thank You (7s)
+
+Người dùng luôn là chủ tiền của mình, Momchi chỉ giúp họ giữ đúng kế hoạch. Thay mặt nhóm 2, em cảm ơn ban giám khảo, và nhóm xin nhận câu hỏi.
 
 ---
 
-## Nếu bị hỏi (không nằm trong 5 phút)
+## PHỤ LỤC PHẢN XẠ NHANH KHI HỎI ĐÁP (ngoài thời gian trình bày)
 
-- **"H2 đo được 31/31 sao không nhận?"** Màn duyệt chưa có lựa chọn bật hay tắt: app luôn gửi "bật". Con số này chỉ là mặc định, chưa cho biết người dùng chủ động chọn. Bản tới thêm lựa chọn lúc duyệt và đo tỉ lệ người tắt hoặc bấm "Đổi Quỹ".
-- **"H1 đạt 9/9 mà sao chỉ là sơ bộ?"** 9 lượt duyệt kể từ lúc app ghi lại từng lần bấm nút (14–15/12): 8 lượt không sửa, 1 lượt sửa đúng một thẻ. 22 lượt trước đó không kiểm được, và mẫu có thể lẫn người trong nhóm. Bộ đếm giờ đã ghi cả lượt sửa quy tắc; vòng ba xác nhận.
-- **"12/14 có ít quá không?"** Có, mẫu nhỏ. Nhưng đây là hành vi thật trên beta chứ không phải câu trả lời khảo sát. Vì vậy nhóm gọi là "tín hiệu tích cực", chưa gọi là "đạt".
-- **"Vì sao chờ 56 giây?"** AI chạy trên máy chủ nhỏ tự host. Bản tới sẽ hiện ngay kế hoạch dựng bằng code, AI tinh chỉnh sau (đã có trong backlog P0).
-- **"Số beta có lẫn người trong nhóm không?"** Có. Đơn vị đếm là trình duyệt, nên không tách được lượt test của nhóm. Điều này ghi ở chân trang 42 và 43.
+- **“H2 ghi nhận 31/31 sao nhóm lại đánh giá là chưa đo được (Inconclusive)?”** Ở bản beta, nút “Dùng kế hoạch này” luôn gửi kèm trạng thái bật tự trừ Quỹ làm mặc định mà chưa tách công tắc bật/tắt riêng trên màn hình duyệt. Vì vậy 31/31 phản ánh thiết lập mặc định chứ chưa chứng minh người dùng chủ động chọn. Nhóm đã đưa việc tách lựa chọn này và đo tỷ lệ bấm “Đổi Quỹ” vào ưu tiên P0 cho Vòng 3.
+- **“H1 đạt 9/9 lượt sửa tối đa 1 thẻ, vì sao chỉ kết luận là Đạt sơ bộ?”** 9 lượt này là các lượt duyệt có log ghi nhận chi tiết từng thao tác bấm nút kể từ tối 14–15/12 (8 lượt giữ nguyên, 1 lượt sửa quy tắc trên đúng 1 thẻ). 22 lượt duyệt trước thời điểm đó chưa gắn bộ đếm sửa quy tắc nên nhóm không gộp bừa vào kết luận, đồng thời dữ liệu trình duyệt còn có thể lẫn phiên kiểm thử nội bộ. Vòng 3 sẽ xác nhận lại trên người dùng độc lập.
+- **“Tỷ lệ 12/14 ở Cần tiền gấp có quá nhỏ để kết luận không?”** Đúng là cỡ mẫu còn nhỏ và chưa dùng tiền thật, nên trên bảng điểm trang 43 nhóm chỉ xếp H3 ở mức “Tín hiệu tích cực” (Positive signal) chứ chưa chấm “Đạt”. Dù vậy, đặt cạnh các tính năng khác trong cùng bản beta, 86% người mở màn hình này đi tới bước xác nhận cuối cùng là tín hiệu hành vi nổi bật nhất.
+- **“Vì sao lập kế hoạch mất trung vị 56 giây mà nhóm nói không phải nguyên nhân rớt phễu chính?”** AI chạy trên máy chủ nhỏ nhóm tự host để giữ chi phí bằng 0 (cuối kỳ beta đã giảm xuống trung vị 49 giây, ~30 giây ở các lượt qua ngay lần đầu). Khi bóc tách log, 24/26 lượt đã bấm tạo kế hoạch đều chờ hết thời gian này, còn 21 lượt rớt phễu là rời đi ngay ở màn hình chào đầu tiên trước cả khi gọi AI. Để trải nghiệm mượt tuyệt đối, bản tới sẽ hiện ngay khung kế hoạch dựng bằng code dưới 1 giây trong khi AI tinh chỉnh ở hậu cảnh.
+- **“Số liệu 66 lượt người mở có lẫn thành viên trong nhóm không?”** Có. Vì hệ thống tracking ưu tiên ẩn danh (chỉ gắn mã ngẫu nhiên theo trình duyệt, không thu thập tên hay số điện thoại) nên không tách riêng được các phiên QA của nhóm — điều này đã được nhóm ghi chú minh bạch ở chân trang 42 và 43.

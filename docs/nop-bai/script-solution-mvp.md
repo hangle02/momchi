@@ -151,7 +151,7 @@ Khoảnh khắc thứ nhất: [ngày lương / payday].
 
 An có lương về ngày 5, có sáu Quỹ nhưng chưa có kế hoạch nào. An mở Momchi: Momchi đã đọc xong 6 tháng chi tiêu. An xem sáu Quỹ, mỗi Quỹ chỉ một dòng quy tắc, rồi bấm "Dùng kế hoạch này".
 
-Kết quả: An được giữ đủ tiền tới kỳ lương sau, tiền nhà 8,2 triệu được để riêng trước. Không phải gõ, không phải bảng tính.
+Kết quả: An được giữ đủ tiền tới kỳ lương sau, 8,2 triệu tiền nhà và hóa đơn được để riêng trước. Không phải gõ, không phải bảng tính.
 
 Màn này kiểm chứng H1, [niềm tin vào kế hoạch / plan trust], và H4, [cảm giác làm chủ / feeling of control].
 
@@ -197,11 +197,11 @@ Vì sao đây là tính năng chủ lực? Vì chính những người chia ti�
 
 ### Trang 35 · Interactive Prototype Access (khoảng 30 giây)
 
-Bản thử nghiệm đang chạy thật tại **momchi.everus.pro**, không cần cài đặt. Có ba tài khoản demo: demo_an, demo_binh, demo_chi, mật khẩu momchi2026.
+Bản thử nghiệm đang chạy thật tại **momchi.everus.pro**, không cần cài đặt hay đăng nhập: màn đầu cho chọn một trong ba hồ sơ (Bình, An, Chi) rồi bấm Dùng thử. Ai muốn đăng nhập vẫn dùng được ba tài khoản demo: demo_an, demo_binh, demo_chi, mật khẩu momchi2026.
 
-Nếu chỉ có một phút, mời anh chị đăng nhập demo_binh rồi bấm Cần tiền gấp. Sau đó là xem và duyệt kế hoạch với demo_an, thanh toán GrabFood, và thử chuyển 1,5 triệu cho người lạ.
+Nếu chỉ có một phút, mời anh chị chọn Bình, bấm Dùng thử với Bình rồi bấm Cần tiền gấp. Sau đó là xem và duyệt kế hoạch với An, thanh toán GrabFood, và thử chuyển 1,5 triệu cho người lạ.
 
-Giới hạn của phiên bản: AI chạy trên máy chủ nhỏ tự host nên lập kế hoạch mất khoảng một phút, và sổ tiền là mô phỏng, chưa nối với MoMo thật.
+Giới hạn của phiên bản: AI chạy trên máy chủ nhỏ tự host nên lập kế hoạch mất khoảng 30–50 giây (trung vị cuối beta 49 giây), và sổ tiền là mô phỏng, chưa nối với MoMo thật.
 
 (Bấm)
 

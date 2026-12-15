@@ -155,7 +155,7 @@ Logic tiền có 1.635 kiểm thử backend và 872 kiểm thử frontend (13/12
 
 - **Không nối MoMo thật.** Số dư và Quỹ là sổ cái do app giữ. Tài khoản tự tạo phải tự ghi chi tiêu và thu nhập.
 - **Dữ liệu chỉ có cửa hàng và số tiền**, không có từng món, nên chu kỳ mua đồ dùng được dự đoán theo cửa hàng.
-- **AI lập kế hoạch chậm** trên model tự host: một lượt gọi trực tiếp có thể mất hơn một phút. Hồ sơ đã có kế hoạch
+- **AI lập kế hoạch chậm** trên model tự host: một lượt gọi trực tiếp mất khoảng 30–50 giây (trung vị 13–15/12 là 49 giây, khoảng 30 giây khi AI làm đúng ngay lần đầu), có lúc hơn một phút khi phải thử lại. Hồ sơ đã có kế hoạch
   trong plan cache thì hiện ngay; nếu AI không đạt hoặc quá thời gian, code lập kế hoạch thay.
 - **Phân loại giao dịch lạ chưa chắc chắn:** khoản chưa rõ được hỏi một lần và nhớ, người dùng luôn đổi Quỹ được.
 - **Nhà Mình là bản thử.** Logic tiền của Nhà Mình chạy ở frontend, backend kiểm sổ từng con và các lần ba mẹ chuyển

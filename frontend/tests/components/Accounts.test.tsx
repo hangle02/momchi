@@ -6,7 +6,7 @@ import RestartConfirm, { RESTART_WARNING } from "../../src/components/layout/Res
 import { pauseHint } from "../../src/pages/Permissions";
 import { AUTH_KEY } from "../../src/lib/auth";
 import type { AuthResult, Fund, UserState } from "../../src/lib/types";
-import Login, { EXPIRED_TEXT, loginErrorText } from "../../src/pages/Login";
+import Login, { DEMO_HINT, EXPIRED_TEXT, PITCH, TRY_PROFILES, loginErrorText } from "../../src/pages/Login";
 import Signup, { signupFailure } from "../../src/pages/Signup";
 import Start, { START_NOTE, submitProfile } from "../../src/pages/Start";
 import { EMPTY_FORM, toSpec } from "../../src/components/onboarding/CreateProfile";
@@ -73,26 +73,41 @@ const state: UserState = {
   plan_approved: true,
 };
 
-describe("Đăng nhập", () => {
-  it("có form đăng nhập và link tạo tài khoản, không có khối dùng thử", () => {
+describe("Màn đầu", () => {
+  it("mặc định là dùng thử: nói Momchi làm gì, 3 hồ sơ, một nút chính", () => {
     vi.stubGlobal("localStorage", memoryStorage());
     const html = render(<Login />);
+    expect(html).toContain(PITCH);
+    expect(html).toContain("Dùng thử, không cần đăng ký");
+    for (const p of TRY_PROFILES) expect(html).toContain(p.tryFirst);
+    // Hồ sơ đầu được chọn sẵn, nút chính ghi rõ sẽ vào với ai.
+    expect(html.match(/aria-checked="true"/g)?.length).toBe(1);
+    expect(html).toContain(`Dùng thử với ${TRY_PROFILES[0].name}`);
+    expect(html.match(/btn-primary/g)?.length).toBe(1);
+    // Lối phụ: đăng nhập (chưa hiện form) và tạo tài khoản.
+    expect(html).not.toContain('type="password"');
+    expect(html).toContain("Đã có tài khoản?");
+    expect(html).toContain('href="/signup"');
+    expect(html).toContain("không phải sản phẩm chính thức của MoMo");
+    expect(html).not.toContain(EXPIRED_TEXT);
+  });
+
+  it("?login=1 mở thẳng form đăng nhập, kèm tài khoản demo, một nút chính", () => {
+    vi.stubGlobal("localStorage", memoryStorage());
+    const html = render(<Login />, "/?login=1");
     expect(html).toContain("Tên đăng nhập");
     expect(html).toContain('type="password"');
     expect(html).toContain("Hiện mật khẩu");
-    expect(html).toContain('href="/signup"');
-    expect(html).not.toContain("Dùng thử");
-    expect(html).not.toContain("Momchi đọc lịch sử thanh toán");
-    expect(html).toContain("không phải sản phẩm chính thức của MoMo");
-    expect(html).not.toContain("Tạo hồ sơ của bạn");
-    expect(html).not.toContain(EXPIRED_TEXT);
-    // Một nút chính màu hồng.
+    expect(html).toContain(DEMO_HINT);
+    expect(html).not.toContain("Dùng thử, không cần đăng ký");
     expect(html.match(/btn-primary/g)?.length).toBe(1);
   });
 
-  it("?expired=1 báo phiên đã hết", () => {
+  it("?expired=1 mở form đăng nhập và báo phiên đã hết", () => {
     vi.stubGlobal("localStorage", memoryStorage());
-    expect(render(<Login />, "/?expired=1")).toContain(EXPIRED_TEXT);
+    const html = render(<Login />, "/?expired=1");
+    expect(html).toContain(EXPIRED_TEXT);
+    expect(html).toContain('type="password"');
   });
 
   it("câu lỗi: dùng câu backend cho 401 / 429", () => {
