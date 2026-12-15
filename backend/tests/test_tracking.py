@@ -65,6 +65,9 @@ def test_plan_and_approve_notes(events_dir):
     assert [f["type"] for f in gen["notes"]["plan_funds"]] == [i["fund"]["type"]
                                                                for i in plan["funds"]]
     assert appr["notes"]["approved_funds"] == gen["notes"]["plan_funds"]
+    assert [f["id"] for f in gen["notes"]["plan_funds"]] == [i["fund"]["id"] for i in plan["funds"]]
+    assert [r["type"] for r in gen["notes"]["plan_rules"]] == [r["type"] for r in plan["rules"]]
+    assert appr["notes"]["approved_rules"] == gen["notes"]["plan_rules"]
     # Body duyệt (cả kế hoạch) dài: chỉ ghi độ dài, phần cần dùng nằm trong notes.
     assert "_omitted_chars" in appr["body"]
 

@@ -33,7 +33,7 @@ from app import identity
 from app.config import get_settings
 from app.identity import VN_TZ
 from app.llm import trace
-from app.models import FundPlanItem
+from app.models import FundPlanItem, Rule
 from app.state import resolve_user_id
 
 log = logging.getLogger(__name__)
@@ -116,8 +116,14 @@ def anon_id(value: str | None) -> str | None:
 
 def fund_summary(funds: list[FundPlanItem]) -> list[dict[str, Any]]:
     """Quỹ trong kế hoạch, đủ để so kế hoạch đề xuất với kế hoạch đã duyệt (H1)."""
-    return [{"type": str(f.fund.type), "name": f.fund.name, "target": f.fund.target,
-             "categories": [str(c) for c in f.fund.categories]} for f in funds]
+    return [{"id": f.fund.id, "type": str(f.fund.type), "name": f.fund.name,
+             "target": f.fund.target, "categories": [str(c) for c in f.fund.categories]}
+            for f in funds]
+
+
+def rule_summary(rules: list[Rule]) -> list[dict[str, Any]]:
+    """Quy tắc trong kế hoạch: cùng `fund_summary`, để H1 đếm cả thẻ Quỹ bị sửa quy tắc."""
+    return [r.model_dump(mode="json") for r in rules]
 
 
 def _body(raw: bytes) -> Any:

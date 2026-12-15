@@ -63,14 +63,68 @@ def fund_key(f: dict) -> tuple:
     return (f.get("type"), f.get("name"))
 
 
-def plan_edits(proposed: list[dict], approved: list[dict]) -> int:
-    """Số thẻ Quỹ người dùng đổi so với đề xuất: thêm, xóa, hoặc sửa mục tiêu / danh mục."""
-    p = {fund_key(f): f for f in proposed}
-    a = {fund_key(f): f for f in approved}
-    changed = sum(1 for k in p.keys() & a.keys()
-                  if (p[k].get("target"), sorted(p[k].get("categories") or []))
-                  != (a[k].get("target"), sorted(a[k].get("categories") or [])))
-    return changed + len(p.keys() - a.keys()) + len(a.keys() - p.keys())
+# Phần quy tắc chung do app tự tính lại khi người dùng sửa thẻ khác: không tính là một lần sửa.
+_DERIVED = {"keep_in_wallet"}
+_PER_FUND = ("allocations", "fill_to")  # quy tắc chia tiền về: tách phần của từng Quỹ
+
+
+def _rule_card(rule: dict) -> str | None:
+    """Thẻ Quỹ hiện quy tắc này (như `ruleFundId` ở frontend/src/lib/ruleSentence.ts)."""
+    for k in ("fund_id", "to_fund", "from_fund", "top_up_from"):
+        if rule.get(k):
+            return rule[k]
+    return None
+
+
+def _cards(funds: list[dict], rules: list[dict]) -> dict:
+    """Mỗi thẻ Quỹ (theo id) -> những gì người dùng sửa được trên thẻ đó."""
+    cards: dict = {f["id"]: {"fund": [f.get("type"), f.get("name"), f.get("target"),
+                                      sorted(f.get("categories") or [])], "rules": [], "split": []}
+                   for f in funds}
+    for r in rules:
+        if any(k in r for k in _PER_FUND):
+            for k in _PER_FUND:
+                for fid, v in (r.get(k) or {}).items():
+                    card = cards.setdefault(fid, {"fund": None, "rules": [], "split": []})
+                    card["split"].append((k, v))
+            continue
+        key = _rule_card(r) or f"rule:{r.get('type')}"
+        body = json.dumps({k: v for k, v in r.items() if k not in _DERIVED},
+                          sort_keys=True, ensure_ascii=False)
+        cards.setdefault(key, {"fund": None, "rules": [], "split": []})["rules"].append(body)
+    for c in cards.values():
+        c["rules"].sort()
+        c["split"].sort()
+    return cards
+
+
+def plan_edits(proposed: list[dict], approved: list[dict],
+               proposed_rules: list[dict] | None = None,
+               approved_rules: list[dict] | None = None) -> int:
+    """Số thẻ Quỹ người dùng đổi so với đề xuất (H1): thêm, xóa, đổi tên / mục tiêu / danh mục,
+    sửa quy tắc trên thẻ, sửa số tiền mỗi tháng.
+
+    Sự kiện cũ (trước khi ghi id Quỹ và quy tắc) chỉ so được Quỹ: lượt sửa quy tắc bị bỏ sót, nên
+    `report` đếm riêng các lượt này. Sửa số tiền một Quỹ làm app tự bù / bớt ở Quỹ Dự phòng: phần
+    tự bù đó không tính thêm một thẻ.
+    """
+    if proposed_rules is None or approved_rules is None or not all(
+            "id" in f for f in [*proposed, *approved]):
+        p = {fund_key(f): f for f in proposed}
+        a = {fund_key(f): f for f in approved}
+        changed = sum(1 for k in p.keys() & a.keys()
+                      if (p[k].get("target"), sorted(p[k].get("categories") or []))
+                      != (a[k].get("target"), sorted(a[k].get("categories") or [])))
+        return changed + len(p.keys() - a.keys()) + len(a.keys() - p.keys())
+    p, a = _cards(proposed, proposed_rules), _cards(approved, approved_rules)
+    edited = {k for k in p.keys() | a.keys() if p.get(k) != a.get(k)}
+    buffers = {f["id"] for f in [*proposed, *approved] if f.get("type") == "buffer"}
+    split_only = {k for k in edited & buffers
+                  if p.get(k, {}).get("fund") == a.get(k, {}).get("fund")
+                  and p.get(k, {}).get("rules") == a.get(k, {}).get("rules")}
+    if edited - buffers:  # Quỹ Dự phòng chỉ đổi phần chia vì Quỹ khác được sửa
+        edited -= split_only
+    return len(edited)
 
 
 def report(events: list[dict]) -> list[str]:
@@ -114,6 +168,7 @@ def report(events: list[dict]) -> list[str]:
     w("## H1 tin kế hoạch, H2 tự trừ đúng Quỹ")
     approvals = 0
     small_edits = 0
+    full = full_small = 0  # lượt duyệt so được cả quy tắc
     auto_route = 0
     edits_hist: Counter = Counter()
     sources: Counter = Counter()
@@ -122,14 +177,18 @@ def report(events: list[dict]) -> list[str]:
         for e in es:
             notes = e.get("notes") or {}
             if is_api(e, "/plan") and notes.get("plan_funds") is not None:
-                last_plan = notes["plan_funds"]
+                last_plan = (notes["plan_funds"], notes.get("plan_rules"))
                 sources[notes.get("plan_source", "?")] += 1
             if is_api(e, "/plan/approve") and notes.get("approved_funds") is not None:
                 approvals += 1
                 if last_plan is not None:
-                    n = plan_edits(last_plan, notes["approved_funds"])
+                    n = plan_edits(last_plan[0], notes["approved_funds"],
+                                   last_plan[1], notes.get("approved_rules"))
                     edits_hist[n] += 1
                     small_edits += n <= 1
+                    if last_plan[1] is not None and notes.get("approved_rules") is not None:
+                        full += 1
+                        full_small += n <= 1
                 auto = notes.get("autonomy") or {}
                 level = (auto.get("per_action") or {}).get("payment_routing", "auto_notify")
                 auto_route += (not auto.get("paused")) and level == "auto_notify"
@@ -137,7 +196,10 @@ def report(events: list[dict]) -> list[str]:
     w(f"- Lượt duyệt kế hoạch: {approvals}")
     w(f"- H1 sửa tối đa 1 thẻ: {pct(small_edits, compared)} (phân bố số thẻ sửa: "
       f"{dict(sorted(edits_hist.items()))})")
-    w(f"- H2 bật tự trừ đúng Quỹ khi duyệt: {pct(auto_route, approvals)}")
+    w(f"  - Trong đó so đủ cả quy tắc: {pct(full_small, full)}; "
+      f"{compared - full} lượt cũ chỉ so được Quỹ (bỏ sót sửa quy tắc)")
+    w(f"- H2 bật tự trừ đúng Quỹ khi duyệt: {pct(auto_route, approvals)} "
+      "(màn duyệt chưa có lựa chọn, `oneTapApproval` luôn gửi bật: số này chỉ đo mặc định)")
     w(f"- Nguồn kế hoạch: {dict(sources)}")
 
     # ---- H3, H6 ----

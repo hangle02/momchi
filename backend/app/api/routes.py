@@ -449,7 +449,8 @@ def create_plan(uid: CurrentUser, body: PlanRequest | None = None) -> Plan:
         plan = apply_profile_goal(plan, profile, today)  # tên/số tiền/hạn đúng lựa chọn
     if income_choice is not None:  # đã trả lời câu hỏi lương tăng (vừa gửi hoặc đã lưu)
         plan = plan.model_copy(update={"income_choice_confirmed": True})
-    trace.note(plan_funds=tracking.fund_summary(plan.funds))
+    trace.note(plan_funds=tracking.fund_summary(plan.funds),
+               plan_rules=tracking.rule_summary(plan.rules))
     return plan
 
 
@@ -473,6 +474,7 @@ def approve(uid: CurrentUser, body: PlanApproveRequest) -> UserState:
     store.save_state(new_state)
     store.append_action(uid, action)
     trace.note(approved_funds=tracking.fund_summary(plan.funds),
+               approved_rules=tracking.rule_summary(plan.rules),
                autonomy=body.autonomy.model_dump(mode="json") if body.autonomy else None)
     return new_state
 

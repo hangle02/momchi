@@ -1,6 +1,6 @@
 # Script thuyết trình: Hướng giải pháp và MVP
 
-Người nói: phần Hướng giải pháp (trang 14–20) và MVP (trang 26–36) của deck `Momchi-proposal-EN-full.pptx`.
+Người nói: phần Hướng giải pháp (trang 16–22) và MVP (trang 28–39) của deck `Momchi-proposal-EN-full.pptx`.
 
 Cách đọc script:
 - Chữ trong ngoặc vuông là từ khóa có hai cách nói, ví dụ `[Quỹ / Fund]`. Bạn chọn một cách, nên giữ cùng một cách cho cả bài.
@@ -12,7 +12,7 @@ Cách đọc script:
 
 ## PHẦN 1. HƯỚNG GIẢI PHÁP (khoảng 6 phút)
 
-### Trang 14 · Solution Concept: Four Layers (khoảng 60 giây)
+### Trang 16 · Solution Concept: Four Layers (khoảng 60 giây)
 
 Vậy Momchi giải bài toán này thế nào?
 
@@ -27,7 +27,7 @@ Momchi không phải một app mới. Momchi là một [trợ lý giữ quy tắ
 
 (Bấm)
 
-### Trang 15 · How It Works: Four Moments (khoảng 60 giây)
+### Trang 17 · How It Works: Four Moments (khoảng 60 giây)
 
 Cụ thể hơn, đây là một tháng tiền với Momchi, qua bốn khoảnh khắc.
 
@@ -40,7 +40,7 @@ Một câu để nhớ: **quy tắc vẫn là của bạn, chỉ có phần làm
 
 (Bấm)
 
-### Trang 16 · Feature Set by Phase (khoảng 50 giây)
+### Trang 18 · Feature Set by Phase (khoảng 50 giây)
 
 Từ bốn khoảnh khắc đó, nhóm ra được bộ tính năng này, xếp theo [nhu cầu người dùng / user need].
 
@@ -52,7 +52,7 @@ Cắt được: đọc ví dụ câu nhắc "Quỹ Ăn uống còn 200 nghìn ch
 
 (Bấm)
 
-### Trang 17 · Control Architecture (khoảng 40 giây)
+### Trang 19 · Control Architecture (khoảng 40 giây)
 
 Vì Momchi động vào tiền thật, câu hỏi đầu tiên luôn là: ai được làm gì?
 
@@ -64,7 +64,7 @@ Thứ tự luôn là: **AI đề xuất, code kiểm tra, bạn duyệt, code th
 
 (Bấm)
 
-### Trang 18 · Directions We Considered (khoảng 60 giây)
+### Trang 20 · Directions We Considered (khoảng 60 giây)
 
 Trước khi chọn hướng này, nhóm đã cân nhắc năm hướng khác.
 
@@ -80,7 +80,7 @@ Cắt được: chỉ nói A, B và hướng được chọn; C, D, E để giá
 
 (Bấm)
 
-### Trang 19 · Key Trade-Offs We Accept (khoảng 60 giây)
+### Trang 21 · Key Trade-Offs We Accept (khoảng 60 giây)
 
 Chọn hướng nào cũng có [đánh đổi / trade-off]. Đây là sáu đánh đổi chính nhóm chấp nhận.
 
@@ -93,7 +93,7 @@ Chọn hướng nào cũng có [đánh đổi / trade-off]. Đây là sáu đán
 
 (Bấm)
 
-### Trang 20 · Core Assumptions We Must Prove (khoảng 50 giây)
+### Trang 22 · Core Assumptions We Must Prove (khoảng 50 giây)
 
 Cuối cùng, hướng này đứng trên bốn [giả định / assumption] rủi ro nhất. Mỗi giả định gắn với một [giả thuyết / hypothesis] có ngưỡng đo cụ thể.
 
@@ -110,7 +110,7 @@ Các ngưỡng này được chốt từ ngày 29/11, trước khi có bất k�
 
 ## PHẦN 2. MVP (khoảng 8 phút)
 
-### Trang 26 · MVP at a Glance (khoảng 45 giây)
+### Trang 28 · MVP at a Glance (khoảng 45 giây)
 
 Giờ mình đi vào [bản thử nghiệm / MVP].
 
@@ -119,11 +119,13 @@ Nhìn từ dưới lên có ba tầng:
 - Tầng giữa là **bộ máy Momchi** nhóm đã xây: kế hoạch AI có code kiểm tra, 8 loại quy tắc tự chạy, trừ đúng Quỹ lúc thanh toán, và Cần tiền gấp.
 - Trên cùng là **lớp an toàn**: hỏi trước, hoàn tác 24 giờ, kiểm tra trước khi chuyển tiền, câu trả lời về lừa đảo do code soạn sẵn.
 
-Thông điệp chính: **MoMo không cần làm sản phẩm mới.** Momchi nằm trên những Quỹ đã có.
+Thông điệp chính: **MoMo không cần làm sản phẩm tài chính mới.** Momchi nằm trên những Quỹ đã có và chỉ chuyển tiền giữa các Quỹ của chính người dùng.
+
+Ô bên phải nói rõ trong demo cái gì chạy thật: kế hoạch, quy tắc, chat và Cần tiền gấp. Phần nối với MoMo, nạp tức thì và lịch sử thanh toán đang mô phỏng. Bước xin đồng ý đọc lịch sử và Nhà Mình trên Quỹ thật thì chưa làm.
 
 (Bấm)
 
-### Trang 27 · What the MVP Tests First (khoảng 50 giây)
+### Trang 29 · What the MVP Tests First (khoảng 50 giây)
 
 MVP không làm tất cả, mà làm những gì cần để kiểm chứng giả thuyết.
 
@@ -133,7 +135,17 @@ Trải nghiệm được chọn là **một tháng tiền**, gồm bốn nhiệm
 
 (Bấm)
 
-### Trang 28 · Payday: Plan Once, Kept All Month (khoảng 45 giây)
+### Trang 30 · Why These Features First: RICE (khoảng 30 giây)
+
+Thứ tự ưu tiên này không chọn theo cảm tính. Nhóm chấm RICE: Reach × Impact × Confidence ÷ Effort, với Reach là số người trong nhóm thí điểm khoảng 103 nghìn người mỗi quý.
+
+[Cần tiền gấp / Urgent Money] đứng đầu (85 điểm), vì có tín hiệu hành vi thật: 12/14 người mở là gom tiền. Lớp an toàn đứng thứ hai (82). Trừ đúng Quỹ và kế hoạch Quỹ chỉ được Confidence 50%, vì H2 chưa đo được và H1 mới đạt trên mẫu nhỏ. Kế hoạch điểm thấp hơn nhưng vẫn là P0, vì trừ đúng Quỹ và gom tiền đều cần có kế hoạch trước. Chat, lịch tiền là P1; Nhà Mình là P2.
+
+Cắt được: cả trang này nếu thiếu giờ; giữ để trả lời nếu hội đồng hỏi "vì sao ưu tiên như vậy".
+
+(Bấm)
+
+### Trang 31 · Payday: Plan Once, Kept All Month (khoảng 45 giây)
 
 Khoảnh khắc thứ nhất: [ngày lương / payday].
 
@@ -145,7 +157,7 @@ Màn này kiểm chứng H1, [niềm tin vào kế hoạch / plan trust], và H4
 
 (Bấm)
 
-### Trang 29 · Checkout: The Right Fund Pays (khoảng 40 giây)
+### Trang 32 · Checkout: The Right Fund Pays (khoảng 40 giây)
 
 Khoảnh khắc thứ hai: [lúc thanh toán / checkout].
 
@@ -157,7 +169,7 @@ Cửa hàng chưa rõ thuộc Quỹ nào, như GrabMart, thì Momchi hỏi một
 
 (Bấm)
 
-### Trang 30 · Running Short: Rescue in One Tap (khoảng 75 giây) · trang quan trọng nhất
+### Trang 33 · Running Short: Rescue in One Tap (khoảng 75 giây) · trang quan trọng nhất
 
 Và đây là khoảnh khắc nhóm coi là quan trọng nhất: [Cần tiền gấp / Urgent Money], hay [gom tiền một chạm / One-Tap Smart Pooling].
 
@@ -167,11 +179,11 @@ Bình chỉ cần nhập số tiền và lý do. Momchi gom đủ 1,5 triệu t�
 
 Nếu vẫn chưa đủ, lớp hai là một [Quỹ nhóm tạm / temporary Group Fund] để gia đình góp, có nhắc chống lừa đảo. **Momchi không bao giờ gợi ý vay.**
 
-Vì sao đây là tính năng chủ lực? Vì chính những người chia tiền ra nhiều Quỹ nhất lại khổ nhất khi có việc gấp: tiền bị chia nhỏ, phải tự gom tay. Và trong sáu sản phẩm nhóm so sánh, chưa sản phẩm nào gom một chạm được. Trong beta, 8 trên 10 người mở Cần tiền gấp đã bấm xác nhận gom tiền.
+Vì sao đây là tính năng chủ lực? Vì chính những người chia tiền ra nhiều Quỹ nhất lại khổ nhất khi có việc gấp: tiền bị chia nhỏ, phải tự gom tay. Và trong sáu sản phẩm nhóm so sánh, chưa sản phẩm nào gom một chạm được. Trong beta, 12 trên 14 người mở Cần tiền gấp đã bấm xác nhận gom tiền.
 
 (Bấm)
 
-### Trang 31 · Trust by Design (khoảng 40 giây)
+### Trang 34 · Trust by Design (khoảng 40 giây)
 
 Để người dùng dám giao tiền, niềm tin phải được [thiết kế sẵn / built in].
 
@@ -183,7 +195,7 @@ Vì sao đây là tính năng chủ lực? Vì chính những người chia ti�
 
 (Bấm)
 
-### Trang 32 · Interactive Prototype Access (khoảng 30 giây)
+### Trang 35 · Interactive Prototype Access (khoảng 30 giây)
 
 Bản thử nghiệm đang chạy thật tại **momchi.everus.pro**, không cần cài đặt. Có ba tài khoản demo: demo_an, demo_binh, demo_chi, mật khẩu momchi2026.
 
@@ -193,7 +205,7 @@ Giới hạn của phiên bản: AI chạy trên máy chủ nhỏ tự host nên
 
 (Bấm)
 
-### Trang 33 · User Stories & Priority Backlog (khoảng 40 giây)
+### Trang 36 · User Stories & Priority Backlog (khoảng 40 giây)
 
 Năm [câu chuyện người dùng / user story] cốt lõi đều đã làm xong trong MVP: kế hoạch từ lịch sử, xem kế hoạch sẽ chạy thế nào với tháng trước, trừ đúng Quỹ, gom tiền khi gấp, và tự chọn quyền cho Momchi.
 
@@ -205,7 +217,7 @@ Năm [câu chuyện người dùng / user story] cốt lõi đều đã làm xon
 
 (Bấm)
 
-### Trang 34 · Roadmap & Dependencies (khoảng 45 giây)
+### Trang 37 · Roadmap & Dependencies (khoảng 45 giây)
 
 [Lộ trình / roadmap] có bốn giai đoạn, và mỗi giai đoạn có một [cổng / gate] phải qua.
 
@@ -218,7 +230,7 @@ Thứ tự này có lý do: **phần cá nhân phải được tin trước**, v
 
 (Bấm)
 
-### Trang 35 · Built-In Learning Loop (khoảng 50 giây)
+### Trang 38 · Built-In Learning Loop (khoảng 50 giây)
 
 MVP không đứng yên. Nhóm chạy nó như một [vòng lặp học / learning loop] bốn bước.
 
@@ -227,11 +239,11 @@ MVP không đứng yên. Nhóm chạy nó như một [vòng lặp học / learni
 - [Học / Learn]: mỗi tín hiệu được gắn với một giả thuyết. Ngưỡng đã chốt từ 29/11 và không sửa sau khi thấy số.
 - [Sửa / Change]: mỗi thay đổi có commit, và được đo lại trên cùng chỉ số ở vòng sau.
 
-Đã chạy hai vòng. Vòng một từ phỏng vấn: người dùng nói chia hũ "mệt", tính năng "nhiều quá", nên nhóm rút onboarding từ 68 nút xuống 12. Vòng hai từ beta: 59 trình duyệt, hơn 8.000 sự kiện, 7 góp ý, ra 6 bản sửa đã lên từ 12/12. Vòng ba sắp tới là test có người dẫn và chạy lại beta để so [phễu / funnel] trước và sau.
+Đã chạy hai vòng. Vòng một từ phỏng vấn: người dùng nói chia hũ "mệt", tính năng "nhiều quá", nên nhóm rút onboarding từ 68 nút xuống 12. Vòng hai từ beta: 66 trình duyệt, hơn 10.000 sự kiện, 7 góp ý, ra 6 bản sửa đã lên từ 12/12. Vòng ba sắp tới là test có người dẫn và chạy lại beta để so [phễu / funnel] trước và sau.
 
 (Bấm)
 
-### Trang 36 · Loop in Action: Before → After (khoảng 45 giây)
+### Trang 39 · Loop in Action: Before → After (khoảng 45 giây)
 
 Đây là hai ví dụ cụ thể của vòng lặp đó.
 

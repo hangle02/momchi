@@ -7,11 +7,12 @@
 **Tóm tắt.**
 - Về vấn đề, bằng chứng tương đối rõ: 13 buổi phỏng vấn người trẻ và 13 phụ huynh trả lời khảo sát. 9/13 người được phỏng vấn kể đã lố hoặc hụt tiền cuối tháng. 8/13 thấy nhập tay, chia tay là gánh nặng, và nhiều người đã bỏ dở cách ghi chép đang dùng.
 - Về giải pháp, mới có tín hiệu sớm, chưa đủ để kết luận.
-  - Bản beta công khai chạy 5 ngày (10–14/12/2026), có 59 trình duyệt mở app, trong đó có cả thành viên nhóm.
-  - 18 trình duyệt duyệt kế hoạch. 8/10 người mở "Cần tiền gấp" đã xác nhận gom tiền.
-  - 6 người trả lời khảo sát cuối: điểm kiểm soát trung bình 4,5/5, cả 6 chọn "được chăm sóc". Mẫu còn nhỏ, chưa đủ để kết luận.
+  - Bản beta công khai chạy 6 ngày (10–15/12/2026, số liệu chốt lúc 10:52 ngày 15/12), có 66 trình duyệt mở app, trong đó có cả thành viên nhóm.
+  - 22 trình duyệt duyệt kế hoạch. 12/14 người mở "Cần tiền gấp" đã xác nhận gom tiền.
+  - H1 đạt sơ bộ: 9/9 lượt duyệt kiểm được bằng dữ liệu bấm nút đều sửa tối đa 1 thẻ. H2 chưa đo được vì màn duyệt chưa có lựa chọn bật hay tắt.
+  - 7 người trả lời khảo sát cuối: điểm kiểm soát trung bình 4,3/5, 6/7 chọn "được chăm sóc", 1 chọn "bị quản lý". Mẫu còn nhỏ, chưa đủ để kết luận.
 - Buổi test có người dẫn với 5–8 người theo `docs/kich-ban-test.md` **chưa có kết quả ghi lại**. Vì vậy H3 (giải thích lại đúng), H4 (so sánh trước và sau) và H6 (chấm điểm) chưa đo đúng như thiết kế.
-- **Quyết định:** đi tiếp, có điều chỉnh. Lõi "lập kế hoạch rồi trừ đúng Quỹ" và luồng ứng cứu được giữ. Hai việc làm trước tiên: chạy buổi test có người dẫn, và sửa hai chỗ đo H1, H2 đang bị đếm thừa.
+- **Quyết định:** đi tiếp, có điều chỉnh. Lõi "lập kế hoạch rồi trừ đúng Quỹ" và luồng ứng cứu được giữ. Hai việc làm trước tiên: chạy buổi test có người dẫn, và thêm lựa chọn bật hay tắt tự trừ đúng Quỹ lúc duyệt để đo được H2. Bộ đếm H1 đã sửa ngày 15/12.
 
 ---
 
@@ -39,7 +40,7 @@ Bảy giả thuyết và ngưỡng thành công được viết vào `docs/kich-
 |---|---|---|---|---|---|
 | **0. Khám phá vấn đề** | Người trẻ quản lý tiền thế nào, vì sao bỏ cách đang dùng; ba mẹ cần gì | 13 người trẻ (sinh viên, người mới đi làm); 13 phụ huynh | Phỏng vấn bán cấu trúc qua gọi video hoặc gặp mặt, ghi âm, gỡ băng, mã hóa theo chủ đề; khảo sát Google Form 16 câu | Phỏng vấn 07–09/12; khảo sát 10–13/12 | Đã hoàn thành |
 | **1. Kiểm logic, chưa có người dùng** | Quy tắc tiền có chạy đúng, có bảo toàn tiền; AI có trả lời đúng, có bịa số | 10 hồ sơ mô phỏng; 150 mô tả giao dịch khó; 54 câu chat mẫu | Mô phỏng 30 ngày bằng code; eval AI tự động với model local | 03/12 và 09/12 | Đã hoàn thành |
-| **2. Beta công khai, không có người dẫn** | Người dùng có đi hết luồng, dừng ở đâu, AI có kịp và đúng không | Ai có link momchi.everus.pro (chia sẻ trong nhóm bạn bè, lớp học); 59 trình duyệt | Tracking sự kiện trong app, khảo sát cuối 4 câu, nút góp ý | 10–14/12 | Đã hoàn thành (số liệu ở mục 2) |
+| **2. Beta công khai, không có người dẫn** | Người dùng có đi hết luồng, dừng ở đâu, AI có kịp và đúng không | Ai có link momchi.everus.pro (chia sẻ trong nhóm bạn bè, lớp học); 66 trình duyệt | Tracking sự kiện trong app, khảo sát cuối 4 câu, nút góp ý | 10–15/12 | Đã hoàn thành (số liệu ở mục 2) |
 | **3. Test có người dẫn** | H1–H7 đúng như thiết kế, nhất là H3, H4, H6 cần hỏi trực tiếp | 5–8 người, 18–30 tuổi, dùng MoMo vài lần mỗi tuần, ưu tiên người đang có từ 2 Quỹ | Kịch bản 30 phút, 4 nhiệm vụ, một người dẫn và một người ghi | Chưa chạy | **Chưa có kết quả** |
 
 Vòng 2 không có trong kế hoạch ban đầu. Nhóm bổ sung vòng này để ưu tiên thu tín hiệu sớm trên diện rộng trước khi tổ chức vòng test có người dẫn. Bộ sự kiện tracking (`docs/tracking-plan.md`) được thiết kế để đo H1, H2, H3, H6 từ hành vi, và H4, H5, H7 qua khảo sát cuối trong app. Đổi lại, vòng 2 không đo được những gì cần hỏi trực tiếp, như "giải thích lại giúp mình Momchi vừa làm gì".
@@ -61,8 +62,8 @@ Sau bốn nhiệm vụ là khảo sát: chấm điểm kiểm soát (H4), chọn
 
 | Giả thuyết | Sự kiện tracking | Cách tính |
 |---|---|---|
-| H1 | Kế hoạch đề xuất (`/plan`) và kế hoạch đã duyệt (`/plan/approve`) | So Quỹ theo (loại, tên). Một thẻ tính là "sửa" khi bị thêm, xóa, hoặc đổi mục tiêu hay danh mục |
-| H2 | Mức tự động lúc duyệt | `payment_routing = auto_notify` và không tạm dừng |
+| H1 | Kế hoạch đề xuất (`/plan`) và kế hoạch đã duyệt (`/plan/approve`), từ 14/12 thêm từng lần bấm nút | Đếm theo thẻ Quỹ. Một thẻ tính là "sửa" khi bị thêm, xóa, đổi tên, mục tiêu, danh mục, số tiền mỗi tháng hoặc quy tắc trên thẻ. Trước 15/12 sự kiện chưa ghi quy tắc, nên bộ đếm cũ bỏ sót lượt sửa quy tắc (mục 2.3) |
+| H2 | Mức tự động lúc duyệt | `payment_routing = auto_notify` và không tạm dừng. Màn duyệt hiện chưa có lựa chọn này: app luôn gửi "bật" (mục 2.3) |
 | H3 | Mở và xác nhận "Cần tiền gấp" | Số người xác nhận / số người mở |
 | H6 | Thẻ cảnh báo chuyển tiền hiện ra | Người dùng vẫn chuyển hay quay lại trong 10 phút |
 | H4, H5, H7 | Khảo sát cuối trong app | Hiện sau khi người dùng đi qua lõi sản phẩm |
@@ -76,25 +77,25 @@ Tracking không ghi tên hay số điện thoại. Mỗi trình duyệt có mộ
 ### 2.1 Bao nhiêu người, đếm thế nào
 
 - **Đơn vị đếm là trình duyệt, không phải người.** Một người mở trên hai thiết bị sẽ bị đếm hai lần. Thành viên nhóm cũng nằm trong số này và không tách ra được, vì tracking không lưu danh tính.
-- 59 trình duyệt: 32 tạo tài khoản thật, 8 dùng thử bằng hồ sơ demo, 19 chưa chọn gì.
-- Theo ngày: 10/12 có 12 trình duyệt, 11/12 có 7, 12/12 có 29, 13/12 có 15, 14/12 có 24. 15/59 (25%) quay lại vào một ngày khác.
-- Tổng cộng 8.094 sự kiện.
+- 66 trình duyệt: 36 tạo tài khoản thật, 9 dùng thử bằng hồ sơ demo, 21 chưa chọn gì.
+- Theo ngày: 10/12 có 12 trình duyệt, 11/12 có 7, 12/12 có 29, 13/12 có 15, 14/12 có 30, 15/12 (tới 10:52) có 7. 18/66 (27%) quay lại vào một ngày khác.
+- Tổng cộng 10.216 sự kiện.
 
 ### 2.2 Phễu
 
-| Bước | Số trình duyệt | Tỉ lệ trên 59 |
+| Bước | Số trình duyệt | Tỉ lệ trên 66 |
 |---|---|---|
-| Mở app | 59 | 100% |
-| Có kế hoạch | 32 | 54% |
-| Duyệt kế hoạch | 18 | 31% |
-| Hỏi Momchi (chat) | 12 | 20% |
-| Mở "Cần tiền gấp" | 10 | 17% |
-| Thanh toán thử | 8 | 14% |
-| Kiểm trước khi chuyển | 4 | 7% |
+| Mở app | 66 | 100% |
+| Có kế hoạch | 37 | 56% |
+| Duyệt kế hoạch | 22 | 33% |
+| Hỏi Momchi (chat) | 15 | 23% |
+| Mở "Cần tiền gấp" | 14 | 21% |
+| Thanh toán thử | 9 | 14% |
+| Kiểm trước khi chuyển | 5 | 8% |
 
 Phễu rơi mạnh ở hai chỗ:
-1. **Từ mở app tới có kế hoạch (54%).** Màn hình dừng lâu nhất là `/start` (trung vị 62 giây), rồi `/signup` (21 giây). Lý do chính có thể là thời gian chờ lập kế hoạch đầu tiên: AI chạy trên model tự host của nhóm nên mất khoảng một phút (mục 2.4). Nhiều người rời đi khi đang chờ.
-2. **Từ có kế hoạch tới duyệt (18/32).** Không biết chắc vì sao, vì vòng 2 không hỏi được người dùng. Hai khả năng: người xem thử không có ý định đi tiếp, hoặc kế hoạch không thuyết phục. Vòng 3 cần hỏi đúng câu này.
+1. **Từ mở app tới có kế hoạch (56%).** Màn hình dừng lâu nhất là `/start` (trung vị 80 giây), rồi `/signup` (21 giây). Lý do chính có thể là thời gian chờ lập kế hoạch đầu tiên: AI chạy trên model tự host của nhóm nên mất khoảng một phút (mục 2.4). Nhiều người rời đi khi đang chờ.
+2. **Từ có kế hoạch tới duyệt (22/37).** Không biết chắc vì sao, vì vòng 2 không hỏi được người dùng. Hai khả năng: người xem thử không có ý định đi tiếp, hoặc kế hoạch không thuyết phục. Vòng 3 cần hỏi đúng câu này.
 
 Các bước sau duyệt (thanh toán, chuyển tiền) có rất ít người đi tới, nên con số ở đó chỉ mang tính minh họa.
 
@@ -102,24 +103,24 @@ Các bước sau duyệt (thanh toán, chuyển tiền) có rất ít người �
 
 | # | Ngưỡng | Đo được | Đánh giá |
 |---|---|---|---|
-| H1 | ≥ 60% sửa ≤ 1 thẻ | 25/25 lượt duyệt (18 trình duyệt) không sửa thẻ nào | **Chưa kết luận được.** Đạt ngưỡng trên giấy, nhưng việc 0 thẻ bị sửa ở cả 25 lượt là bất thường, cần kiểm tra lại. Có thể người dùng chấp nhận mặc định mà không đọc, hoặc tracking bỏ sót thao tác sửa thẻ trước lúc duyệt (bản đề xuất ghi lại có thể đã gồm phần sửa). Cần kiểm lại cách ghi và hỏi trực tiếp ở vòng 3 |
-| H2 | ≥ 70% bật tự trừ đúng Quỹ | 25/25 | **Chưa kết luận được.** Mức mặc định là "tự trừ và báo", và script đếm cả trường hợp không có mức nào là bật. Con số này đo "không tắt", không đo "chủ động muốn". Cần ghi riêng người dùng có mở phần quyền hay không |
-| H3 | ≥ 60% giải thích đúng và sẽ dùng | 8/10 người mở "Cần tiền gấp" đã xác nhận gom tiền (20 lượt mở, 8 lượt xác nhận) | **Tín hiệu tốt, chưa đo đúng tiêu chí.** Xác nhận là hành vi, nhưng chưa ai được hỏi để giải thích lại "ứng tạm, tự hoàn, tiền trọ vẫn đủ" |
-| H4 | Điểm sau ≥ trước | 6 người trả lời: 3 người chấm 5, 3 người chấm 4 (trung bình 4,5) | **Tín hiệu tốt, chưa đo đúng tiêu chí.** Không có điểm trước, n = 6 |
-| H5 | ≥ 60% "được chăm sóc" | 6/6, không ai chọn "bị quản lý" | **Tín hiệu tốt, mẫu nhỏ** (n = 6) |
-| H6 | ≥ 60% chấm 4–5/5 | Thẻ cảnh báo hiện 3 lần, cả 3 vẫn chuyển | **Chưa đủ dữ liệu.** Vẫn chuyển không có nghĩa thẻ vô ích, vì kịch bản demo không có hậu quả thật |
-| H7 | Ghi lại | 6/6 chấm 4–5/5 | Ghi lại, n = 6 |
+| H1 | ≥ 60% sửa ≤ 1 thẻ | Bộ đếm cũ: 31/31 lượt duyệt (22 trình duyệt) không sửa thẻ nào. Kiểm bằng dữ liệu bấm nút (có từ tối 14/12): 9/9 lượt duyệt của 7 trình duyệt sửa ≤ 1 thẻ (8 lượt không sửa, 1 lượt sửa quy tắc của đúng 1 thẻ) | **Đạt sơ bộ.** Dữ liệu bấm nút cho thấy bộ đếm cũ bỏ sót lượt sửa quy tắc (lượt sửa ở trên bị đếm là 0), nhưng kết quả vẫn qua ngưỡng. Mẫu nhỏ, có thể lẫn thành viên nhóm, và 22 lượt duyệt trước 14/12 không kiểm được. Bộ đếm đã sửa và deploy ngày 15/12; vòng 3 xác nhận và hỏi trực tiếp người dùng có đọc kế hoạch không |
+| H2 | ≥ 70% bật tự trừ đúng Quỹ | 31/31 | **Chưa đo được.** Nút "Dùng kế hoạch này" luôn gửi "tự trừ và báo" (`oneTapApproval`), màn duyệt không có lựa chọn bật hay tắt. Con số này chỉ là mức mặc định, không đo "chủ động muốn". Cần thêm lựa chọn lúc duyệt, hoặc đo tỉ lệ người tắt và bấm "Đổi Quỹ" sau khi duyệt |
+| H3 | ≥ 60% giải thích đúng và sẽ dùng | 12/14 người mở "Cần tiền gấp" đã xác nhận gom tiền (29 lượt mở, 14 lượt xác nhận) | **Tín hiệu tốt, chưa đo đúng tiêu chí.** Xác nhận là hành vi, nhưng chưa ai được hỏi để giải thích lại "ứng tạm, tự hoàn, tiền trọ vẫn đủ" |
+| H4 | Điểm sau ≥ trước | 7 người trả lời: 3 người chấm 5, 3 người chấm 4, 1 người chấm 3 (trung bình 4,3) | **Tín hiệu tốt, chưa đo đúng tiêu chí.** Không có điểm trước, n = 7 |
+| H5 | ≥ 60% "được chăm sóc" | 6/7, 1 người chọn "bị quản lý" | **Tín hiệu tốt, mẫu nhỏ** (n = 7) |
+| H6 | ≥ 60% chấm 4–5/5 | Thẻ cảnh báo hiện 4 lần, 3 lần vẫn chuyển | **Chưa đủ dữ liệu.** Vẫn chuyển không có nghĩa thẻ vô ích, vì kịch bản demo không có hậu quả thật |
+| H7 | Ghi lại | 6/7 chấm 4–5/5 (người còn lại chấm 2) | Ghi lại, n = 7 |
 
-Khảo sát cuối hiện cho 11 người, 6 người trả lời (55%). Với 6 câu trả lời, H4, H5, H7 mới là tín hiệu, chưa dùng để kết luận được.
+Khảo sát cuối hiện cho 14 người, 7 người trả lời (50%). Câu trả lời thứ 7 (sáng 15/12) là tín hiệu trái chiều: kiểm soát 3/5, "bị quản lý", ý định bật 2/5. Với 7 câu trả lời, H4, H5, H7 mới là tín hiệu, chưa dùng để kết luận được.
 
 ### 2.4 AI và hiệu năng (model local tự host)
 
 | Việc | Số lượt | Kết quả |
 |---|---|---|
-| Trò chuyện | 71 | Trung vị 3,3 giây |
-| Lời giải thích khi cần tiền gấp | 19 | Trung vị 5,3 giây |
+| Trò chuyện | 73 | Trung vị 3,3 giây |
+| Lời giải thích khi cần tiền gấp | 31 | Trung vị 5,3 giây |
 | Câu hỏi gợi ý trong chat | — | Code trả lời ngay, không phải chờ AI |
-| Kế hoạch đến tay người dùng | 94 | Không request nào lỗi với người dùng: khi kế hoạch AI chưa qua kiểm tra, code dựng thay một kế hoạch hợp lệ |
+| Kế hoạch đến tay người dùng | 106 | Không request nào lỗi với người dùng: khi kế hoạch AI chưa qua kiểm tra, code dựng thay một kế hoạch hợp lệ |
 
 - Lập kế hoạch đầy đủ bằng AI mất khoảng một phút, vì model chạy trên phần cứng tự host của nhóm. Nhóm đã thêm thanh tiến trình và sẽ cho người dùng thấy ngay kế hoạch dựng bằng code (mục 4.2).
 - Eval offline ngày 09/12 (`docs/eval/2026-12-09-momchi-local.md`):
@@ -130,7 +131,7 @@ Khảo sát cuối hiện cho 11 người, 6 người trả lời (55%). Với 6
 
 ### 2.5 Góp ý và nội dung trò chuyện
 
-Có 7 lượt góp ý (trong đó lượt a nêu 3 ý riêng biệt, tách thành a1–a3) và 45 tin nhắn chat. Nội dung chat không công bố vì là dữ liệu người dùng. Dưới đây chỉ tóm tắt.
+Có 7 lượt góp ý (trong đó lượt a nêu 3 ý riêng biệt, tách thành a1–a3) và 53 tin nhắn chat. Nội dung chat không công bố vì là dữ liệu người dùng. Dưới đây chỉ tóm tắt.
 
 | Góp ý | Điểm |
 |---|---|
@@ -194,7 +195,7 @@ Thay đổi chia làm hai đợt: trước beta (từ phỏng vấn) và trong b
 | Góp ý (c): hình nền khó nhìn | Chưa sửa | — | Đưa vào backlog |
 | Góp ý (f) và khảo sát cuối: nhiều tính năng, hơi ngộp | Chưa sửa | — | Đưa vào backlog: hướng dẫn làm quen ở lần mở đầu |
 
-Các thay đổi trong beta mới lên bản deploy từ tối 12/12, nên 2 ngày tracking sau đó (13–14/12) chưa đủ để so trước và sau trên cùng chỉ số. Việc này để cho vòng sau.
+Các thay đổi trong beta mới lên bản deploy từ tối 12/12, nên 3 ngày tracking sau đó (13–15/12) chưa đủ để so trước và sau trên cùng chỉ số. Việc này để cho vòng sau.
 
 ---
 
@@ -205,8 +206,8 @@ Các thay đổi trong beta mới lên bản deploy từ tối 12/12, nên 2 ng�
 | Mức | Nội dung |
 |---|---|
 | **Có bằng chứng** | Người trẻ khó giữ quy tắc chi tiêu và bỏ việc ghi chép tay (phỏng vấn). Ba mẹ muốn biết con có ổn không mà không phải xem từng món (khảo sát). Quy tắc tiền chạy đúng và bảo toàn tiền (test, mô phỏng). Khi AI lỗi, code luôn đưa được kế hoạch về cho người dùng (beta) |
-| **Tín hiệu sớm, cần xác nhận** | Người dùng chịu dùng "Cần tiền gấp" (8/10) và khen phần gom tiền trong góp ý. 6/6 người trả lời khảo sát thấy "được chăm sóc", điểm kiểm soát trung bình 4,5/5. Người dùng dùng chat cho việc tiền thật. Người duyệt kế hoạch không sửa gì |
-| **Chưa biết** | Người dùng có thật sự tin kế hoạch hay chỉ bấm cho qua (H1). Có chủ động muốn tự trừ đúng Quỹ không (H2). Có mất cảm giác làm chủ không (H4). Thẻ cảnh báo chuyển tiền có ích không (H6). Người đang có từ 2 Quỹ có phản ứng giống nhóm đã thử không |
+| **Tín hiệu sớm, cần xác nhận** | Người dùng chịu dùng "Cần tiền gấp" (12/14) và khen phần gom tiền trong góp ý. 6/7 người trả lời khảo sát thấy "được chăm sóc", điểm kiểm soát trung bình 4,3/5. Người dùng dùng chat cho việc tiền thật. Người duyệt kế hoạch sửa tối đa 1 thẻ (H1 đạt sơ bộ, 9/9 lượt kiểm được) |
+| **Chưa biết** | H1 trên mẫu lớn hơn, và người duyệt có đọc kế hoạch hay chỉ bấm cho qua. Có chủ động muốn tự trừ đúng Quỹ không (H2). Có mất cảm giác làm chủ không (H4). Thẻ cảnh báo chuyển tiền có ích không (H6). Người đang có từ 2 Quỹ có phản ứng giống nhóm đã thử không |
 | **Có vấn đề cần sửa** | Chờ kế hoạch đầu tiên còn lâu (khoảng một phút trên model tự host). Người mới thấy nhiều tính năng, cần hướng dẫn làm quen. Kế hoạch mặc định vẫn để ví âm nhiều ngày với hồ sơ chi sát thu |
 
 ### 4.2 Quyết định
@@ -216,10 +217,9 @@ Các thay đổi trong beta mới lên bản deploy từ tối 12/12, nên 2 ng�
 1. **Giữ** lõi lập kế hoạch rồi trừ đúng Quỹ, và luồng "Cần tiền gấp". Chưa có bằng chứng nào bác bỏ hai phần này, và các phát hiện về nhu cầu người dùng đều ủng hộ.
 2. **Rút ngắn thời gian tới kế hoạch đầu tiên:** cho người dùng thấy ngay kế hoạch dựng bằng code (nhanh, luôn qua kiểm tra), để AI tinh chỉnh sau. Không bắt người dùng chờ AI rồi mới thấy gì.
 3. **Sửa cách đo H1, H2 trước vòng sau:**
-   - H1: ghi riêng từng lần sửa thẻ.
-   - H2: ghi người dùng có mở phần quyền hay không, và chọn mức nào.
-   - Không tính trường hợp "không có giá trị" là "bật".
-4. **Chưa làm chiến dịch "như mẹ"** khi H5 mới có 6 câu trả lời. Thông điệp chính giữ ở "Bạn đặt luật chơi, Momchi giữ luật giúp bạn".
+   - H1: đã xong ngày 15/12. Sự kiện giờ ghi cả quy tắc, bộ đếm tính theo thẻ Quỹ (gồm sửa quy tắc).
+   - H2: thêm lựa chọn bật hay tắt tự trừ đúng Quỹ ở màn duyệt (hiện nút duyệt luôn gửi "bật"), và đo tỉ lệ tắt, bấm "Đổi Quỹ" sau khi duyệt.
+4. **Chưa làm chiến dịch "như mẹ"** khi H5 mới có 7 câu trả lời. Thông điệp chính giữ ở "Bạn đặt luật chơi, Momchi giữ luật giúp bạn".
 
 ### 4.3 Việc kiểm chứng tiếp theo
 
@@ -227,7 +227,7 @@ Các thay đổi trong beta mới lên bản deploy từ tối 12/12, nên 2 ng�
 |---|---|---|
 | Chạy vòng 3 với 5–8 người theo `docs/kich-ban-test.md`, ít nhất 3 người đang có từ 2 Quỹ cá nhân | H3, H4, H6 đúng như thiết kế; vì sao người dùng dừng giữa lúc có kế hoạch và lúc duyệt | Giai đoạn kế tiếp (trước khi chốt phạm vi thí điểm với MoMo) |
 | Hoàn thiện bảng ghi P1–P5 trong kịch bản test, ghi rõ số người | Có dữ liệu định tính và định lượng đầy đủ cho vòng đánh giá tiếp theo | Cùng vòng 3 |
-| Chạy lại beta sau khi sửa H1, H2 và rút ngắn thời gian chờ; so phễu trước và sau | Cải tiến ở mục 3 có làm tăng tỉ lệ có kế hoạch và tỉ lệ duyệt không | 1–2 tuần sau vòng 3 |
+| Chạy lại beta sau khi thêm lựa chọn H2 và rút ngắn thời gian chờ; so phễu trước và sau | Cải tiến ở mục 3 có làm tăng tỉ lệ có kế hoạch và tỉ lệ duyệt không | 1–2 tuần sau vòng 3 |
 | Phỏng vấn 3–5 phụ huynh (hiện chỉ có khảo sát) | Ba mẹ có chấp nhận để con chọn mức chia sẻ không (điểm đồng ý trung bình mới 3,15/5) | Trước Giai đoạn 2 |
 
 ### 4.4 Chỉ số và tracking khi triển khai thật
@@ -238,7 +238,7 @@ Khi thí điểm với chủ nhiều Quỹ (`report.vi.md` mục 6.1), đo so v�
 |---|---|---|
 | North Star | Tỉ lệ (%) chi tiêu qua MoMo được trừ đúng Quỹ mà người dùng không phải sửa (kèm số giao dịch/người/tháng) | Có sự kiện thanh toán; cần thêm "Đổi Quỹ" |
 | Kích hoạt | Mở → có kế hoạch → duyệt → thanh toán đầu tiên trừ đúng Quỹ → quay lại sau 7 ngày | Có (phễu mục 2.2), trừ mốc 7 ngày |
-| Tin tưởng | Tỉ lệ sửa ≤ 1 thẻ (H1), tỉ lệ chủ động bật tự trừ (H2), tỉ lệ hoàn tác | Có, cần sửa H1/H2 |
+| Tin tưởng | Tỉ lệ sửa ≤ 1 thẻ (H1), tỉ lệ chủ động bật tự trừ (H2), tỉ lệ hoàn tác | Có; H1 đã sửa (15/12), H2 cần thêm lựa chọn lúc duyệt |
 | Làm chủ | Điểm "tôi làm chủ tiền của mình" trước và sau (H4); mức tự động chọn | Khảo sát trong app; cần thêm điểm trước |
 | An toàn | Tỉ lệ dừng lại sau thẻ cảnh báo chuyển tiền | Có |
 | Chất lượng AI | Tỉ lệ kế hoạch AI qua kiểm tra, độ trễ p95, tỉ lệ rơi về code | Có |

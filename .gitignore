@@ -35,3 +35,5 @@ backend/.local/
 # Khóa API để chạy local, không commit
 api_key.txt
 case-qlct
+
+Product Development/

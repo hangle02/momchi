@@ -72,8 +72,8 @@ dòng `event: "api"`, báo cáo tự suy ra "duyệt kế hoạch", "thanh toán
 
 | Route | `notes` |
 |---|---|
-| `POST /plan` | `plan_source` (`llm`/`fallback`/`cache`), `plan_attempts`, `plan_funds` (loại, tên, mục tiêu, danh mục từng Quỹ) |
-| `POST /plan/approve` | `approved_funds` (như trên, để so với đề xuất: H1), `autonomy` (H2) |
+| `POST /plan` | `plan_source` (`llm`/`fallback`/`cache`), `plan_attempts`, `plan_funds` (id, loại, tên, mục tiêu, danh mục từng Quỹ), `plan_rules` (toàn bộ quy tắc) |
+| `POST /plan/approve` | `approved_funds`, `approved_rules` (như trên, để so với đề xuất: H1), `autonomy` (H2; màn duyệt chưa có lựa chọn, luôn gửi bật) |
 | `POST /simulate-payment` | `pay_status`, `pay_category`, `pay_sources` (Quỹ nào trừ bao nhiêu) |
 | `POST /transfer-check` | `transfer_level` (`ok`/`caution`), `transfer_signals`, `transfer_trusted` |
 | `POST /rescue` | `rescue_layer`, `rescue_need`, `rescue_is_need`, `rescue_shortfall`, số nguồn / khoản ứng |
@@ -98,7 +98,9 @@ Gửi theo lô (tối đa 20 sự kiện hoặc 10 giây), `navigator.sendBeacon
 request API gửi kèm header `X-Anon-Id` để nối với sự kiện backend.
 
 Chưa làm (cần sửa `Plan.tsx`, đang có thay đổi chưa commit): `why_opened`, `persona_chosen`. H1
-không cần sự kiện riêng: báo cáo so `plan_funds` với `approved_funds`.
+không cần sự kiện riêng: báo cáo so `plan_funds` + `plan_rules` với `approved_funds` + `approved_rules`,
+đếm theo thẻ Quỹ (sửa quy tắc trên thẻ cũng tính). Sự kiện trước 15/12 chưa có quy tắc: chỉ so được
+Quỹ, bỏ sót lượt sửa quy tắc.
 
 ## 5. Khảo sát trong app
 

@@ -1,28 +1,36 @@
-# Momchi: A Money-Rule Assistant Built on MoMo Funds
+# MoMo Funds, Your Way: A Direction for Funds in Personal Use
 
-**Product Proposal** · December 2026
+**Product Proposal** · December 2026 · AI assistant inside Funds: **Momchi**
 
 ---
 
 ## Executive Summary
 
-MoMo built Funds (*Quỹ MoMo*) for shared money, yet users are "hiring" Funds for a different job: separating their own money so one purpose does not bleed into another. According to the case data, the share of single-owner Fund users holding two or more Funds in a month rose from 19.6% (Jan 2025) to 26.2% (Sep 2026), or roughly 103,000 people. Yet 13 user interviews show that splitting money into compartments is not enough: eight different money-splitting rules appeared across 13 people, yet most still overspend or run short in the final week of the month ("gasping"). As one user put it, *"A Fund feels like a place to stash money; it doesn't actually limit spending."* What they truly need when income lands, at checkout, and when unexpected expenses hit is not another place to park money or another report—it is **keeping their money rules running all month without manual entry, without manually consolidating across accounts when short, and without a single dong moving before they approve**.
+**The brief's question:** What must Funds deliver to become part of how users care for what matters to them and to each other?
 
-To close that gap, we propose **Momchi**—a rule-keeping assistant running directly on top of existing MoMo Funds. Momchi reads payment history, proposes a set of Funds paired with rules based on each user's real spending rhythm, and keeps those rules running throughout the month: splitting incoming money, charging the right Fund at checkout, sweeping leftover wallet cash at month-end (or weekly/daily by choice), and pulling funds together in one tap when urgent money is needed. Every number is computed by deterministic rule code that strictly conserves total money; AI only explains and drafts proposals; and every transfer passes through the user's chosen permission level (asking first by default, with 24-hour undo for transfers between the user's own Funds).
+**Users have moved ahead of the product.** Funds were built for shared money, yet a growing number of people "hire" Funds to separate their own money: the share of single-owner Fund users holding two or more Funds rose from 19.6% (Jan 2025) to 26.2% (Sep 2026), roughly 103,000 people. 13 user interviews show two things. First, **everyone handles money their own way**: 13 people described eight different ways of splitting money (40/60, splitting salary in half, 500k a week…), while user B in the case withdraws exactly 280,000 VND per day. Second, **every approach has to be kept by hand**, so most people still overspend or run short in the final week of the month ("gasping"). As one user put it, *"A Fund feels like a place to stash money; it doesn't actually limit spending."*
 
-**Why is this value differentiated enough for users to choose MoMo Funds over current alternatives?** Because Funds powered by Momchi combine two things no competitor currently unites: **real money separated by purpose** and **presence right at the point of payment**. Unlike expense-tracking apps (MISA, Money Lover, Excel), which only split money on paper and suffer drop-off from manual logging; unlike Moni, which looks backward at where money *went*; and unlike bank pots, which cannot identify merchants on linked-wallet orders (Grab, Shopee) or pool across pots when short—Momchi turns mental rules into real-money actions at the moment of payment. Users can maintain multiple Funds while seeing a single total balance and one status line (*"Covered until …"*), with no manual transfers back and forth.
+**Proposed direction: Funds that care for money according to each person's needs.** Funds shift from one identical place to stash money for everyone into a set of Funds that **understands each person** and **takes care of things** for them:
 
-**This direction unlocks personal use cases while preserving and amplifying the value of shared Funds.** One rule engine connects both sides: over half a million active Group Funds serve as a natural entry point to organize personal money; when urgent needs arise, Momchi opens a temporary Group Fund for family support; and **Nhà Mình** (*Family Funds*) puts parents and children on the same Fund foundation—from away-from-home college budgets for older kids to chore rewards and self-purchased savings goals for children under 15—following one unifying thread: *keeping money rules is a skill practiced at every age*.
+- **Understands each person (personalization):** Funds read the real rhythm of income and spending (when money lands, fixed bills, spending habits), then propose a personal set of Funds and rules. A student, a salaried worker, and a freelancer with irregular income receive three different plans.
+- **Takes care all month (care):** splits money when income lands, charges the right Fund at checkout, sweeps leftover cash at month-end, warns ahead with *"Covered until …"*, and pools enough in one tap when urgent money is needed.
+- **The user is always in charge:** not a single dong moves before the user nods; ask-first by default, with 24-hour undo.
 
-**For MoMo**, when Funds become the place users keep and spend money for daily priorities, balances stay in Funds longer, more payments flow through MoMo (because that is the only way the plan stays automatically updated), Group Funds bring in new users, and children who practice saving in Nhà Mình grow up with financial habits anchored in MoMo. Momchi is free for users and built on existing Fund capabilities. We propose a **three-month controlled pilot** with the most ready cohort—multi-Fund owners (≥2 Funds) already paying for daily expenses via MoMo—through in-app touchpoints right when they are thinking about money, before expanding to single-Fund and Expense Manager/Moni users, over half a million Group Funds, users fatigued by manual tracking apps (MISA, Money Lover, Excel/Sheets), and bank-first users once Funds offer competitive yield (*Sinh lời*).
+AI is a core component: the assistant **Momchi** inside Funds reads history to build a plan for each person, recognizes the merchant to charge the right Fund, and converses using the user's own numbers. Every number is computed by code that conserves total money; AI only proposes and explains.
 
-| Section | Key Contents | Ref |
+**Why would users choose Funds over what they use today?** Current options hand everyone **the same mold, then wait for them to do the work**: tracking apps split money on paper and require manual entry, bank pots split by fixed ratios and do not know who the user is paying, and Moni looks back at where money went. Funds are the only option that combines **real money separated by purpose**, **presence right at the point of payment** (including linked-wallet orders such as Grab and Shopee), and **a personal plan built on each person's own money rhythm**.
+
+**Extending from the shared Funds foundation: caring for yourself and for each other.** This direction preserves everything users value in Group Funds (shared contributions, transparency, Owner–Deputy permissions) and brings the same core of care back to shared needs: temporary Group Funds when family support is needed in an emergency, and **Nhà Mình** (*Family Funds*) for parents and children, with each child handled in the way that fits their age, built on partnership rather than control.
+
+**For MoMo**, when Funds become the place users want to keep and spend money for daily priorities, balances stay in Funds longer, more payments flow through MoMo (because that is how the plan stays automatically updated), and Group Funds and Nhà Mình bring in new users. This direction is free for users and runs on existing Fund capabilities. We propose a **three-month controlled pilot** with the most ready cohort: multi-Fund owners (≥2 Funds) already paying for daily expenses via MoMo.
+
+| Brief Requirement (Product Proposal) | Key Contents | Ref |
 |---|---|---|
-| Users & Priority Opportunity | Users who have rules but cannot keep them; JTBD; rationale for opportunity selection; saving skills starting young (parent survey) | 1, 2 |
-| Value Proposition & Positioning | "One place for your money. Every dong with a job."; why users choose Funds; extending value from shared Funds | 3 |
-| Solution Direction | Fund-pooling agent at four moments; alternatives considered; key assumptions and trade-offs | 4 |
-| Value for MoMo & Go-to-Market | Value-creation mechanisms (including building lifelong habits via Nhà Mình), feasibility, competitive edge; launch cohort, messaging, touchpoints, activation | 5 |
-| Pilot, Roadmap & Risks | Metrics, hypotheses to test, phased roadmap, key risks | 6, 7 |
+| Users & Priority Opportunity | Users who have their own way of splitting money but cannot keep it; JTBD; alternatives; rationale for opportunity selection; saving skills starting young (parent survey) | 1, 2 |
+| Value Proposition & Positioning | Funds that care for money according to each person's needs; why users choose Funds; extending value from shared Funds | 3 |
+| Solution Direction | Concept and feature set (separating existing Fund capabilities from proposed additions); alternatives considered; key assumptions and trade-offs | 4 |
+| Value for MoMo & Go-to-Market | Value-creation mechanisms, feasibility, competitive edge; launch cohort, messaging, touchpoints, activation | 5 |
+| Supplement: Pilot, Roadmap & Risks | Metrics, hypotheses to test, phased roadmap, key risks | 6, 7 |
 
 ---
 
@@ -39,9 +47,9 @@ MoMo Funds was built for **group money**: rent pools, group trips, couple funds,
 
 *Note: Per the case brief, MoMo Funds figures have been adjusted and are indicative only for framing the product context.*
 
-Users treat Funds like labelled envelopes so one purpose does not encroach on another. But envelopes do not enforce rules on their own. Case user B, a student managing six Funds, illustrates the cost of enforcing rules manually: every morning B withdraws exactly 280,000 VND from a Spending Fund to the wallet, every evening sweeps the remainder into a Yield Fund, tracks IOUs and daily budgets in Apple Notes, and deliberately pays Netflix manually so as not to forget cancelling free trials. B does this by hand not out of enjoyment, but because it is the only way to remain in control.
+Users treat Funds like labelled envelopes so one purpose does not encroach on another. But envelopes are identical for everyone and do not enforce rules on their own. Case user B, a student managing six Funds, illustrates both points. B has a very personal way of handling money: every morning B withdraws exactly 280,000 VND from a Spending Fund to the wallet, every evening sweeps the remainder into a Yield Fund, tracks IOUs and daily budgets in Apple Notes, and deliberately pays Netflix manually so as not to forget cancelling free trials. And B has to do all of it by hand, not out of enjoyment, but because Funds do not yet understand B's way and doing it manually is the only way to remain in control.
 
-The **product question** is therefore not *"how do we get users to create more Funds?"*, but **how do we make the Funds users already create run according to their own rules—while keeping them firmly in charge?**
+The **product question** is therefore not *"how do we get users to create more Funds?"*, but **how do we make Funds understand how each person handles money and take care of it that way, while keeping users firmly in charge?**
 
 ---
 
@@ -98,7 +106,7 @@ We segment by **how users handle money and interact with Funds**, not by age or 
 | **D. Users tracking on external apps or spreadsheets** *(MISA, Money Lover, Excel, Sheets, Notes)* | Proven demand and discipline (3/13 interviewees actively log in MISA, Excel, or Google Sheets and cite heavy effort; 2 others already quit); budgets exist only on paper; MoMo is Vietnam's most widely used e-wallet (61% active respondents, Decision Lab Q4 2024) | Separating real money and charging the right Fund automatically without manual entry | **Wave 2 expansion** *(high-intent cohort)* |
 | **E. Bank-first users or bank-pot users** *(Timo, Techcombank, Cake, VPBank NEO)* | Salary lands in banks, use multiple payment rails; bank pots pay interest but cannot read linked-wallet merchants or pool across pots in one tap | Competitive Fund yield (*Sinh lời*) + payday prompt to move just the daily spending budget | **Wave 3 expansion** *(once yield is competitive)* |
 
-Momchi also adapts to **income rhythm**: regular family allowance plus sporadic part-time gigs, fixed monthly salary, or lumpy freelance income. For uncertain income, Momchi never counts unreceived money as available cash.
+Within each segment, needs also differ by **income rhythm**: regular family allowance plus sporadic part-time gigs, fixed monthly salary, or lumpy freelance income. This is why Funds must personalize rather than hand out one common mold: even for "saving", a salaried worker needs to split right on payday, while a freelancer needs to hold a buffer for lean months. For uncertain income, Funds never count unreceived money as available cash.
 
 ### 2.4 Jobs-to-be-Done (JTBD)
 
@@ -111,7 +119,11 @@ Momchi also adapts to **income rhythm**: regular family allowance plus sporadic 
 | contributing to a shared pool | keep my personal money organized with its own rules too | shared money and personal money never get mixed up |
 | in every situation | ensure not a single dong moves without my consent | I never worry about AI spending money on my behalf |
 
-**Core problem:** users already hold money-splitting rules in their heads, but nothing enforces them on real money, and pooling across compartments is completely manual. This creates the Segment A paradox: the users who split their money the most feel the greatest friction. Multi-Fund usage only sticks when users **never have to pool manually**.
+**Core JTBD:** *When money arrives, when I pay, and when I am suddenly short, I want my money to move the way I have planned, so I can live calmly until the next time money comes in without having to calculate and transfer by hand, and without a single dong moving before I agree.*
+
+**Outcome that makes users choose Funds:** knowing for sure how long they are fine ("Covered until …"), the right compartment is charged as soon as they pay, one tap is enough when they run short, and the plan fits their own way of living rather than a common template.
+
+**Core problem:** each person holds their own money-splitting rule in their head, but nothing understands that rule and keeps it on real money; pooling across compartments is completely manual. This creates the Segment A paradox: the users who split their money the most feel the greatest friction. Multi-Fund usage only sticks when Funds **understand the user and take over the manual work**.
 
 ### 2.5 Current Alternatives
 
@@ -128,9 +140,11 @@ Momchi also adapts to **income rhythm**: regular family allowance plus sporadic 
 
 Three independent evidence streams point to the same opportunity:
 
-1. **Case data** confirms the behavior already exists and is accelerating: the share of single-owner users with ≥3 Funds nearly doubled in 20 months. Momchi does not need to teach a new habit—only replace the manual labor.
-2. **Interviews** show the pain sits in rule enforcement and consolidation, not tracking: 7/13 participants already have rules they cannot keep.
-3. **Secondary research and competitor analysis** reveal the gap: no product simultaneously holds real money, enforces rules on that money at checkout, and asks the user before acting.
+1. **Case data** confirms the behavior already exists and is accelerating: the share of single-owner users with ≥3 Funds nearly doubled in 20 months. Funds do not need to teach a new habit; they only need to understand how users already do it and replace the manual labor.
+2. **Interviews** show the pain sits in rule enforcement and consolidation, not tracking: 7/13 participants already have rules they cannot keep, and eight different rules show that one common mold is not enough.
+3. **Secondary research and competitor analysis** reveal the gap: no product simultaneously holds real money, builds personal rules around each person's money rhythm and enforces them on that real money at checkout, and asks the user before acting.
+
+This opportunity also fits the brief: it makes Funds useful for more personal needs while keeping the values users already came to Group Funds for (section 3.3).
 
 Other opportunities considered and deferred:
 
@@ -168,7 +182,7 @@ The survey also shows parents lack visibility more than control, and prefer ligh
 | Only 3 give fixed-schedule allowance; 7 give cash, 2 use MoMo | Support on-demand "send when needed" flows plus cash logging alongside scheduled allowance |
 | 10 already set aside part of lucky money (*lì xì*) for their child | A transparent Lucky Money Fund splitting "save" vs. "spend" directly formalizes this habit |
 
-| Difficulty | What Momchi Does in Nhà Mình (Children Under 15) |
+| Difficulty | What Funds Do in Nhà Mình (Children Under 15) |
 |---|---|
 | Child does not earn money yet | Parents assign chores. Daily routines (making the bed, packing schoolbags) earn stars; "extra jobs" (washing the car together) earn money, subject to a weekly cap. Never deducts money or penalizes |
 | Asking whenever they want; parents rarely refuse | Child picks a desired item, parent approves the goal once. Parents no longer have to say "no"—just "wait until you have enough"; once funded, the child buys it without asking again |
@@ -180,44 +194,59 @@ The age-15 threshold follows Vietnam's e-wallet regulations (Circular 40/2024/TT
 
 ## 3. Value Proposition and Positioning
 
-### 3.1 Value MoMo Funds Deliver with Momchi
+### 3.1 Value Funds Deliver: Caring for Money According to Each Person's Needs
 
-> **You already have the rules. Momchi enforces them on your Funds, pools money when you need it, and asks before a single dong moves.**
+> **Everyone handles money their own way. Funds understand your way, then take care of it that way, and not a single dong moves before you nod.**
 
-| Today, MoMo Funds Are… | With Momchi, MoMo Funds Become… |
+The value rests on two pillars, set on one principle:
+
+- **Understands each person (personalization).** Funds read the user's real money rhythm (when income lands, fixed bills, spending habits by week or by batch), then propose a personal set of Funds and rules; from Phase 1, Funds also ask how the user splits money today so the plan is built around existing rules. Users can edit each card; when income changes, users choose to keep spending as before or scale it up. In the prototype, three profiles receive three different plans from their own history: the student gets food and transport merged into one Spending Fund, while the office worker and the freelancer get them separated; Housing and Buffer amounts follow each person's bills and income rhythm.
+- **Takes care all month (care).** Funds do not wait for users to act but take care ahead of time at four moments: splitting money when income lands, charging the right Fund at checkout, sweeping leftover cash at period end, and pooling enough when short. Overview gives one memorable line: *"Covered until …"*.
+- **Principle: care, not control.** Funds propose, users decide. Ask-first by default, 24-hour undo, and some things Funds never do on their own (draw from Housing before approval, suggest borrowing).
+
+| Today, Funds Are… | Under This Direction, Funds… |
 |---|---|
-| Labelled places to park money | Rule-driven compartments: auto-split when income arrives, right-Fund debit at checkout, month-end leftover sweep |
-| Manual transfers back and forth | Momchi pools across Funds; the user simply approves |
-| Unable to curb overspending | Savings lock, optional daily limit, pre-transfer safety check |
-| Scramble manually when short | One-tap pooling (*"Pool to MoMo Wallet"* or *"Pool & Pay …"* mid-checkout): your own money first, then family; borrowing strictly last resort |
-| Multiple compartments, scattered numbers | One combined balance and one clear line: *"Covered until …"* |
+| Identical for everyone; everyone builds their own compartments | Give each person a set of Funds and rules matched to their own money rhythm, built from payment history |
+| Labelled places to park money | Are rule-driven compartments: auto-split when income arrives, right-Fund debit at checkout, month-end leftover sweep |
+| Wait for users to transfer back and forth | Keep the rules running all month; the user simply approves |
+| Unable to curb overspending | Offer Savings lock, optional daily limit (for even spenders like B), pre-transfer safety check |
+| Leave users to scramble manually when short | Offer one-tap pooling: your own money first, then family; borrowing strictly last resort |
+| Multiple compartments, scattered numbers | Show one combined balance and one clear line: *"Covered until …"* |
 
 ### 3.2 Why Users Choose Funds Over Alternatives
 
-Users choose Funds with Momchi because it combines **real money separated by purpose** with **presence right at the point of payment**:
+Every alternative users rely on today **hands everyone the same mold, then waits for them to do the work**. Funds **understand each person and take care ahead of time, right where money is spent**:
 
-- Compared to **one undifferentiated account**, real money is separated and each compartment holds its own boundary rule.
-- Compared to **expense trackers and money calendars** (MISA, Money Lover, Rolly, Monii), there is no manual logging or paper-only budgeting: every MoMo transaction automatically debits the right Fund.
-- Compared to **bank pots** (Timo, Techcombank, VPBank NEO), MoMo identifies merchants at checkout—including linked-wallet orders on Grab or Shopee—enabling right-Fund debiting and one-tap cross-Fund pooling when short.
-- Compared to **juggling multiple wallets**, users keep distinct purposes while seeing one total balance, leaving no forgotten small balances and requiring zero manual shuffling.
+| Current Alternative | Common Mold, Where Users Do the Work | How Funds Differ |
+|---|---|---|
+| One undifferentiated account | Rules live only in the user's head | Real money is separated, and each compartment holds the user's own rule |
+| Expense trackers and money calendars (MISA, Money Lover, Rolly, Monii) | Template budgets; manual entry; money split on paper | A plan built from real history with no manual entry; every MoMo transaction automatically debits the right Fund |
+| Bank pots (Timo, Techcombank, VPBank NEO) | Split by fixed ratios or schedules; do not know who the user is paying on wallet payments; no pooling when short | Identify the merchant at checkout, including linked-wallet orders such as Grab and Shopee; pool enough in one tap |
+| Expense Manager / Moni | Looks back at where money *went*; money still sits in one shared wallet | Keeps money that *will go* heading the right way; reuses Expense Manager's transaction categorization as input |
+| Splitting across several wallets, noting in Notes (like B) | Matches the user's own way but must be done by hand every day | Keeps the user's own way and removes only the manual part; the user still sees one total |
 
-### 3.3 Extending Value from the Shared Funds Foundation
+Three things only Funds can combine: **real money separated by purpose**, **presence right at the point of payment** with MoMo's merchant data, and **a personal plan built on each person's money rhythm**. This is why Funds stay the choice even when banks also offer pots.
 
-Momchi does not build a detached product; it directly extends the core value of shared Funds—**separating real money by purpose, with transparency and consent before spending**—in two directions:
+### 3.3 Extending Value from the Shared Funds Foundation: Caring for Yourself and for Each Other
 
-- **From "many people, one goal" to "one person, many goals":** building on existing separate balances, goals, yield, and payment-source capabilities, Momchi adds a rule layer so an individual can coordinate multiple personal priorities (rent, food, goals, buffer) without manual upkeep.
-- **Preserving shared Funds and bringing rules back to group money:** everything users value in Group Funds (shared contributions, transparent history, Owner–Deputy permissions) stays intact, and expands into two high-value scenarios: **temporary Group Funds** when someone needs urgent family support (with built-in anti-scam verification reminders), and **Nhà Mình**, uniting parents and children on one Fund platform built on partnership rather than surveillance (separate accounts, where members cannot view each other's personal Funds or private transactions).
+This direction does not create a product detached from Funds; it directly extends the core value of shared Funds (**separating real money by purpose, with transparency and consent before spending**) in two directions:
 
-### 3.4 Product Positioning
+- **From "many people, one goal" to "one person, many goals":** building on existing separate balances, goals, yield, and payment-source capabilities, a layer that understands and keeps rules lets an individual coordinate multiple personal priorities (rent, food, goals, buffer) without manual upkeep.
+- **Bringing care back to shared needs:** everything users value in Group Funds (shared contributions, transparent history, Owner–Deputy permissions) stays intact, and personalization extends to the people nearby:
+  - **Temporary Group Funds** when someone needs urgent family support, with a built-in anti-scam verification reminder.
+  - **Nhà Mình** (*Family Funds*): parents and children on one Fund foundation, with each child handled in the way that fits their age (children under 15 practice saving through chores and self-purchased goals; older children have allowance or away-from-home budgets). Partnership rather than control: separate accounts, where members cannot view each other's personal Funds or private transactions.
 
-- **Core positioning:** *"One place for your money. Every dong with a job."* (inspired directly by a user's own phrasing), backed by the promise *"Not a single dong moves without your nod."*
-- **Positioning principle:** position around **what Momchi does for your money**, not around technology labels—the word "AI" does not differentiate Momchi from other finance assistants and actually heightens fears of unauthorized deductions.
+### 3.4 Positioning
+
+- **Where Funds are moving from and to:** from *"a place to pool and stash money, the same for everyone"* to *"a place that cares for money and understands each person"*, for your own needs and for each other's.
+- **Campaign line:** *"One place for your money. Every dong with a job."* (inspired directly by a user's own phrasing in interviews), backed by the promise *"Not a single dong moves without your nod."*
+- **Positioning principle:** position Funds around **what they do for each person's money**, not around technology labels. The word "AI" does not help users tell products apart and actually heightens fears of unauthorized deductions. **Momchi** is the name of the assistant inside Funds, appearing when Funds propose or chat, not a separate product.
 
 **Full positioning statement:**
 
-> For young adults who already have spending rules in mind yet still end up "gasping" by month-end, Momchi is a money-rule assistant right inside MoMo. Momchi splits money when income lands, charges the right Fund when you pay, pools enough when you run short, and never moves a single dong without your nod. Unlike Moni, which shows where money already went, and unlike bank pots, which merely hold money, Momchi keeps money headed in the right direction before it leaves.
+> For young adults who already split their money into compartments yet still end up "gasping" by month-end, MoMo Funds are a place that cares for money in the way each person lives. Funds understand your income and spending rhythm to build your own compartments and rules, then keep those rules running all month: splitting when income lands, charging the right compartment when you pay, warning ahead when you are about to run short, pooling enough in an urgent moment. Not a single dong moves without your nod. Unlike tools that hand everyone the same mold and wait for you to do the work, Funds understand you and take care ahead of time.
 
-**Role alongside Moni in the MoMo ecosystem:** Momchi and Moni complement rather than replace each other—Moni answers *"where did my money go?"*, while Momchi answers *"where should my money go next?"* From launch, Momchi can reuse Expense Manager's transaction categorization as an input.
+**Validating the positioning:** the word "care" can easily be read as "deciding for me". The MVP hypothesis H5 therefore directly measures whether users feel **cared for** or **managed** (section 4.5, G5), and H4 measures their sense of control before and after.
 
 ---
 
@@ -225,16 +254,18 @@ Momchi does not build a detached product; it directly extends the core value of 
 
 ### 4.1 Concept
 
-Momchi is an assistant running on top of MoMo Funds across four layers:
+**Funds your way:** each person gets a set of Funds and rules built from their own money rhythm, and Funds keep those rules running all month. The "understanding" and the "caring" are handled by the assistant **Momchi** inside Funds, across four layers; the first two create personalization, the last two create care:
 
-1. **Analysis:** reads six months of payment history to identify income patterns, fixed bills, spending rhythms, and recurring purchase cycles. New accounts without history start from peer-cohort estimates (Vietnam Household Living Standards Survey 2024) and blend progressively with real records once the user logs at least seven days of spending.
-2. **Planning:** proposes a set of Funds and plain-language rules. AI drafts the proposal; deterministic code validates every figure; if validation fails, code generates a guaranteed fallback plan. Users approve in one tap (*"Use this plan"*) or edit individual cards.
-3. **Rules:** code executes rules daily, routes payments to the right Fund at checkout, and orchestrates emergency cover when short. Every rule strictly conserves total money.
-4. **Conversation:** users talk to Momchi in plain Vietnamese; Momchi answers using their own computed figures and only drafts **proposals**. Money moves only after user approval.
+1. **Analysis (understanding the user):** reads six months of payment history to identify income patterns, fixed bills, spending rhythms, and recurring purchase cycles. New accounts without history start from peer-cohort estimates (Vietnam Household Living Standards Survey 2024) and blend progressively with real records once the user logs at least seven days of spending.
+2. **Planning (a personal plan):** proposes a set of Funds and plain-language rules. AI drafts the proposal; deterministic code validates every figure; if validation fails, code generates a guaranteed fallback plan. Users approve in one tap (*"Use this plan"*) or edit individual cards.
+3. **Rules (caring all month):** code executes rules daily, routes payments to the right Fund at checkout, and orchestrates emergency cover when short. Every rule strictly conserves total money.
+4. **Conversation (caring when the user asks):** users talk to Momchi in plain Vietnamese; Momchi answers using their own computed figures and only drafts **proposals**. Money moves only after user approval.
 
-### 4.2 Core Mechanism: Fund-Pooling Agent at Four Moments
+AI is a core component that creates value, not a side feature: without AI, Funds could not read history to build a plan for each person, could not infer the Fund for an unfamiliar merchant, and could not converse using the user's own numbers. But AI does not decide money: code computes, validates, and conserves every figure.
 
-| Moment | User Pain | What Momchi Does |
+### 4.2 Core Mechanism: Funds Caring at Four Moments
+
+| Moment | User Pain | What Funds Do (via Momchi) |
 |---|---|---|
 | **When income lands** | "When money comes in, I want 20–30% set aside automatically" | Splits income across Funds by rule; if enabled by the user, sweeps surplus from spending Funds into savings while keeping enough in each Fund until the next payday |
 | **At checkout** | Shuffling money between accounts just to pay one bill | Debits the right Fund by merchant; for linked-wallet orders (Grab, Shopee), keeps a small **wallet float** (*tiền sẵn trong ví*) and refills it from the right Fund (for orders exceeding the float, proposes instant pre-debit top-up on MoMo's side); if misclassified, users switch Funds in one tap |
@@ -265,21 +296,25 @@ The student profile (5.1M VND/month) had to pool across five Funds and the walle
 
 ### 4.3 Feature Set
 
-| User Need | Feature | Phase |
-|---|---|---|
-| Zero manual entry | Plan built from payment history; can construct history from Expense Manager category totals (prototype: script-imported, not yet self-serve in-app) | MVP |
-| Know how this month compares to last | Month-over-month line on Overview; Review screen explaining changes by merchant | MVP |
-| Zero manual pooling | Income split, right-Fund routing, leftover sweep, emergency cover | MVP |
-| Never debited without consent | Ask-first default; Items for Approval; 24-hour undo; Pause Momchi | MVP |
-| Curb overspending | Savings lock (24-hour cooldown for early unlock); optional daily limit; pre-transfer safety check | MVP |
-| Save raises instead of inflating lifestyle | On income change: *"Spend as before, save the raise"* (default) or *"Scale spending with new income"* | MVP |
-| Spot tight cashflow days early | Money calendar until payday, bill reminders | MVP |
-| Respect existing user rules | Onboarding prompt *"How are you splitting money today?"* to build the plan around existing habits | Phase 1 |
-| Gentle nudge at checkout | *"Food Fund has 200k left for 4 days. Still pay from here?"* Asks only, never blocks | Phase 1 |
-| Fewer, simpler Funds | Default cap of 4 Funds, with *"Split further"* option | Phase 1 |
-| Real yield on waiting cash | Enable Fund yield (*Sinh lời*) across all idle balances | Phase 1, with MoMo |
-| Teach kids to save young | Nhà Mình for under-15s: chore rewards, self-bought goals, multi-year lucky money book | Built in prototype; real Funds in Phase 2 |
-| Rule-enabled Group Funds | Contribution reminders, contribution tracker, rule-governed Deputy spending; Nhà Mình on real Funds (including allowance & away-from-home teens 15+) | Phase 2 |
+The brief asks to distinguish existing Fund capabilities from proposed additions. Every feature below runs on existing Fund capabilities; the proposed addition is the layer that understands and keeps rules.
+
+| User Need | Existing Fund Capability | Proposed Addition | Phase |
+|---|---|---|---|
+| Personal plan, zero manual entry | Creating multiple Funds; goals and deadlines | Set of Funds and rules built from payment history (AI proposes, code validates); can construct history from Expense Manager category totals (prototype: script-imported, not yet self-serve in-app) | MVP |
+| Know how this month compares to last | Income and spending statistics (2026) | Month-over-month line on Overview; Review screen explaining changes by merchant | MVP |
+| Zero manual pooling | Transfers between Funds and wallet; Funds as payment source | Income split, right-Fund routing by merchant, leftover sweep, one-tap emergency cover | MVP |
+| Never debited without consent | Withdrawal-request approval; Action Center | Ask-first default; Items for Approval; 24-hour undo; Pause Momchi | MVP |
+| Curb overspending | Fund locking | Savings lock (24-hour cooldown for early unlock); optional daily limit; pre-transfer safety check | MVP |
+| Ask in plain words, answered with your own numbers | (none yet) | Chat with Momchi; creates proposals only, money moves only after user approval | MVP |
+| Save raises instead of inflating lifestyle | (none yet) | On income change: *"Spend as before, save the raise"* (default) or *"Scale spending with new income"* | MVP |
+| Spot tight cashflow days early | Recurring reminders (for contributions) | Money calendar until payday, bill reminders, the *"Covered until …"* line | MVP |
+| Need family support in an emergency | Group Funds, invite links, QR receive | Temporary Group Fund opened from *Urgent Money*, with a verification reminder | MVP |
+| Respect existing user rules | (none yet) | Onboarding prompt *"How are you splitting money today?"* to build the plan around existing habits | Phase 1 |
+| Gentle nudge at checkout | Funds as payment source | *"Food Fund has 200k left for 4 days. Still pay from here?"* Asks only, never blocks | Phase 1 |
+| Fewer, simpler Funds | (none yet) | Default cap of 4 Funds, with *"Split further"* option | Phase 1 |
+| Real yield on waiting cash | Yield (*Sinh lời*) | Enable Fund yield across all idle balances | Phase 1, with MoMo |
+| Teach kids to save young | Goals; QR receive | Nhà Mình for under-15s: chore rewards, self-bought goals, multi-year lucky money book | Built in prototype; real Funds in Phase 2 |
+| Rule-enabled Group Funds | Deputies; contribution reminders; shared transaction history | Contribution reminders, contribution tracker, rule-governed Deputy spending; Nhà Mình on real Funds (including allowance & away-from-home teens 15+) | Phase 2 |
 
 ### 4.4 Alternatives Considered and Key Trade-Offs
 
@@ -292,7 +327,8 @@ The student profile (5.1M VND/month) had to pool across five Funds and the walle
 | **C. Digitize User B's daily allowance habit directly** | Faithful to the case persona | Equal daily splits trigger false alarms for batch spenders (e.g., ~600k Sunday grocery runs, minimal weekday spend). Retained as an **optional rule**, not the default |
 | **D. Standalone PFM app outside MoMo** | Design freedom | Does not hold real money, so cannot debit the right compartment at checkout; loses MoMo's merchant data moat |
 | **E. Improve shared Group Funds only** | True to Funds' heritage | Misses the core case signal (single-owner ≥2 Funds rising from 19.6% to 26.2%). Retained via **Nhà Mình** and Phase 2 Group Funds built on the same personal core |
-| **Chosen: Rule-keeping assistant on existing Funds** | Enforces boundaries without manual logging; acts at checkout; leverages MoMo-exclusive data | Must solve user trust when an assistant touches real money (trade-offs below) |
+| **F. One identical template Fund set for everyone** *(e.g., "Spending – Goal – Buffer" at suggested ratios)* | Fast, needs no data | 13 interviewees described eight different splitting approaches; a one-size template repeats the exact problem of tracking apps and bank pots. Retained as the **starting point** for new accounts without history, then blended progressively with real data |
+| **Chosen: Personalized, self-caring Funds, powered by the Momchi assistant on existing Funds** | Personal plan matched to each user's money rhythm; enforces boundaries without manual logging; acts at checkout; leverages MoMo-exclusive data | Must solve user trust when an assistant touches real money (trade-offs below) |
 
 **Key design decisions and trade-offs:**
 
@@ -332,9 +368,9 @@ Core assumptions G1–G8 map directly to pre-registered MVP validation criteria 
 
 ### 5.1 Value-Creation Mechanisms for MoMo
 
-The case objective is to make Funds a place users want to save and spend for their priorities, creating more reasons to keep and use money inside MoMo. Momchi is free for users; MoMo captures value through seven mechanisms:
+The case objective is to make Funds a place users want to save and spend for their priorities, creating more reasons to keep and use money inside MoMo. This direction is free for users; MoMo captures value through seven mechanisms:
 
-| Mechanism | How Momchi Creates It | Metrics |
+| Mechanism | How This Direction Creates It | Metrics |
 |---|---|---|
 | **Money stays in MoMo longer** | Incoming cash splits immediately into Funds; rent, goals, and buffers stay in Funds instead of flowing back to banks | Average Fund balance; Fund-to-bank withdrawal rate |
 | **More payments via MoMo** | Paying via MoMo is the only way the plan automatically updates the right Fund—giving users a concrete reason to pick MoMo at checkout | MoMo transactions per user; share of spend via MoMo |
@@ -348,15 +384,15 @@ The case objective is to make Funds a place users want to save and spend for the
 
 This value only lasts if MoMo never exploits children: Nhà Mình has zero ads or promotions aimed at kids, never gamifies spending, keeps parents approving goals, and derives value from long-term family retention rather than child spending.
 
-**North Star Metric:** percentage of MoMo spending automatically debited to the right Fund without user correction. One metric captures three truths simultaneously: whether users actually spend through Momchi, whether Momchi routes accurately, and whether spending volume stays inside MoMo.
+**North Star Metric:** percentage of MoMo spending automatically debited to the right Fund without user correction. One metric captures three truths simultaneously: whether users actually spend following the Fund's plan, whether Momchi routes accurately, and whether spending volume stays inside MoMo.
 
 When measuring incremental impact, balances shifted from the user's MoMo wallet into Funds upon plan approval were already inside MoMo and are excluded from incremental balance gains. Real value comes from money that would otherwise sit in a bank and payments that would otherwise go through competing rails.
 
-Momchi deliberately **does not** monetize through loan promotion, off-cycle shopping promos, or data sales. This restraint is the foundation of user trust—losing trust breaks the entire model.
+This direction deliberately **does not** monetize through loan promotion, off-cycle shopping promos, or data sales. This restraint is the foundation of user trust—losing trust breaks the entire model.
 
 ### 5.2 Feasibility
 
-**Product.** Momchi runs entirely on existing Fund capabilities (personal Funds, Group Funds, Fund locking, Yield, Funds as payment source, QR receive), requires no new financial license or product, and preserves all current limits (up to 10 owned Funds totaling 100M VND, up to 3 Deputies per Fund). Momchi only moves money between the user's own Funds within user-approved permissions.
+**Product.** This direction runs entirely on existing Fund capabilities (personal Funds, Group Funds, Fund locking, Yield, Funds as payment source, QR receive), requires no new financial license or product, and preserves all current limits (up to 10 owned Funds totaling 100M VND, up to 3 Deputies per Fund). Momchi only moves money between the user's own Funds within user-approved permissions.
 
 **Technical.** The working prototype runs end-to-end: history analysis, planning, eight rule types, right-Fund routing, two-layer emergency cover, chat, permission controls, and undo. It is backed by 1,635 backend tests and 872 frontend tests, including money-conservation tests for every rule; the backend also rejects saving Nhà Mình state if any child's ledger fails to balance. Every AI touchpoint has a deterministic code fallback so the app stays operational even if AI is unavailable.
 
@@ -387,17 +423,17 @@ Momchi deliberately **does not** monetize through loan promotion, off-cycle shop
 | Money Lover, MISA, MoneyOi | On paper | No | No | Manual entry or bank sync (Money Lover) | N/A |
 | MoMo Expense Manager & Moni | No | No | No | No | N/A |
 | Current MoMo Funds | Manual | Manual | Manual | Fund as payment source | N/A |
-| **Momchi** | On income, by real spending rhythm | Yes | Yes, one tap | Yes, including linked wallets | Yes, by default |
+| **Proposed Funds direction** | On income, by real spending rhythm | Yes | Yes, one tap | Yes, including linked wallets | Yes, by default |
 
-Competitor comparison is based on public product documentation. Digital banks are pushing both money pots and AI insights (e.g., Techcombank with Personetics and Personal Funds, MB BeeRich, Timo Money Pot), while only ~24% of Vietnamese adults meet financial literacy benchmarks—making ready-made plans essential. Momchi's durable moat lies in uniting **real-time merchant payment data (including linked wallets)** with **rule enforcement, one-tap cross-Fund rescue, and >500,000 Group Funds**, rather than merely offering passive pots or backward-looking reports.
+Competitor comparison is based on public product documentation. Digital banks are pushing both money pots and AI insights (e.g., Techcombank with Personetics and Personal Funds, MB BeeRich, Timo Money Pot), while only ~24% of Vietnamese adults meet financial literacy benchmarks—making ready-made plans essential. The direction's durable moat lies in uniting **real-time merchant payment data (including linked wallets)** with **a personal plan for each user, rule enforcement, one-tap cross-Fund rescue, and >500,000 Group Funds**, rather than merely offering passive pots or backward-looking reports.
 
 ### 5.4 Pilot Cohort and Expansion Path
 
 The **three-month pilot** (beachhead) draws from the ~103,000 multi-Fund owners (≥2 Funds), prioritizing those **already paying for daily expenses via MoMo** (especially the **Spending + Goal** pair). They already separate money—requiring no new habit—and already generate MoMo payment history so Momchi can route accurately and measure clean lift from day one.
 
-For this pilot cohort, Momchi enters through tasks they **cannot do manually** (right-Fund debiting for linked-wallet orders, instant cross-Fund pooling when short), rather than leading with automatic transfers. Users keep their routines; Momchi simply removes the math and manual shuffling.
+For this pilot cohort, Funds start with tasks they **cannot do manually** (right-Fund debiting for linked-wallet orders, instant cross-Fund pooling when short), rather than leading with automatic transfers. Users keep their routines; Funds simply take over the math and the timely nudges.
 
-This pilot cohort is an entry wedge, not our market ceiling. Once core metrics clear target thresholds, Momchi expands in three waves:
+This pilot cohort is an entry wedge, not our market ceiling. Once core metrics clear target thresholds, the direction expands in three waves:
 
 1. **In-MoMo expansion (near-zero CAC):** reach **Segment B** (single-Fund users and Expense Manager/Moni viewers—triggered when income lands and at month-end after viewing reports) and **Segment C** (>500,000 Group Funds—prompting personal splitting right when contributing to a group pool). Backed by >30M MoMo users and >43% YoY growth in cashless transaction volume (9M 2025), this is the fastest growth lever.
 2. **Converting fatigued external-tracker users (Segment D):** MISA, Money Lover, Excel, Google Sheets, and Notes users already demonstrate clear financial intent but frequently drop off from manual entry and paper-only splits. Because many already use MoMo for payments, Momchi reaches them at checkout touchpoints and via *"Share your rules"* links—starting with their **daily spending budget** rather than demanding they move all assets immediately.
@@ -409,8 +445,8 @@ This pilot cohort is an entry wedge, not our market ceiling. Once core metrics c
 
 | Role | Copy | Rationale |
 |---|---|---|
-| Core message | **"You already have the rules. Momchi keeps them on your Funds."** | Users already have personal rules and want to stay in control |
-| Product tagline | **"You set the rules. Momchi keeps them for you."** | Highlights assistant role while preserving user ownership |
+| Core message | **"Everyone handles money their own way. Funds take care of it your way."** | 13 interviewees described eight different ways of splitting money; everyone wants to keep their own way and stay in charge |
+| Assistant tagline (inside Funds) | **"You set the rules. Momchi keeps them for you."** | Introduces Momchi as the assistant inside Funds; the user stays in charge |
 | Primary campaign theme | **"No more end-of-month gasping."** | Anchored in the exact moment ~9/13 users described in their own words |
 | Universal trust promise | **"Not a single dong moves without your approval · 24-hour undo."** | Directly addresses the #1 fear of unauthorized auto-debits |
 
@@ -435,7 +471,7 @@ This pilot cohort is an entry wedge, not our market ceiling. Once core metrics c
 
 The "Mom" framing must be validated before wide rollout: interviews revealed three distinct reactions (*"mom safeguards my money"*, *"nobody decides for me"*, and *"mom forbids overspending"*), and working professionals may find it juvenile. Accordingly, **"Spend smart, the way Mom would"** is held as a secondary campaign option pending pilot validation.
 
-Momchi avoids misleading claims: never promises *"AI plans everything for you"*, never advertises interest rates before MoMo confirms them, and never uses copy that nudges borrowing.
+Messaging avoids misleading claims: never promises *"AI plans everything for you"*, never advertises interest rates before MoMo confirms them, and never uses copy that nudges borrowing.
 
 ### 5.6 Touchpoints
 
@@ -483,7 +519,7 @@ Rather than projecting unverified revenue, we propose a three-month pilot with t
 
 | Question | Metric |
 |---|---|
-| Do users trust the proposed plan? | Share approving the plan with ≤1 Fund card edited |
+| Does the personalized plan fit each user? | Share approving the plan with ≤1 Fund card edited; cards edited by income rhythm |
 | Do users want automatic right-Fund routing? | Share enabling auto-routing at approval |
 | Will users trust emergency pooling? | Usage rate of the pooling button in *Urgent Money* when short; proposal approval rate |
 | Does Momchi preserve users' sense of control? | Pre/post *"I feel in control of my money"* score (1–5); chosen autonomy levels |
@@ -494,7 +530,7 @@ Rather than projecting unverified revenue, we propose a three-month pilot with t
 
 Separately for **Nhà Mình (children under 15)**, a dedicated parent-user branch will be tested prior to Phase 2 real-Fund integration, tracking: goal self-purchase completion rate, average days to purchase, second-goal creation rate, and parents' post-3-month reassessment of *"what makes teaching your child to save hard?"*
 
-The activation funnel tracks Touchpoint → Plan Generated → Plan Approved → First Right-Fund Payment → D7 Return. Positioning is validated via three quick tests: a 5-second Overview comprehension check, 24-hour message recall, and campaign-line preference testing.
+The activation funnel tracks Touchpoint → Plan Generated → Plan Approved → First Right-Fund Payment → D7 Return. Positioning is validated via three quick tests: a 5-second Overview check where users say back what the Fund is doing for them, a plan check where users answer "does this plan match how I actually spend?", 24-hour message recall, and campaign-line preference testing.
 
 ### 6.2 Roadmap
 
